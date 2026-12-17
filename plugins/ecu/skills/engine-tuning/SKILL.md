@@ -6,7 +6,8 @@ description: >-
   nitrous, direct injection, diesel, rotary, two-stroke or air-cooled, on pump
   gas, E85, methanol, race fuel, LPG or CNG. Use when someone asks about tuning,
   mapping or calibrating an engine, a fuel or VE table, injectors, AFR or lambda
-  targets, ignition timing, MBT, knock, boost, EGT, idle, cold start, throttle
+  targets, ignition timing, MBT, knock, boost, EGT, intake air or coolant
+  temperature corrections, engine protection, idle, cold start, throttle
   response, a fuel change, a dyno session, a datalog, or why an engine runs badly
   or failed. Use it together with the skill for the ECU when there is one.
 license: MIT
@@ -102,6 +103,7 @@ measurement would prove it wrong?
 | Anything on a diesel | [diesel.md](references/diesel.md) first. Most spark-ignition rules here are wrong for it |
 | More power | Find the limit (section 2), then the reference for it. Check fuel supply and protection before adding air |
 | A different fuel | [fuels.md](references/fuels.md), then every table it lists |
+| Temperature, baro or fuel temperature corrections, or "runs differently hot or cold" | [corrections.md](references/corrections.md), then the file it points to |
 | A bang, popping, melted or damaged plug | Stop running it. Pre-ignition in [ignition.md](references/ignition.md); with direct injection also [direct-injection.md](references/direct-injection.md); with methanol [fuels.md](references/fuels.md) |
 | An engine failure explained | [log-analysis.md](references/log-analysis.md), [ignition.md](references/ignition.md), [limits.md](references/limits.md). List causes by evidence; do not name one the data cannot show |
 | A dyno session planned | [method.md](references/method.md), [log-analysis.md](references/log-analysis.md) for dyno traps |
@@ -153,6 +155,7 @@ Each file starts with a contents list. Read that first, then only the sections y
 | [engine-profile.md](references/engine-profile.md) | Always, for a job on an engine: questions, approach per combination |
 | [method.md](references/method.md) | Order of work, step sizes, proposal format, stop rules |
 | [limits.md](references/limits.md) | Protection, thresholds, mechanical limits; before any load |
+| [corrections.md](references/corrections.md) | IAT, coolant, baro, fuel temperature and voltage corrections to fuel, spark, boost and limits; sensor faults |
 | [fuels.md](references/fuels.md) | Properties of each fuel, changing fuel, flex fuel |
 | [fuelling.md](references/fuelling.md) | Load models, VE, lambda targets, injectors, trims |
 | [ignition.md](references/ignition.md) | Spark, best torque, knock, pre-ignition, dwell, plugs |

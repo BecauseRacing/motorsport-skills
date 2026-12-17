@@ -55,7 +55,7 @@ injector data has to be tuned again.
 | 8 | Protection | Set each cut and alarm, then **see it work** in a log at a harmless threshold | Every item on the pre-load list done | [limits.md](limits.md) |
 | 9 | High load | Short pulls, low boost first. At each boost step: lambda on target, then spark, then the next step. Read the log after every pull | Repeated hot pulls without knock, fuel supply with margin | The file for the engine type |
 | 10 | Transients | Tip-in, lift-off, gear changes. Fuel table first | Clean response warm | [driveability.md](driveability.md) |
-| 11 | Cold, hot, altitude | One real cold start per day. Change cranking, after-start and warm-up separately | Starts in every condition it will be used in | [driveability.md](driveability.md) |
+| 11 | Cold, hot, altitude | One real cold start per day. Change cranking, after-start and warm-up separately. Then the temperature, baro and fuel temperature corrections, one condition at a time | Starts in every condition it will be used in; hot pulls show the hot corrections work | [driveability.md](driveability.md), [corrections.md](corrections.md) |
 | 12 | Features | Closed-loop fuel and boost, launch, flex, nitrous. One at a time | Each has a tested failure behaviour | [forced-induction.md](forced-induction.md), [power-adders.md](power-adders.md) |
 | 13 | Hand-over | Full review and diff against the first tune, baseline logs, written limits (fuel, octane, boost) | Owner knows what voids the tune | [log-analysis.md](log-analysis.md) |
 

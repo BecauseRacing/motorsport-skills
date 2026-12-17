@@ -63,7 +63,7 @@ values to copy.
 | Coolant temperature | Below boiling at the cap pressure, with margin | Warn, then derate (pull timing, lower boost) | Head gasket, head warping, knock (see [ignition.md](ignition.md)) |
 | Fuel pressure | Allowed drop below nominal plus a time. With a manifold-referenced regulator compare the differential pressure, not the gauge pressure [src: adaptronic-engine-protection] | Derate, then cut | Lean at high load |
 | Knock | Knock retard at its maximum, or knock count rate above a limit | Reduce boost, enrich, then cut | See [ignition.md](ignition.md) |
-| Intake air temperature | Where the spark correction runs out | Derate boost | Knock margin |
+| Intake air temperature | Where the spark correction runs out ([corrections.md](corrections.md)) | Derate boost | Knock margin |
 | Injector duty | Below the planning limit in [fuelling.md](fuelling.md) (about 85 to 90 %) | Warn, then derate | At 100 % fuelling no longer follows demand ([fuelling.md](fuelling.md)) |
 | Battery or supply voltage | Low and high limits | Warn; high voltage shut down to protect electronics [src: link-engine-protection] | Dwell, injector dead time and ECU safety |
 | Sensor fault (MAP, TPS, crank, cam, wideband) | Out-of-range voltage or implausible value | Fail-safe or limp mode [src: link-engine-protection] | A wrong reading feeds wrong fuel and spark |

@@ -40,6 +40,7 @@ Without the signals in column 2 the question cannot be answered; say so and ask 
 | Why is cold start bad? | Coolant, IAT, rpm during crank, battery voltage, cranking fuel, lambda from first fire | Fuel pressure, ECU state (crank, after-start, run) |
 | Is lambda wrong or the sensor? | Lambda, sensor heater or ready flag, supply voltage, exhaust pressure (boost) | Second wideband, tailpipe reading |
 | Is the engine running at its power limit? | rpm, load, lambda, timing, boost, IAT, injector duty, any limiter flag | Dyno torque, gear and speed |
+| Are the temperature or baro corrections right? | Each correction channel (IAT, CLT, baro, fuel temperature; fuel and spark), final fuel and spark, IAT, CLT, lambda, target lambda | Fuel temperature, a second log at a different temperature ([corrections.md](corrections.md)) |
 | Did the protection act? | All cut and limiter flags, reason codes, and the signal that caused them | Voltage |
 
 Always log: time, rpm, throttle, load signal, lambda, target lambda, trims, timing, coolant, IAT, battery

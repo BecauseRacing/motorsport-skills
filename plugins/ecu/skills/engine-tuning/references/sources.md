@@ -36,6 +36,7 @@ Keys starting with i to z are in [sources-i-z.md](sources-i-z.md).
 | Key | Source | Publisher | Class |
 | --- | --- | --- | --- |
 | `adaptronic-engine-protection` | [Engine Protection Functions on Modular ECUs](https://s3.amazonaws.com/adaptronicupdaterfiles/Image/Support/EN/EN_MOD_014_ENGINEPROTECTION.html) | Adaptronic | B |
+| `adaptronic-flex-fuel` | [Flex Fuel Tuning on Modular ECU](https://s3.amazonaws.com/adaptronicupdaterfiles/Image/Support/EN/EN_MOD_028_FLEXFUEL.html) | Adaptronic | B |
 | `adaptronic-mop` | [Metering Oil Pump Control on Mazda Rotary Engines with Modular ECUs](https://s3.amazonaws.com/adaptronicupdaterfiles/Image/Support/EN/EN_MOD_021_MOP.html) | Adaptronic | B |
 | `adaptronic-open-loop-boost` | [How to Setup Open Loop Boost Control on Modular ECUs](https://s3.amazonaws.com/adaptronicupdaterfiles/Image/Support/EN/EN_MOD_039_OPENLOOPBOOSTCONTROL.html) | Adaptronic | B |
 | `adaptronic-semipp` | [Semi-Peripheral Rotary Tuning](https://s3.amazonaws.com/adaptronicupdaterfiles/Image/Support/EN/EN_MOD_003_SEMIPP.html) | Adaptronic | B |
@@ -88,6 +89,9 @@ Keys starting with i to z are in [sources-i-z.md](sources-i-z.md).
 | `garrett-tt103-expert` | [Turbo Tech 103 Expert: Compressor Mapping](https://www.garrettmotion.com/wp-content/uploads/2019/10/GAM_Turbo-Tech-103_Expert-1.pdf) | Garrett Motion | B |
 | `garrett-turbine-housings` | [Turbo Tech: Turbine Housings 101](https://www.garrettmotion.com/news/newsroom/article/turbo-tech-turbine-housings-101-garrett-performance/) | Garrett Motion | B |
 | `garrett-turbo-tech-103` | [Turbo Tech 103 (Expert)](https://www.garrettmotion.com/wp-content/uploads/2018/06/Turbo-Tech-103.pdf) | Garrett | B |
+| `haltech-air-temp-correction` | [Air Temp Correction](https://support.haltech.com/portal/en/kb/articles/air-temp-correction) | Haltech | B |
+| `haltech-boost-corrections` | [Boost Control Corrections](https://support.haltech.com/portal/en/kb/articles/boost-corrections) | Haltech | B |
+| `haltech-temp-sensor-diagnosis` | [Temperature Sensor Problem Diagnosis](https://support.haltech.com/portal/en/kb/articles/temperature-sensor-problem-diagnosis) | Haltech | B |
 | `hidria-glow-plugs` | [Advancetec product catalogue 2019: glow plugs](https://www.hidria.com/assets/pdfs/Hidria-Advancetec-2019-En-01-2020.pdf) | Hidria | B |
 | `honda-e85-cold-start` | [Vaporization Characteristic of High-ethanol Gasoline (E85) and Cold Startability](https://global.honda/en/technical-review/PDF/021-1/21-1_170e.pdf) | Honda R&D Technical Review | A |
 | `hpa-afr-boost` | [HP Academy course lesson: the afr target map medium boosthigh boost](https://www.hpacademy.com/courses/understanding-afr/the-afr-target-map-medium-boosthigh-boost/) | HP Academy | C |
@@ -99,6 +103,7 @@ Keys starting with i to z are in [sources-i-z.md](sources-i-z.md).
 | `hpa-afr-power` | [HP Academy course lesson: how afr effects the engine effect of afr on power](https://www.hpacademy.com/courses/understanding-afr/how-afr-effects-the-engine-effect-of-afr-on-power/) | HP Academy | C |
 | `hpa-afr-special` | [HP Academy course lesson: the afr target map special circumstances](https://www.hpacademy.com/courses/understanding-afr/the-afr-target-map-special-circumstances/) | HP Academy | C |
 | `hpa-afr-wideband-cal` | [HP Academy course lesson: tools of the trade calibrating your wideband](https://www.hpacademy.com/courses/understanding-afr/tools-of-the-trade-calibrating-your-wideband/) | HP Academy | C |
+| `hpa-air-temp-compensation` | [Fuel Compensations: Air Temperature Compensation (Understanding AFR course)](https://www.hpacademy.com/courses/understanding-afr/fuel-compensations-air-temperature-compensation) | HP Academy | C |
 | `hpa-boost-control-webinar` | [352 / Open/Closed Boost Control Tuning - Haltech (webinar transcript)](https://www.hpacademy.com/previous-webinars/352-boost-control-tuning-haltech-elite/) | High Performance Academy | C |
 | `hpa-decel-cut-forum` | [Decel Cut (forum thread)](https://www.hpacademy.com/forum/road-tuning/show/decel-cut/) | High Performance Academy forum | C |
 | `hpa-diesel-afr` | [Diesel fundamentals: air fuel ratio in diesel engines (lesson transcript)](https://www.hpacademy.com/courses/diesel-tuning-fundamentals/diesel-fundamentals-air-fuel-ratio-in-diesel-engines/) | HP Academy | C |
@@ -146,6 +151,7 @@ Keys starting with i to z are in [sources-i-z.md](sources-i-z.md).
 | `hpa-flex-sensor-flow` | [HP Academy course lesson: measuring ethanol content effect of fuel flow on ethanol content reading](https://www.hpacademy.com/courses/ethanol-and-flex-fuel-tuning/measuring-ethanol-content-effect-of-fuel-flow-on-ethanol-content-reading/) | HP Academy | C |
 | `hpa-flex-sensors` | [HP Academy course lesson: measuring ethanol content flex fuel sensors](https://www.hpacademy.com/courses/ethanol-and-flex-fuel-tuning/measuring-ethanol-content-flex-fuel-sensors/) | HP Academy | C |
 | `hpa-flex-swapping-fuel` | [HP Academy course lesson: ethanol fundamentals swapping fuel](https://www.hpacademy.com/courses/ethanol-and-flex-fuel-tuning/ethanol-fundamentals-swapping-fuel/) | HP Academy | C |
+| `hpa-forum-baro-ve` | [Barometric corrections on a VE based ECU (forum thread)](https://www.hpacademy.com/forum/general-tuning-discussion/show/barometric-corrections-on-a-ve-based-ecu) | HP Academy | C |
 | `hpa-forum-boost-retard` | [ignition retard for boost (forum thread, moderator reply)](https://hpacademy.com/forum/general-tuning-discussion/show/ignition-retard-for-boost) | High Performance Academy | C |
 | `hpa-forum-cr-boost` | [Can same CR stock piston or higher compression ratio piston in turbo setup (forum)](https://www.hpacademy.com/forum/boost-control/show/can-same-cr-stocks-piston-or-higher-compression-ratio-piston-in-turbo-charger-setup) | High Performance Academy | C |
 | `hpa-forum-high-boost-timing` | [high boost and ignition timing (forum thread, tutor reply)](https://www.hpacademy.com/forum/general-tuning-discussion/show/high-boost-and-ignition-timing) | High Performance Academy | C |

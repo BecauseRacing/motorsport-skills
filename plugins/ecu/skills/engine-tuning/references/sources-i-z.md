@@ -22,6 +22,8 @@ What a citation and a class mean, and keys a to h: [sources.md](sources.md).
 | `link-engine-protection` | [Features: Engine Protection](https://linkecu.com/tech-articles/features-engine-protection/) | Link Engine Management | B |
 | `lycoming-leaning` | [Leaning Lycoming Engines](https://www.lycoming.com/node/126451) | Lycoming | B |
 | `mahle-ca50-2012` | [Improving Speed and Accuracy of Gasoline and Diesel Engine Testing via Closed-Loop Combustion Control (SAE 2012-01-0902, abstract)](https://saemobilus.sae.org/content/2012-01-0902) | SAE International | A |
+| `mc-vcf-ethanol` | [Volume Correction Factors to 15 C for Ethanol (Ethyl Alcohol Anhydrous)](https://ised-isde.canada.ca/site/mesures-canada/sites/default/files/attachments/2022/VCF-FCV_CAS-64-17-5.pdf) | Measurement Canada | A |
+| `mc-vcf-gasoline` | [Volume correction factors to 15 C for gasoline and gasoline ethanol blends (table 54B, July 2018)](https://ised-isde.canada.ca/site/measurement-canada/sites/default/files/attachments/2022/VCF_Gasoline_Ethanol-Blends.pdf) | Measurement Canada | A |
 | `megamanual-v22-tune` | [Tuning Your MegaSquirt (V2.2 manual)](https://www.megamanual.com/v22manual/mtune.htm) | MegaSquirt manual (megamanual.com) | B |
 | `methanol-institute-safe-handling` | [Methanol safe handling, storage and transport](https://methanol.org/what-safety-handling) | Methanol Institute | B |
 | `methanol-institute-sgs-properties` | [SGS INSPIRE: Methanol properties and uses](https://www.methanol.org/wp-content/uploads/2020/03/SGS-INSPIRE-Methanol-Properties-and-Uses.pdf) | Methanol Institute | B |
@@ -34,11 +36,14 @@ What a citation and a class mean, and keys a to h: [sources.md](sources.md).
 | `mit-261-lec9` | [2.61 Internal Combustion Engines, Lecture 9: SI engine combustion I](https://web.mit.edu/2.61/www/Lecture%20notes/Lec.%2009%20SI%20engine%20combustion%20I.pdf) | MIT (course notes, Spring 2017) | A |
 | `mit-hallgren-retard-2005` | [Effects of substantial spark retard on SI engine combustion, hydrocarbon emissions, and catalyst light-off (Hallgren, PhD thesis, abstract)](https://dspace.mit.edu/handle/1721.1/30346) | MIT DSpace | A |
 | `motoiq-aem-failsafe` | [AEM's Water/Methanol Failsafe Device](https://motoiq.com/aems-water-methanol-failsafe-device/) | MotoIQ | C |
+| `ms2-tsms-reference` | [Megasquirt-2 TunerStudio MS Lite Reference Guide 3.4 (J. Murray, 2018)](https://cdn.shopify.com/s/files/1/0721/7853/2628/files/Megasquirt2_TunerStudio_MS_Lite_Reference-3.4.pdf) | MegaSquirt (msextra) | B |
+| `ms3-tsms-reference` | [Megasquirt-3 TunerStudio MS Lite Reference Guide 1.5 (J. Murray, 2018)](http://www.msextra.com/doc/pdf/Megasquirt3_TunerStudio_MS_Lite_Reference-1.5.pdf) | MegaSquirt (msextra) | B |
 | `msd-rotor-phasing` | [Tech Bulletin: Rotor Phasing (in 74553 installation instructions)](https://images.carid.com/msd/pdf/performance-ignition-systems/74553-installation-instructions.pdf) | MSD Ignition | B |
 | `nasa-compressor-thermo` | [Compressor Thermodynamics](https://www.grc.nasa.gov/www/k-12/airplane/compth.html) | NASA Glenn Research Center | A |
 | `nasa-stanford-injector-cda` | [Mass Flow Rate and Isolation Characteristics of Injectors for Use with Self-Pressurizing Oxidizers in Hybrid Rockets](https://ntrs.nasa.gov/api/citations/20190001326/downloads/20190001326.pdf) | Stanford University / NASA Ames (NTRS) | A |
 | `ngk-au-modified-engines` | [Spark plugs: modified and performance engines; heat range](https://ngk.com.au/?p=1556) | NGK Spark Plugs Australia (Niterra) | B |
 | `ngk-us-plug-basics` | [Spark Plug Basics](https://www.ngksparkplugs.com/about-ngk/spark-plug-basics) | NGK Spark Plugs (Niterra) USA | B |
+| `nist-meter-corrections-2006` | [Meter Testing and Corrections: Corrections During Liquid Meter Testing (T. Butcher, March 2006)](https://www.nist.gov/document/b-015pdf) | NIST Office of Weights and Measures | A |
 | `nist-n2o-critical` | [Nitrous oxide: phase change data](https://webbook.nist.gov/cgi/cbook.cgi?ID=C10024972&Mask=4) | NIST Chemistry WebBook | A |
 | `nist-n2o-saturation` | [Thermophysical Properties of Fluid Systems: nitrous oxide saturation properties](https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C10024972&Type=SatP&Digits=4&THigh=36&TLow=0&TInc=3&RefState=DEF&TUnit=C&PUnit=bar) | NIST Chemistry WebBook | A |
 | `noaa-cameo-methanol` | [CAMEO Chemicals: Methanol (ERG guide data)](https://cameochemicals.noaa.gov/chemical/3874) | US NOAA | A |
@@ -51,6 +56,7 @@ What a citation and a class mean, and keys a to h: [sources.md](sources.md).
 | `prw-fuel-pressure-2` | [The Physics of Fuel Pressure (Part 2)](https://precisionraceworks.com/blogs/fueling-fundamentals/the-physics-of-fuel-pressure-part-2) | Precision Raceworks | C |
 | `ronn-lspi-review-2023` | [Low-speed pre-ignition and super-knock in boosted spark-ignition engines: A review (Ronn et al.)](https://acris.aalto.fi/ws/portalfiles/portal/96493462/1_s2.0_S0360128522000715_main.pdf) | Progress in Energy and Combustion Science 95 (2023), open access | A |
 | `rotax-582-om` | [Operators Manual for Rotax engine type 582 UL series, Edition 3 Rev 0](https://www.rotax-owner.com/pdf/OM_582_UL_Series_Ed3_R0.pdf) | BRP-Rotax | B |
+| `rusefi-speed-density` | [Speed Density](https://wiki.rusefi.com/Speed-Density) | rusEFI wiki | B |
 | `sae-1999-01-1498-gdi-deposits` | [A Comparison of Gasoline Direct Injection Part I - Fuel System Deposits and Vehicle Performance (abstract)](https://saemobilus.sae.org/content/1999-01-1498) | SAE International | A |
 | `sae-2000-01-2840` | [The Influence of Residual Gases on Knock in Turbocharged SI-Engines (Westin et al.)](https://saemobilus.sae.org/content/2000-01-2840) | SAE International | A |
 | `sae-2009-01-0620-e85` | [Study of Ethanol-Blended Fuel (E85) Effects Under Cold-Start Conditions](https://saemobilus.sae.org/content/2009-01-0620) | SAE International (Aikawa et al, Honda) | A |
@@ -71,9 +77,12 @@ What a citation and a class mean, and keys a to h: [sources.md](sources.md).
 | `sandia-hcci-noise-2014` | [Investigation of the Sources of Combustion Noise in HCCI Engines (SAE 2014-01-1272, Dernotte, Dec, Ji)](https://www.osti.gov/servlets/purl/1123537) | Sandia National Laboratories via OSTI | A |
 | `sandia-klca50-disi-2017` | [Significance of RON, MON, and LTHR for Knock Limits of Compositionally Dissimilar Gasoline Fuels in a DISI Engine (SAE 2017-01-0662)](https://www.osti.gov/servlets/purl/1418422) | Sandia National Laboratories via OSTI | A |
 | `sandia-oi-fy2017` | [Alternative Fuels DISI Engine Research: Autoignition Metrics (FY2017 annual progress report, SAND2018-1178R)](https://www.osti.gov/servlets/purl/1420752) | Sandia National Laboratories / OSTI | A |
+| `speeduino-iat-density` | [IAT Density](https://github.com/speeduino/wiki.js/blob/master/configuration/IAT_Density.md) | Speeduino wiki | B |
+| `speeduino-iat-retard` | [Temperature based timing changes (IAT retard)](https://github.com/speeduino/wiki.js/blob/master/configuration/IAT_Retard.md) | Speeduino wiki | B |
 | `speeduino-wiki-engine-constants` | [Engine Constants (Speeduino wiki, commit 82cd1ef)](https://raw.githubusercontent.com/speeduino/wiki.js/82cd1efa1497acae7c21c45d6287a0bd503766d9/configuration/Engine_Constants.md) | Speeduino | B |
 | `stainless-headers-primary-length` | [Header Primary Length](https://www.stainlessheaders.com/p-35888-header-primary-length.html) | Stainless Headers Mfg | B |
 | `swri-epa-2018-01-0161` | [Predictive GT-Power Simulation for VNT Matching on a 1.6 L Turbocharged GDI Engine (Robertson et al., SAE 2018-01-0161)](https://www.epa.gov/sites/default/files/2018-10/documents/sae-paper-2018-01-0161.pdf) | Southwest Research Institute and US EPA (hosted by EPA) | A |
+| `toyota-prius-ect-dtc` | [2010 Prius repair manual: P0115, P0117, P0118 Engine Coolant Temperature Circuit (copy hosted on PriusChat)](https://attachments.priuschat.com/attachment-files/2018/04/144922_P0115P0117P0118.pdf) | Toyota | B |
 | `uspto-4669438` | [US 4,669,438 Ignition timing control system for two-cycle internal combustion engines](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4669438) | USPTO | A |
 | `wahiduddin-calc-hp` | [Engine Tuner's Calculator](https://www.wahiduddin.net/calc/calc_hp.htm) | Richard Shelquist (wahiduddin.net) | C |
 | `wahiduddin-cf` | [Dyno Correction Factor and Relative Horsepower](https://www.wahiduddin.net/calc/cf.htm) | Richard Shelquist (wahiduddin.net) | C |
