@@ -12,7 +12,7 @@ Contents (read only the section you need):
 - 6. Log channels and table axes
 - 7. Flaws to look for
 
-Launch, traction and power management, which cut and so switch nitrous off, are in
+Launch, traction and power management (their cuts switch nitrous off) are in
 [motorsport.md](motorsport.md). Tune names are for stage 1; stages 2 to 6 repeat them with the stage number.
 
 ## 1. Menu, enable and limits
@@ -34,7 +34,7 @@ release asks to re-check every nitrous setting after the update [help: software_
 ## 2. Fuel: wet, dry, NFR
 
 Stage fuel mode (`N2O Stage 1 Fuel Mode`): wet, the ECU adds no fuel; dry, the ECU adds fuel computed from the
-nitrous flow [help: settings-nitrous-stages]. Default 1 and 1 in 164 maps; that 1 means dry is inferred from
+nitrous flow [help: settings-nitrous-stages]. Default 1, also 1 in 164 maps; 1 = dry is inferred from
 the option order [mtune: default.MaxxECU-save][maps: N2O Stage 1 Fuel Mode].
 
 Nitrous flow (`N2O JetMode Stage 1`): from jet size (`N2O Stage 1 Jet Size`, 10 to 150, default 50) and jet

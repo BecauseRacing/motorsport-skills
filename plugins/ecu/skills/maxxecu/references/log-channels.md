@@ -64,10 +64,10 @@ MTune program folder as `--mtune DIR` to the script to use the whole file.
   is therefore normal for slow channels and is not proof of a stuck sensor. A per-channel speed
   limit ("Full", "Limit to 10Hz", "Limit to 100Hz") holds a channel slower than the log rate
   [help: settings-configuration-ecu_logging_settings].
-- Channel counts disagree between sources: earlier units 44 and REV7 and newer 118 channels
+- Channel counts disagree between sources: 44 on earlier units, 118 on REV7 and newer
   [help: settings-configuration-ecu_logging_settings], up to 170 selected channels or "All
   values" on GEN2 TRACK and RACE [help: settings-configuration-ecu_logging_settings], "max 144
-  channels" in the quick start table [pdf: quickstart p3]. The tune matches 44 `Logging CHn`
+  channels" in the quick start table [pdf: quickstart p3]. The tune holds 44 `Logging CHn`
   settings, a `Logging CH Count` of 1 to 118, and 170 `LoggingV2 CHn` settings, the last ones
   added in 1.139 together with `Logging Everything Enable` [mtune: ecuSettingsDefinitions.xml].
   `LoggingV2 CHn` takes IDs 0 to 1023 [mtune: ecuSettingsDefinitions.xml], while channel IDs go

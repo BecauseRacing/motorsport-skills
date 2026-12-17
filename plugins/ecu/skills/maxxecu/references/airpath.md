@@ -30,7 +30,7 @@ Launch control boost levels: [motorsport.md](motorsport.md).
 | Back pressure boost | same page, mode "closed loop (wastegate back pressure control)" | closed loop solenoid plus "decrease solenoid" [help: advanced-boost_control_closed_loop_wastegate_back_pressure_control] |
 | Air bleed valve or motor | Boost control, Air Bleed, Output / Targets | Air Bleed Solenoid/Motor (MTune 1.162) [help: output_functions-air_bleed_solenoid_motor, software_releases-1_162] |
 
-Both inverted variants exist for the open and closed solenoid output: they invert the
+Inverted variants of the open and closed loop solenoid functions invert the
 output signal [help: output_functions-boost_solenoid_closed_loop_inverted, output_functions-boost_solenoid_simple_or_open_loop_inverted].
 The old pages under Advanced, Boost control only point to the Settings pages [help: advanced-boost_control].
 
@@ -77,7 +77,7 @@ The RealTime value "Boost stage" shows 0 to 3 [help: settings-boost_control-cont
 
 | Stage | When | Output |
 | --- | --- | --- |
-| 0 off | engine not running, target 0, input disables, meth injection forces low boost | none |
+| 0 off | engine not running, target 0, disabled by input, meth injection forces low boost | none |
 | 1 spool | MAP below target by more than the spool threshold | maximum solenoid duty, no PID |
 | 2 approach | within spool threshold, not yet within the control threshold | open loop table duty, D term only |
 | 3 closed | near target | full PID |
@@ -153,7 +153,7 @@ Output "Radiator FAN 1/2" (relay, on/off) and "Radiator FAN PWM" [help: output_f
 - PWM fan: duty table, frequency, "off below duty", max duty (1.149). Some of the other settings are unavailable in PWM use [help: output_functions-radiator_fan_pwm]. PWM duty table names: `Radiatorfan PWM Duty Table`, `Radiatorfan PWM Freq`, `Radiatorfan PWM MaxDuty` [maps: Radiatorfan PWM MaxDuty].
 - Post key cooldown needs the ECU power hold relay and an external relay [help: output_functions-engine_fan]. `Fan Ctrl Aftercool *` [maps: Fan Ctrl Aftercool Time].
 - Fan override input forces the fan on regardless of settings and also extends power hold [help: input_functions-fan_override].
-- Fails on: error 12 (CLT sensor) turns the fan on as a safety measure. The page text says "Throttle sensor", but its title and wiring text are the CLT sensor [help: information-error_codes-12].
+- Fail-safe: error 12 (CLT sensor) turns the fan on as a safety measure. The page text says "Throttle sensor", but its title and wiring text are the CLT sensor [help: information-error_codes-12].
 - Idle up before fan start: idle control setting, `Idle RadFan Duty Up` [help: software_releases-1_116] [maps: Idle RadFan Duty Up].
 
 ## 8. Electric water pump
@@ -207,9 +207,9 @@ Output "Alternator control", PI regulator on battery voltage [help: output_funct
 - Spool threshold larger than the target minus activation MAP: stage 3 never reached, boost sits on table duty.
 - PID with D = 0 and big I and no I limiter: overshoot after stage 2 to 3. Check the limiter state and `ClosedBoost PID On Delay`.
 - Ramp "only up, instant down" with a very slow ramp rate: boost falls slowly after traction loss.
-- Duty table cells with duty on gear adjustment above 100% on firmware older than 1.129.
-- Back pressure mode with non zero cells in `ClosedBoost Duty Table`, or a non gauge top-can sensor.
+- Gear adjustment cells above 100% on firmware older than 1.129.
+- Back pressure mode with non-zero cells in `ClosedBoost Duty Table`, or a non-gauge top-can sensor.
 - Predefined solenoid selected and dead time expected to work.
 - Alternator frequency left at 1000 Hz. Water pump set to Pierburg CWA400 PWM on a post-2024 pump.
 - Fan 2 start below fan 1 start, or hysteresis larger than the gap between the two.
-- A/C min and max pressure non zero without a pressure sensor.
+- A/C min and max pressure non-zero without a pressure sensor.

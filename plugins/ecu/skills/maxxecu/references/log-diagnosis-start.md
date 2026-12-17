@@ -33,7 +33,7 @@ Each block: look, tell apart, setting, smallest change, wrong if.
   Battery [21], CLT [18], TPS [19] or pedal [206], Fuel pump state [1217], Fuel pressure [499], Ignition angle [60], Real dwell [105], [71].
 - Tell apart:
   - [61] = 0 and [36] flat: no trigger signal. Input type, pull-up, polarity, arming, wiring: [trigger.md](trigger.md) section 16.
-  - [61] shown, [38] = 0: no sync; no injection and no spark by design [help: solutions_and_faq-trigger_problems]. Go to section 3.
+  - [61] above 0, [38] = 0: no sync; no injection and no spark by design [help: solutions_and_faq-trigger_problems]. Go to section 3.
   - Sync good, [100] or [101] at 100: read [584]/[585] ([log-diagnosis.md](log-diagnosis.md) section 2). Error 21 stops the wrongly
     configured output (fuel or ignition), 22 both; 115 is a constant full cut of both
     [help: information-error_codes-21, information-error_codes-22, information-error_codes-115].
@@ -51,7 +51,7 @@ Each block: look, tell apart, setting, smallest change, wrong if.
   - [21] below about 9 V while cranking: dwell is defined at 14 V and stretched by `Ign Dwell VBattPt`/`Ign Dwell BattcorrPt`;
     injector dead time grows as voltage falls ([fuel.md](fuel.md) section 5).
   - [499] low or 0 with [1217] = 1: supply. [499] is the differential across the injector ([log-diagnosis.md](log-diagnosis.md)
-    section 4). No prime from a 1.161 firmware: priming was broken from 1.161 until 1.162 [help: software_releases-1_162].
+    section 4). No prime on 1.161 firmware: priming was broken from 1.161 until 1.162 [help: software_releases-1_162].
   - Fires, spits, never runs, timing light right: 360 degrees out; flip the cam signal position ([trigger.md](trigger.md) section 16).
 - Cheap decisive tests: timing light on cranking against [60] (it also proves spark); start fluid in the intake.
 - Setting: crank table by CLT; `Ign Crank Angle` (default 10 deg) or `Ign CrankAngle Table`; prime (`Primepulse Enable`, `Pump Prime Time`).

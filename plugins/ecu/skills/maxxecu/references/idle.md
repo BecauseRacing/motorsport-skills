@@ -100,7 +100,7 @@ Settings:
 Assign "Idle PWM solenoid" to a GPO; a new Idle category then appears [help: output_functions-idle-pwm-solenoid].
 - Frequency (`Idle PWM Freq`, 20 to 500 Hz, default 50). The help says "usually 50 to 150 Hz" on one page and "50 to 250" on
   the settings page; follow the solenoid maker's figure.
-- Test mode with the duty entered 0 to 100% shows how duty moves the engine.
+- Test mode with the duty entered 0 to 100% shows how duty changes RPM.
 - Some solenoids need a flyback diode, mostly when a tiny duty change moves a lot of air [help: settings-idle_control-settings].
 - On a solenoid the min and max PID positions are the PWM duties used directly.
 - With closed loop disabled by a condition (the example: speed over 3 km/h) the open loop tables take over.
@@ -112,7 +112,7 @@ Assign "Idle PWM solenoid" to a GPO; a new Idle category then appears [help: out
 - Bipolar steppers run only from the bridge outputs GPO 11 to 14; unipolar from any output. MINI/STREET/SPORT drive
   unipolar (5 and 6 wire) only; RACE and PRO also drive 4-wire bipolar on GPO 11 to 14.
 - 4-wire mapping: 1a to GPO 11 (A), 2a to GPO 12 (B), 1b to GPO 13 (C), 2b to GPO 14 (D). Stage 1 puts 12 V on GPO 11, stage 2
-  on 12, stage 3 on 13, stage 4 on 14, all others grounded. Wrong sequence reverses direction.
+  on 12, stage 3 on 13, stage 4 on 14, all others grounded. A wrong sequence reverses direction.
 - Homing: with no power hold relay, the stepper homes at power up (closes the set number of steps, then goes to the
   commanded position). With power hold it closes at power off, then opens 100%; next power-up goes straight to
   the commanded position. 1.146 fixed homing at power up even with power hold.
@@ -120,7 +120,6 @@ Assign "Idle PWM solenoid" to a GPO; a new Idle category then appears [help: out
   and stability; try the combinations until the motor turns the right way.
 - Settings: `Idle Stepper Range` (steps, 20 to 1000, default 100), `Idle Stepper Steptime` (2 to 100, default 10, unit not stated),
   `Idle Stepper Invert` (0 or 1; 157 maps hold 1), `Idle Stepper DutyTest` (0 to 100) [mtune: ecuSettingsDefinitions.xml, default.MaxxECU-save][maps].
-  Steptime unit is not given anywhere.
 - A second stepper system with its own settings exists from 1.121 (`Stepper ...`, `Stepper2 ...`); it is not the idle stepper.
 
 ## 6. E-throttle idle
@@ -205,7 +204,7 @@ Menu: Ignition --> Ignition lock/idle control [help: settings-ignition-idle_cont
   1600 to 2400 (1000 to 3000 seen).
 - Idle control max retard angle (`Ign Idle Max Retard`, default -10) is the angle at 0% idle duty and gives the lowest RPM. Max advance angle
   (`Ign Idle Max Advance`, default 35) is the angle at 100% duty and the highest RPM. Range -50 to 50. Base maps: retard -40 to 20
-(-40 in 36 maps), advance 15 to 50 [maps].
+  (-40 in 36 maps), advance 15 to 50 [maps].
   The help words them as the minimum and maximum advance the function can use; the screenshots label them as above.
 - Apply adjustments when idle ign active (`Ign UserAdj on idle`, default off): when on, IAT, CLT and other correction tables still act on the idle
   angle; when off they do not [help: settings-ignition-idle_control][mtune: helpDef.eng.xml].
@@ -232,7 +231,7 @@ fights air, check that the ignition range is wide enough to work ("allowed big c
   The help does not say how closed loop idle and an active overrun cut share the throttle or air valve [assumed to be independent].
 - Overrun ignition retard (1.162; `Overrun Retard Mode`, ramp in and out time 0 to 3 s, rampout angle 0 to 30 deg) smooths cut in and out; the
   help says it is mainly for automatic transmissions. Retard reason bit 32768 is Overrun [mtune: ecuSettingsDefinitions.xml].
-- A/C and clutch: section 7. Radiator fan: section 7. Closed loop is also off above the disable RPM, TPS and speed values (section 8).
+- A/C, clutch and radiator fan: section 7. Closed loop is also off above the disable RPM, TPS and speed values (section 8).
 - Idle solenoid and TPS: the idle control disable input exists because a solenoid can alter TPS on some bodies (section 6).
 - Boost: Close above MAP shuts the solenoid (section 3).
 

@@ -38,7 +38,7 @@ to a TunerStudio tune, with one large gap: no option texts.
 [mtune: ecuSettingsDefinitions.xml, helpDef.eng.xml, ecuRealtimeDataDefinitions.xml, default.MaxxECU-save]
 
 Consequences:
-- The number that a drop-down stores (for example `Ign Method` = 1) has no text in any of these files.
+- The number a drop-down stores (for example `Ign Method` = 1) has no text in any of these files.
   The help lists the options as words, often not in number order. Every option number in this skill is
   therefore inferred from base maps of named engines and from the default tune, and is marked so
   (`values_basis: inferred` in the JSON). Confirm in MTune before you change one.
@@ -176,7 +176,7 @@ different places: `VVT1 Enable`, `CamPos 1 Enable`, `Engine Fireorder 1`, `WarnS
 
 ## 6. Main tables by subject
 
-Axes are the most common real axes in the base maps; units from the help, the tooltips and the values.
+Axes listed are the most common real ones in the base maps; units from the help, the tooltips and the values.
 "Typ." is rows x columns. All names drop the ` data` ending.
 
 | Table | Help page | Y (rows) x X (cols) | Typ. | Unit |
@@ -327,8 +327,8 @@ present, `maxxecu_defs.py` reads all of them.
 - Old fields edited instead of the `New` ones (`Revlimit IgnAdjust` vs `Revlimit IgnAdjust New`).
 - Warning levels written in shown units (102 for 102 C on CLT means 10.2 C raw x 0.1): the channel
   fires all the time.
-- A table edited whose mode switch is off, or a 4D Z axis with one value taken for a real 4D table.
+- An edited table whose mode switch is off, or a 4D Z axis with one value taken for a real 4D table.
 - `InjDeadTime Primary Table` with dead times that do not fall with voltage along X.
-- 6553.5, 65.535 or -0.1 in a setting that the tune relies on: unwritten memory, set it.
+- 6553.5, 65.535 or -0.1 in a setting the tune relies on: unwritten memory, set it.
 - A drop-down number changed by hand from this table without checking in MTune: every number in section 8 is inferred.
 - Boost cut, boost targets or warning MAP written as gauge boost while the field is absolute kPa.

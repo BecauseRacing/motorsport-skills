@@ -225,8 +225,8 @@ cylinder spans 13 times (0.34 to 4.4 cc/min per cc). On a log-log fit, VE at 100
 very large injectors (Subaru EJ207, Chevrolet 350, BMW M50 and M54 E85
 maps) hold idle VE of 3-15. Dead-time and small-pulse errors end up in the
 low-load cells. After a swap: enter flow at 3 bar, pressure and the full dead-time curve, keep VE,
-and expect to retouch idle and light-load cells only. Note
-that turbo, cam and fuel differ between those maps too, so this is consistent evidence, not a
+and expect to retouch idle and light-load cells only.
+Turbo, cam and fuel differ between those maps too, so this is consistent evidence, not a
 measurement.
 
 **Sizing.** Target power x BSFC (0.50 lb/hp/h NA, 0.60 boosted, scaled by 14.7 / stoich)
@@ -235,7 +235,7 @@ nozzle at peak MAP (returnless, 4 bar set, 1 bar boost: 3 bar). The script also 
 target needs at the rev limit and peak MAP (air = hp x BSFC x 14.7 x lambda) and warns above 130 %:
 then the target, the boost or the rev limit is wrong [assumed]. The help says flow stops being
 linear at 75-90 % duty [help: information-fuel_calc_model]. The script also checks duty from
-airflow at the rev limit and peak MAP, using VE and lambda from the base tables. A finding above
+airflow at the rev limit and peak MAP, using VE and lambda from the base tables. Duty above
 85 % is a warning; above 95 % it is an error.
 
 **Small pulses.** With idle opening under 1 ms beyond dead time, fill the pulsewidth adder from the
@@ -283,7 +283,7 @@ Lambda targets: MaxxECU stores lambda only, range 0.2-2.4 [help: settings-tuning
 
 Coils and injectors stay disconnected (connectors off, or their supply fuse or relay out) until fuel
 and ignition are disabled and the output functions are checked: a vendor tune holds `Inhibit Fuel` and
-`Inhibit Ignition` 0 (all 165 maps that hold them), so writing it with them connected and the key on can fire coils and inject fuel
+`Inhibit Ignition` 0 (all 165 maps that hold them), so writing the tune with them connected and the key on can fire coils and inject fuel
 [maps: Inhibit Fuel]. Fuel stays disabled until step 7, ignition until step 6. "Disable fuel" stops
 injectors and pump, "Disable ignition" stops coils; both are under Inputs > Trigger/Home inputs, Trigger angle options
 (`Inhibit Fuel`, `Inhibit Ignition`) [help: settings-inputs-triggers] [pdf: quickstart p11].
@@ -310,15 +310,15 @@ Tick them in MTune.
    errors [help: settings-inputs-triggers]. Check trigger polarity on Diagnostics > Trigger
    oscilloscope and tooth times on the trigger logger [pdf: quickstart p11]. Capture both when in
    doubt ([trigger.md](trigger.md) sections 9-11).
-6. **Timing light, cranking.** Enable ignition (fuel still off), tick "Lock ignition angle" at for
-   example 10 BTDC, crank, and adjust First tooth angle until the light agrees
+6. **Timing light, cranking.** Enable ignition (fuel still off), tick "Lock ignition angle" at, for
+   example, 10 BTDC, crank, and adjust First tooth angle until the light agrees
    [pdf: quickstart p11] [help: settings-inputs-triggers]. Which way to move the value is not settled
    by the sources: run the 5-degree test in [trigger.md](trigger.md) section 8.
 7. **Enable fuel and start**, throttle closed, lock still on. The lock overrides cranking spark and
    every correction too [help: settings-inputs-triggers]. Below `Engine Crank RPM` (default 300) the
    engine counts as cranking [mtune: helpDef.eng.xml, default.MaxxECU-save].
 8. **Timing light, running, before any load.** Light at idle and at about 3000 rpm without load:
-   still on the lock angle. Drift with RPM means the ignition system delay
+   still on the lock angle. Drift with RPM points to the ignition system delay
    [help: settings-ignition-ignition_settings] ([ignition.md](ignition.md)). Then untick the lock.
 9. **Lambda and idle.** Wideband warm, closed loop off or narrow while VE is checked
    ([lambda.md](lambda.md)). Log from the first crank. Load and boost only after this and once knock
@@ -358,7 +358,6 @@ Output, run against MTune 1.162.1:
   `Fuel Injdeadtime TimePt` 2.4 ... 0.8, `Fuel Injdrv Use PHDriver` 0, `Fuel pressureadj` 4.0,
   `Revlimit RPM` 7000, `BoostCut MAP level` 241, `Ign Dwelltime` 2.2, and the three tables on RPM to
   7200 and MAP to 250 kPa. Cylinders, firing order, `Ign Method` and boost cut on already matched.
-
 - Leftovers reported: user output 1 "Termostat", the VVT1 and VVT2 solenoid tests enabled, and
   `Inhibit Fuel`/`Inhibit Ignition` 0, so the tune is written with coils and injectors disconnected.
 

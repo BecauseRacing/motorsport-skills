@@ -24,8 +24,8 @@ Read this when a code shows in MTune, MDash or the PDM page. The red "configurat
 
 Trigger (32-39) [help: solutions_and_faq-trigger_problems, information-error_codes-37]:
 1. The pages for 33-36 give only a name and a link; they do not say what the ECU does. Look at the signal, not at the code.
-2. Trigger oscilloscope (Diagnostics): input voltage, polarity, VR arming voltage, crank and cam swapped. When cranking start at 200 ms. For a VR sensor the help advises arming at about 50 % of the peak voltage at the current RPM.
-3. Trigger logger (Diagnostics): the bars must show the wheel pattern, for 60-2 57 equal bars, then one about 3 times longer. Spikes, gaps or a pattern that does not repeat mean the input is wrong (arming too high merges teeth, wrong polarity makes the tooth after the gap long). Fix the input before touching the trigger system settings.
+2. Trigger oscilloscope (Diagnostics): input voltage, polarity, VR arming voltage, crank and cam swapped. When cranking, start at 200 ms. For a VR sensor the help advises arming at about 50 % of the peak voltage at the current RPM.
+3. Trigger logger (Diagnostics): the bars must show the wheel pattern: for 60-2, 57 equal bars, then one about 3 times longer. Spikes, gaps or a pattern that does not repeat mean the input is wrong (arming too high merges teeth, wrong polarity makes the tooth after the gap long). Fix the input before touching the trigger system settings.
 4. Live-logger: In Sync must be 1 while cranking and running. 0 means no fuel and no spark. Trigger counter and Home counter must rise.
 5. Signal with no zero crossing: an external resistor of about 3 kohm in series with the sensor output. Adaptive cranking tolerances only if the logger shows the compression pattern, never "just in case".
 6. Then trigger decoder settings (37, 38, 33, 34) and whether the pattern is supported at all.
@@ -61,7 +61,7 @@ Sensors (11, 12, 13, 17, 28, 29) [help: information-error_codes-11]:
 | Code | Meaning | What sets it | ECU action | First checks | Marker |
 |---|---|---|---|---|---|
 | 11 | IAT sensor | Intake air sensor open or shorted | Not stated | Two-wire sensor: one pin to Sensor GND (not engine ground), one to the IAT input. Unplugged input reads about 5 V | [help: information-error_codes-11] |
-| 12 | CLT sensor | Coolant sensor open or shorted (the body text says "throttle"; see section 4) | Engine fan output is switched on as a fail-safe | Two-wire sensor on Sensor GND and the CLT input. Unplugged input reads about 5 V. With no coolant input updating, the ECU uses 125 C since 1.161 | [help: information-error_codes-12] |
+| 12 | CLT sensor | Coolant sensor open or shorted (the body text says "throttle"; see section 5) | Engine fan output is switched on as a fail-safe | Two-wire sensor on Sensor GND and the CLT input. Unplugged input reads about 5 V. With no coolant input updating, the ECU uses 125 C since 1.161 | [help: information-error_codes-12] |
 | 13 | TPS error | Throttle position sensor open or shorted. Not for e-throttle | Not stated | Three wires: Sensor GND, +5 V, signal. Unplugged signal reads about 0 V | [help: information-error_codes-13] |
 | 14 | E-throttle overtemperature or short | Supply dips below 5 V briefly; driver above 175 °C; motor over 9 A per channel; motor outputs shorted | Not stated on page (codes 61-65 disable e-throttle outputs) | Motor wiring for shorts; supply voltage; driver temperature. 1.113 changed the +5 V reference sensitivity because it sometimes caused this code | [help: information-error_codes-14, software_releases-1_113] |
 | 15 | VVT position sensor | Invalid cam position while running, with a position sensor or VVT control enabled | Not stated | Trigger pattern, wiring and base tune. On a non-VVT engine, remove the VVT output or sensor input that is enabled | [help: information-error_codes-15] |
@@ -71,7 +71,7 @@ Sensors (11, 12, 13, 17, 28, 29) [help: information-error_codes-11]:
 | 19 | EMI detected | Interference level above the internal limit (added in MTune 1.70) | Not stated. Help warns it can also affect internal sensors such as MAP | Resistor spark plugs (over 500 ohm; the page says non-resistor plugs were the cause in 90 % of the trigger disturbances it has seen); low-resistance leads; trigger sensor in the distributor near HT leads; grounding; Sensor GND wired to engine ground. Warning is `Supress EMI Warning`, 0 by default | [help: information-error_codes-19] [mtune: default.MaxxECU-save] |
 | 21 | Invalid fuel/ignition mode for trigger | Sequential injection without a home or cam signal. Sequential on crank-only is not possible | Ignition or fuelling stopped (whichever is wrong). Engine will not start | Add the cam or home signal, or select a non-sequential mode | [help: information-error_codes-21] |
 | 22 | Wrong cylinder count for mode | Wasted spark on 5 cylinders and similar | Ignition and fuelling stopped. Engine will not start | Match the ignition or fuel mode to the cylinder count | [help: information-error_codes-22] |
-| 23 | O2 sensor, reference / invalid reference voltage (sensor 1) | Wideband (LSU) sensor reference fault | Not stated | Wiring for the sensor type (see section 4), MTune lambda configuration, sensor, controller. Heater output assigned | [help: information-error_codes-23] |
+| 23 | O2 sensor, reference / invalid reference voltage (sensor 1) | Wideband (LSU) sensor reference fault | Not stated | Wiring for the sensor type (see section 5), MTune lambda configuration, sensor, controller. Heater output assigned | [help: information-error_codes-23] |
 | 24 | O2 sensor, invalid pump signal (sensor 1) | Pump current signal fault | Not stated | As 23 | [help: information-error_codes-24] |
 | 25 | O2 sensor, heating error (sensor 1) | Heater not reaching or holding state | Not stated | As 23, plus the internal heater output assignment | [help: information-error_codes-25] |
 | 26 | O2 sensor, too cold (sensor 1) | Sensor element below operating temperature | Not stated | Heater output and wiring; warm-up time for the sensor type | [help: information-error_codes-26] |
@@ -163,7 +163,7 @@ The MTune definitions give 164 codes for "Last error code" (channel 71). The hel
 | 238 | DCT cool down | DCT cool-down state. Meaning and action not stated | [mtune: ecuRealtimeDataDefinitions.xml] |
 | 239 | DCT stored TCU errors | TCU has stored error codes. Read the TCU, not the ECU | [mtune: ecuRealtimeDataDefinitions.xml] |
 
-Codes 113, 240 and 241 have pages in section 2. Codes 221-237 are the warning system channels.
+Codes 113, 240 and 241 have pages in section 3. Codes 221-237 are the warning system channels.
 
 ## 4. PDM error codes
 
@@ -184,7 +184,7 @@ The MTune definitions have no PDM error-code channel. PDM fault state is per out
 - Codes 113, 114 and 115 have pages but are missing from the index list.
 - Code 86 used to mean the old traction module. Its page says so for versions before 1.160.
 - Code 93 has no content.
-- 101-116 are called user-defined, yet 111 (too many PWM channels), 112 (lambda too lean) and 113 (user stepper) are fixed codes, and 114 and 115 are hardware codes. A 111-115 code is the fixed meaning on current firmware.
+- 101-116 are called user-defined, yet 111 (too many PWM channels), 112 (lambda too lean) and 113 (user stepper) are fixed codes, and 114 and 115 are hardware codes. On current firmware, 111-115 have the fixed meaning.
 - Code 39: the trigger settings page and the 39 page say 3 s without a cam signal; release 1.144 raised it to 6 s. Check the actual behaviour on the firmware in use.
 - Code 28: the page says the ECU keeps the last ethanol content on a sensor fault; release 1.124 says the value is set to 0.0 % with E85 AFR. The page still uses 9.7 for E85 stoich.
 - The 111 page names the limit as 20 PWM channels. The index does not say which firmware sets it.
@@ -205,4 +205,4 @@ When you review someone else's tune or log:
 - Code 39 on a sequential tune usually means the cam signal is missing, not a logic fault.
 - Lean power cut (42) recorded alongside a lambda warning (112, 23-27). Rule out the sensor and then the fuel system, as the help orders it.
 - Overvoltage cut off or set to 22 V on a 12 V battery car. The cut exists to protect the ECU and vehicle peripherals (18 V, 0.2 s).
-- Repeated 91 (I2C) or 97 (hard fault) on a firmware that just changed. The help says to contact support, with the base tune and a PC log.
+- Repeated 91 (I2C) or 97 (hard fault) on firmware that just changed. The help says to contact support, with the base tune and a PC log.

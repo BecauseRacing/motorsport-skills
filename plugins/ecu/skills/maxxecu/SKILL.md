@@ -1,8 +1,8 @@
 ---
 name: maxxecu
 description: >-
-  Tune and configure a MaxxECU (MINI, STREET, SPORT, RACE, PRO, GEN2 TRACK, SPORT,
-  RACE, V1, plug-in) with a human checking everything. Review a .MaxxECU-save tune
+  Tune and configure a MaxxECU (GEN1 MINI, STREET, SPORT, RACE, PRO, V1; GEN2 SPORT,
+  TRACK, RACE; plug-in) with a human checking everything. Review a .MaxxECU-save tune
   for flaws, analyse .MaxxECU-Log, .MaxxECU-Zip-log or CSV logs, pick and adapt a base
   map, propose exact changes as a diff, and set up triggers, fuel, ignition, knock,
   idle, boost, e-throttle, VVT, launch, traction, nitrous, 8HP, DCT and DSG gearboxes,
@@ -48,7 +48,7 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 
 - **Propose changes as a diff**: name, location, old value, new value, reason. Never hand over a
   modified file without one.
-- **Write to the ECU only when the user asks for it** in so many words, and show the diff first.
+- **Write to the ECU only when the user explicitly asks for it**, and show the diff first.
   MTune has no burn step: while it is connected, every change acts on the engine at once.
 - **Never invent a setting name, menu, unit or number.** Look it up with `maxxecu_tune.py explain` or in
   the references. Do not answer from memory of MaxxECU or of other ECUs.
@@ -111,8 +111,8 @@ python scripts/maxxecu_log.py stats run.MaxxECU-Zip-log --where "map > 200" --ch
 python scripts/maxxecu_log.py ve run.MaxxECU-Zip-log --out changes.json
 ```
 
-A changes file, with `row` and `col` counted from zero in file order, where row 0 is the **lowest**
-load (MTune shows it at the bottom). A 4D table also takes `z`:
+In a changes file, `row` and `col` count from zero in file order. Row 0 is the **lowest** load
+(MTune shows it at the bottom). A 4D table also takes `z`:
 
 ```json
 {"title": "Cruise VE, pass 1", "changes": [
@@ -121,8 +121,9 @@ load (MTune shows it at the bottom). A 4D table also takes `z`:
 ```
 
 `ve` caps each step (15 % by default). A cell at the cap has an error with another cause: find that
-first. `show` takes `--limit N` for more matches. `check` finds contradictions, not a bad tune. A clean result does not mean safe. If Python is not
-available, a tune is XML and a log is tab-separated text: both can be read directly.
+first. `show` takes `--limit N` for more matches. `check` finds contradictions, not a bad tune: a
+clean result does not mean the tune is safe. Without Python, read the files directly: a tune is XML
+and a log is tab-separated text.
 
 ## 5. Where this ECU surprises tuners
 
@@ -141,11 +142,11 @@ Read this before advising. Details and sources are in the linked files.
 **Fuel and lambda** ([fuel.md](references/fuel.md), [lambda.md](references/lambda.md))
 - MAP already multiplies the fuel. VE does not have to double at twice the pressure, and a change of
   5 % in VE is 5 % in fuel.
-- Lambda 0.001 and 0.002 in a log are sensor states (warm-up, error), not mixtures. A lean reading while
-  In Sync [38] is 0 is a misfire.
+- Lambda 0.001 and 0.002 in a log are sensor states (warm-up, error), not mixtures. A lean reading
+  while In Sync [38] is 0 comes from a misfire.
 - A VE correction is measured divided by target, times the active lambda correction.
 - By default closed loop may add 30 % fuel at any boost, but may not remove any from 200 kPa up. A sensor
-  that reads falsely lean makes a boosted engine very rich; one that reads rich is not corrected.
+  that reads falsely lean makes a boosted engine very rich; one that reads falsely rich goes uncorrected.
 - Primary fuel pressure [499] is the pressure across the injector, not in the rail.
 
 **Ignition** ([ignition.md](references/ignition.md), [knock.md](references/knock.md))
@@ -208,7 +209,7 @@ Each file starts with a contents list. Read that first, then only the section yo
 
 ## 7. Known limitations
 
-- It covers this ECU, not engines in general. For the right approach to an engine, fuel or boost
+- This skill covers MaxxECU, not engines in general. For the right approach to an engine, fuel or boost
   system, use the `engine-tuning` skill too, if it is installed.
 - Nothing here has been tested on an engine or an ECU. The log reader was tried on one public log.
 - Best spark timing cannot be found from logs alone. It needs a dyno or torque measurement, and knock

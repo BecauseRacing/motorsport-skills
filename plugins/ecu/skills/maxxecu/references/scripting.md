@@ -30,7 +30,7 @@ The full Lua API, worked Lua examples and Lua limits are in [lua.md](lua.md).
 | Conditions that press an input function (launch, logging, anti-lag) | Internal output system | all ECUs | Same logic as user output, no pin. Replaces virtual inputs [help: settings-advanced-internal_output_system, settings-advanced-virtual_digital_inputs] |
 | Momentary button to latching switch | Counter (0..1, reset at limits) plus internal output | all | [help: advanced-toggle_functions] |
 | Time window or stopwatch | Timer input functions, or SETTMR/GETTMR in a mini script | all | [help: settings-inputs_timer, advanced-mini_scripts] |
-| New value from at most 5 inputs | Math channel, function MINI SCRIPTS | all | Fixed formulas are frozen, vendor says use mini scripts [help: settings-advanced-math_channels] |
+| New value from at most 5 inputs | Math channel, function MINI SCRIPTS | all | Fixed formulas are frozen; vendor says use mini scripts [help: settings-advanced-math_channels] |
 | Derivative of any channel | Rate of change channel | all | [help: settings-advanced-rate_of_change] |
 | Value looked up by axes, usable as axis or as a sensor | User table | all | [help: settings-advanced-user_tables] |
 | Status byte for a CAN message | Bit builder, then CAN output | all | [help: settings-advanced-bit_builder_channels] |
@@ -83,7 +83,7 @@ Same logic block in both. A user output drives a physical output (assign it unde
 - "Input function to control": the chosen digital input function is active while the result is true. Since 1.106 one block can press two input functions [help: software_releases-1_106].
 - Output enabled = Disable forces the conditions false. An inverted output therefore stays physically ON while disabled [help: settings-advanced-internal_output_system, output_functions-user_output].
 - Rule: when an input (DIN x) is the source of an internal output, do not also assign a function to that same input [help: advanced-toggle_functions].
-- Tune names for a condition block: `GPO N In A ID`, `In A Compare`, `In A Op`, `In A Hysteresis`, `In A Second Var ID`, same for B, C (hysteresis), D, E, plus `GPO N Final Op`, `Expression`, `On Delay`, `Off Delay`, `Output Blink`, `Output Invert`, `VDIN Func` [maps: GPO 1 In A ID]. Hysteresis and second-variable fields exist only for A (and hysteresis for B, C) in the tune. Conditions D and E have none. [maps: GPO 1 In A Hysteresis]. The help does not say that D and E lack hysteresis. 40 such blocks in the tunes. The help does not map them to "user output n" [maps].
+- Tune names for a condition block: `GPO N In A ID`, `In A Compare`, `In A Op`, `In A Hysteresis`, `In A Second Var ID`, same for B, C (hysteresis), D, E, plus `GPO N Final Op`, `Expression`, `On Delay`, `Off Delay`, `Output Blink`, `Output Invert`, `VDIN Func` [maps: GPO 1 In A ID]. Hysteresis and second-variable fields exist only for A (and hysteresis for B, C) in the tune. Conditions D and E have none [maps: GPO 1 In A Hysteresis]. The help does not say that D and E lack hysteresis. 40 such blocks in the tunes. The help does not map them to "user output n" [maps].
 - Examples in the help: start logging on `(A and B) or C` (RPM > 3000, MAP > 140 kPa, error count > 0) with 120 s turn-off delay; one DIN pressing anti-lag and traction-control-disable; MDash switch plus boost level 3 selecting the second rev limit [help: settings-advanced-internal_output_system].
 - Counter value is selectable as a condition variable: `Counter 1 Value == 1` [help: advanced-toggle_functions].
 - The vendor prefers the advanced warning system for plain warning lamps [help: output_functions-user_output].
@@ -124,7 +124,7 @@ Menu: Advanced, Rate of change. Measures current minus previous sample, applies 
 Build one byte (bits 0-7, bit 0 is the rightmost) from conditions, as the source of a CAN output [help: settings-advanced-bit_builder_channels].
 - Each bit: Always 0, Always 1, or user condition [help: settings-advanced-bit_builder_channels].
 - Vendor example: a fan controller listens to ID 0x400 byte 0 bit 1. Bit 1 is a condition on coolant above 90 C, other bits Always 0. In CAN Outputs use "BIT BUILDER X" as the variable [help: settings-advanced-bit_builder_channels].
-- Because the whole byte is sent, bits you do not map go out as 0 and may overwrite bits that the receiver uses.
+- Because the whole byte is sent, bits you do not map go out as 0 and may overwrite bits the receiver uses.
 - Tune: `BitBuild 1 Enable`, `BitBuild 1 Bit 0 Enable/ID/Op/Compare`, 3 channels on the ECU (1.132) and `PDM1 BitBuild ...` 6 on a PDM (1.136) [maps: BitBuild 1 Bit 0 ID, PDM1 BitBuild 1 Enable; help: software_releases-1_132, software_releases-1_136].
 - Lua alternative for bytes with several fields: [lua.md](lua.md). CAN setup: [can.md](can.md).
 
@@ -266,7 +266,7 @@ Formula: `Output = FF + P*error + I*sum(error) - D*delta_error +- deadtime`, cla
 ## 14. Lua user scripts: summary
 
 Full detail in [lua.md](lua.md). Short form:
-- GEN2 hardware only. MTune 1.160 (2026-04-21) first, later builds add features (section 15) [help: advanced-lua_user_scripts, software_releases-1_160].
+- GEN2 hardware only. MTune 1.160 (2026-04-21) first; later builds add features (section 15) [help: advanced-lua_user_scripts, software_releases-1_160].
 - Lua 5.5. Four script slots, each its own thread, below the engine control in priority [help: advanced-lua_user_scripts].
 - Ten script outputs, twelve virtual digital inputs, twelve virtual analog inputs, 4 script slots, up to 96 script RT-values [help: advanced-lua_user_scripts-api_reference-io, software_releases-1_161].
 - No `io`, `os`, `debug`, `package` libraries. `io` is the ECU API [help: advanced-lua_user_scripts-api_reference].

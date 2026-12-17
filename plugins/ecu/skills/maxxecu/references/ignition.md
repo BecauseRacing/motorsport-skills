@@ -95,7 +95,7 @@ Output functions. Menu: Output --> Output config.
   cylinder 1..4" on IGN 1..4 [help: output_functions-ignition_output, output_functions-ignition_output_cylinder,
   solutions_and_faq-troubleshooting] (screenshots on both pages). Only "Ignition output" follows the firing order
   by itself. Coils wired in firing order (1-3-4-2 engine): firing order set to 1,2,3,4 and IGN 1..4 =
-  cylinder 1, 3, 4, 2 (screenshot on the second page); the vendor calls this a bad workaround. Prove it with the output test.
+  cylinder 1, 3, 4, 2 (screenshot on the second page); the vendor calls this a bad workaround. Prove the wiring with the output test.
 - Firing order in the tune: `Engine Fireorder 1..12`, stored 0-based, 255 = unused. A 2JZ (1-5-3-6-2-4)
   holds 0,4,2,5,1,3; an LS (1-8-7-2-6-5-4-3) 0,7,6,1,5,4,3,2; the Viper V10 0,9,8,3,2,5,4,7,6,1 [maps].
   Add 1 to every entry before you compare with a workshop manual. The GM LS7 Turbo base map holds
@@ -168,7 +168,7 @@ channel; the help gives no method.
   - Bit field mode: add 1 (Ign1), 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048 (Ign12). 3 fires
     outputs 1 and 2 together; outputs 3 and 6 = 4 + 32 = 36.
   - Event numbers run 1, 2, 3 ... in logical order and are not changed by the firing order, so
-    you must enter outputs that already account for it.
+    enter outputs that already account for it.
   - Max dwell angle is the longest charge window in crank degrees. Four cylinders on one
     distributor coil: 720/4 = 180. A 90 degree odd-fire V6 on one coil: 120 minus 30 split = 90.
     Sequential coil on plug: 720.
@@ -181,8 +181,8 @@ channel; the help gives no method.
 The ECU's idea of TDC comes from the trigger first tooth angle plus the ignition system delay.
 Both must be right or every table value is shifted.
 
-1. Menu: Inputs --> Trigger/Home inputs --> trigger angle options. "Lock ignition angle" with
-   "Ignition lock angle". The same pair exists in Ignition --> Ignition settings. Pick a known
+1. Menu: Inputs --> Trigger/Home inputs --> trigger angle options. Turn on "Lock ignition angle" and
+   set "Ignition lock angle". The same pair exists in Ignition --> Ignition settings. Pick a known
    value such as 10 deg BTDC [help: settings-ignition-ignition_settings, settings-inputs-triggers].
 2. While locked, all other timing is discarded: cranking angle and every correction too
    [help: settings-inputs-triggers]. The lock holds from cranking on, so one lock value covers both

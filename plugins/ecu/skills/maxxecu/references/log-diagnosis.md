@@ -106,7 +106,7 @@ Each block: look, tell apart, setting, smallest change, wrong if.
   - Duty saturates at the control range (`Idle closedloop Min Pos`, `Idle closedloop Max Pos`) while error persists: range or open-loop base wrong.
   - Closed loop switching on and off: TPS above `Idle closedloop disable TPS` (default 0.5%) or RPM above target plus `disable RPM` (default 800),
     or speed above `Idle closedloop Disable Spd`. [72] or [563] jump to the open-loop value in step with [19] or [61].
-  - [102] swinging at the idle period: the lambda loop is in the ring. At idle the transport delay is longest, so a lambda PI tuned
+  - [102] swinging at the idle period: the lambda loop is in the cycle. At idle the transport delay is longest, so a lambda PI tuned
     for load oscillates here. Fix VE at idle and limit or hold the idle correction before touching idle PID.
   - Timing table: a steep slope of `IgnAdv Table 1` across the idle cells (advance changing strongly with RPM or MAP) feeds RPM
     back into torque. Ignition idle control at its limits: [60] sits at `Ign Idle Max Retard` or `Ign Idle Max Advance`, range too
@@ -217,7 +217,7 @@ Each block: look, tell apart, setting, smallest change, wrong if.
   - Cut with no bit: [71]; code 48 over-voltage above 18 or 22 V for 0.2 s cuts fuel and ignition [help: settings-advanced_filters_error_codes].
   - RPM caps with no cut and [487] normal: limiter by torque or throttle: [208] target versus [204] (e-throttle limits, rev limiter throttle
     control since 1.161), traction or power management retard ([590] bit 128, correction [508]), shiftcut [289].
-- Setting and smallest change: change the limit that the bit names by one step (for example boost cut delay), not the protection off.
+- Setting and smallest change: change the limit that the bit names by one step (for example boost cut delay); leave the protection on.
 - Wrong if: a repeat run shows the same cut at a different RPM or MAP: it follows time, temperature or voltage, not the set limit.
 
 ### 3.7 Boost over or undershoot
@@ -256,7 +256,7 @@ Each block: look, tell apart, setting, smallest change, wrong if.
     reading above that at standstill disables launch. With the limit at 0 on firmware before 1.151 launch did not arm from clutch
     or stage switch [help: settings-motorsport-launch_control, software_releases-1_151].
   - [61] sits above [1110] or oscillates at it: the drop shape (progressive, stepped, table, RPM control); cut and retard bands are widths above the start RPM,
-    and the help reads three ways for the cut start, so read it from the log ([motorsport.md](motorsport.md) section 2).
+    and the help gives three readings of the cut start, so read it from the log ([motorsport.md](motorsport.md) section 2).
   - No boost on the line: retard instead of cut (more retard builds boost), [119] open-loop launch duty, MAP [20] versus a target [280]; [5] too lean
     from cut ([584] 32 with lean spikes) or too rich from the launch fuel trim.
   - Knock control is off during launch and for 200 ms after (since 1.157), so [479] reads 0 there [help: settings-ignition-knock_control, software_releases-1_157].
@@ -346,7 +346,7 @@ Each block: look, tell apart, setting, smallest change, wrong if.
   the built-in sensor is rated 3 bar boost (about 400 kPa absolute) [pdf: quickstart p3], range by model in [hardware.md](hardware.md). Internal MAP [1649]
   is defined to 500 kPa and MAP [20] to 2000 kPa [mtune: ecuRealtimeDataDefinitions.xml], so only the flat top shows clipping. A boost cut set above
   the ceiling never fires. Fit an external MAP. Not clipping: target held with [281] = 3 and the duty falling.
-- Lambda 0.001 and 0.002. Raw values 1 and 2 in a channel scaled 0.001: warm-up and error, 0.000 no reading. They look like extremely rich
+- Lambda 0.001 and 0.002. Raw values 1 and 2 in a channel scaled 0.001: warm-up and error, 0.000 no reading. They look like rich
   mixtures to any filter on the number. Exclude them from every average, VE factor and lean check [mtune: ecuRealtimeDataDefinitions.xml].
 - Transport delay. Lambda lags the cause by the exhaust path and the sensor response, a few tenths of a second at idle and less at high flow. Never
   compare a lambda sample to the throttle or MAP of the same row in a transient. Measure the delay on a tip-in in the same log (`tipin`), then shift.

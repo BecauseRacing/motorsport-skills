@@ -10,7 +10,7 @@ Contents (read only the section you need):
 - 4. External knock control
 - 5. Flaws to look for
 
-Scope: built-in knock sensing, knock retard and the knock trim table, and external knock units.
+Scope: built-in knock sensing, knock retard, the knock trim table and external knock units.
 Spark tables, dwell and the other ignition corrections: [ignition.md](ignition.md). Retard reason
 bits: [ignition.md](ignition.md) section 11.
 
@@ -39,8 +39,8 @@ bits: [ignition.md](ignition.md) section 11.
   [help: advanced-built_in_knock_control]. The vendor text mixes them up in the table-fill step ("peak
   higher than these values") and then states the ECU uses FAST. Log both when tuning thresholds.
 - Internal logging runs up to 1 kHz; 25 Hz with Knock Count and Peak is enough for knock tuning.
-- All knock functions pause during launch control and while ignition cut or fuel cut exceeds 20%, for a
-  further 200 ms (MTune 1.157). 1.160 added knock retard hold at shift cuts [help: software_releases-1_157, software_releases-1_160].
+- All knock functions pause during launch control and while ignition cut or fuel cut exceeds 20%, and for
+  200 ms after (MTune 1.157). 1.160 added knock retard hold at shift cuts [help: software_releases-1_157, software_releases-1_160].
 - Single sensor: cam sync optional (results may land on the wrong cylinder). Two sensors: cam sync strongly recommended.
 
 ## 2. Knock settings, one by one
@@ -100,7 +100,7 @@ bits: [ignition.md](ignition.md) section 11.
   Default: 5 deg in low-load rows, 25 in boost rows; with Max accumulated 10 the 25 is never used
   [help: settings-ignition-knock_control][mtune: default2.MaxxECU-save].
 - Advance rate table (`KnockCtrl AdvRate`, degrees per second, 0 to 3): the speed at which retard is
-  recovered while no knock. 1 deg/s recovers 10 deg of retard in 10 s. 0.010 means 100 s per degree.
+  recovered with no knock. 1 deg/s recovers 10 deg of retard in 10 s. 0.010 means 100 s per degree.
   The default table runs 0.010 to 0.050 deg/s, and 145 base maps top out at 0.05: after a 10 deg pull the engine needs over
   3 minutes to recover. The vendor suggests about 5 at idle and low areas during testing, above the current editor limit of 3
   [help: settings-ignition-knock_control][mtune: ecuSettingsDefinitions.xml, default2.MaxxECU-save][maps].

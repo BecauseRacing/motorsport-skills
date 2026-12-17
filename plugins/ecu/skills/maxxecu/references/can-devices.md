@@ -97,8 +97,8 @@ IDs, all values little endian [help: can-expansion_module]. Wiring: CAN L pin 7,
 - Module to ECU: base+0 status (H-bridge 1/2 current, digital states bits 0-11 AIN, 12-15 pulse);
   base+3..+5 AIN 1-12 in mV; base+6 pulse 1 frequency x 0.1 Hz and duty x 0.1 %.
 - ECU to module: base+10..+13 PWM 1-8 (frequency, 0 = leave the channel alone; duty 0-1000);
-  base+14 on/off outputs with a mask byte. These offsets are decimal (base+0x0A..0x0E), the configuration
-  ones below hex.
+  base+14 on/off outputs with a mask byte. These offsets are decimal (base+0x0A..0x0E); the configuration
+  offsets below are hex.
 - Configuration (stored in the module): base+0x10 pull-ups and AIN rates 1-2000 Hz; base+0x11..+0x14
   trigger inputs (pull-up, edge, auto threshold, thresholds -10 to +10 V, rate); base+0x15 output
   timeout x 0.1 s (0xFF none) and H-bridge current limit 7.5/9/10.5/12.5/15 A; base+0x16 bitrate and new
@@ -127,7 +127,7 @@ IDs, all values little endian [help: can-expansion_module]. Wiring: CAN L pin 7,
 
 Blink Marine PowerKey/RacePad keypads, 4, 6, 8, 12, 15 keys, J1939 protocol; up to 2 on the ECU
 [help: settings-can_keypad, settings-can_keypad-keypad_settings] [mtune: ecuRealtimeDataDefinitions.xml].
-Grayhill/MoTeC 15-key (CANopen) only through a PDM at 1 Mbit/s, keys reach the ECU as PDM button states.
+Grayhill/MoTeC 15-key (CANopen) only through a PDM at 1 Mbit/s; keys reach the ECU as PDM button states.
 
 Setup [help: settings-can_keypad_setup]:
 - Bought from MaxxECU: J1939 already. J1939 default 250 kbit/s; MaxxECU 500 kbit/s. Set ECU to 250 k,
@@ -159,7 +159,7 @@ for state 2+ use internal outputs on the button state [help: settings-can_keypad
   amplifier on an analog input [help: information-egt_measurement_external]. MTune ships a load-in tune for
   the CANchecked TCCxx thermocouple box: 10 channels on 0x705-0x707, u16 big endian, / 4 at resolution 1
   (0.25 C steps), 0.5 s timeout, Destination 0, so they are user CAN channels only [maps: CANInVal {n} MsgID].
-  Feeding the EGT functions needs a Destination class number that is not documented. All 8 EGT fields
+  Feeding the EGT functions needs an undocumented Destination class number. All 8 EGT fields
   of the default protocol are sent even when not configured [help: can-default_maxxecu_protocol].
 - Dashes that read the default protocol: [can.md](can.md) section 4.
 

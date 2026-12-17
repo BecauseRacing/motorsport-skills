@@ -95,7 +95,7 @@ rate from the setting: sum the timestamp channel [498] in the file ([log-channel
 
 ### 3.3 Memory, files, channels per model
 
-- The ECU writes in 4 kB blocks. A short log at a slow rate with few channels can produce no file at all: run
+- The ECU writes in 4 kB blocks. A short log at a slow rate with few channels can produce no file: run
   it a few seconds longer, or add an off delay [help: settings-configuration-ecu_logging_settings].
 - Up to 16 files are kept (8 on V1). When memory is full the oldest file is deleted before a new one is written. Always
   on with a long session on a full memory can erase the run you wanted. For a test day use a switch start
@@ -137,7 +137,7 @@ rate from the setting: sum the timestamp channel [498] in the file ([log-channel
   [help: software_releases-1_162_1].
 - The saved file offers the formats in section 5. A zip log from a download holds the tune read right after the
   download, which can differ from the tune that ran [help: mtune-file_formats].
-- Old fixes that affect logs from old firmware: log length capped at 65 s (fixed 1.142); pulse width over 65 ms
+- Fixes that affect logs from old firmware: log length capped at 65 s (fixed 1.142); pulse width over 65 ms
   logged wrong (1.144); static values zero in very long logs (1.145); output duty spikes that did not exist (1.146)
   [help: software_releases-1_142, software_releases-1_144, software_releases-1_145, software_releases-1_146].
   1.154 fixed a failure to restart logging when the ECU lost power with the download window open
@@ -212,8 +212,8 @@ Full use and reading is in [trigger.md](trigger.md) sections 9 and 10. Points fo
   the plot is USB bandwidth at high RPM, not a fault [help: settings-diagnostics-trigger_logger].
 - The scope shows only physical TRIGGER and HOME pins. Start at 200 ms when cranking (about one turn); a sample time that is
   too long gives marks that do not sit on the waveform [help: settings-diagnostics-trigger_oscilloscope].
-- Capture the failing RPM, not only idle: start on "Trigger error" in the scope. The logger history slider only works when it
-  is stopped.
+- Capture the failing RPM, not only idle: start on "Trigger error" in the scope. The logger history slider only works when the
+  logger is stopped.
 - Their data is a picture in MTune, not a file in the log format. Take screenshots with RPM noted. Channels `Datapack triggerlogger`
   [11] and `Datapack triggerosc` [12] exist [mtune: ecuRealtimeDataDefinitions.xml]; their use in a log is not documented.
 - Send a trigger capture of an unsupported wheel with a photo of the wheel [help: solutions_and_faq-capture_trigger_signals].

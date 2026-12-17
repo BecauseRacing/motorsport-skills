@@ -19,7 +19,7 @@ Contents (read only the section you need):
 - 13. Throttle body and pedal connectors
 - Flaws to look for
 
-Use this file for pin numbers. Limits, wiring rules and model comparison are in [hardware.md](hardware.md); the PDM20 and the expansion module are in [pdm.md](pdm.md). Every table below was generated from the vendor help table and then compared by script and by eye (rendered PDF drawings) with the vendor wiring diagrams (see section 12). Check the pin on the PDF of your own hardware revision before you crimp.
+Use this file for pin numbers. Limits, wiring rules and model comparison are in [hardware.md](hardware.md); the PDM20 and the expansion module are in [pdm.md](pdm.md). Every table below was generated from the vendor help table, then compared by script and by eye (rendered PDF drawings) with the vendor wiring diagrams (see section 12). Check the pin on the PDF of your own hardware revision before you crimp.
 
 ## 1. Reading the tables
 
@@ -67,7 +67,7 @@ The base text is the V1, RACE and PRO function. Brackets give STREET and SPORT w
 | M | INJ 3 | INJ 4 | INJ 5 | +12V ECU power supply |
 
 - STREET has nothing on A1, B1, C1, D2, D3, E4, L1 and L2 (GPO 4 to 7, IGN 7 and 8, INJ 7 and 8 do not exist). SPORT has GPO 4 on A1, GPO 5 on B1, AIN 5 to AIN 8 (0 to 5 V) on C1, D2, D3 and E4, and the motor 1 H-bridge on L1 (GPO 11, motor 1 minus) and L2 (GPO 12, motor 1 plus). SPORT has no IGN 7 and 8 and no INJ 7 and 8. [help: wirings-maxxecu_pinout]
-- Matches the RACE, STREET, SPORT and PRO PDF diagrams for every pin that the diagram labels with a position (rows A to M of ignition, injector, GPO, CLT, IAT, TPS, trigger, home, AIN, DIN and supply pins). CAN: E1 grey wire is CAN H, E2 pink wire is CAN L. [pdf: race p1, street p1, sport p1, pro p1]
+- Connector 1 matches the RACE, STREET, SPORT and PRO PDF diagrams for every pin the diagram labels with a position (rows A to M of ignition, injector, GPO, CLT, IAT, TPS, trigger, home, AIN, DIN and supply pins). CAN: E1 grey wire is CAN H, E2 pink wire is CAN L. [pdf: race p1, street p1, sport p1, pro p1]
 - Wideband 1 pins: D1 heater minus (also GPO 9), F3 VREF, F4 VS, G3 IP, G4 RCAL; the heater plus is not a pin of this connector; the PDF takes it from the harness wire labelled "12V LAMBDA (pin 3)". [help: wirings-maxxecu_pinout], [pdf: race p1]
 - Pin G1 (+5V): peak 0.5 A, max 150 mA. [help: wirings-maxxecu_pinout]
 - ECU 12V is M4, engine ground is L4. A PRO also uses engine ground 2 and 3 and 12V ECU 2 (section 5). The 12-pin extra connector in the RACE and PRO harness: small pin max 15 A, big pin max 25 A. [pdf: race p1]
@@ -144,7 +144,7 @@ PRO connector 4 (32-pin, black): [help: wirings-maxxecu_pinout]
 - F1 "GPO 23-30 flyback": if left unconnected, GPO 23 to 30 use the standard internal 30 V flyback (faster solenoid response). Wire F1 to the solenoid +12V supply to get a 12V flyback (slower, for some floating VVT solenoids). [pdf: pro p4]
 - CAN 2 on the PRO has no built-in termination resistor; fit about 120 ohm externally. [pdf: pro p4]
 - E4 is a 5 to 10 V configurable sensor supply, for sensors that need 8 or 10 V. A3 and A4 are configurable 0 to 5 V outputs. [pdf: pro p4]
-- Knock is connector 4 on REV10 and later PRO only: F2 knock 1, F3 knock 2, F4 knock ground. On earlier PRO F3 and F4 are sensor ground 3. Connecting a knock sensor to F3/F4 on an old unit puts it on sensor ground. [help: wirings-maxxecu_pinout, advanced-built_in_knock_control], [pdf: pro p4]
+- Knock is on connector 4 on REV10 and later PRO only: F2 knock 1, F3 knock 2, F4 knock ground. On earlier PRO F3 and F4 are sensor ground 3. Connecting a knock sensor to F3/F4 on an old unit puts it on sensor ground. [help: wirings-maxxecu_pinout, advanced-built_in_knock_control], [pdf: pro p4]
 
 ## 6. GEN2 connector MX1 (SPORT, TRACK, RACE)
 
@@ -175,7 +175,7 @@ Kit 2416, TE key 4-1437290-0. Identical on the three models. The PDF names pin 1
 
 ## 7. GEN2 connector MX2 (SPORT, TRACK, RACE)
 
-Kit 2417 for RACE and TRACK, kit 2557 for SPORT (not sold by TE), TE key 4-1437290-1 (RACE and TRACK). The first SPORT-only differences are in brackets; RACE and TRACK are identical on MX2. [help: wirings-maxxecu_gen2_pinout], [pdf: race-gen2 p11, track-gen2 p11, sport-gen2 p11]
+Kit 2417 for RACE and TRACK, kit 2557 for SPORT (not sold by TE), TE key 4-1437290-1 (RACE and TRACK). SPORT-only differences are in brackets; RACE and TRACK are identical on MX2. [help: wirings-maxxecu_gen2_pinout], [pdf: race-gen2 p11, track-gen2 p11, sport-gen2 p11]
 
 | Pin | Function | Pin | Function |
 | --- | --- | --- | --- |

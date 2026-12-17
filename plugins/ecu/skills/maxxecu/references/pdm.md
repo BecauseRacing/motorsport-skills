@@ -27,7 +27,7 @@ Pin numbers for the ECU are in [pinouts.md](pinouts.md); electrical rules for th
 - Outputs have current sensing, current limiting and fault handling. Outputs 3 to 8 are H-bridges (12 V or ground) and have current sensing for motor end-stop detection. [help: wirings-maxxecu_pdm20, settings-pdm-output_3_8_modes, settings-pdm-actuator_control]
 - Maximum total current 230 A. Above 160 A total the PDM20 must be mounted on a larger heat-conducting surface. [help: wirings-maxxecu_pdm20]
 - User outputs run inside the PDM even when the ECU is off. Outputs set to "Controlled from the ECU" are off when the ECU is off. [help: pdm_output_functions-pdm_user_outputs, pdm_output_functions-controlled_from_ecu]
-- PDM settings live in the tune under the names `PDM1 ...` (a second PDM `PDM2 ...`). The PDM settings are in the MTune definition file with versions: output current, supply and Auto Fault Reset from 1.1; undercurrent, soft start and low power mode from 1.125; output default state and output type from 1.133; PDM module ID from 1.151; brake-light strobe from 1.154; actuator control from 1.157. [mtune: pdmSettingsDefinitions.xml]
+- PDM settings live in the tune under the names `PDM1 ...` (a second PDM `PDM2 ...`). The MTune definition file gives the version that added each: output current, supply and Auto Fault Reset from 1.1; undercurrent, soft start and low power mode from 1.125; output default state and output type from 1.133; PDM module ID from 1.151; brake-light strobe from 1.154; actuator control from 1.157. [mtune: pdmSettingsDefinitions.xml]
 
 ## 2. Outputs, pins and current limits
 
@@ -132,7 +132,7 @@ MTune: PDM, PDM settings. [help: settings-pdm-settings]
 - Force one output to ECU supply: enabled by default. With no output assigned as ECU supply, OUT 1 reverts to ECU supply at boot. If disabled and nothing is ECU supply, the ECU must be powered another way to talk to the PDM. Tune `PDM1 Disable ECUSupply Check`. [help: settings-pdm-settings, settings-pdm-output_functions]
 - Constant on mode: the PDM is always on whatever the inputs say; "Ignition on" is kept active. For installations with an external main switch. Tune `PDM1 Force ON`. [help: settings-pdm-settings]
 - Low power mode (LPM), tune `PDM1 LPM Mode`, `PDM1 LPM Timeout`, `PDM1 LPM Custom Time` (definition range 20 to 31,536,000, scale 0.1; the help calls it seconds; added 1.152, and before 1.162 the time ran 10 times too short), `PDM1 LPM 5V`, `PDM1 LPM 12V`: [help: settings-pdm-settings, software_releases-1_152, software_releases-1_162], [mtune: pdmSettingsDefinitions.xml]
-  - Needs a hardware revision with it (section 11). The PDM enters it after a time with no input change and Ignition on off: 1 h, 12 h, 1 day, 2 days, custom, or 10 s for testing.
+  - Needs a hardware revision that has LPM (section 11). The PDM enters LPM after a time with no input change and "Ignition on" off: 1 h, 12 h, 1 day, 2 days, custom, or 10 s for testing.
   - In LPM the PDM turns off all outputs, the 5 V supply, CAN and the pull-ups. It wakes within 2 seconds on a change on any PDM input 1 to 7. CAN keypads cannot wake it.
   - To read switches the PDM briefly turns on the 5 V output and the Always on outputs (30 ms every 2 seconds) when "Turn on 5V in LPM" and "Turn on always on outputs in LPM" are enabled.
   - A CAN keypad fed from a plain Always on output flashes its LEDs every 2 seconds in LPM: feed it from "Always on (no wakeup pulse in low power mode)".
@@ -166,7 +166,7 @@ PDM output functions (MTune, PDM, Output functions; tune `PDM1 PinFunction N`, 0
 | Actuator control | drives two-direction motors between two positions |
 
 - Default tune: OUT 1 has function number 3 and OUT 17 has number 1, which matches the PDF defaults (ECU supply and always on) [inferred]. [mtune: default.MaxxECU-save]
-- The ECU can only talk to the PDM when the ECU is powered. Use OUT 1 for ECU supply; OUT 1 is assigned at first PDM start. [help: pdm_output_functions-ecu_supply]
+- The ECU can talk to the PDM only when it is powered. Use OUT 1 for ECU supply; OUT 1 is assigned at first PDM start. [help: pdm_output_functions-ecu_supply]
 - Power hold needs no extra wiring with the PDM; the extra time comes from the ECU power hold function (Outputs, Power hold). [help: pdm_output_functions-ecu_supply_power_hold]
 - ECU functions drive PDM outputs through Outputs, Output config: choose the PDM output and the function (PWM fuel pump, fan PWM). [help: pdm_output_functions-controlled_from_ecu]
 - PDM input functions (a wired input, a keypad button or a PDM internal output can trigger them; one active source is enough): Direct PDM output control, Horn, Ignition on, Lights brake, flash to pass, high beam, low beam, park, Main power safety shutdown, No direct function, Reset PDM faults, Starter, Turn signal hazard, left, right, Wipers high speed, low speed, park, Windshield washer, Actuator control. [help: pdm_input_functions]
@@ -196,7 +196,7 @@ PDM output functions (MTune, PDM, Output functions; tune `PDM1 PinFunction N`, 0
 - 11 to 30: output overload or short circuit (the output current exceeded Max A). 31 to 50: output current below the minimum (the undercurrent fault). 91: shutdown from the Main power safety shutdown input. The output number is probably code minus 10 or minus 30 [inferred from 20 outputs]. [help: information-pdm_error_codes, information-pdm_error_codes_11, information-pdm_error_codes_31, information-pdm_error_codes_91]
 - Reset: the MTune reset codes button or the R key, the Reset PDM faults input, Auto fault reset, or a power cycle. MDash cannot erase PDM error codes. [help: information-pdm_error_codes]
 - ECU error code 87 means "CAN: No PDM" in the real-time lookup. [mtune: ecuRealtimeDataDefinitions.xml]
-- Real-time channels in the ECU (output N = 1 to 20; MTune shows them as "PDM1 Out N {name} Voltage" and so on): voltage ID 599+N (V), current ID 619+N (A, 0.01 steps, range 0 to 45), state ID 671+N (duty %, lookup -1 = Fault); input voltages 639+N; PDM input voltage 647, PDM 5 V out voltage 648, PDM temperature 649 (C). The log has 675 (out 4) and 688 (out 17), which fits 671+N. Use the current channel to check what an output really carries against its pin rating. [mtune: ecuRealtimeDataDefinitions.xml], [log]
+- Real-time channels in the ECU (output N = 1 to 20; MTune shows them as "PDM1 Out N {name} Voltage" and so on): voltage ID 599+N (V), current ID 619+N (A, 0.01 steps, range 0 to 45), state ID 671+N (duty %, lookup -1 = Fault); input voltages 639+N; PDM input voltage 647, PDM 5 V out voltage 648, PDM temperature 649 (C). The log has 675 (out 4) and 688 (out 17), which fits 671+N. Use the current channel to check what an output carries against its pin rating. [mtune: ecuRealtimeDataDefinitions.xml], [log]
 
 ## 11. Hardware revisions
 
@@ -229,7 +229,7 @@ A CAN module with 12 analog inputs, 4 pulse inputs, 2 H-bridges (4 outputs) and 
 
 [help: wirings-maxxecu_expansion_module], [pdf: expansion p1-2]
 
-- Supply: 12V supply 1 is the main supply; supply 2 is used if the total load exceeds 10 A. The PDF shows a 10 to 30 A fuse. Pin 34 is "ENGINE GND" in the PDF pin list and "Power GND, main GND" in the help; the diagram draws it to "engine or chassis" with the label "ENGINE GND [MX1:9]" (MX1 numbering, a leftover from the GEN2 drawing). The GEN2 ECU rule is cylinder head. The module must power on with the ECU (any CAN module must be powered before or together with the ECU). [pdf: expansion p1-2], [help: can-modules]
+- Supply: 12V supply 1 is the main supply; supply 2 is used if the total load exceeds 10 A. The PDF shows a 10 to 30 A fuse. Pin 34 is "ENGINE GND" in the PDF pin list and "Power GND, main GND" in the help; the diagram draws it to "engine or chassis" with the label "ENGINE GND [MX1:9]" (MX1 numbering, a leftover from the GEN2 drawing). The GEN2 ECU rule is the cylinder head. The module must power on with the ECU (any CAN module must be powered before or together with the ECU). [pdf: expansion p1-2], [help: can-modules]
 - Sensors: sensor ground pins 5, 6, 16, 24 are interchangeable and never go to chassis or engine ground. Do not connect the ECU 5 V and the module 5 V; sensors on the module use the module 5 V. Shields are grounded only at the module end, to a sensor ground wire (no shield pin). The module has no built-in CAN termination resistor. [pdf: expansion p1]
 - Inputs: each AIN has a selectable pull-up (`Expmod 1 AIN 1 Pullup`, since MTune 1.160); pulse inputs take digital or VR with a selectable 5 V pull-up (`Expmod 1 Pulse 1 Pullup Enable`). Four modules exist in the tune (`Expmod 1` to `Expmod 4`). [pdf: expansion p1], [mtune: ecuSettingsDefinitions.xml]
 - Outputs: H-bridge "max 15 A selectable, 10 A continuous", 12 V outputs 5 A. The H-bridge PWM current limit is a configuration byte: 1 = 7.5 A, 2 = 9 A, 3 = 10.5 A, 4 = 12.5 A, 5 = 15 A (tune `Expmod 1 HBridge Current 1`). [pdf: expansion p1], [help: can-expansion_module]

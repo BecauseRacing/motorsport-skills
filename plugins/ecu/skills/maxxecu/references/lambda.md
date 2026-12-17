@@ -87,7 +87,7 @@ Fuel > Lambda Control [help: settings-fuel-lambda_control]:
   - "user table": `Lambda Freq Table`, 1-100, since 1.152 [help: software_releases-1_152] [maps: Lambdareg NB Freq FreqPt].
 - Narrowband step size `Lambdareg NB StepSize`: 0.2-5.0, default 1.
 - Wideband regulator gain `Lambdareg WB Gain`: 0-1000, default 20 (16 in 40 maps). The unit is not documented [maps: Lambdareg WB Gain].
-- Max positive `Lambda max corr Table` (0-100 %) and max negative `Lambda min corr Table` (-50-0 %), by RPM x MAP [maps: Lambda min corr Table]:
+- Max positive `Lambda max corr Table` (0-100 %) and max negative `Lambda min corr Table` (-50 to 0 %), by RPM x MAP [maps: Lambda min corr Table]:
   - The default positive table is +30 % everywhere, up to 300 kPa.
   - The default negative table is -35 % at 30 kPa and 1000-3000 rpm, -10 % at 130 kPa, and 0 from 200 kPa or 5000 rpm.
   - The help warns against large limits at high load: a failed sensor gets full authority. With a narrowband sensor, no correction at load.
@@ -120,7 +120,7 @@ The tune names start with "Fuel Trim". The match is inferred: the defaults (star
 ## 4. Autotune
 
 Autotune compares lambda with the lambda target and rewrites the main VE table [help: mtune-autotune_local, mtune-autotune_from_logfile]:
-- Needs correct base data and Multiply lambda on. With Multiply lambda off it does nothing.
+- Needs correct base data and Multiply lambda on; otherwise it does nothing.
 - It folds active closed-loop correction into VE, so the correction returns to about 0.
 - "Internal max correction limit of 30 %". The help does not say per run or in total; a cell further off needs repeated passes [assumed]. Do not run it during acceleration enrichment.
 - It ignores 4D axes. Since 1.136 the log autotuner works on the active 4D page, not page 1 [help: software_releases-1_136].

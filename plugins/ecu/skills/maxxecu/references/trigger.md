@@ -108,7 +108,7 @@ Contradiction: the scope text says digital inputs trigger at about 1.1 V [help: 
 it, for example the vendor's Honeywell cam sensor [help: wirings-connector_pinouts-triggers].
 
 **Filters**:
-- Advanced > Filters/error codes: "debounce digital inputs" removes very short extra pulses around a real edge, keep it
+- Advanced > Filters/error codes: "debounce digital inputs" removes very short extra pulses around a real edge; keep it
   on. "hide some trigger errors" hides errors that occur now and then, for example at start and stop
   [help: settings-advanced_filters_error_codes].
 - Pulse filter (MTune 1.137, Advanced > Filters/error codes [help: software_releases-1_137]): ignores pulses whose high
@@ -188,8 +188,8 @@ teeth after the cam edge. Count teeth after the cam edge on the scope and leave 
 
 ## 6. Sync without a cam sensor: MAP sync and crank deceleration
 
-**MAP sync** (HOME sensor type = MAP-sensor, Home signal = MAP sensor as sync on ITB or V-twin). The vendor calls it not
-recommended [help: trigger_system-map_sensor_as_sync_on_itb]:
+**MAP sync** (HOME sensor type = MAP-sensor, Home signal = MAP sensor as sync on ITB or V-twin). The vendor does not
+recommend it [help: trigger_system-map_sensor_as_sync_on_itb]:
 - ITB: MAP line between throttle blade and intake valve of one cylinder, no balance bridge. V-twin: plenum, cylinder 1
   found from the odd-fire pattern
   [help: trigger_system-map_sensor_as_sync_on_itb, trigger_system-map_sensor_as_sync_on_vtwin].
@@ -249,7 +249,7 @@ cylinder count" looks at 720 degrees [help: settings-inputs-triggers].
 3. Clamp the light on the lead of the first cylinder in the firing order [pdf: v1 p23].
 4. Change First tooth angle until the mark reads the lock angle (direction: below).
 5. Raise RPM. If the mark drifts, adjust "Ignition system delay" (Ignition > Ignition settings, default 40) until it
-   holds [help: settings-ignition-ignition_settings]. Unit µs (its screenshot). A longer delay
+   holds [help: settings-ignition-ignition_settings]. Unit us (help screenshot). A longer delay
    should fire earlier, so raise it if the mark retards with RPM [assumed].
 6. Untick the lock.
 
@@ -291,7 +291,7 @@ Diagnostics > Trigger logger plots the time in microseconds between edges on one
 [help: settings-diagnostics-trigger_logger]. It ignores the decoder settings; only the input sections (type, polarity,
 arming) matter. Set those first, with the scope [help: solutions_and_faq-trigger_problems].
 
-- Settings: enable, sample count (nothing shows until that many edges arrived), logging mode = TRIGGER, HOME/CAM or any
+- Settings: enable, sample count (nothing shows until that many edges have arrived), logging mode = TRIGGER, HOME/CAM or any
   DIN. It logs only the selected input [help: settings-diagnostics-trigger_logger].
 - Hover over a paused chart for tooth number and time. SHIFT+click sets a reference tooth for counting. "%" is the
   length relative to the previous gap: 301% means 2 missing teeth, because the gap is the normal interval plus two
@@ -410,7 +410,7 @@ KF-VE. 120: three VAG V6/V8 maps; 148: both Subaru EJ maps. 107, 116, 141: sever
 
 - Sequential fuel or COP with `Trigger Missing tooth Camsync` = 0 (no home): error 21, no start.
 - `Trigger Toothcount` and `Trigger Missingtoothcount` that do not match the wheel. They count only with Missingtooth
-  (`Trigger Wheeltype` 1) and Multitooth: beside another decoder 64 maps just keep the idle default 60-2
+  (`Trigger Wheeltype` 1) and Multitooth: with another decoder, 64 maps keep the unused default 60-2
   [maps: Trigger Wheeltype]. Do not read the wheel from them there.
 - First tooth angle copied from another engine and never checked with a light. BMW 60-2 maps hold 84-86 (M20, M30, M50,
   S50, S54) but 324 (M54, M50 VANOS plugin): a value fits one sensor setup only.

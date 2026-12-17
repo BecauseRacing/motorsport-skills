@@ -162,8 +162,8 @@ Technology, Racepak (through CAN2VNET), CANchecked, PowerTune, NexGenEFI, Elite 
 ## 5. OBD-II output and input
 
 Output (`OBD Enable`, `CAN OBD Bus`, from 1.90): answers OBD-II requests with live data only; no readiness,
-no trouble codes, no MIL [help: settings-can-obd2_output]. `OBD Mode` is the compliance the tool is
-told; data are the same for every choice. `OBD VIN`: A-Z and 0-9, up to 21 characters
+no trouble codes, no MIL [help: settings-can-obd2_output]. `OBD Mode` is the compliance reported to the
+tool; data are the same for every choice. `OBD VIN`: A-Z and 0-9, up to 21 characters
 [mtune: ecuSettingsDefinitions.xml]; some OEM protocols put the VIN on the bus.
 
 Input (from 1.121): `Get CLT From OBD2` and the same for IAT, TPS, MAP, VSS, Lambda, Torque, RPM replace the
@@ -202,8 +202,8 @@ resolution as set [mtune: ecuRealtimeDataDefinitions.xml].
 Sources: [help: settings-can-inputs] [mtune: ecuSettingsDefinitions.xml, helpDef.eng.xml] [maps: CANInVal {n} Scale].
 
 How the numbers were inferred:
-- Resolution. The help's formula has a fixed 0.1, written before the option existed; with it, the 0.1
-  becomes the chosen resolution. 0 = 0.1: the help's Mustang example (code 0) gives 0.1 x (16 + 1) = 1.7,
+- Resolution. The help's formula has a fixed 0.1, written before the option existed; with the option, the
+  0.1 becomes the chosen resolution. 0 = 0.1: the help's Mustang example (code 0) gives 0.1 x (16 + 1) = 1.7,
   and the Audi 1.8T plugin map reads VAG oil temperature (raw - 60) as offset -60, x 10 with code 0.
   101 = 1, not 0.1: the vendor load-in files read frequency in Hz, ethanol as Hz - 50 and u8 temperatures
   (offset -50, or DQ250 oil temperature with no offset) with 101 and no x 10, and the TCCxx thermocouple
@@ -268,7 +268,7 @@ and CAN Analyzer Filter Cnt [1246] counts filtered frames [help: settings-can-to
 
 Save data writes one row per frame: Bus;Dir;ID;Count;Time;Len;D0-D7;Period, ID as 0x hex, Dir In
 (other node) or Out (this ECU), Bus "CAN 1" or "CAN 2" [help: settings-can-tools-analyzer]. The script
-reads it, matches each tune item only on its own bus, and Dir In on an ID the ECU sends on that bus is a
+reads it and matches each tune item only on its own bus. Dir In on an ID the ECU sends on that bus is a
 proven collision.
 
 Test output: 8 static frames (`CANOutTest {n} ...`, from 1.127), DLC 1-8, manual or 1-200 Hz, standard or
@@ -300,7 +300,7 @@ Car-by-car notes: [can-devices.md](can-devices.md).
 
 ## 10. CAN IDs and conflicts
 
-The vendor keeps one ID list for vehicle protocols and module protocols [help: can-id_list]; the same list
+The vendor keeps one ID list for vehicle and module protocols [help: can-id_list]; the same list
 backs the "known CAN conflict" tune warning [help: settings-diagnostics-tune_problems-known_can_conflict].
 Not yet in it: the default protocol, KMS, CANchecked, CAN-AM, Lotus 2007/2009, Skidoo, Volvo, BMW EKPM,
 Fiat, Ford Falcon/Fiesta/S197 2005/S550, GM Epsilon/PPEI, Land Rover, Mazda BT-50, PSA, Renault, Toyota
@@ -377,7 +377,7 @@ once per bus with `--bus`.
 
 - Default 1.3 on the same bus as DSG, or 1.2/1.3 on a bus with an Audi, Porsche or GM E38 protocol.
 - A user CAN output on an ID the default protocol, a module or the OEM protocol already sends.
-- A user CAN input reading an ID that the ECU itself sends.
+- A user CAN input reading an ID the ECU itself sends.
 - CAN2 items in a tune for a one-bus ECU.
 - CAN input resolution not 0.1 feeding a table or comparison that assumes 0.1.
 - CAN input with Destination set to a core sensor (CLT, MAP, lambda) and no timeout.

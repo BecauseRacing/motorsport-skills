@@ -25,7 +25,7 @@ Throttle blip and throttle based limiters: [motorsport.md](motorsport.md).
 - Order the vendor gives: activate the output, wire body and pedal, calibrate pedal and throttle, test direction and find feed-forward duties, tune PID, then idle [help: settings-ethrottle]. Pedal and throttle position must be fully set up before the Throttle control page is touched [help: settings-ethrottle-throttle_control].
 - Disconnect the throttle connector while activating the output and set Throttle control, enable = Disabled, then reconnect before calibrating [help: settings-ethrottle].
 - Motor H-bridge outputs: GPO 11/12 and 13/14. Their current sensing is "DBW Current 1" and "DBW Current 2" [help: output_functions-actuator_control]. Hardware limits: 9 A per channel, circuit over 175 degC raises error 14 [help: information-error_codes-14].
-- Predefined throttles: picking one from the list replaces your current throttle settings, later edits stay [help: settings-ethrottle-throttle_control]. The list grew in 1.108, 1.116, 1.127 [help: software_releases-1_108, software_releases-1_127].
+- Predefined throttles: picking one from the list replaces your current throttle settings; later edits stay [help: settings-ethrottle-throttle_control]. The list grew in 1.108, 1.116, 1.127 [help: software_releases-1_108, software_releases-1_127].
 - Tune settings begin `DBW ` (pedal: `DBW FPS *`, throttle: `DBW TPS *`, second throttle: `DBW TPS 2 *`, `DBW 2 Enable`). 53 of 166 base maps have `DBW Enable` 1 [maps: DBW Enable].
 
 ## 2. Pedal and throttle calibration
@@ -65,7 +65,7 @@ Page: E-Throttle, Throttle control [help: settings-ethrottle-throttle_control].
 ### PID
 
 - PID mode: standard, dual, tables (1.142 for tables) [help: settings-ethrottle-throttle_control, software_releases-1_142].
-- Gains are "%/100" duty per error as on all PIDs [help: information-pid_control] Error is in percent of throttle: Throttle 1 target error [489] is logged in % [mtune: ecuRealtimeDataDefinitions.xml]. P and D range 0 to 2000 in 0.1 steps, I 0 to 650 in 0.01 steps, rescaled in 1.103 [mtune: ecuSettingsDefinitions.xml]. "PID gain multiplier" (`DBW PID Multiply`) exists for backward compatibility.
+- Gains are "%/100" duty per error as on all PIDs [help: information-pid_control]. Error is in percent of throttle: Throttle 1 target error [489] is logged in % [mtune: ecuRealtimeDataDefinitions.xml]. P and D range 0 to 2000 in 0.1 steps, I 0 to 650 in 0.01 steps, rescaled in 1.103 [mtune: ecuSettingsDefinitions.xml]. "PID gain multiplier" (`DBW PID Multiply`) exists for backward compatibility.
 - PID speed: Fast is recommended, and PID values must be retuned when it changes [help: settings-ethrottle-throttle_control]. Base maps: 1 in 120 maps, inferred as Fast [maps: DBW PID Speed].
 - PWM frequency: 3000 to 6000 Hz is quietest. The help says 0 means 1000 Hz [help: settings-ethrottle-throttle_control], but the current definition allows 100 to 10000 Hz (since 1.136), so 0 only appears in old tunes (16 base maps) [mtune: ecuSettingsDefinitions.xml]. Base maps use 1000 in 141 [maps: DBW PWM Freq].
 - Deadband holds duty constant near target; use 0, or 0.1 if hunting persists. Range 0 to 5%. Base maps: 0.2 in 84, 0 in 81; default tune 0 [maps: DBW Deadband] [mtune: ecuSettingsDefinitions.xml].
@@ -122,7 +122,7 @@ Since MTune 1.116. Needs a calibrated, well tuned throttle [help: settings-ethro
 - Inputs: Set (minimum, also makes the page visible), Abort (needed), Brake pedal/stop light active (needed to cancel), Accelerate (recommended), Decelerate, Resume (optional); Cruise control enable switch since 1.136. Buttons must be momentary [help: settings-ethrottle-cruise_control, software_releases-1_136].
 - OEM CAN with built in cruise: BMW E46 330i MS43 and Porsche 996 2001 ME 7.8, plus more added later. Do not set cruise inputs at the same time [help: settings-ethrottle-cruise_control, software_releases-1_154].
 - Limits: min speed, max speed, max rpm, max rpm change (allowed difference from the locked rpm). Plus P, I, D [help: settings-ethrottle-cruise_control]. Tune names `Cruise Min Speed`, `Cruise Max Speed`, `Cruise Max RPM`, `Cruise Max RPM Diff`, `Cruise PID P Gain`; `Cruise MaxTPS Table` [maps: Cruise Min Speed]. `Cruise Enable` is 1 in 8 and 2 in one base map [maps: Cruise Enable].
-- Tuning steps: confirm "CruiseCtrl Filtered Speed" and "CruiseCtrl State" is 0; set all PID to 0; press Set, state becomes 1 and the speed locks (CruiseCtrl Locked Speed); press the brake, state returns to 0; then raise the gains until locked and filtered speed agree without hunting [help: settings-ethrottle-cruise_control].
+- Tuning steps: check "CruiseCtrl Filtered Speed", and that "CruiseCtrl State" is 0; set all PID to 0; press Set, state becomes 1 and the speed locks (CruiseCtrl Locked Speed); press the brake, state returns to 0; then raise the gains until locked and filtered speed agree without hunting [help: settings-ethrottle-cruise_control].
 - Overrun fuel cut interplay: bugs with overrun while cruise was active were fixed in 1.142 and 1.143 [help: software_releases-1_142, software_releases-1_143].
 
 ## 8. Wiring notes

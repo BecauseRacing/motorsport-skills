@@ -18,7 +18,7 @@ Contents (read only the section you need):
 - 12. Contradictions in the help
 - Flaws to look for
 
-Every limit and cut in MTune 1.162.1, its tune-file names, the numbers that appear in a log, and what the
+Every limit and cut in MTune 1.162.1, its tune-file names, the numbers a log shows, and what the
 vendor's own base maps leave on or off. Error code details are in [error-codes.md](error-codes.md); the
 log channels in [log-channels.md](log-channels.md); the tables in [tables.md](tables.md).
 
@@ -90,7 +90,7 @@ Fuel cut reason [584] and Ignition cut reason [585] share one bit list. Retard r
   [mtune: ecuRealtimeDataDefinitions.xml].
 - Bugs fixed: the live logger showed the real-time reason instead of the logged one (1.118); the nitrous reason
   was wrong (1.118); lean soft cut showed no reason (1.142) [help: software_releases-1_118, software_releases-1_142]. Logs from
-  older firmware can lack these.
+  older firmware can show these bugs.
 
 ## 3. Rev limit
 
@@ -118,7 +118,7 @@ MTune: Limits -> Rev limit [help: settings-limits-rev_limit]. Tune names start `
 - **RPM regulator** (new in 1.161): a PI loop (`RevLimit CutRegulator PGain`, `IGain`) sets the cut percent to hold
   the limit. RPM source "RPM fast" (every tooth) is recommended; plain RPM updates once per 360 degrees (720 on
   odd-fire). Optional **throttle control** closes the e-throttle to cut less: needs e-throttle and the regulator,
-  target cut 10-30%, close speed from 40-150%, open speed 100-400%. Turbo engines: keep retard small, because
+  target cut 10-30%, close speed 40-150%, open speed 100-400%. Turbo engines: keep retard small, because
   retard builds boost that fights the throttle [help: settings-limits-rev_limit, software_releases-1_161].
 - Hard RPM lock: section 7.
 
@@ -152,8 +152,8 @@ MTune: Limits -> Rev limit [help: settings-limits-rev_limit]. Tune names start `
 ## 5. Boost cut, lean power cut, EGT power cut, oil pressure cut
 
 Boost, lean and EGT cut share a reactivation rule (1.110): after a cut, power returns only when TPS falls below
-a set value (default 10%); only in mode "Below fixed TPS or throttle change %" also when TPS changes by a set percent
-(default 20%) from where the fault occurred (`BoostCut React Mode`,
+a set value (default 10%). In mode "Below fixed TPS or throttle change %" it also returns when TPS changes by a set
+percent (default 20%) from where the fault occurred (`BoostCut React Mode`,
 `LeanCut React TPS`, `EGTCut React TPS Delta` and so on) [help: settings-limits-boost_cut, settings-limits-lean_power_cut,
 settings-limits-egt_power_cut][mtune: default.MaxxECU-save]. Oil cut has none; it uses its own cut behaviour. With e-throttle,
 TPS here is the pedal position [help: settings-ethrottle-throttle_position]. A driver who stays flat on the
@@ -357,7 +357,7 @@ inferred from list order.
 10. **Reactivation lets the pedal re-open.** Release below 10% TPS and the cut ends; a rolling driver can
    re-trigger repeatedly. Each retrigger sets the code again; only the last code is logged.
 11. **Soft cuts are partial.** Lean soft cut and rev control band are partial cuts. They can mask a sustained
-   fault for the time `LeanPowerCut Soft Time` or the control range allows.
+   fault for as long as `LeanPowerCut Soft Time` or the control range allows.
 12. **Overrides.** With its option on, the secondary rev limit turns off traction and power management; rolling
    launch overrides the speed limiter [help: settings-limits-rev_limit, software_releases-1_136].
 13. **Hidden codes.** `Ignore Some TriggerErrors` holds 170 in 156 maps and in the MTune default; the definitions
@@ -406,7 +406,7 @@ inferred from list order.
 | DCT clutch slip | 211 | Engine cut, on by default | information-error_codes-211 |
 | Warning channel n | 221-237 | Code (cut if configured) | information-error_codes-221 |
 
-Reading the code live: Last error code [71] has a text lookup in MTune (1.157) and the number in the log
+Reading the code live: MTune shows Last error code [71] as text (1.157); the log holds the number
 [help: software_releases-1_157].
 
 ## 12. Contradictions in the help

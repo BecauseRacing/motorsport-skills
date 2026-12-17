@@ -40,7 +40,7 @@ order of corrections, or on arbitration between functions that act on the same o
 Not documented, so not stated here as fact: the order in which the ignition corrections add up, how
 the percent fuel corrections combine (add or multiply), how two cut percentages combine, the order
 of throttle target modifiers, and table edge behaviour for the main tables. Where this file gives a
-rule for those it says [assumed]. The way to settle each on a car is to log the reason channels and the
+rule for those it says [assumed]. To settle each on a car, log the reason channels and the
 per-function channels listed in sections 6 to 8.
 
 ## 2. Power-up, key-off and power hold
@@ -62,7 +62,7 @@ What happens at power-on, in no documented order:
   external sensor [help: settings-analog_inputs, settings-fuel-fuel_baro_trim]. Lowest internal BARO
   30 kPa since 1.157 (was 40) [help: software_releases-1_157].
 - If the ECU resets with the engine turning (supply dip), it samples MAP under vacuum; what the
-  firmware does then is not documented, BARO [95] in the log shows it. BARO feeds the baro trim, boost
+  firmware does then is not documented; BARO [95] in the log shows it. BARO feeds the baro trim, boost
   targets "above current baro", baro corrected boost activation and the fuel pressure modes
   [help: settings-boost_control-closed_loop_targets, settings-boost_control-closed_loop_pid,
   settings-fuel-pressure_sensor]. The help's example for baro corrected activation (120 kPa, BARO 95,
@@ -211,7 +211,7 @@ Limiter Active [1107] [mtune: ecuRealtimeDataDefinitions.xml]. Bit list: [protec
   - Idle ignition control moves the angle inside its own range; whether IAT and CLT corrections still
     apply is a setting (`Ign UserAdj on idle`) [help: settings-ignition-idle_control].
 - Limits last: the final angle is clipped to the angle range (default 80 BTDC, 50 ATDC)
-  [help: settings-ignition-ignition_settings]. Power management contradicts itself: a note says power
+  [help: settings-ignition-ignition_settings]. The power management help contradicts itself: a note says power
   management plus time-after-launch limiting can only retard the total, while its "allow ignition advance"
   option says it can add advance over the base table [help: settings-motorsport-power_management]. Log
   [80] with the option on before trusting either.
@@ -265,7 +265,7 @@ dual mode: [idle.md](idle.md).
 | Lua-fed AIN | Not refreshed for 100 ms | Reverts to the default input | [help: advanced-lua_user_scripts-api_reference-io] |
 
 - MTune defaults: `IATSensor Failsafe` and `CLTSensor Failsafe` 0 (off), `TPS Faildetect` 1
-  [mtune: default.MaxxECU-save]; off, a broken sensor is read as its voltage says.
+  [mtune: default.MaxxECU-save]. When off, a broken sensor reads as its voltage says.
 - A 30 C fail-safe CLT reads as a cold engine: warm-up enrichment returns and CLT warnings stay quiet
   ([protection.md](protection.md) section 10).
 
@@ -406,7 +406,7 @@ Read and write at connection [help: software_releases-1_114, software_releases-1
 - Not in any tune file: the ECU RPM lock (1.161) and the hardware key (GEN2, 1.160) live in the ECU.
   Loading a tune or a factory reset does not remove the RPM lock [help: settings-configuration-ecu_lock,
   settings-configuration-manual_firmware_update]. A tune locked to an HWID (1.162) runs on no other ECU.
-- Firmware change from a test MTune to the same release number, the vendor route is: save the tune,
+- Vendor route for a firmware change from a test MTune to the same release number: save the tune,
   update, write `default.MaxxECU-save` to set every new setting to its default, then open the saved
   tune online and write it [help: information-mtune_upgrade_test_version_to_the_same_release_version].
   Using the same route for a normal update is our choice, not the vendor's [assumed]. Downgrading from

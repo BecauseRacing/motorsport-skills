@@ -46,7 +46,7 @@ advanced-8hp_standalone_controller].
 
 | Item | 8HP | BMW DCT | VAG DSG | GM/Toyota auto | Mercedes 722.6 |
 | --- | --- | --- | --- | --- | --- |
-| MaxxECU model | all models [help: advanced-8hp-faq] | all models [help: advanced-bmw_dct-installation] | all models listed as "all MaxxECUs" [help: advanced-vag_dsg] | PRO for all (index page); A650E page: GEN2 RACE or PRO; A340E page: PRO recommended, smaller models lack I/O. The pages disagree [help: wirings-auto_transmissions, wirings-auto_transmission-toyota_a650e] | not stated |
+| MaxxECU model | all models [help: advanced-8hp-faq] | all models [help: advanced-bmw_dct-installation] | all models ("all MaxxECUs") [help: advanced-vag_dsg] | PRO for all (index page); A650E page: GEN2 RACE or PRO; A340E page: PRO recommended, smaller models lack I/O. The pages disagree [help: wirings-auto_transmissions, wirings-auto_transmission-toyota_a650e] | not stated |
 | Cable harness | MaxxECU 8HP GEN1 harness, ID 2283 (Dodge shifter) or 2287 (BMW shifter) [help: advanced-8hp-installation_and_wiring] | ID 2015 (M3 GEN1) or 2254 (M4 GEN2) [help: advanced-bmw_dct-installation] | OE 20-pin (DQ250) or 16-pin (DQ500) connector, MaxxECU part 2121 for the 20-pin [help: advanced-vag_dsg] | own wiring | own wiring |
 | TCU | OE GEN1 TCU, supported part number list, reflashed to MaxxECU Dodge firmware | OE TCU; GEN1 M3: GTS-based firmware needed; GEN2 M4: custom firmware | OE TCU from a MED 9.1 car, hardware ID list | none (direct solenoids) | real EGS52 |
 | Flash tool | ACDP2 8HPxx TCU tool (product 2277); only this tool reads and writes the full memory area [help: advanced-8hp-reflash_procedure] | GEN1: INPA with WinKFP; GEN2: xHP flash tool app [help: advanced-bmw_dct-bmw_dct_tcu_firmware_flashing] | not required | none | not stated |
@@ -65,7 +65,7 @@ is "still in BETA" while another says public BETA; both mean unfinished.
 
 Single and dual CAN. Only the PRO has two CAN buses; all other models have one [pdf: quickstart p3]. The
 BMW protocol should sit on one bus because of the message load [help: can-peripherals-bmw_e92_dct]. The 8HP protocol listens only on its configured bus on
-dual-bus ECUs since 1.160 [help: can-peripherals-dodge_8hp]; the 1.160 note for the vehicle CAN integrations says the same, and for DCT and DSG it is [assumed]. A DCT on a different bus
+dual-bus ECUs since 1.160 [help: can-peripherals-dodge_8hp]; the 1.160 note for the vehicle CAN integrations says the same; for DCT and DSG it is [assumed]. A DCT on a different bus
 from the E9x vehicle integration needs 1.161 or newer; the GEN1 DCT checksum of 0x1D0 was fixed in 1.162 [help: software_releases-1_161, software_releases-1_162].
 
 ## 3. What the TCU needs and what it reports
@@ -123,9 +123,9 @@ Rules the help states for all of them:
   and use it as the load axis [help: advanced-8hp-mtune_control, advanced-bmw_dct-mtune_control].
 - Torque reduction request: the TCU asks the engine for less torque during a shift. MaxxECU turns that into a
   shiftcut (cut %, retard, ramp back). The size of the request in Nm is for information; the tuner decides how much cut.
-  8HP "always better to start with too much reduction than too little" [help: advanced-8hp-shift_control].
+  8HP: "always better to start with too much reduction than too little" [help: advanced-8hp-shift_control].
 - Direction: the torque value goes from MaxxECU to the TCU (8HP channel 901, DCT 719, DSG 1012); the TCU sends its reduction request and target back (8HP 903 and 911, DCT 1019 and
-  777, DSG 1014) [mtune: ecuRealtimeDataDefinitions.xml]. A value reported too low means clutch slip, too high means hard shifts and adaptation codes; section 7 of
+  777, DSG 1014) [mtune: ecuRealtimeDataDefinitions.xml]. Torque sent too low means clutch slip, too high means hard shifts and adaptation codes; section 7 of
   [tcu-8hp-dct-dsg.md](tcu-8hp-dct-dsg.md) lists what else the TCU needs.
 - The torque tables in the base maps are real but differ by engine: table maxima run from 700 to 1400 Nm (8HP) and 550 to 1023 Nm (DCT), 0 where unused
   [maps: DCT Torque Table, Dodge 8HP Torque Table].
@@ -177,8 +177,8 @@ or PRO [help: wirings-auto_transmission-toyota_a340e_a341e, wirings-auto_transmi
 If the common terminal is +12 V (stock), use a DIN with pull-ups off or a 0 to 5 V AIN.
 
 General settings [help: settings-transmission_control-general_settings]:
-- Shift mode: manual (selector or buttons) or automatic. The system never shifts above the selector position
-  (`TransCtrl ShiftMode`, 0 or 1).
+- Shift mode (`TransCtrl ShiftMode`, 0 or 1): manual (selector or buttons) or automatic. The system never
+  shifts above the selector position.
 - Speed source: independent calculation from drive shaft speed, or driven wheel average. The help repeats the
   manual-mode sentence under the second option; it is a copy error.
 - Axle ratio, wheel circumference (`TransCtrl FinalGear`, `TransCtrl WheelCirumference`). Input shaft speed is
@@ -194,7 +194,7 @@ The table is up and down curves per gear against load (`Shift 1 Up Speed`, `Shif
 points each) dragged on the screen. A second set (`Shift pt2 ...`) is selected by the digital input Auto
 transmission, switch to 2nd shift table. The RT value Shift Mode shows which table is in use. RPM based WOT shifting:
 enable, always or by the input Auto transmission, enable WOT RPM shift; min TPS (`TransCtrl RPMShift Min TPS`, 65 to 75);
-shift to shift delay; shift RPM per gear (`TransCtrl RPMShift RPM1` to `RPM6`, 2000 to 16000, defaults 6000, 6900, 6900, then 0; timeout default 2 s; min TPS default 75). Enter RPM that
+shift to shift delay; shift RPM per gear (`TransCtrl RPMShift RPM1` to `RPM6`, 2000 to 16000, defaults 6000, 6900, 6900, then 0; timeout default 2 s; min TPS default 75). Enter RPMs that
 include the transmission's own shift delay [help: settings-transmission_control-shift_points_rpm_based].
 Automatic transmissions cut on upshifts only since 1.148 (see [motorsport.md](motorsport.md)).
 
@@ -220,7 +220,7 @@ Mercedes W203, W209, W211 vehicle CAN integration (500 kbit/s CAN C, 2000 to 200
 car CAN. Two independent parts, one bus or two:
 - Vehicle CAN integration (engine ECU side): transmits 0x308, 0x312, 0x210, 0x212, 0x608, 0x580; listens for ABS 0x200, 0x208,
   climate 0x410, ignition module 0x240, steering column 0x238.
-- Transmission control for a standalone EGS52: also simulates the whole car: shifter or paddles 0x232, ABS and ESP frames
+- Transmission control for a standalone EGS52, which also simulates the whole car: shifter or paddles 0x232, ABS and ESP frames
   with counters and parity 0x200, 0x208, 0x300, 0x328, ignition 0x240, gateway 0x248, climate 0x410. It reads 0x218 (torque
   request and gear status), 0x338 (turbine speed), 0x418 (gear display, selector, oil temperature). Wheel speeds for the gearbox
   are derived from vehicle speed.
@@ -262,7 +262,7 @@ sport ECU to MaxxECU and CAN speed (default 500 kbit/s). MaxxECU transmits 0x451
 - No gear engages: brake input missing (8HP, DCT, DSG), TCU power sequence wrong, stored TCU codes, shifter emulation plus OE shifter, a CAN
   collision. [help: advanced-8hp-faq, advanced-bmw_dct]
 - Strange DTCs after a MaxxECU firmware flash: TCU stayed powered during the update. Clear and restart. [help: advanced-bmw_dct]
-- DSG goes to neutral or odd behaviour: the default CAN output v1.3 is on the DSG bus, or a PDM20 (ID 0x50) is on a car with airbag modules.
+- DSG goes to neutral or behaves oddly: the default CAN output v1.3 is on the DSG bus, or a PDM20 (ID 0x50) is on a car with airbag modules.
   [help: advanced-vag_dsg]
 - CAN collisions in a car that keeps ABS, cluster or steering controls: use the CAN analyzer against the CAN ID list; the 8HP page says problems are
   likely even when the car is not listed, and advises wiring signals directly to inputs [help: advanced-8hp_standalone_controller].
@@ -309,7 +309,7 @@ shifted with a shift counter) is in [motorsport.md](motorsport.md) section 9. Ra
 - No 4D axis for shift status in the shiftcut tables, so up and down use one time.
 - Rev limit below the highest shift RPM (8HP, 500 rpm above is advised), or e-throttle absent and blip expected.
 - Speed from MDash GPS for a DCT; wheel circumference and final ratio never verified against GPS.
-- Two CAN protocols on one bus without a collision check; default CAN 1.3 on a DSG bus.
+- Two CAN protocols on one bus without a collision check; default CAN output v1.3 on a DSG bus.
 - Lockup disable RPM below idle; TCC enabled with no input shaft sensor and a max RPM difference above 0.
 - Auto transmission with no line pressure sensor; line pressure table never measured.
 - Launch gear enabled on an automatic box without a transbrake input defined.

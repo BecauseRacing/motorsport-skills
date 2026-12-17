@@ -29,13 +29,13 @@ MTune blinks the red label "configuration problem detected!" in Diagnostics, Tun
 | No secondary injector outputs | Staged injection on, no output set to Secondary injector | Assign the outputs in Output config, or switch staging off [help: settings-diagnostics-tune_problems-no_secondary_injector_outputs_set] |
 | Primary injector flow tracking has an invalid value | MTune 1.144 and earlier stored a flow table choice that ignored the table; since 1.145 it shows as INVALID | Choose fixed flow with default pressure compensation, or the fourth option (flow table) [help: settings-diagnostics-tune_problems-primarly_injector_flow_tracking_invalid] |
 | TracMod no longer supported | Old Traction CAN module enabled; support ended in 1.154 (1.153 was the last) | Disable it [help: settings-diagnostics-tune_problems-discontinued_tracmod_support] |
-| Known CAN conflict | Enabled CAN protocols use overlapping IDs | A dual-CAN ECU (PRO, GEN2 TRACK, RACE) with the devices on separate buses; list in [can.md](can.md) [help: settings-diagnostics-tune_problems-known_can_conflict] |
+| Known CAN conflict | Enabled CAN protocols use overlapping IDs | Use a dual-CAN ECU (PRO, GEN2 TRACK, RACE) with the devices on separate buses; list in [can.md](can.md) [help: settings-diagnostics-tune_problems-known_can_conflict] |
 | Memory almost full / fragmented | Settings and table memory over 93 %, or fragmented; the logger memory is not involved | Shrink tables or drop True 4D, then Reorganize memory (Configuration, Manual firmware update, table memory usage) [help: settings-diagnostics-tune_problems-memory_almost_full_or_fragmented] |
 | Location Access Turned off | Windows location permission is off, so MTune cannot scan for GEN2 WiFi ECUs | Turn it on in Windows privacy settings [help: settings-diagnostics-tune_problems-location_permission_turned_off] |
 
 ## 3. Which ones `maxxecu_tune.py check` covers
 
-Rules present in the script: AIN class twice, pulse function twice, output function on more than 4 outputs, firing order, 1-cylinder wasted spark, INVALID injector flow tracking (primary and secondary), TracMod from 1.154, DIN functions on a GEN2 ECU. A repeated DIN function is a warning in the script; MTune lists it as a configuration problem.
+Rules in the script: AIN class twice, pulse function twice, output function on more than 4 outputs, firing order, 1-cylinder wasted spark, INVALID injector flow tracking (primary and secondary), TracMod from 1.154, DIN functions on a GEN2 ECU. A repeated DIN function is a warning in the script; MTune lists it as a configuration problem.
 
 Missing from the script:
 - Analog / digital input conflict.

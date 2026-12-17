@@ -30,8 +30,8 @@ MaxxECU works in percent of the fuel a theoretically ideal engine would need. Th
 
     Fuel load % = VE table x MAP x corrections / lambda target
 
-- "Fuel load" can exceed 300 % on turbo engines. It becomes a pulse via displacement, fuel type and injector flow, plus dead time; nearly linear [help: information-fuel_calc_model].
-- MAP really multiplies: the vendor's VE screenshot reads 95 at 300 kPa, and in the 57 base maps whose MAP axis reaches 250-400 kPa the top row peaks at 67-151 (median 92), not 2-3x the 100 kPa row. VE is near-physical; boost is carried by MAP [help: mtune-autotune_local] [maps: VE Table 1]. The reference pressure (MAP/100 kPa or MAP/baro) is not documented. [assumed]
+- "Fuel load" can exceed 300 % on turbo engines. It becomes a pulse, nearly linearly, via displacement, fuel type and injector flow, plus dead time [help: information-fuel_calc_model].
+- MAP does multiply: the vendor's VE screenshot reads 95 at 300 kPa, and in the 57 base maps whose MAP axis reaches 250-400 kPa the top row peaks at 67-151 (median 92), not 2-3x the 100 kPa row. VE is near-physical; boost is carried by MAP [help: mtune-autotune_local] [maps: VE Table 1]. The reference pressure (MAP/100 kPa or MAP/baro) is not documented. [assumed]
 - A VE change in % is the same % of fuel load and of effective pulse [568], since every term multiplies. Pulse [63] and duty [64] also hold dead time, so they move less: 1.0 ms dead time + 4.0 ms effective, +5 % VE (60 to 63) gives 5.0 to 5.2 ms, +4 %. Judge it by lambda or [568], not duty.
 - The public log has duty, MAP, RPM and lambda but no VE, pulse, dead time or tune, so it cannot separate the MAP term from the VE shape [log].
 - No built-in air-temperature density term is documented. The only IAT term in the help is the IAT trim table (section 10). See the flaw list.
@@ -53,7 +53,7 @@ Order as far as documented; step 6 and the placement of 9-11 follow from the for
 | 11 | Sequential 360 on 4-stroke: half the load per event; group 360/180 split the pulse in 2/4 | [help: settings-fuel-fuel_inj_general] |
 | 12 | Fuel cuts; at 100 % cut the logged pulse reads 0.00 (since 1.150) | [help: software_releases-1_150] |
 
-The order of the percent terms against each other (step 7) is not documented. Whether they add or multiply is not stated either.
+The order of the percent terms (step 7) is not documented, nor whether they add or multiply.
 
 Duty: "Fuel duty primary" [64] is open time over cycle time; 100 % means the injector never closes. The help says flow stops being linear at 75-90 % duty [help: information-fuel_calc_model] [log].
 
@@ -125,7 +125,7 @@ Ethanol sensor (Inputs > Ethanol sensor): averaging, hold at load and custom cal
 
 **Injection method** `Fuel Injmethod` [help: settings-fuel-fuel_inj_general]:
 - Simultaneous 720; Group 720 (odd and even outputs alternate).
-- Group 360 and Group 180 (since 1.144, for TBI with fewer injectors than cylinders): the pulse is split in 2 or 4. Better distribution, less usable flow and low-load precision.
+- Group 360 and Group 180 (since 1.144, for TBI with fewer injectors than cylinders): the pulse is split in 2 or 4. Better distribution; less usable flow and less low-load precision.
 - Sequential 360 (4-stroke): every 360 deg, half the load each event.
 - Sequential 360 (2-stroke/wankel/rotary): every 360 deg, full load each event.
 - Sequential 720: needs a cam sensor. Wrong cycle: change the cam position in Inputs > Trigger.
@@ -149,7 +149,7 @@ Staged injection (`SecFuel Enable`, modes, min secondary pulse) and aux injectio
 
 Fuel priming [help: settings-fuel-fuel_prime]:
 - Pump prime time at power-on, default 3 s (`Pump Prime Time`: 3 in 150 maps) [maps: Pump Prime Time].
-- Prime pulse `Primepulse Enable`: disabled / on first trigger signal / on sync. Amount from `Primepulse Fuel Table` vs CLT (0-1000, unit not documented) [mtune: ecuSettingsDefinitions.xml]; typical 120 at -30 C to 10 at 90 C [maps: Primepulse Fuel Table]. 1 in 158 maps and the default (by option order "on first trigger"; inferred) [mtune: default.MaxxECU-save]. Before 1.148 it was 10 % of the set amount. Priming was broken from 1.161 until 1.162 [help: software_releases-1_148, software_releases-1_162].
+- Prime pulse `Primepulse Enable`: disabled / on first trigger signal / on sync. Amount from `Primepulse Fuel Table` vs CLT (0-1000, unit not documented) [mtune: ecuSettingsDefinitions.xml]; typical 120 at -30 C to 10 at 90 C [maps: Primepulse Fuel Table]. Mode 1 in 158 maps and the default (by option order "on first trigger"; inferred) [mtune: default.MaxxECU-save]. Before 1.148 it was 10 % of the set amount. Priming was broken from 1.161 until 1.162 [help: software_releases-1_148, software_releases-1_162].
 - Manual prime (since 1.160): with the engine at 0 RPM, TPS over 95 % (e.g. a double pedal press) runs the pump, waits, then fires a set number of injector pulses (`ManualPrime Pulse Table`). "Run pump before prime" (s) builds pressure first [help: settings-fuel-fuel_prime, software_releases-1_160].
 
 Cranking [help: settings-fuel-fuel_start_warmup_ase, settings-configuration-engine_settings]:
@@ -168,7 +168,7 @@ Fuel > Acceleration Enrichment [help: settings-fuel-fuel_acc_enrich]:
 - Enable `AccEnrichment Enable`: disabled / time based / event based (event based since 1.123). Default 2. Event based gives a shorter enrichment at high RPM [help: software_releases-1_123]. Maps: 1 in 102, 2 in 55; the mapping is not confirmed.
 - Source `AccEnrichment Source`: TPS/pedal (0 in 146 maps), e-throttle position or e-throttle target. With dual e-throttle, throttle 1 is used.
 - Time mode: hold time, then decay time to 0. Maps: hold 0.1 s, decay 0.1 s [maps: AccEnrichment HoldTime, AccEnrichment DecayTime].
-- Event mode: hold events, then the decay rate cuts it each event. One event = one cylinder's injection. Maps: 2 events, rate 50 [maps: AccEnrichment Hold Events, AccEnrichment Decay Rate].
+- Event mode: hold events, then the decay rate reduces it each event. One event = one cylinder's injection. Maps: 2 events, rate 50 [maps: AccEnrichment Hold Events, AccEnrichment Decay Rate].
 - Min TPS rate `AccEnrichment MinTpsDot` (%/s, default 25): the trigger threshold, also used mirrored for negative rates. Maps: 20-30 [maps: AccEnrichment MinTpsDot]. The minimum allowed became 0.0 in 1.142.
 - `AccEnrichment Table`: % fuel added of base fuel (-600 to 600), TPS Rate [103] (%/s) by RPM [help: settings-fuel-fuel_acc_enrich]. Typical 80 % at 2000 %/s and 1000 rpm, down to 2-5 % at 6000 rpm [maps: AccEnrichment Table]. Negative-rate rows remove fuel on lift-off. They did not work in event mode until 1.160 [help: software_releases-1_160].
 - `AccEnrichment CLTCorr Table` vs CLT: more AE when cold. Typical 120 at -40 C to 0 at 80 C. The unit is undocumented; 0 when warm suggests "+ % of AE", not a multiplier [maps: AccEnrichment CLTCorr Table]. [assumed]
@@ -224,7 +224,7 @@ Fuel > Overrun Cut [help: settings-fuel-overrun_fuel_cut]:
 - Deactivation RPM: fuel returns below it. A CLT list (`OverrunFuelCut RPM CLTpt` / `RPMpt`; typical 3000 rpm at -30 C, 2000 rpm from 40 C) or a 4D table `OverrunFuelCut RPM Table` (since 1.124, 800-18000 rpm) [maps: OverrunFuelCut RPM RPMpt]. A comment in the definitions marks the two lists "not used in 1.124", yet `Overrun TableMode` is 0 in 139 maps and the default. 1 (7 maps, all with a filled table) = table (inferred). 255 sits in 19 maps with an empty 1 x 1 table of 0 rpm: undocumented; set the mode explicitly [mtune: ecuSettingsDefinitions.xml] [maps: Overrun TableMode, OverrunFuelCut RPM Table].
 - Overrun ignition retard (since 1.162): ramps timing before the cut and after it, for automatics. Retard angle and ramp times; `Overrun Retard Mode` [help: software_releases-1_162].
 - Reactivation enrichment (since 1.157): a % burst when overrun ends. Hold and decay come from acceleration enrichment. Before 1.159 it could stick on if its threshold was below the AE value at re-entry [help: software_releases-1_157, software_releases-1_159].
-- Digital input "overrun fuel cut disable" (1.137); a blip request also disables it (1.142). Before 1.136 overrun beat anti-lag [help: software_releases-1_137, software_releases-1_142, software_releases-1_136].
+- Digital input "overrun fuel cut disable" (1.137); a blip request also disables it (1.142). Before 1.136 overrun overrode anti-lag [help: software_releases-1_137, software_releases-1_142, software_releases-1_136].
 - Overrun uses the closed-loop cut reactivation delay ([lambda.md](lambda.md)).
 
 ## 14. Fuel pressure sensor and virtual fuel tank
@@ -263,7 +263,7 @@ DI (injectors, high-pressure pump) is not supported; port injectors on a DI engi
 ## 17. Flaws to look for
 
 - Multiply lambda off with an enriched lambda table: only closed loop sees the target and fights VE up to its limits.
-- Use MAP-sensor on with a TPS VE and a MAP extra table as well (boost counted twice). Or off with MAP load, which leaves VE with no load at all.
+- Use MAP-sensor on with a TPS VE and a MAP extra table as well (boost counted twice), or off with MAP load, which leaves VE with no load at all.
 - Fuel stoich different from the fuel in the tank. E85 vs E75 is about 5 % (section 4). Flex fuel with no plan for a sensor fault: a gasoline car goes about 50 % rich.
 - Injector flow left as the E85-bench preset on a car tuned on heptane data, or the reverse. Flow not at 3 bar in "fixed flow" mode.
 - "Fixed value" tracking on a returnless system, or the wrong sensor reference mode (absolute read as gauge is 1 bar off).

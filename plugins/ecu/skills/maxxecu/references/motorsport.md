@@ -190,7 +190,7 @@ rates (against time and deviation [504]); rate 0 means no change. Unitless; it a
 nitrous table that uses it. The default tune wires it into `N2O Stage 1 Extra Table`, which is disabled
 [help: settings-motorsport-power_management][maps: N2O Stage 1 Extra Table].
 
-The digital input RPM limit, use secondary limit RPM disables power management and traction when the 1.116
+The digital input "RPM limit, use secondary limit RPM" disables power management and traction when its 1.116
 setting is on. Power Management Enabled [1638] and Tractioncontrol Enabled [1637] (1.161) show readiness
 [help: software_releases-1_116, software_releases-1_161].
 
@@ -208,12 +208,12 @@ Menu Motorsport, Anti-lag [help: settings-motorsport-anti_lag]. Defaults from [m
   rev limit when the ECU can bring the engine to idle through the air path.
 - Air supply (`Antilag AirMethod`): none or dedicated solenoid, idle control solenoid, e-throttle. Added air is
   a fixed % (`Antilag AirDuty`) or a table (`Antilag AirTable`, CLT [18] against MAP [20] in 162 maps).
-- Cooldown (1.151, Antilag cooldown active [287]): after the timeout the value goes active so cyclic idle cools
+- Cooldown (1.151, Antilag cooldown active [287]): after the timeout the channel goes active so cyclic idle cools
   the exhaust. Below TPS (`Antilag Cooldown BelowTPS`, 10 %), mode indefinite or set time
   (`Antilag Cooldown Timeout`, 60 s), and whether the air table and the ignition/fuel tables apply. Put [287] as
   a 4D axis on the air table and the fuel drop table (help example: 30 % fuel drop while active, 0 while not).
   1.162 fixed the anti-lag limiter overriding the cooldown fuel drop
-  [help: software_releases-1_151, software_releases-1_162]. Ignition and fuel:
+  [help: software_releases-1_151, software_releases-1_162].
 - Ignition control mode (`Antilag IgnCtrlMode`, 1.123): retard from the main table (after compensations), or
   direct control of the final angle below a TPS (`Antilag IgnCtrlBelowTPS`, 0 to 40 %), ignoring the main table
   and all compensation [help: settings-motorsport-anti_lag, software_releases-1_123].
@@ -234,7 +234,7 @@ a lost signal causes unexpected behaviour. Since 1.162 VSS SPEED can come from u
 
 Wheel sensors (`Wheelspeed 1 ...` per wheel): teeth, update rate, smoothing alpha 0 to 99 % (85 to 95 if
 needed), max input frequency (`Wheelspeed 1 MaxFreq`, default 10000 Hz; start at 3000 for a 40-tooth wheel, 1500
-for an 8-tooth drive shaft). Primary gear reduction ratio: bike gearboxes
+for an 8-tooth drive shaft). Primary gear reduction ratio: for bike gearboxes
 [help: settings-wheel_transmission_speed-sensors].
 
 A drive shaft or gearbox output sensor counts as driven wheel speed; two speeds, one undriven, are the

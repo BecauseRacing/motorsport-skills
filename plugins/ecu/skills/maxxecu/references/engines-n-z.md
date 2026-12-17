@@ -69,8 +69,8 @@ Makes A to M, the base map folders, the change checklist and engines not in the 
 | Base map (no `.MaxxECU-save`) | Folder | Trigger page(s) | Wiring | Cylinders, decoder and note |
 | --- | --- | --- | --- | --- |
 | `Subaru 2.5 EJ207 with 2.0 vvt heads` | Engine | `subaru_2_teeth_cam` | none | 4 cyl. Decoder 25; stored 60-2 = default, idle. Decoder 25 is also on the EJ25 VVT and Toyota K3 maps, so it is not shown to be an EJ207 decoder. Page: 36-2-2-2 crank, 2-pulse cam [help: trigger_system-subaru_2_teeth_cam]. |
-| `Subaru EJ20 (early, 1000cc petrol)` | Engine | `subaru_ej20_7_tooth` | none | 4 cyl. Decoder 23 (Subaru EJ20 early, inferred); stored 60-2 = default, idle. Home id 148, as the EJ25. Index: 6 crank + 7 cam teeth [help: trigger_system]. |
-| `Subaru EJ25 VVT` | Engine | `subaru_ej25_early_6_on_crank_1_on_cam` | none | 4 cyl. Decoder 25; stored 15-2, role unknown. Home id 148, as the EJ20. Page: early EJ25, 6 crank + 1 cam; decoder 25 is shared with the EJ207 and K3 maps, so it is not shown to be the page's. |
+| `Subaru EJ20 (early, 1000cc petrol)` | Engine | `subaru_ej20_7_tooth` | none | 4 cyl. Decoder 23 (Subaru EJ20 early, inferred); stored 60-2 = default, idle. Home id 148, as on the EJ25. Index: 6 crank + 7 cam teeth [help: trigger_system]. |
+| `Subaru EJ25 VVT` | Engine | `subaru_ej25_early_6_on_crank_1_on_cam` | none | 4 cyl. Decoder 25; stored 15-2, role unknown. Home id 148, as on the EJ20. Page: early EJ25, 6 crank + 1 cam; decoder 25 is shared with the EJ207 and K3 maps, so it is not shown to be the page's. |
 
 ### Suzuki
 
@@ -134,9 +134,9 @@ Makes A to M, the base map folders, the change checklist and engines not in the 
 
 ## 2. Trigger page key
 
-Every trigger help page appears once here: crank and cam pattern in a few words, and the setting or wiring the page demands. The last column counts the base maps in the tables that list the page; a map listing `missing_tooth` uses the generic Missingtooth decoder. A page with 0 is listed by no base map: choose it by pattern ([trigger.md](trigger.md)).
+Every trigger help page appears once here: crank and cam pattern in a few words, and the setting or wiring the page demands. The last column counts the base maps in the tables that list the page; a map listing `missing_tooth` uses the generic Missingtooth decoder. A page with 0 has no base map: choose it by pattern ([trigger.md](trigger.md)).
 
-Many pages hold only photos, scope images and logger charts. Cells for those were read from the screenshots; "about" marks counts and intervals read off a chart (axis in us), "not shown" means the image does not show that wheel. Photos show tooth counts only roughly. Set first tooth angle, polarity and arming on your own logger [help: settings-inputs-triggers].
+Many pages hold only photos, scope images and logger charts. Their cells were read from the screenshots; "about" marks counts and intervals read off a chart (axis in us), "not shown" means the image does not show that wheel. Photos show tooth counts only roughly. Set first tooth angle, polarity and arming on your own logger [help: settings-inputs-triggers].
 
 | Page `trigger_system-<stem>.txt` | Crank pattern | Cam or HOME | Setting or wiring the page demands | Base maps |
 | --- | --- | --- | --- | ---: |
@@ -204,7 +204,7 @@ Many pages hold only photos, scope images and logger charts. Cells for those wer
 | `mercedes_benz_m119` | scope: VR crank pulse train | VR cam pulse, one per several crank pulses | arming 2 V at 1000 rpm, 4 V at 3000 rpm (caption on the image) | 1 |
 | `mercedes_om501_36_1` | 36+1 crank | 12+1 cam | none stated | 0 |
 | `mercedes_s600_m120` | crank with two sensors | none stated | two crank sensors must be wired in parallel | 0 |
-| `mercury_marine_2500cc_2stroke_v6` | crank wheel, 2-stroke V6 | none stated | OE VR sensor must be replaced with a digital sensor | 0 |
+| `mercury_marine_2500cc_2stroke_v6` | crank wheel, 2-stroke V6 | none stated | OE VR sensor must be replaced with a digital one | 0 |
 | `mercury_marine_bbc` | 60-1 x 6 (page title): several single missing teeth, arrows on the wheel photo; logger: long intervals about 2x | HOME from the distributor, one of six points; scope: one bipolar VR pulse | HOME tooth must sit outside the crank missing gap | 1 |
 | `mini_cooper_spi_mk3` | 36-1-1 distributor wheel | none; single-tooth cam gives sequential | distributor without cam only, unless a cam is added | 0 |
 | `missing_tooth` | missing tooth, 2 to 180 teeth, 1 to 4 missing; default gap test is 50 % of previous tooth | optional HOME or cam input | default crank decoder; the 58x of GM LS is this pattern | 91 |
@@ -274,4 +274,4 @@ Many pages hold only photos, scope images and logger charts. Cells for those wer
 | `vw_tdi_6_uneven_can` | not applicable | 6 uneven teeth on cam (VW 1.9 TDI) | none stated | 0 |
 | `yamaha_jetski_waverunner_2010` | scope: VR pulses about 145 ms apart with one closer pair (hand cranked); logger: one second-scale intervals with short ones | HOME: one low block per window | none stated | 0 |
 | `yamaha_vmax` | odd-fire V4 (0/180/430/610 deg) crank | none stated | MAP sync on ITB is the alternative | 0 |
-| `yamaha_yzf_750r_my_1994` | crank, falling bipolar | none stated | bipolar falling; YZF 1000R uses same pattern | 0 |
+| `yamaha_yzf_750r_my_1994` | crank, falling bipolar | none stated | bipolar falling; YZF 1000R uses the same pattern | 0 |

@@ -55,7 +55,7 @@ Bootloader and slave CPU:
 - RACE and PRO: updating from before 1.146 to 1.159 or later could brick the slave CPU. Fixed in 1.160.2 [help: software_releases-1_160_2].
 - Error 94 recovery: manual firmware update, then bootloader, slave CPU, slave bootloader [help: information-error_codes-94].
 - Some startup output fixes need a bootloader update (1.147) or a slave CPU update (1.146) [help: software_releases-1_147], [help: software_releases-1_146].
-- A manual bootloader update on a SPORT could show it as a V1 before 1.147 was fixed [help: software_releases-1_147].
+- A manual bootloader update on a SPORT could show it as a V1 until 1.147 fixed it [help: software_releases-1_147].
 
 Hardware and support:
 - GEN2 firmware 1.160 or newer needs a one-time hardware key. Online: Get Key Online, then Set Key. Offline: copy the ECU HWID and ask MaxxECU support for the key [help: settings-configuration-manual_firmware_update], [help: information-error_codes-114].
@@ -92,7 +92,7 @@ For the tuner: the password is shared with the customer. MaxxECU HQ cannot unloc
 
 ## 6. Changes that alter an existing tune, newest first
 
-Each group heading names the release page for every line under it (`software_releases-<n>`); a line with its own marker also uses that page. "New" lines matter only if the option is set; the default is not stated unless the line gives it. Version of the page is the MTune release; the matching firmware has the same number.
+Each group heading names the release page for every line under it (`software_releases-<n>`); a line with its own marker also uses that page. "New" lines matter only if the option is set; the default is not stated unless the line gives it. The page version is the MTune release; the matching firmware has the same number.
 
 ### 1.162.1 [help: software_releases-1_162_1]
 - Single driven wheel sensor: the highest wheel speed is used, not the sum. Driven speed and driveshaft RPM change
@@ -121,7 +121,7 @@ Each group heading names the release page for every line under it (`software_rel
 ### 1.161.3 [help: software_releases-1_161_3]
 - `can.send` ignored the bus argument and always used the module bus. Now uses the bus given
 ### 1.161.2 [help: software_releases-1_161_2]
-- 1.161 held lambda correction through throttle changes. Now keep or disable, by new options. Check them [help: software_releases-1_161]
+- 1.161 held lambda correction through throttle changes. New options: keep or disable. Check them [help: software_releases-1_161]
 - Oil pressure cut: negative readings were read as large positive, so cut never fired. Fixed
 ### 1.161.1 [help: software_releases-1_161_1]
 - RT "Inj Drv Temp" removed. Log channel gone

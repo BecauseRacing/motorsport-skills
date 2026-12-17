@@ -67,7 +67,7 @@ ones, opens NEW while online and writes it to the ECU
 [help: information-mtune_upgrade_test_version_to_the_same_release_version]. TUNE must be the ECU tune
 as just read, or the write also reverts every online edit since TUNE was saved. Loading a page from a
 `--partial` file is not documented for settings the file lacks: compare the page afterwards.
-Around either, state:
+For either, state:
 
 - **Finding**: what the data shows, with channel IDs, time range and sample count.
 - **Change**: the diff or the list of cells, with units as MTune shows them.
@@ -291,7 +291,7 @@ Most come from the "Flaws to look for" sections of the subject files.
 16. 6553.5, 65.535, 65535 or -0.1 in a setting the tune relies on: memory never written.
 17. `Voltage Cut Enable` 0, or 22 (16 V battery mode) on a 12 V car [help: settings-advanced_filters_error_codes].
 18. `N2O Safety RPM Limit disable` or `N2O Safety Cut disable` 0 (default 1 = safety on); the vendor
-    allows the cut one off for drag use ([nitrous.md](nitrous.md)).
+    allows the cut safety off for drag use ([nitrous.md](nitrous.md)).
 19. A tune selector wired with stock launch and power management tables on axis 503.
 20. Non-zero `Trim Fuel Table` during VE work: a hidden correction even with adaptation off.
 21. Any option number changed by hand from this skill's tables without checking in MTune: all inferred.

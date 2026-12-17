@@ -74,10 +74,10 @@ MTune menu Dodge 8HP, pages 8HP Settings and 8HP Control [help: advanced-8hp-mtu
   input or user table; only 1, 3, 5, 10 are accepted. DRAG is required for the transbrake and is the one mode without clutch control
   [help: advanced-8hp-drive_modes]. Two base maps hold 200, outside the range; probably the "from analog/table" option, inferred.
 - Shifter type (`Dodge 8HP Shifter type`, range 0 to 4, default 2). Options in the help: OE Dodge, emulation, BMW Fxx, SEQ; the number order is not verified.
-  Emulation needs Park, Reverse, Neutral, Drive, Manual, Up, Down inputs, momentary, one at a time. Park, Reverse, and Drive or Manual from a parked car, need brake
+  Emulation needs Park, Reverse, Neutral, Drive, Manual, Up, Down inputs, momentary, one at a time. Park, Reverse, and Drive or Manual from a parked car need brake
   and output shaft speed 0; Neutral, Up and Down are always accepted (built-in guard against P or R with a turning shaft) [help: advanced-8hp-shifter_emulation]. SEQ shifter: only UP and DOWN; double-tap and hold-to-launch rules.
-- Shift strategy (`Dodge 8HP Shift Strategy`, 0 to 2): MaxxECU TCU maps, 1500 to 9000 rpm, from the shift table. HPTuners tuning is not possible.
-- Blip delay: 0 to 100 (`Dodge 8HP Blip Delay`, default 3) from downshift to blip. Blip is not needed to downshift.
+- Shift strategy (`Dodge 8HP Shift Strategy`, 0 to 2): MaxxECU TCU maps, 1500 to 9000 rpm, from the shift table. HP Tuners tuning is not possible.
+- Blip delay, downshift to blip (`Dodge 8HP Blip Delay`, 0 to 100, default 3). Blip is not needed to downshift.
 - Manual upshift offset (`Dodge 8HP Automatic Upshift Offset`, 0 to 2000 rpm, default 0): RPM below the limiter where MaxxECU requests an upshift.
   0 disables it and the engine then sits on the limiter.
 - Manual downshift prevention (`Dodge 8HP Prevent Downshift in Manual`, Binary4): drifters must enable it.
@@ -169,7 +169,7 @@ DCT Settings (MTune menu DCT) [help: advanced-bmw_dct-mtune_settings]:
 
 Torque [help: advanced-bmw_dct-mtune_control]. -1023 to 1023 Nm in the definitions. Main table `DCT Torque Table` (RPM, TPS, MAP in the M3 base map, ending at 550), correction `DCT Torque Adjust` (0 to 100 %, time axis;
 100 % none; use for a small clutch slip at launch). Idle -100 to 50 Nm; too high gives error codes and creep. If the sent torque differs too much from the TCU's calculated clutch torque (GEN1: watch it in INPA)
-a DCT error is set. `DCT TPS Table` changes the reported throttle angle, so the auto shift points, and is unused with the default strategy. Tune on a dyno: more torque gives harder shifts, less gives slip.
+a DCT error is set. `DCT TPS Table` changes the reported throttle angle and so the auto shift points, and is unused with the default strategy. Tune on a dyno: more torque gives harder shifts, less gives slip.
 
 Launch and burnout [help: advanced-bmw_dct-mtune_control]. `DCT TransbrakeModeDuringLaunch` (clutchslip mode) stops the brake signal going to the TCU so boost can be built against the clutch for a very short time; the
 vendor disclaims damaged clutches. `DCT Torque During Launch Table` (-1023 to 1023; the maps hold -800): -600 to -1024 Nm is needed so the clutches survive. Burnout: with the clutchkick/burnout input on, a negative
@@ -187,7 +187,7 @@ Shifting [help: advanced-bmw_dct-shift_options]:
 - GEN2 2025 downshift strategy (1.157): a user PID commands the throttle target from the DCT blip target RPM (process value RPM FAST, feed-forward table, throttle target following PID duty 0 to 70 %); internal outputs
   enable blip and the PID when shift status is 2. Needs an accurate e-throttle. Cool the PID when RPM oscillates.
 
-Hardware limits [help: advanced-bmw_dct-hardware_upgrade, advanced-bmw_dct-clutch_relearn]: the E9x M3 TCU limits clutch pressure to about 15.5 bar; stock clutches hold about 880 Nm at 15.5 bar 1000 Nm at 17.5 bar and 1100 Nm at 20 bar; GTS firmware adds 0.2 to 0.5 bar. Seconds of slip burn the pack. Signs: relearn fails, reverse or first is hard but starting in second works.
+Hardware limits [help: advanced-bmw_dct-hardware_upgrade, advanced-bmw_dct-clutch_relearn]: the E9x M3 TCU limits clutch pressure to about 15.5 bar; stock clutches hold about 880 Nm at 15.5 bar, 1000 Nm at 17.5 bar and 1100 Nm at 20 bar; GTS firmware adds 0.2 to 0.5 bar. Seconds of slip burn the pack. Signs: relearn fails, reverse or first is hard but starting in second works.
 Clutch relearn after a clutch change: set idle control open loop (any ECU idle correction ruins it), hold the brake, 600 to 900 rpm, warm box, via INPA (Steuern, Kupplung, Werkstatt). Hard clutches may fail it.
 Error codes seen: 5A73 paddle voltage, 3131 (clear after a TCU-online flash), CF18, CF20, CF21 (DSC data), 0x5137 kiss point teach cancelled, 0x5A6D shifting rod [help: advanced-bmw_dct-error_codes].
 GEN2 flashing: all internet off while the app talks to the xHP adapter, on again to enter the voucher codes; pre-flash safety checks off; stable supply; restart everything after [help: advanced-bmw_dct-bmw_dct_tcu_firmware_flashing].
@@ -220,7 +220,7 @@ request (8HP 903 and 911, DCT 1019 and 777, DSG 1014) that MaxxECU answers with 
 slip, too high gives hard shifts and, over time, TCU adaptation codes [help: advanced-8hp-mtune_control, advanced-bmw_dct-mtune_control, settings-dsg_control].
 - Send true engine torque for the current RPM, load and boost, never a flat table or the pedal alone on a boosted engine (user table of TPS and MAP as load axis). A tune of a stronger engine
   needs the table raised before the power is.
-- 8HP: the torque is "directly linked to the final clutch pressures". The custom firmware has no OE torque ceilings (section 1), Binary5 lowered line pressure at low torque, so under-reporting
+- 8HP: the torque is "directly linked to the final clutch pressures". The custom firmware has no OE torque ceilings (section 1); Binary5 lowered line pressure at low torque, so under-reporting
   has less margin than on a stock TCU. `Dodge 8HP Torque Adjust` below 100 % lowers the torque seen by the TCU: keep it 100 % outside the shift rows. Clutch control, virtual clutch,
   launch and clutchkick deliberately slip the clutches (Clutch Control Correction below 100 %): only in the modes and for the time the help describes. With another engine ECU the torque model
   must be copied into MaxxECU; engine data the TCU needs includes the real rev limit and ECU run time.

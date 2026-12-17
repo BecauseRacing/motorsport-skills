@@ -45,11 +45,11 @@ Each row gives the base map file name in its folder, the trigger help page(s), t
 How to read the decoder text [maps: Engine Cylcount, Trigger Wheeltype, Trigger Toothcount, Trigger Missingtoothcount]:
 
 - `Trigger Wheeltype` is the decoder. The tune stores the same `Trigger Toothcount` and `Trigger Missingtoothcount` fields for every decoder. Value 1 is Missingtooth (91 maps, the MTune default [mtune: default.MaxxECU-save]); only there are the two fields certainly the wheel. 2 is Multitooth + Home (11 maps), where the tooth count is the wheel and the missing count varies on identical 2JZ wheels (1 and 2), so it is not read [inferred].
-- On the other 64 maps the stored count is read as idle when it is 60-2, the default: the Hemi SRT-8 wheel is 36-2-2 on its page, the Audi 5-cylinder wheel has 135 teeth, and the Mercury BBC wheel is 60-1 x 6, yet all three store 60-2 [help: trigger_system-srt8, trigger_system-audi_5_cylinder, trigger_system-mercury_marine_bbc]. A non-default count on those decoders (12-2, 36-1, 4-1) may be used or left over from the map the file was copied from; the sources do not say, so the text says "role unknown".
+- On the other 64 maps the stored count is read as idle when it is 60-2, the default: the Hemi SRT-8 wheel is 36-2-2 on its page, the Audi 5-cylinder wheel has 135 teeth, and the Mercury BBC wheel is 60-1 x 6, yet all three store 60-2 [help: trigger_system-srt8, trigger_system-audi_5_cylinder, trigger_system-mercury_marine_bbc]. A non-default count on those decoders (12-2, 36-1, 4-1) may be used or left over from the map the file was copied from; the sources do not say, so the tables say "role unknown".
 - Decoder ids are numbers in the tune; the help gives lists, not numbers. Names after an id come from the engine of the map and the help list; "inferred" means one engine or a name match only. The id list is in the section of [trigger.md](trigger.md) on how the tune stores the trigger.
 - Home ids (`Trigger Missing tooth Camsync`, `Trigger multitooth Camsync`) are named in the same list. 0 is none and 1 is On cam [inferred].
 
-The note says where the file and the page disagree. Those maps need a trigger logger check before use.
+The note column says where the file and the page disagree. Those maps need a trigger logger check before use.
 
 ### Alfa Romeo
 
@@ -84,7 +84,7 @@ The note says where the file and the page disagree. Those maps need a trigger lo
 | --- | --- | --- | --- | --- |
 | `BMW M20 Turbo (895cc E75)` | Engine | `missing_tooth` | none | 6 cyl. Missingtooth 60-2. |
 | `BMW M30 NA (444cc petrol)` | Engine | `missing_tooth` | none | 6 cyl. Missingtooth 60-2. |
-| `BMW M30B35 (E28) (turbo, 2 sensors on flywheel)` | Engine | `multitooth_plus_home` | none | 6 cyl. Multitooth + Home, 116 teeth. 116 teeth stored, name says two flywheel sensors; the Multitooth + Home page mentions 128-131 teeth for the Porsche 944 [help: trigger_system-multitooth_plus_home]. |
+| `BMW M30B35 (E28) (turbo, 2 sensors on flywheel)` | Engine | `multitooth_plus_home` | none | 6 cyl. Multitooth + Home, 116 teeth. Name says two flywheel sensors; the Multitooth + Home page mentions 128-131 teeth for the Porsche 944 [help: trigger_system-multitooth_plus_home]. |
 | `BMW M50 Turbo (1600cc E85)` | Engine | `missing_tooth` | none | 6 cyl. Missingtooth 60-2. |
 | `BMW M50B28Turbo E-throttle 8HP70` | Engine | `missing_tooth` | none | 6 cyl. Missingtooth 60-2. E-throttle, 8HP70 gearbox. |
 | `BMW M50B28Turbo E-throttle` | Engine | `missing_tooth` | none | 6 cyl. Missingtooth 60-2. |
@@ -166,7 +166,7 @@ The note says where the file and the page disagree. Those maps need a trigger lo
 | Base map (no `.MaxxECU-save`) | Folder | Trigger page(s) | Wiring | Cylinders, decoder and note |
 | --- | --- | --- | --- | --- |
 | `Ford Barra (2200cc E85 FG-coils wastespark)` | Engine | `missing_tooth`, `ford_barra_cam` | none | 6 cyl. Missingtooth 36-1. Barra with FG coils, wasted spark. |
-| `Ford Cosworth 2.0 Turbo (1200cc E85 36-1 trigger)` | Engine | `missing_tooth` | none | 4 cyl. Missingtooth 36-1. Missingtooth 36-1 (file name: 36-1 trigger), Home On cam (id 1, inferred). The page covers the OEM 4-on-crank, 2-on-cam system, which this tune does not use [help: trigger_system-ford_cosworth]. |
+| `Ford Cosworth 2.0 Turbo (1200cc E85 36-1 trigger)` | Engine | `missing_tooth` | none | 4 cyl. Missingtooth 36-1 (file name: 36-1 trigger), Home On cam (id 1, inferred). The page covers the OEM 4-on-crank, 2-on-cam system, which this tune does not use [help: trigger_system-ford_cosworth]. |
 | `Ford Zetec 1.8 NA (444cc petrol)` | Engine | `missing_tooth` | none | 4 cyl. Missingtooth 36-1. |
 | `Ford Focus RS 2010 ME 9.0 - MaxxECU RACE plugin (1903)` | Plugin | `missing_tooth` | `wirings-pluginecu-ford_focus_rs_2010` | 5 cyl. Missingtooth 60-2. |
 | `Ford Mustang GT V8 Coyote 5.0 - MaxxECU PRO Plugin (1713)` | Plugin | `missing_tooth`, `ford_coyote_gen3`, `mustang_coyote_v8_cam` | `wirings-pluginecu-ford_mustang_2011_coyote` | 8 cyl. Missingtooth 36-1. Cam decoder for Coyote. |
@@ -263,7 +263,7 @@ The note says where the file and the page disagree. Those maps need a trigger lo
 
 ## 4. Engine not in the tables
 
-No base map is a match for every engine. The tables cover 166 base maps and 53 of the 134 trigger pages; the other pages are listed in the key with 0 base maps.
+Not every engine has a base map. The tables cover 166 base maps and 53 of the 134 trigger pages; the other pages are listed in the key with 0 base maps.
 
 1. Read the crank wheel: teeth and missing teeth, on the wheel or on the trigger logger [help: settings-diagnostics-trigger_logger]. Count teeth on the whole wheel, including missing ones [help: settings-inputs-triggers].
 2. Find the matching decoder in this table, then the page with the same count and sensor type. Counts are from the 91 Missingtooth maps and the 11 Multitooth + Home maps [maps: Trigger Wheeltype, Trigger Toothcount, Trigger Missingtoothcount]:
