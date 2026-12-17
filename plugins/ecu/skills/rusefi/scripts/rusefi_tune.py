@@ -39,6 +39,7 @@ Exit codes: 0 ok, 1 check found error-severity findings, 2 bad input.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import fnmatch
 import json
 import math
@@ -1308,6 +1309,24 @@ def _step(name: str, ini: Optional[Ini], tune: Tune) -> Optional[float]:
     return abs(sc) if sc else None
 
 
+# Load axes whose .ini scale is psi on Imperial tunes only while their load is MAP (see load_axis_is_map).
+LOAD_AXIS_PREFIX = {
+    "veLoadBins": "ve", "secondVeLoadBins": "ve", "fuelTrimLoadBins": "ve",
+    "ignitionLoadBins": "ign", "secondIgnitionLoadBins": "ign", "ignTrimLoadBins": "ign",
+    "lambdaLoadBins": "afr", "lambdaMaxDeviationLoadBins": "afr", "injectorStagingLoadBins": "afr",
+}
+
+
+def with_values(tune: Tune, values: Dict[str, object]) -> Tune:
+    """Copy of tune with these constants replaced, so scales and limits that depend on other settings
+    (an Imperial load axis on fuelAlgorithm / *OverrideMode) are judged as they will be after the change."""
+    consts = dict(tune.constants)
+    for n, v in values.items():
+        if n in consts:
+            consts[n] = dataclasses.replace(consts[n], value=v)
+    return dataclasses.replace(tune, constants=consts)
+
+
 def _integer_only(name: str, ini: Optional[Ini], tune: Tune) -> bool:
     """Integer field whose scale has no fraction (cylindersCount, RPM in steps of 20...).
     Without an .ini: a field the .msq shows with 0 digits, not in psi, and whose stored values are all
@@ -1315,6 +1334,9 @@ def _integer_only(name: str, ini: Optional[Ini], tune: Tune) -> bool:
     if ini and name in ini.constants:
         st = _step(name, ini, tune)
         return st is not None and abs(st - round(st)) < 1e-9
+    prefix = LOAD_AXIS_PREFIX.get(name)
+    if prefix and is_imperial(tune) and load_axis_is_map(tune, prefix):
+        return False  # psi on this tune, whatever units the stored copy shows
     c = tune.constants.get(name)
     if c is None or c.digits != 0 or "psi" in (c.units or "").lower():
         return False
@@ -1391,6 +1413,19 @@ def apply_changes(tune: Tune, changes: dict, ini: Optional[Ini]) -> Tuple[str, L
     return write_values(tune, newvals, notes, requested, ini)
 
 
+def planned_options(tune: Tune, changes: list) -> Dict[str, str]:
+    """Requested text/option values (last one wins). Scales and limits switch on options such as
+    fuelAlgorithm; numbers stay as stored so the no-.ini integer check still sees the old values."""
+    out: Dict[str, str] = {}
+    for ch in changes:
+        if not (isinstance(ch, dict) and isinstance(ch.get("name"), str) and isinstance(ch.get("value"), str)):
+            continue
+        c = tune.constants.get(ch["name"])
+        if c is not None and isinstance(c.value, str) and ch["name"] not in UNIT_FLAGS:
+            out[ch["name"]] = ch["value"]
+    return out
+
+
 def validate_changes(tune: Tune, changes: dict, ini: Optional[Ini]):
     """Check every change against the tune (and .ini). Returns (new values by name, notes,
     requested numbers, names replaced as a whole table). FileError listing all problems."""
@@ -1402,6 +1437,7 @@ def validate_changes(tune: Tune, changes: dict, ini: Optional[Ini]):
     notes: List[str] = []
     errors: List[str] = []
     requested: List[Tuple[str, Optional[int], Optional[int], float]] = []
+    planned = with_values(tune, planned_options(tune, changes["changes"]))
     for i, ch in enumerate(changes["changes"]):
         where = f"change #{i + 1}"
         if not isinstance(ch, dict) or not isinstance(ch.get("name"), str):
@@ -1447,7 +1483,7 @@ def validate_changes(tune: Tune, changes: dict, ini: Optional[Ini]):
                 newvals[n] = v
             else:
                 try:
-                    q, note = prepare_number(n, v, ini, tune)
+                    q, note = prepare_number(n, v, ini, planned)
                 except ValueError as e:
                     errors.append(f"{where}: {e}")
                     continue
@@ -1489,7 +1525,7 @@ def validate_changes(tune: Tune, changes: dict, ini: Optional[Ini]):
                     bad = True
                     break
                 try:
-                    q, note = prepare_number(n, v, ini, tune)
+                    q, note = prepare_number(n, v, ini, planned)
                 except ValueError as e:
                     errors.append(f"{where}: r{r} c{cc}: {e}")
                     bad = True
@@ -1502,6 +1538,8 @@ def validate_changes(tune: Tune, changes: dict, ini: Optional[Ini]):
                 newvals[n] = cur
     if errors:
         raise FileError("changes rejected:\n  " + "\n  ".join(errors))
+    # A setting or cell changed more than once ends up with its last value; check only that one.
+    requested = list({(n, r, cc): (n, r, cc, q) for n, r, cc, q in requested}.values())
     return newvals, notes, requested, whole
 
 
@@ -1524,6 +1562,7 @@ def write_values(tune: Tune, newvals, notes, requested, ini: Optional[Ini]) -> T
     """Rewrite only the bodies of changed constants; everything else stays byte-identical."""
     text = tune.text
     edits = []
+    after = with_values(tune, newvals)  # storage steps as the new settings define them
     for n, v in newvals.items():
         c = tune.constants[n]
         if _same_val(c.value, v):
@@ -1538,7 +1577,7 @@ def write_values(tune: Tune, newvals, notes, requested, ini: Optional[Ini]) -> T
         elif isinstance(v, float):
             lead = body[:len(body) - len(body.lstrip())]
             trail = body[len(body.rstrip()):]
-            newbody = lead + _format_like(v, c.digits, body.strip(), (_step(n, ini, tune) or 0) / 1000) + trail
+            newbody = lead + _format_like(v, c.digits, body.strip(), (_step(n, ini, after) or 0) / 1000) + trail
         else:
             flat_new = [x for r in v for x in r]
             flat_old = c.flat()
@@ -1549,7 +1588,7 @@ def write_values(tune: Tune, newvals, notes, requested, ini: Optional[Ini]) -> T
             for tok, old, new in zip(toks, flat_old, flat_new):
                 out.append(body[pos:tok.start()])
                 out.append(tok.group(0) if _same(old, new)
-                           else _format_like(new, c.digits, tok.group(0), (_step(n, ini, tune) or 0) / 1000))
+                           else _format_like(new, c.digits, tok.group(0), (_step(n, ini, after) or 0) / 1000))
                 pos = tok.end()
             out.append(body[pos:])
             newbody = "".join(out)
@@ -1577,7 +1616,7 @@ def verify_written(text: str, tune: Tune, requested, newvals, ini: Optional[Ini]
         got = new.constants[n].value
         if r is not None:
             got = got[r][cc]
-        st = _step(n, ini, tune)
+        st = _step(n, ini, new)
         tol = st / 2 if st else 1e-6 * max(1.0, abs(want))
         if not isinstance(got, float) or abs(got - want) > tol:
             where = f"{n}" + (f" r{r} c{cc}" if r is not None else "")

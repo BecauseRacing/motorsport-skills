@@ -505,6 +505,76 @@ class ReviewFixTests(Base):
         code, _, err = self.run_cli("apply", self.msq, ch, "-o", self.dir / "b3.msq")  # no .ini: digits=0
         self.assertEqual(code, 2)
 
+    def test_same_setting_changed_twice_keeps_last(self):
+        code, _, err, out = self.apply([
+            {"name": "injector_flow", "value": 440.5}, {"name": "injector_flow", "value": 450},
+            {"name": "veTable", "cells": [{"row": 0, "col": 0, "value": 41}]},
+            {"name": "veTable", "cells": [{"row": 0, "col": 0, "value": 42}]},
+            {"name": "veRpmBins", "table": [800, 3000, 6500]},
+            {"name": "veRpmBins", "cells": [{"row": 1, "col": 0, "value": 3200}]}], "twice")
+        self.assertEqual(code, 0, err)
+        t = msq.load_msq(out)
+        self.assertEqual(t.get("injector_flow"), 450.0)
+        self.assertEqual(t.get("veTable")[0][0], 42.0)
+        self.assertEqual(t.get("veRpmBins")[1][0], 3200.0)
+
+
+# Imperial load axis: psi only while the VE load is MAP, as in the real .ini.
+LOAD_INI = INI.replace(
+    "veLoadBins = array, U16, 36, [2], {bitStringValue(pressureUnitsLabels, useMetricOnInterface)}, "
+    "{useMetricOnInterface ? 1 : 0.145}, 0, 0, {useMetricOnInterface ? 600 : 87}, 0",
+    'fuelAlgorithm = bits, U08, 19, [0:1], "Speed Density", "Alpha-N", "INVALID", "INVALID"\n'
+    'veOverrideMode = bits, U08, 19, [2:3], "None", "MAP", "TPS", "INVALID"\n'
+    "veLoadBins = array, U16, 36, [2], \"load\", "
+    "{!(veOverrideMode == 1 || (veOverrideMode == 0 && fuelAlgorithm == 0)) || useMetricOnInterface ? 1 : 0.145}, "
+    "0, 0, {!(veOverrideMode == 1 || (veOverrideMode == 0 && fuelAlgorithm == 0)) || useMetricOnInterface ? 650 : 87}, 0")
+
+
+def load_mode_msq(alg: str, units: str, bins: str) -> str:
+    return (MSQ.replace('"Metric"', '"Imperial"')
+            .replace('<constant name="firingOrder">',
+                     f'<constant name="fuelAlgorithm">"{alg}"</constant>\n'
+                     '        <constant name="veOverrideMode">"None"</constant>\n'
+                     '        <constant name="firingOrder">')
+            .replace('name="veLoadBins" rows="2" units="kPa">\n         30.0\n         100.0',
+                     f'name="veLoadBins" rows="2" units="{units}">\n{bins}'))
+
+
+class LoadModeChangeTests(Base):
+    """A changes file that switches the load mode is checked in the new mode's units."""
+
+    def run_apply(self, tune_text, changes, use_ini=True):
+        src = self.write("lm.msq", tune_text, "latin-1")
+        ini = self.write("lm.ini", LOAD_INI)
+        ch = self.write("lm.json", json.dumps({"changes": changes}))
+        out = self.dir / "lm_out.msq"
+        if out.exists():
+            out.unlink()
+        code, _, err = self.run_cli("apply", src, ch, "-o", out, *(("--ini", ini) if use_ini else ()))
+        return code, err, out
+
+    def test_ini_has_load_scale(self):
+        self.assertIn("veLoadBins = array, U16, 36, [2], \"load\"", LOAD_INI)
+
+    def test_alpha_n_to_map_takes_psi_axis(self):
+        tune = load_mode_msq("Alpha-N", "%", "         0\n         100")
+        changes = [{"name": "fuelAlgorithm", "value": "Speed Density"},
+                   {"name": "veLoadBins", "table": [2.9008, 14.5038]}]
+        for use_ini in (True, False):
+            with self.subTest(use_ini=use_ini):
+                code, err, out = self.run_apply(tune, changes, use_ini)
+                self.assertEqual(code, 0, err)
+                t = msq.load_msq(out)
+                self.assertEqual(t.get("fuelAlgorithm"), "Speed Density")
+                self.assertAlmostEqual(t.get("veLoadBins")[0][0], 2.9008, delta=0.08)
+
+    def test_map_to_alpha_n_takes_percent_axis(self):
+        tune = load_mode_msq("Speed Density", "psi", "         4.35\n         14.5")
+        code, err, out = self.run_apply(tune, [{"name": "fuelAlgorithm", "value": "Alpha-N"},
+                                               {"name": "veLoadBins", "table": [13, 100]}])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(msq.load_msq(out).get("veLoadBins"), [[13.0], [100.0]])
+
 
 def safety_tune(**kw):
     """A tune with selectable planted flaws for the safety checks."""
