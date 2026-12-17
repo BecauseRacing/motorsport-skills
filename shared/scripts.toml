@@ -1,0 +1,7 @@
+# Shared scripts each skill receives. tools/sync_shared.py copies them from
+# shared/scripts/ into the skill's own scripts/ folder.
+#
+# [skills]
+# rusefi = ["example.py"]
+
+[skills]
