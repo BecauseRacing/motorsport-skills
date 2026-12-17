@@ -79,6 +79,7 @@ class Tune:
     items: dict[str, str]
     tables: dict[str, Table]
     scripts: dict[str, str] = field(default_factory=dict)  # non-empty source text only
+    encoding: str = "utf-8"  # how non-ASCII bytes in the file are read; see decode_body()
 
     def number(self, name: str, default: float | None = None) -> float | None:
         try:
@@ -112,7 +113,8 @@ def parse(raw: bytes, path: str = "") -> Tune:
         raise SaveError(f"{path}: contains a DTD, which a tune never does")
     text = raw.decode("latin-1")
     try:
-        root = ET.fromstring(body.decode("utf-8", "replace"))
+        encoding, body_text = decode_body(body)
+        root = ET.fromstring(body_text)
     except ET.ParseError as error:
         raise SaveError(f"{path}: not valid XML ({error})") from error
     if root.tag != "MaxxECUSettingsFile":
@@ -131,7 +133,25 @@ def parse(raw: bytes, path: str = "") -> Tune:
             source = (source if source is not None else "".join(element.itertext())).strip()
             if source:
                 scripts[name or element.tag] = source
-    return Tune(path, text, info, items, tables, scripts)
+    return Tune(path, text, info, items, tables, scripts, encoding)
+
+
+def decode_body(body: bytes) -> tuple[str, str]:
+    """Return (encoding, text). The base maps are pure ASCII. A tune saved on a Windows PC
+    may hold names typed by the user in the Windows code page (cp1252, e.g. 0xB0 for the
+    degree sign), which is not valid UTF-8: decoding it as UTF-8 would garble those names."""
+    try:
+        return "utf-8", body.decode("utf-8")
+    except UnicodeDecodeError:
+        try:
+            return "cp1252", body.decode("cp1252")
+        except UnicodeDecodeError:  # 0x81, 0x8D, 0x8F, 0x90, 0x9D are unassigned in cp1252
+            return "latin-1", body.decode("latin-1")
+
+
+def view_text(value: str, encoding: str) -> str:
+    """A new value as it must appear in Tune.text (the latin-1 view of the file bytes)."""
+    return value.encode(encoding).decode("latin-1")
 
 
 def _table(element: ET.Element, name: str, path: str) -> Table:

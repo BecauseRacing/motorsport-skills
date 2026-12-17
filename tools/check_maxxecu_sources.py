@@ -81,10 +81,11 @@ def check(mtune: Path, pdf: Path | None) -> tuple[list[str], int]:
             key = ""
             for part in re.split(r"[,;]", value):
                 # One marker may change its kind: [help: page; maps: Setting].
-                if prefix := re.match(r"\s*(help|pdf|dbc|maps|mtune|log):?\s*", part):
+                if prefix := re.match(r"\s*(help|pdf|dbc|maps|mtune|log):\s*", part):
                     kind, part = prefix[1], part[prefix.end():]
                 part = part.strip().strip("`")
-                if not part:
+                if part in ("", "log") or (mtune / part).is_file():
+                    count += bool(part)
                     continue
                 count += 1
                 error = None
