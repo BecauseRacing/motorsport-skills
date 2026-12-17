@@ -1,0 +1,2 @@
+# Only tools/validate.py needs this, to read SKILL.md frontmatter.
+PyYAML==6.0.3
