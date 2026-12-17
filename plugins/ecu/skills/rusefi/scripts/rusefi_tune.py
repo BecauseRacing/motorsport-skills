@@ -139,6 +139,11 @@ def units_text(name: str, tune: Optional[Tune], ini: Optional[Ini]) -> str:
         ic = ini.constants[name]
         r = Resolver(ini, tune)
         return r.text(ic.units) if ic.units else unit_guess(raw, tune)
+    prefix = LOAD_AXIS_PREFIX.get(name)
+    if prefix and tune:  # stored units go stale when apply switches the load mode
+        if not load_axis_is_map(tune, prefix):
+            return "%"
+        return "kPa" if metric(tune) else "psi"
     return unit_guess(raw, tune)
 
 

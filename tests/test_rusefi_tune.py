@@ -569,6 +569,7 @@ class LoadModeChangeTests(Base):
                 self.assertAlmostEqual(t.get("veLoadBins")[0][0], 2.9008, delta=0.08)
                 # the file still says "%", but the axis is psi now
                 self.assertAlmostEqual(tune_cli.to_native(t, "veLoadBins", 14.5038), 100.0, places=2)
+                self.assertEqual(tune_cli.units_text("veLoadBins", t, None), "psi")
 
     def test_map_to_alpha_n_takes_percent_axis(self):
         tune = load_mode_msq("Speed Density", "psi", "         4.35\n         14.5")
