@@ -409,16 +409,16 @@ KF-VE. 120 is on three VAG V6/V8 maps, 148 on both Subaru EJ maps. 107, 116, 141
 ## 15. Flaws to look for
 
 - Sequential fuel or COP with `Trigger Missing tooth Camsync` = 0 (no home): error 21, no start.
-- `Trigger Toothcount` and `Trigger Missingtoothcount` that do not match the wheel. 36-1 and 36-2 both occur in the
-  maps; a wrong missing count still fails sync.
+- `Trigger Toothcount` and `Trigger Missingtoothcount` that do not match the wheel. They count only with Missingtooth
+  (`Trigger Wheeltype` 1) and Multitooth: beside another decoder 64 maps just keep the idle default 60-2
+  [maps: Trigger Wheeltype]. Never read the wheel from them there.
 - First tooth angle copied from another engine and never checked with a light. BMW 60-2 maps hold 84-86 (M20, M30, M50,
   S50, S54) but 324 (M54, M50 VANOS plugin): a value fits one sensor setup only.
 - Polarity changed after the angle was set (VR): timing off by a few degrees.
 - Arming table above the cranking peak at the low RPM points: teeth dropped while cranking, start fails. Arming so low
   that noise passes: random errors at speed.
-- "VR-sensor, Bipolar" or "Bipolar missing teeth" on a generic wheel, before polarity was checked.
-- `Trigger Adv Enable` = 1 without a logger showing why. Cranking thresholds left on a build that no longer needs them
-  can accept a false gap.
+- Bipolar sensor type or decoder on a generic wheel, before polarity was checked.
+- `Trigger Adv Enable` = 1 without a logger showing why: loose cranking thresholds can accept a false gap.
 - Unsynchronized start "keeps running" on an engine with knock control or VVT, or on a tune with 720 fuel and ignition
   that will see load in limp mode.
 - `Supress EMI Warning` on, or `Ignore Some TriggerErrors` hiding errors on a car with an unexplained misfire.
