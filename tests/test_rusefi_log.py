@@ -578,6 +578,18 @@ class VeTests(Case):
         for res in (run(False), run(True)):
             self.assertGreaterEqual(res["rejected"].get("transient: RPM changing", 0), 395)
 
+    def test_settle_window_does_not_span_a_time_reset(self):
+        """A transient just before a time reset must not mark the whole next segment as settling."""
+        def run(reset):
+            rows = ve_rows(800)
+            rows[399][1] = 2600  # RPM blip on the last row of the first segment
+            for k, r in enumerate(rows[400:]):
+                r[0] = (k if reset else 410 + k) * 0.02
+            return json.loads(self.run_cli("ve", self.mlg(rows), "--json")[1])
+        steady, reset = run(False), run(True)
+        self.assertLess(reset["rejected"].get("settling (< 0.5 s after transient)", 0), 50)
+        self.assertGreaterEqual(reset["rows_used"], steady["rows_used"] - 30)
+
     def test_stuck_lambda_refused(self):
         rows = ve_rows(100, noise=0.0)
         code, _, err = self.run_cli("ve", self.mlg(rows))

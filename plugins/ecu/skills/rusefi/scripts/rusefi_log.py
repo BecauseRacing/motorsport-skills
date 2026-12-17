@@ -1912,6 +1912,8 @@ def cmd_ve(args) -> int:
     last_bad = -1e18
     settle_bad = [False] * n
     for i in range(n):
+        if i and t[i] < t[i - 1]:  # time reset: a transient before it can't settle rows after it
+            last_bad = -1e18
         if disturb[i]:
             last_bad = t[i]
         elif t[i] - last_bad < args.settle:
