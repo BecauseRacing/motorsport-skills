@@ -182,7 +182,7 @@ class ReadTests(Case):
         p = self.file("b.mlg", make_mlg(VE_FIELDS[:3], [[0, 800, 30], [0.1, 900, 31]], version=1))
         log = rl.read_log(p)
         self.assertEqual(log.fmt, "mlg v1")
-        self.assertEqual(log.col("RPM"), [800, 900])
+        self.assertEqual(list(log.col("RPM")), [800, 900])
 
     def test_markers_zero_tail_and_bad_checksum(self):
         data = bytearray(make_mlg(VE_FIELDS[:2], [[0, 800], [0.1, 900], [0.2, 950]],
@@ -203,11 +203,11 @@ class ReadTests(Case):
         log = rl.read_log(self.file("e.msl", msl))
         self.assertEqual(log.fmt, "msl")
         self.assertEqual(log.units, ["s", "RPM", "C"])
-        self.assertEqual(log.col("CLT"), [20, 21, 22])
+        self.assertEqual(list(log.col("CLT")), [20, 21, 22])
         self.assertEqual(len(log.markers), 1)
         log = rl.read_log(self.file("f.csv", "Time,RPM\n0,1\n0.5,2\nbad,row\n"))
         self.assertEqual(log.fmt, "csv")
-        self.assertEqual(log.col("RPM"), [1, 2])
+        self.assertEqual(list(log.col("RPM")), [1, 2])
         self.assertTrue(log.issues)
 
     def test_bad_input_is_one_line_exit_2(self):

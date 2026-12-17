@@ -158,7 +158,7 @@ def _int_attr(attrs: Dict[str, str], key: str) -> Optional[int]:
         return None
     try:
         return int(float(v))
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
 
 
@@ -175,7 +175,7 @@ def parse_msq(data: bytes, path: Optional[str] = None) -> Tune:
     where = path or "input"
     try:
         root = ET.fromstring(data)
-    except ET.ParseError as e:
+    except (ET.ParseError, ValueError, LookupError) as e:
         raise FileError(f"{where}: not a valid .msq (XML error: {e})")
     if not root.tag.endswith("msq"):
         raise FileError(f"{where}: not a TunerStudio .msq file (root element is <{root.tag}>)")

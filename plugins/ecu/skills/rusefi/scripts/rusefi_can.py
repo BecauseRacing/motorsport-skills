@@ -1230,22 +1230,25 @@ def cmd_decode(args):
     idsel = {parse_int(x) for part in (args.id or []) for x in part.split(",") if x}
     sigsel = {x.lower() for part in (args.signal or []) for x in part.split(",") if x} or None
     stats: Dict[Tuple[str, str], dict] = collections.OrderedDict()
-    series = []
+    by_t = collections.OrderedDict()    # (t, message) -> (Message, frames), formatted only if shown
     seen_msgs = set()
     for f in cap.frames:
         m = table_.get((f.id, f.ext))
         if m is None or (idsel and f.id not in idsel) or f.rtr:
             continue
         seen_msgs.add(m.name)
-        for name, (v, label) in decode_message(m, f.data, sigsel).items():
-            st = stats.setdefault((m.name, name), {"count": 0, "min": v, "max": v, "sum": 0.0, "last": v, "label": "",
-                                                    "unit": next(s.unit for s in m.signals if s.name == name)})
+        decoded = decode_message(m, f.data, sigsel)
+        if args.rows and decoded:
+            by_t.setdefault((f.t, m.name), (m, []))[1].append(f)
+        for name, (v, label) in decoded.items():
+            st = stats.get((m.name, name))
+            if st is None:
+                st = stats[m.name, name] = {"count": 0, "min": v, "max": v, "sum": 0.0, "last": v, "label": "",
+                                            "unit": next(s.unit for s in m.signals if s.name == name)}
             st["count"] += 1
             st["min"], st["max"] = min(st["min"], v), max(st["max"], v)
             st["sum"] += v
             st["last"], st["label"] = v, label
-            if args.rows:
-                series.append((f.t, m.name, name, v, label))
     lines = capture_note(cap, args.verbose)
     lines.append("DBC %s: %d messages%s; %d seen in capture; %d signals decoded" % (
         os.path.basename(args.dbc), len(msgs), " (ids shifted by %+d, base %s)" % (shift, args.base) if args.base else "",
@@ -1253,10 +1256,9 @@ def cmd_decode(args):
     if not stats:
         lines.append("nothing decoded: no capture ID matches the DBC (check --base / --bus / ext flag)")
     if args.rows:
-        by_t = collections.OrderedDict()
-        for t, mn, sn, v, lab in series:
-            by_t.setdefault((t, mn), []).append("%s=%s%s" % (sn, fmt_val(v), "(%s)" % lab if lab else ""))
-        rows = pick_even(list(by_t.items()), args.rows)
+        rows = [(key, ["%s=%s%s" % (sn, fmt_val(v), "(%s)" % lab if lab else "")
+                       for f in frames for sn, (v, lab) in decode_message(m, f.data, sigsel).items()])
+                for key, (m, frames) in pick_even(list(by_t.items()), args.rows)]
         lines.append("decoded series: %d frames, showing %d" % (len(by_t), len(rows)))
         for (t, mn), parts in rows:
             lines.append("%10s  %-24s %s" % ("-" if t is None else "%.4f" % t, mn, "  ".join(parts[:12])))
@@ -1377,6 +1379,7 @@ class RSettings:
         self.vss = None          # index
         self.imu = False
         self.known = False
+        self.from_flags = False
         self.extra_tx = []       # (id, ext, bus index or None, period_ms or None) from --tx-id
         self.missing = []        # msq settings needed but absent (nothing is invented)
 
@@ -1501,6 +1504,7 @@ def settings_from_args(args) -> RSettings:
         s.extra_tx.append(parse_tx_id(spec))
         cli = True
     s.known = s.known or cli
+    s.from_flags = cli
     return s
 
 
@@ -1633,7 +1637,7 @@ def cmd_conflicts(args):
     if s.missing:
         lines.append("note: verbose broadcast is on in the .msq but %s missing there; nothing assumed, "
                      "pass --verbose-base/--verbose-period/--verbose-bus to check it" % ", ".join(s.missing))
-    lines.append("rusEFI settings: %s" % ("from %s%s" % (args.msq or "CLI flags", " + flags" if args.msq and args.verbose_base else "")
+    lines.append("rusEFI settings: %s" % ("from %s%s" % (args.msq or "CLI flags", " + flags" if args.msq and s.from_flags else "")
                                          if s.known else "none given (listen IDs shown as potential; pass --msq or flags)"))
     lines.append("")
     shown = jrows if args.all else jrows[:args.limit]
@@ -1666,7 +1670,7 @@ def read_series(path: str, column: str, tcol: Optional[str], rate: Optional[floa
         with open(path, "rb") as fh:
             text = fh.read().decode("utf-8-sig", "replace")
     except OSError as e:
-        raise ToolError("cannot read %s: %s" % (path, e.strerror or e.strerror))
+        raise ToolError("cannot read %s: %s" % (path, e.strerror or e))
     lines = [l for l in split_lines(text) if l.strip()]
     best = None
     for delim in ("\t", ";", ","):
@@ -1737,6 +1741,8 @@ def cmd_find(args):
     groups = {k: v for k, v in groups.items() if len(v) >= 10 and len({f.data for f in v}) > 1}
     gt = {k: [f.t for f in v] for k, v in groups.items()}
     if args.offset_search:
+        if args.lag_step <= 0:
+            raise ToolError("--lag-step must be greater than 0")
         lags = [round(-args.lag_range + i * args.lag_step, 6) for i in range(int(2 * args.lag_range / args.lag_step) + 1)]
         step = max(1, len(st) // 250)
     else:
@@ -1745,20 +1751,20 @@ def cmd_find(args):
     results = []
     for k, frames in groups.items():
         maxd = max(f.dlc for f in frames)
+        aligned = []     # per lag: (series index, frame index), shared by every candidate field
+        for lag in lags:
+            pairs = ((i, bisect.bisect_right(gt[k], st[i] + lag) - 1) for i in idx_s)
+            aligned.append((lag, [(i, j) for i, j in pairs if j >= 0]))
         for pos, width, big, signed in candidates(maxd):
             best = None
             vals_cache = {}
-            for lag in lags:
+            for lag, pairs in aligned:
                 xs, ys = [], []
-                for i in idx_s:
-                    j = bisect.bisect_right(gt[k], st[i] + lag) - 1
-                    if j < 0:
-                        continue
-                    key = (j)
-                    if key not in vals_cache:
+                for i, j in pairs:
+                    if j not in vals_cache:
                         d = frames[j].data[pos:pos + width]
-                        vals_cache[key] = decode_int(d, big, signed) if len(d) == width else None
-                    v = vals_cache[key]
+                        vals_cache[j] = decode_int(d, big, signed) if len(d) == width else None
+                    v = vals_cache[j]
                     if v is not None:
                         xs.append(v)
                         ys.append(sv[i])

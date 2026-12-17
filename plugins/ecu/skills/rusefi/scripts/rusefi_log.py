@@ -36,6 +36,7 @@ import math
 import re
 import struct
 import sys
+from array import array
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -65,7 +66,7 @@ class Log:
         self.fmt = ""             # "mlg v2", "mlg v1", "msl", "csv"
         self.names: List[str] = []
         self.units: List[str] = []
-        self.cols: List[List[float]] = []
+        self.cols: List[Sequence[float]] = []    # array("d") per channel
         self.time: List[float] = []
         self.info = ""            # header text (first lines / info block)
         self.tune_bytes: Optional[bytes] = None
@@ -185,7 +186,7 @@ def _read_mlg(path: str, data: bytes) -> Log:
         info = data[desc_end:data_begin]
     log.info, log.tune_bytes = _parse_info(info)
     rec = struct.Struct(">" + "".join(codes))
-    cols: List[List[float]] = [[] for _ in range(nfields)]
+    cols = [array("d") for _ in range(nfields)]    # 8 bytes a value; lists need about 4x
     tvals: List[float] = []
     stamp_steps = 0
     prev_stamp = None
@@ -310,7 +311,7 @@ def _read_text(path: str, data: bytes) -> Log:
             units = [u.strip().strip('"') for u in parts] + [""] * max(0, len(names) - len(parts))
             units = units[:len(names)]
             i += 1
-    cols: List[List[float]] = [[] for _ in names]
+    cols = [array("d") for _ in names]
     bad = 0
     for ln in lines[i:]:
         if not ln.strip():
@@ -1462,7 +1463,7 @@ def find_events(log: Log, args) -> List[Ev]:
         m = [math.isfinite(v) and int(v) not in (0, 1, 5, 7, 8) for v in ee]
         ev += _cond_events(log, m, "etb-fault",
                            lambda s, e: "ETB status " + ", ".join(
-                               f"{int(k)}={ETB_STATUS.get(int(k), '?')}" for k in sorted({v for v in ee[s:e + 1]})),
+                               f"{int(k)}={ETB_STATUS.get(int(k), '?')}" for k in sorted({v for v in ee[s:e + 1] if math.isfinite(v)})),
                            sev="error")
     # --- sensor at its range limit
     ev += _saturation_events(log, args, running)
@@ -1661,6 +1662,8 @@ def add_event_args(p) -> None:
 def _interp_weights(bins: List[float], x: float) -> List[Tuple[int, float]]:
     """Clamped linear interpolation weights over an axis, like the firmware lookup."""
     n = len(bins)
+    if not math.isfinite(x):
+        return []       # blank cell in the log: no weights
     if n == 1 or x <= bins[0]:
         return [(0, 1.0)]
     if x >= bins[-1]:
@@ -1678,7 +1681,8 @@ def cell_weights(ybins: List[float], xbins: List[float], y: float, x: float) -> 
 
 
 def lookup2d(tbl: List[List[float]], ybins: List[float], xbins: List[float], y: float, x: float) -> float:
-    return sum(w * tbl[r][c] for r, c, w in cell_weights(ybins, xbins, y, x))
+    weights = cell_weights(ybins, xbins, y, x)
+    return sum(w * tbl[r][c] for r, c, w in weights) if weights else math.nan
 
 
 def _flat(v) -> List[float]:
@@ -2100,9 +2104,11 @@ def _axis_load(log: Log, tune, override_name: str, what: str) -> Tuple[Optional[
     elif override == "Acc Pedal":
         col, why = get(log, "pedal"), '"Throttle pedal position"'
     elif override == "None":
-        key = "ign_load" if what == "ign" and get(log, "ign_load") is not None else "fuel_load"
-        col = get(log, key)
-        why = f'"{name_of(log, key)}"'
+        # logged load first, else the channel the load comes from, as the VE and target lambda checks do
+        keys = (["ign_load"] if what == "ign" else []) + ["fuel_load"]
+        keys += ["map"] if algo.startswith("Speed") else ["tps"] if algo.startswith("Alpha") else []
+        key = next((k for k in keys if get(log, k) is not None), "fuel_load")
+        col, why = get(log, key), f'"{name_of(log, key)}"'
     else:
         return None, f"{override_name} = {override} is not in the log"
     if col is not None and _map_axis_mode(override, algo) and rusefi_msq.is_imperial(tune):

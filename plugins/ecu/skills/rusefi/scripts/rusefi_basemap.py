@@ -282,7 +282,7 @@ class Engine:
         if g("deadtime") is None:
             self.notes.append("[assumed] injector dead time 1.0 ms at 14 V; enter the data-sheet table in "
                               "injector_battLagCorrTable")
-        self.mixture_units = g("mixture_units")
+        self.mixture_units = choice("mixture_units", "", ("lambda", "afr")) if g("mixture_units") else None
         self.max_map = self.baro + self.boost
         self.vcyl = self.disp / self.cyl
         self.two_stroke = self.engine == "rotary"
@@ -571,6 +571,9 @@ def map_check(eng: Engine, label: Optional[str], error_high: Optional[float]) ->
         return ["tune uses a Custom MAP sensor: check map_sensor_lowValue/highValue and the voltages by hand"]
     if label in rusefi_msq.MAP_SENSOR_UNKNOWN:
         return ["WARN: " + rusefi_msq.MAP_SENSOR_UNKNOWN[label]]
+    if label != eng.map_sensor and label not in MAP_SENSORS:
+        return [f"WARN: tune MAP sensor '{label}' has no known range here: check its top against max MAP by hand, "
+                "or give --map-sensor custom:V1:KPA1:V2:KPA2"]
     sensor = resolve_map_sensor(label)
     v1, p1, v2, p2, top = (sensor[k] for k in ("v1", "p1", "v2", "p2", "top"))
     out = [f"sensor {label}: {p1:g} kPa at {v1:g} V, {p2:g} kPa at {v2:g} V; usable top about {top:.0f} kPa "
@@ -959,7 +962,9 @@ def main(argv=None) -> int:
         target = Target(args.msq, args.ini, eng)
         label = eng.map_sensor or target.map_sensor_label
         map_lines = map_check(eng, label, target.map_error_high)
-        report, changes = build(eng, target, resolve_map_sensor(label), bool(eng.map_sensor))
+        # only a label the user typed may be rejected; one read from the tune may be newer than the preset table
+        sensor = resolve_map_sensor(label) if eng.map_sensor or label in MAP_SENSORS else None
+        report, changes = build(eng, target, sensor, bool(eng.map_sensor))
         pts = point_rows(eng, operating_points(eng, extra))
         sizing = injector_sizing(eng)
         if args.out:
