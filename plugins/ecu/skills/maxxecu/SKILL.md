@@ -71,8 +71,10 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 | A tune reviewed | `info`, `check`, `defaults`, then the tables with `show`; then "Red flags in a tune" in [tuning-workflow.md](references/tuning-workflow.md) and "Flaws to look for" at the end of each subject file that applies |
 | A log explained, or a fault found | `maxxecu_log.py info`, `match`, `events`, then [log-diagnosis.md](references/log-diagnosis.md), or [log-diagnosis-start.md](references/log-diagnosis-start.md) for no start, no sync, stalls after start and resets |
 | VE corrected from a log | [lambda.md](references/lambda.md) section 5, then `maxxecu_log.py ve` with the matching tune |
-| An error code explained | [error-codes.md](references/error-codes.md) |
-| To know why power was cut | Channels 584, 585 and 590, decoded by `events`; [protection.md](references/protection.md) |
+| An error code explained | `maxxecu_log.py decode 71 CODE`, then search `| CODE |` in [error-codes.md](references/error-codes.md) |
+| To know why power was cut | Channels 584, 585 and 590, decoded by `events` or `decode 585 VALUE`; [protection.md](references/protection.md) |
+| New injectors, fuel or sensors fitted | [base-map.md](references/base-map.md) sections 3 and 4: what changes and what stays |
+| A warning light, pump or fan switched by a value | [scripting.md](references/scripting.md) (user outputs), [protection.md](references/protection.md) (warning system); levels are raw numbers |
 | To tune from start to finish | [tuning-workflow.md](references/tuning-workflow.md), one stage at a time |
 | To know how the ECU works | [control-logic.md](references/control-logic.md), then the subject file |
 | Logging set up | [logging.md](references/logging.md) |
@@ -92,7 +94,7 @@ source. They only read files and never overwrite an input.
 | Script | Subcommands |
 | --- | --- |
 | `scripts/maxxecu_tune.py` | `info`, `show`, `explain`, `diff`, `defaults`, `check`, `apply`, `presets` |
-| `scripts/maxxecu_log.py` | `info`, `channels`, `extract-tune`, `match`, `stats`, `show`, `events`, `ve`, `track`, `tipin` |
+| `scripts/maxxecu_log.py` | `info`, `channels`, `extract-tune`, `match`, `stats`, `show`, `events`, `ve`, `track`, `tipin`, `decode` |
 | `scripts/maxxecu_basemap.py` | engine facts in; ranked base maps, calculations and a changes file out |
 | `scripts/maxxecu_can.py` | `protocol`, `decode`, `summary`, `tune`, `conflicts` |
 
@@ -104,6 +106,7 @@ python scripts/maxxecu_tune.py show car.MaxxECU-save "VE Table 1" "Revlimit*"
 python scripts/maxxecu_tune.py presets "BMW M54" --mtune DIR
 python scripts/maxxecu_tune.py apply car.MaxxECU-save changes.json -o car_002.MaxxECU-save
 python scripts/maxxecu_log.py events run.MaxxECU-Zip-log
+python scripts/maxxecu_log.py stats run.MaxxECU-Zip-log --where "map > 200" --channels rpm,map,lambda,499
 python scripts/maxxecu_log.py ve run.MaxxECU-Zip-log --out changes.json
 ```
 
@@ -116,7 +119,8 @@ load (MTune shows it at the bottom). A 4D table also takes `z`:
   {"name": "VE Table 1", "cells": [{"row": 4, "col": 5, "value": 61.5}], "reason": "Lean 4 %, 180 samples"}]}
 ```
 
-`check` finds contradictions, not a bad tune. A clean result does not mean safe. If Python is not
+`ve` caps each step (15 % by default). A cell at the cap has an error with another cause: find that
+first. `check` finds contradictions, not a bad tune. A clean result does not mean safe. If Python is not
 available, a tune is XML and a log is tab-separated text: both can be read directly.
 
 ## 5. Where this ECU surprises tuners

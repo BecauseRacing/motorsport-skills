@@ -104,6 +104,21 @@ class Base(unittest.TestCase):
         return str(path)
 
 
+class SensorLimit(Base):
+    def test_flat_top_is_an_event(self):
+        code, out, _ = self.run_cli("events", self.log(), "--kind", "sensor-limit")
+        self.assertEqual(code, 1)
+        self.assertIn("MAP [20] sits exactly at its maximum 90", out)
+
+
+class Decode(Base):
+    def test_reason_bits_and_codes(self):
+        self.assertEqual(self.run_cli("decode", 585, 2112)[:2],
+                         (0, "Ignition cut reason [585] 2112: Boost-cut+Throttle safety\n"))
+        self.assertIn("overvoltage", self.run_cli("decode", 71, 48)[1])
+        self.assertEqual(self.run_cli("decode", 20, 5)[0], 2)
+
+
 class Reading(Base):
     def test_tab_log_time_from_498(self):
         log = ml.read_log(self.log())
@@ -435,7 +450,7 @@ class Planted(Base):
         self.assertNotIn("e-throttle", out)  # no data is no verdict
         self.assertNotIn("VVT", out)
         code, out, err = self.run_cli("events", path)
-        self.assertEqual(code, 0, err)
+        self.assertIn(code, (0, 1), err)  # 1 = findings, such as the flat MAP of this log
         self.assertIn("hold no numbers", ml.read_log(path).issues[-1])
 
     def test_decimal_comma_and_localized_csv(self):

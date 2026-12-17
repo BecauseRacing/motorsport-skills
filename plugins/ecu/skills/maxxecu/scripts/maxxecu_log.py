@@ -15,6 +15,7 @@ Subcommands
   ve            VE table proposal from measured vs target lambda; changes JSON for maxxecu_tune.py apply
   track         target vs actual: lambda, boost, etb, vvt, idle
   tipin         throttle transients and the lambda response
+  decode        no log needed: what a number in a state channel means, e.g. decode 585 2112
 
 Channels are matched by the numeric ID in the header ("RPM [61]"), never by name: names can be
 renamed by the user and differ between MTune versions. Aliases (rpm, map, lambda...) map to IDs;
@@ -130,7 +131,7 @@ ERROR_CODES = {  # short form of the help's error code list
     51: "injector output load", 61: "ETB TPS 1", 62: "ETB pedal", 63: "ETB throttle 1 position control",
     64: "ETB TPS 2", 65: "ETB throttle 2 position control", 79: "EGT short to ground",
     81: "water/methanol low", 82: "CAN: no input module", 83: "CAN: no PWM module", 84: "CAN: PWM module overtemp",
-    85: "CAN: no e-throttle module", 86: "CAN: no traction module", 87: "CAN: no PDM", 91: "internal I2C",
+    85: "CAN: no e-throttle module", 86: "CAN: no expansion module (traction module before 1.160)", 87: "CAN: no PDM", 91: "internal I2C",
     92: "internal high temperature", 94: "slave CPU", 95: "table CRC", 97: "hard fault", 98: "watchdog reset",
     99: "bootloader", 111: "too many PWM channels", 112: "lambda signal too lean", 189: "SENT protocol",
     191: "lambda module reference", 192: "lambda module pump", 193: "lambda module heater",
@@ -160,7 +161,7 @@ def meaning(cid: int, v: float) -> Optional[str]:
         return None
     if DEFS is not None and cid in DEFS.channels:
         text = DEFS.channels[cid].decode(v)
-        if text:  # else fall back: the file defines ID 71 twice and only the second has the codes
+        if text:
             return text
     if cid in (584, 585):
         return bits(v, CUT_BITS)
@@ -175,6 +176,17 @@ def meaning(cid: int, v: float) -> Optional[str]:
     if cid in CAM_IDS and abs(v - 999.9) < 0.05:
         return "Invalid"
     return None
+
+
+def cmd_decode(args) -> int:
+    text = meaning(args.channel, args.value)
+    if not text:
+        raise LogError(f"channel {args.channel} value {args.value:g}: no meaning known"
+                       + ("" if DEFS else "; try with --mtune"))
+    name = DEFS.channels[args.channel].name if DEFS and args.channel in DEFS.channels else \
+        {71: "Last error code", 584: "Fuel cut reason", 585: "Ignition cut reason", 590: "Retard reason"}.get(args.channel, "channel")
+    print(f"{name} [{args.channel}] {args.value:g}: {text}")
+    return 0
 
 
 def ch_info(cid: int) -> Tuple[str, Optional[float], Optional[float]]:
@@ -465,6 +477,21 @@ def flat_top(log: "Log", cid: int, run: List[bool], min_s: float = 0.5) -> Optio
     spans = [t[b] - t[a] for a, b in runs(at)]
     longest = max(spans, default=0.0)
     return (top, sum(spans)) if longest >= min_s else None
+
+
+def pressure_fit(log: "Log", run: List[bool]) -> Optional[Tuple[float, List[float]]]:
+    """Slope of Primary fuel pressure [499] over MAP while running, and the fitted value per row.
+
+    [499] is the pressure across the injector [help: settings-fuel-pressure_sensor]: a slope of
+    about 0 means a MAP-referenced regulator, about -1 a fixed one."""
+    fp, mp = log.col(499), log.col(20)
+    pairs = [(m, f) for m, f, r in zip(mp or [], fp or [], run) if r and finite(m) and finite(f)]
+    if len(pairs) <= 20:
+        return None
+    mx, my = sum(m for m, _ in pairs) / len(pairs), sum(f for _, f in pairs) / len(pairs)
+    var = sum((m - mx) ** 2 for m, _ in pairs)
+    slope = sum((m - mx) * (f - my) for m, f in pairs) / var if var else 0.0
+    return slope, [my + slope * (m - mx) if finite(m) else math.nan for m in mp]
 
 
 def resolve(log: Log, key: str) -> Optional[int]:
@@ -1205,6 +1232,15 @@ def find_events(log: Log, args) -> List[Ev]:
         if c is not None and log.col(cid + 484) is None:  # amount, only when the reason is not logged
             ev += _cond(log, [finite(v) and v > 0 for v in c], kind,
                         lambda a, b, c=c, cid=cid: f"{log.label(cid)} up to {_peak(c, a, b):.0f}%")
+    # a sensor at its limit: the curve looks steady, the real value is unknown
+    for cid in CLIP_IDS:
+        top = flat_top(log, cid, run) if cid in log.by_id else None
+        if top:
+            at = [x and finite(v) and v >= top[0] - 1e-9 for v, x in zip(log.col(cid), run)]
+            first = runs(at)[0]
+            ev.append(Ev(t[first[0]], t[first[1]], "sensor-limit", f"{log.label(cid)} sits exactly at its maximum "
+                         f"{fmt(top[0])} for {top[1]:.1f} s in total: sensor or calibration at its limit, the real "
+                         "pressure can be higher"))
     # voltage
     vb = log.col(21)
     if vb:
@@ -1218,27 +1254,20 @@ def find_events(log: Log, args) -> List[Ev]:
         low = [r and finite(v) and finite(x) and x > args.oil_rpm and v < args.oil_min for v, x, r in zip(op, rpm, run)]
         ev += _cond(log, low, "oil-pressure", lambda a, b: f"oil pressure {_peak(op, a, b, min):.0f} kPa above "
                     f"{args.oil_rpm:g} RPM (< {args.oil_min:g})", 0.2)
-    # Primary fuel pressure [499] is the differential pressure over the injector [help: settings-fuel-pressure_sensor].
-    # Its slope over MAP shows the regulator: about 0 when MAP-referenced, about -1 when fixed. A drop
-    # below the fitted line is a delivery problem (pump, filter, regulator), not the regulator type.
+    # A drop below the fitted line is a delivery problem (pump, filter), not the regulator type.
     fp, mp = log.col(499), log.col(20)
-    if fp and mp:
-        pairs = [(m, f) for m, f, r in zip(mp, fp, run) if r and finite(m) and finite(f)]
-        if len(pairs) > 20:
-            mx = sum(m for m, _ in pairs) / len(pairs)
-            my = sum(f for _, f in pairs) / len(pairs)
-            var = sum((m - mx) ** 2 for m, _ in pairs)
-            slope = sum((m - mx) * (f - my) for m, f in pairs) / var if var else 0.0
-            fit = [my + slope * (m - mx) if finite(m) else math.nan for m in mp]
-            kind = ("MAP-referenced regulator" if abs(slope) < 0.3 else "fixed regulator (differential falls as MAP rises)"
-                    if -1.3 < slope < -0.6 else "regulator type unclear")
-            ev.append(Ev(t[0], t[0], "fuel-pressure", f"{log.label(499)} (differential over the injector) changes "
-                         f"{slope:+.2f} kPa per kPa MAP: {kind}", "info"))
-            ev += _cond(log, [r and finite(f) and finite(e) and f < e * (1 - args.fuel_drop / 100)
-                              for f, e, r in zip(fp, fit, run)], "fuel-pressure",
-                        lambda a, b: f"differential fuel pressure {_peak(fp, a, b, min):.0f} kPa, "
-                        f"{args.fuel_drop:g}% or more below its trend over MAP ({_peak(fit, a, b, min):.0f}); "
-                        f"MAP up to {_peak(mp, a, b):.0f} kPa", 0.3)
+    fitted = pressure_fit(log, run)
+    if fitted:
+        slope, fit = fitted
+        kind = ("MAP-referenced regulator" if abs(slope) < 0.3 else "fixed regulator (differential falls as MAP rises)"
+                if -1.3 < slope < -0.6 else "regulator type unclear")
+        ev.append(Ev(t[0], t[0], "fuel-pressure", f"{log.label(499)} (differential over the injector) changes "
+                     f"{slope:+.2f} kPa per kPa MAP: {kind}", "info"))
+        ev += _cond(log, [r and finite(f) and finite(e) and f < e * (1 - args.fuel_drop / 100)
+                          for f, e, r in zip(fp, fit, run)], "fuel-pressure",
+                    lambda a, b: f"differential fuel pressure {_peak(fp, a, b, min):.0f} kPa, "
+                    f"{args.fuel_drop:g}% or more below its trend over MAP ({_peak(fit, a, b, min):.0f}); "
+                    f"MAP up to {_peak(mp, a, b):.0f} kPa", 0.3)
     fpe = log.col(557)
     if fpe:
         ev += _cond(log, [r and finite(v) and abs(v) > args.fuel_err for v, r in zip(fpe, run)], "fuel-pressure",
@@ -1397,6 +1426,11 @@ def cmd_ve(args) -> int:
         if top:
             notes.insert(0, f"WARNING: axis {label} channel {log.label(ax.source)} sits at its maximum {fmt(top[0])} for "
                             f"{top[1]:.1f} s: rows above that pressure are booked to the {fmt(top[0])} column")
+    fitted = pressure_fit(log, run)
+    if fitted and fitted[0] < -0.6:
+        notes.insert(0, f"WARNING: fuel pressure across the injector [499] falls {-fitted[0]:.2f} kPa per kPa MAP. Unless "
+                        "the tune tracks it, the engine goes lean with boost and a VE change only hides that: settle "
+                        "the regulator and the pressure tracking setting first")
     if nz > 1:
         notes.append(f"4D table: Z axis is {log.label(tbl.z.source)}; cells are split by Z weight. "
                      "MTune's own autotune ignores the 4D axis [help: mtune-autotune_local]")
@@ -1539,7 +1573,7 @@ def cmd_ve(args) -> int:
     if vech is not None and mism > 0.2 * used:
         notes.insert(0, f"WARNING: VE table 1 [70] differs from the tune's table in {mism} of {used} rows: "
                         "this is probably not the tune that ran. Run `match` first")
-    cells, grid = [], []
+    cells, grid, capped = [], [], 0
     for zi in range(nz):
         block = []
         for yi in range(ny):
@@ -1550,7 +1584,9 @@ def cmd_ve(args) -> int:
                     line.append(None)
                     continue
                 f = acc_f[zi][yi][xi] / acc_w[zi][yi][xi]
-                f = min(max(f, 1 - args.max_change / 100), 1 + args.max_change / 100)
+                limited = min(max(f, 1 - args.max_change / 100), 1 + args.max_change / 100)
+                capped += limited != f
+                f = limited
                 old = tbl.data[zi][yi][xi]
                 new = round(old * f, 1)
                 line.append((f, w, old, new))
@@ -1561,6 +1597,9 @@ def cmd_ve(args) -> int:
                     cells.append(cell)
             block.append(line)
         grid.append(block)
+    if capped:
+        notes.insert(0, f"WARNING: {capped} cell(s) hit the {args.max_change:g}% cap (--max-change). The real error is "
+                        "larger: look for its cause before changing VE")
     if args.out:
         out = Path(args.out)
         if out.resolve() in (Path(args.log).resolve(), Path(args.tune).resolve() if args.tune else None):
@@ -1781,7 +1820,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = base("events", "cuts with decoded reasons, voltage, oil/fuel pressure, lean, knock, duty, errors, sync")
     p.add_argument("--kind", help="comma-separated kinds: fuel-cut, ign-cut, retard, voltage, oil-pressure, "
                                   "fuel-pressure, lambda-sensor, lean, knock, duty, error-code, sync, rpm-drop, "
-                                  "temperature, gap, restart")
+                                  "temperature, gap, restart, sensor-limit")
     p.add_argument("--limit", type=int, default=60)
     p.add_argument("--per-kind", type=int, default=12)
     p.add_argument("--all", action="store_true")
@@ -1845,6 +1884,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--tipout", action="store_true", help="also list tip-outs")
     p.add_argument("--limit", type=int, default=40)
     p.set_defaults(fn=cmd_tipin)
+
+    p = sub.add_parser("decode", help="meaning of a value of a state channel, without a log",
+                       description="Reason bits (584, 585, 590), error codes (71) and, with --mtune, every channel "
+                                   "that has value meanings.")
+    p.add_argument("channel", type=int, help="channel ID")
+    p.add_argument("value", type=float, help="value as shown in the log")
+    p.add_argument("--mtune", help="MTune program folder (optional)")
+    p.set_defaults(fn=cmd_decode)
 
     args = ap.parse_args(argv)
     global DEFS
