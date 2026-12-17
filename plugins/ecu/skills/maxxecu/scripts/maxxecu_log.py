@@ -383,18 +383,19 @@ def _parse_lines(log: Log, lines: List[str]) -> None:
             else:
                 log.by_id[cid] = k
     width = len(cells)
-    rows: List[List[float]] = []
+    flat = array("d")
     bad_rows = bad_cells = 0
-    for ln in lines[1:]:
+    for n in range(1, len(lines)):
+        ln, lines[n] = lines[n], ""
         parts = _cells(ln, sep, width)
         if len(parts) != width:
             bad_rows += 1
             continue
         if HEADER.match(parts[0].strip()) and parts[0].strip() == cells[0]:
-            log.restarts.append(len(rows))  # a second header: two logs joined
+            log.restarts.append(len(flat) // width)  # a second header: two logs joined
             continue
         try:  # fast path: every cell a number
-            rows.append(list(map(float, parts)) if sep == "," or "," not in ln else [_number(x, sep) for x in parts])
+            flat.extend(list(map(float, parts)) if sep == "," or "," not in ln else [_number(x, sep) for x in parts])
             continue
         except ValueError:
             pass
@@ -405,10 +406,10 @@ def _parse_lines(log: Log, lines: List[str]) -> None:
             except ValueError:
                 row.append(math.nan)
                 bad_cells += 1
-        rows.append(row)
+        flat.extend(row)
     del lines[:]
-    cols = [array("d", c) for c in zip(*rows)] if rows else [array("d") for _ in range(width)]
-    del rows
+    cols = [flat[k::width] for k in range(width)]
+    del flat
     if bad_rows:
         log.issues.append(f"{bad_rows} rows with the wrong number of cells skipped")
     if bad_cells:
@@ -488,8 +489,9 @@ def valid(cid: int, v: float) -> bool:
 CLIP_IDS = (20, 214, 499, 804, 1230)  # pressures whose sensor or calibration can saturate
 
 
-def flat_top(log: "Log", cid: int, run: List[bool], min_s: float = 0.5) -> Optional[Tuple[float, float]]:
-    """(value, seconds) when the channel sits exactly at its maximum for min_s or longer while running:
+def flat_top(log: "Log", cid: int, run: List[bool],
+             min_s: float = 0.5) -> Optional[Tuple[float, float, Tuple[int, int]]]:
+    """(value, seconds, longest (first, last) row) when the channel sits exactly at its maximum for min_s or longer while running:
     a sensor or calibration at its limit, so the true value above it is unknown."""
     col = log.col(cid)
     vals = [v for v, r in zip(col or [], run) if r and finite(v)]
@@ -497,9 +499,9 @@ def flat_top(log: "Log", cid: int, run: List[bool], min_s: float = 0.5) -> Optio
         return None
     top, t = max(vals), log.time
     at = [r and finite(v) and v >= top - 1e-9 for v, r in zip(col, run)]
-    spans = [t[b] - t[a] for a, b in runs(at)]
-    longest = max(spans, default=0.0)
-    return (top, sum(spans)) if longest >= min_s else None
+    spans = runs(at)
+    a, b = max(spans, key=lambda s: t[s[1]] - t[s[0]])
+    return (top, sum(t[j] - t[i] for i, j in spans), (a, b)) if t[b] - t[a] >= min_s else None
 
 
 def pressure_fit(log: "Log", run: List[bool]) -> Optional[Tuple[float, List[float]]]:
@@ -935,7 +937,10 @@ def cmd_channels(args) -> int:
     run = running(log, args.min_rpm)
     mask = select(log, args)
     rows, out, every = [], [], all(mask)
-    pat = re.compile(args.pattern, re.I) if args.pattern else None
+    try:
+        pat = re.compile(args.pattern, re.I) if args.pattern else None
+    except re.error as error:
+        raise LogError(f"bad pattern {args.pattern!r}: {error}") from None
     for k, (name, cid) in enumerate(zip(log.names, log.ids)):
         if cid is None or (pat and not pat.search(f"{name} {cid} {CH.get(cid, ('',))[0]}")):
             continue
@@ -943,7 +948,11 @@ def cmd_channels(args) -> int:
         if args.changing and "constant" in flags:
             continue
         # lambda states and cam 999.9 are not measurements
-        vals = [v for v, m in zip(log.cols[k], mask) if (every or m) and valid(cid, v)]
+        picked = log.cols[k] if every else [v for v, m in zip(log.cols[k], mask) if m]
+        if cid in LAMBDA_IDS or cid in CAM_IDS:
+            vals = [v for v in picked if valid(cid, v)]
+        else:
+            vals = list(filter(math.isfinite, picked))
         unit = ch_info(cid)[0]
         codes = sorted(v for v in set(vals) if meaning(cid, v))
         if codes and len(codes) <= 8:
@@ -1103,8 +1112,8 @@ def cmd_match(args) -> int:
         checks.append({"check": name, "verdict": verdict, "detail": detail, "strong": strong})
     if not rows:
         raise LogError("the engine never runs in this log (RPM [61] below --min-rpm)")
-    cuts = [i for i in rows if any(finite(c[i]) and c[i] > 0 for c in (log.col(584), log.col(585),
-                                                                        log.col(100), log.col(101)) if c)]
+    cut = cut_mask(log)
+    cuts = [i for i in rows if cut[i]]
     clean = sorted(set(rows) - set(cuts))
     # 1 lambda target
     lt, tgt = lambda_table(tune), log.col(81)
@@ -1265,9 +1274,8 @@ def find_events(log: Log, args) -> List[Ev]:
     for cid in CLIP_IDS:
         top = flat_top(log, cid, run) if cid in log.by_id else None
         if top:
-            at = [x and finite(v) and v >= top[0] - 1e-9 for v, x in zip(log.col(cid), run)]
-            first = runs(at)[0]
-            ev.append(Ev(t[first[0]], t[first[1]], "sensor-limit", f"{log.label(cid)} sits exactly at its maximum "
+            a, b = top[2]
+            ev.append(Ev(t[a], t[b], "sensor-limit", f"{log.label(cid)} sits exactly at its maximum "
                          f"{fmt(top[0])} for {top[1]:.1f} s in total: sensor or calibration at its limit, the real "
                          "pressure can be higher"))
     # voltage

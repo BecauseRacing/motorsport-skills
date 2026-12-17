@@ -1523,40 +1523,33 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
 
 def can_checks(t: ms.Tune) -> List[Finding]:
     F: List[Finding] = []
-    it = t.items
-    outs: Dict[Tuple[str, int], List[str]] = {}
-    ins: Dict[Tuple[str, int], List[str]] = {}
-    for n, v in it.items():
-        m = re.match(r"^CAN(Out|In)Val (\d+) Enable$", n)
-        if not m or v != "1":
-            continue
-        idv = to_float(it.get(f"CAN{m.group(1)}Val {m.group(2)} MsgID"))
-        if idv is None:
-            continue
-        key = (it.get(f"CAN{m.group(1)}Val {m.group(2)} Bus", "0"), int(idv))
-        (outs if m.group(1) == "Out" else ins).setdefault(key, []).append(f"CAN{m.group(1)}Val {m.group(2)}")
+    outs: Dict[Tuple[int, int], List[str]] = {}
+    ins: Dict[Tuple[int, int], List[str]] = {}
+    for o in mcan.can_outputs(t):
+        outs.setdefault((o.bus, o.id), []).append(f"CANOutVal {o.n}")
+    for c in mcan.can_inputs(t):
+        if c.mode == 1:
+            ins.setdefault((c.bus, c.id), []).append(f"CANInVal {c.n}")
     for (bus, cid), names in outs.items():
         if len(names) > 1:
-            F.append(Finding("warn", "can-out-dup", f"{len(names)} user CAN outputs send ID {cid:#x} on bus {bus}",
+            F.append(Finding("warn", "can-out-dup", f"{len(names)} user CAN outputs send ID {cid:#x} on CAN{bus + 1}",
                              ", ".join(names), "Two messages with one ID on one bus overwrite each other at the receiver.",
                              "assumed"))
         if (bus, cid) in ins:
-            F.append(Finding("warn", "can-in-out-same", f"ID {cid:#x} is both sent and received on bus {bus}",
+            F.append(Finding("warn", "can-in-out-same", f"ID {cid:#x} is both sent and received on CAN{bus + 1}",
                              ", ".join(names + ins[(bus, cid)]),
                              "The ECU reads back its own message, or collides with the other sender.", "assumed"))
-    proto = it.get("CAN Protocol MaxxECU")
-    if proto in ("1", "2"):
-        off = int(to_float(it.get("DefaultCANProtocol ID Offset", "0")) or 0)
-        bus = it.get("CAN MaxxecuProt Bus", "0")
-        ids = set(mcan.protocol_ids("1.2" if proto == "1" else "1.3", off))
-        for (b, cid), names in list(outs.items()) + list(ins.items()):
-            if b == bus and cid in ids:
-                F.append(Finding("warn", "can-default-overlap",
-                                 f"ID {cid:#x} on bus {bus} is also sent by the MaxxECU default CAN protocol",
-                                 f"CAN Protocol MaxxECU={proto} (1 = v1.2, 2 = v1.3 by list order [inferred]), "
-                                 f"DefaultCANProtocol ID Offset={off}; " + ", ".join(names),
-                                 "Overlapping IDs collide on the bus.",
-                                 "help: settings-can_protocols, can-default_maxxecu_protocol"))
+    builtin = {(bus, cid): source for bus, cid, source in mcan.ecu_tx(t) if not source.startswith("CAN output")}
+    for (bus, cid), names in list(outs.items()) + list(ins.items()):
+        if (bus, cid) in builtin:
+            F.append(Finding("warn", "can-default-overlap",
+                             f"ID {cid:#x} on CAN{bus + 1} is also sent by the {builtin[(bus, cid)]}",
+                             f"CAN Protocol MaxxECU={t.items.get('CAN Protocol MaxxECU')} "
+                             "(1 = v1.2, 2 = v1.3, 3 = KMS display, by list order [inferred]), "
+                             f"DefaultCANProtocol ID Offset={t.items.get('DefaultCANProtocol ID Offset', '0')}; "
+                             + ", ".join(names),
+                             "Overlapping IDs collide on the bus.",
+                             "help: settings-can_protocols, can-default_maxxecu_protocol"))
     return F
 
 

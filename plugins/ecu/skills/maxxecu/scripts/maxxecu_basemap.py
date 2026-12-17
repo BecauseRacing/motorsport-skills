@@ -678,8 +678,8 @@ def review_base(p: "Plan", base: ms.Tune, mt: Optional["mtu.MTune"]):
         gpo = GPO_OUT.get(cid)
         if gpo:
             live = any(it.get(f"GPO {gpo} In {k} Op", "0") != "0" for k in "ABCDE") or it.get(f"GPO {gpo} Expression")
-            text += (f". User output {gpo} has {'conditions' if live else 'NO conditions, so it stays off and only the '
-                     'first block is ever used'}; output off means the first block [inferred]")
+            state = "conditions" if live else "NO conditions, so it stays off and only the first block is ever used"
+            text += f". User output {gpo} has {state}; output off means the first block [inferred]"
         p.find("WARN" if gpo or SWITCH_NAME.search(cname) else "NOTE", text)
     if it.get("Fuel Inj Type", "0") != "0":
         p.find("WARN", f"Fuel Inj Type={it['Fuel Inj Type']}: VE Table 2 is in use (dual VE) and was not rescaled")
@@ -1132,7 +1132,10 @@ def load_map(spec: str, mt: Optional["mtu.MTune"], what: str) -> Tuple[ms.Tune, 
 def main(argv=None) -> int:
     a = build_parser().parse_args(argv)
     try:
-        e = Engine(load_facts(a))
+        try:
+            e = Engine(load_facts(a))
+        except (ValueError, TypeError) as err:
+            raise InputError(f"bad engine fact: {err}") from None
         ranked, mt = [], None
         if a.mtune:
             if not (Path(a.mtune) / "BaseMaps").is_dir() and a.base != "default":
