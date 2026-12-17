@@ -1,0 +1,27 @@
+{
+  "name": "ecu",
+  "version": "0.1.0",
+  "description": "Skills for reviewing engine tunes, analysing ECU logs and proposing changes for a human to check and apply. Unofficial, not affiliated with any vendor.",
+  "author": {
+    "name": "BecauseRacing",
+    "url": "https://github.com/BecauseRacing"
+  },
+  "repository": "https://github.com/BecauseRacing/motorsport-skills",
+  "license": "MIT",
+  "keywords": [
+    "motorsport",
+    "ecu",
+    "engine-tuning",
+    "datalog"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Motorsport ECU Skills",
+    "shortDescription": "Review ECU tunes and logs",
+    "longDescription": "Skills for reviewing engine tunes, analysing ECU logs and proposing changes for a human to check and apply. Unofficial, not affiliated with any vendor.",
+    "developerName": "BecauseRacing",
+    "category": "Productivity",
+    "capabilities": [],
+    "websiteURL": "https://github.com/BecauseRacing/motorsport-skills"
+  }
+}

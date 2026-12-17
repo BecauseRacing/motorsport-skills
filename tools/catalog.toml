@@ -1,0 +1,44 @@
+# Source for every marketplace and plugin manifest in this repository.
+# After editing, run: python tools/build_manifests.py
+#
+# A plugin is published only once it contains a skill, so a plugin can be
+# prepared here before its first skill exists.
+
+[marketplace]
+name = "motorsport-skills"
+display_name = "Motorsport Skills"
+description = "Open-source Agent Skills for motorsport electronics: ECUs, PDMs and dashes. Unofficial, not affiliated with any vendor."
+repository = "https://github.com/BecauseRacing/motorsport-skills"
+license = "MIT"
+
+[marketplace.owner]
+name = "BecauseRacing"
+url = "https://github.com/BecauseRacing"
+
+[[plugins]]
+name = "ecu"
+# Users get changes only when this number changes. Raise it on every release.
+version = "0.1.0"
+display_name = "Motorsport ECU Skills"
+short_description = "Review ECU tunes and logs"
+description = "Skills for reviewing engine tunes, analysing ECU logs and proposing changes for a human to check and apply. Unofficial, not affiliated with any vendor."
+category = "Productivity"
+keywords = ["motorsport", "ecu", "engine-tuning", "datalog"]
+
+[[plugins]]
+name = "pdm"
+version = "0.1.0"
+display_name = "Motorsport PDM Skills"
+short_description = "Review PDM configurations"
+description = "Skills for power distribution modules (PDMs). Unofficial, not affiliated with any vendor."
+category = "Productivity"
+keywords = ["motorsport", "pdm", "power-distribution"]
+
+[[plugins]]
+name = "dash"
+version = "0.1.0"
+display_name = "Motorsport Dash Skills"
+short_description = "Review dash configurations"
+description = "Skills for motorsport dashes and displays. Unofficial, not affiliated with any vendor."
+category = "Productivity"
+keywords = ["motorsport", "dash", "display"]

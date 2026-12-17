@@ -1,0 +1,16 @@
+{
+  "name": "motorsport-skills",
+  "description": "Open-source Agent Skills for motorsport electronics: ECUs, PDMs and dashes. Unofficial, not affiliated with any vendor.",
+  "owner": {
+    "name": "BecauseRacing",
+    "url": "https://github.com/BecauseRacing"
+  },
+  "plugins": [
+    {
+      "name": "ecu",
+      "source": "./plugins/ecu",
+      "description": "Skills for reviewing engine tunes, analysing ECU logs and proposing changes for a human to check and apply. Unofficial, not affiliated with any vendor.",
+      "category": "Productivity"
+    }
+  ]
+}
