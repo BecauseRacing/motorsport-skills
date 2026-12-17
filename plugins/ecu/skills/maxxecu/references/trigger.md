@@ -404,14 +404,14 @@ maps), 1 On Cam (1 pulse per cam rev.). Engine-specific IDs from a single engine
 S62), 108 2JZ VVT 3-teeth (also on the 1G-FE map), 110 Ford Coyote, 111 Porsche 996 M96/70, 114 Hemi SRT-8, 121 Honda L15A/L13B, 122 Nissan
 VQ35DE/VR38DETT, 124 Toyota 1GR-FE, 128 MAP sync V-twin (Harley), 131 MAP sync ITB (ZX14), 144 BMW S65, 152 Ford Barra,
 158 BMW N54 family, 159 Ferrari F136, 166 Crankshaft Deceleration (Ducati 696), 173 Jaguar AJ16, 190 Daihatsu Mira
-KF-VE. 120 is on three VAG V6/V8 maps, 148 on both Subaru EJ maps. 107, 116, 141 sit on maps of different makes.
+KF-VE. 120: three VAG V6/V8 maps; 148: both Subaru EJ maps. 107, 116, 141: several makes.
 
 ## 15. Flaws to look for
 
 - Sequential fuel or COP with `Trigger Missing tooth Camsync` = 0 (no home): error 21, no start.
 - `Trigger Toothcount` and `Trigger Missingtoothcount` that do not match the wheel. They count only with Missingtooth
   (`Trigger Wheeltype` 1) and Multitooth: beside another decoder 64 maps just keep the idle default 60-2
-  [maps: Trigger Wheeltype]. Never read the wheel from them there.
+  [maps: Trigger Wheeltype]. Do not read the wheel from them there.
 - First tooth angle copied from another engine and never checked with a light. BMW 60-2 maps hold 84-86 (M20, M30, M50,
   S50, S54) but 324 (M54, M50 VANOS plugin): a value fits one sensor setup only.
 - Polarity changed after the angle was set (VR): timing off by a few degrees.
