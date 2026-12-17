@@ -86,6 +86,8 @@ class Capture:
         self.warnings: List[str] = []
         self.has_time = True
         self.inventory: Optional[Dict[tuple, dict]] = None  # snapshot formats
+        self.backsteps = 0                       # time steps backwards seen in file order
+        self.declared_duration: Optional[float] = None   # seconds, from a file header
 
     def add(self, t, bus, cid, ext, data, dlc=None, direction=None, rtr=False):
         data = bytes(data)
@@ -104,6 +106,7 @@ class Capture:
         self.has_time = bool(self.frames) and all(f.t is not None for f in self.frames)
         if self.has_time:
             late = sum(b.t < a.t for a, b in zip(self.frames, self.frames[1:]))
+            self.backsteps += late
             if late:
                 self.warnings.append("time runs backwards %d time(s): clock reset, merged files or unordered "
                                      "recorder; periods and jitter are unreliable" % late)
@@ -206,6 +209,10 @@ def parse_pcan(text, cap):
 
 def parse_canhacker(text, cap):
     cap.fmt = "canhacker trc (@ TEXT @)"
+    mh = re.search(r"@ TEXT @[^\r\n\t]*?@\s*(\d+):(\d+):(\d+)\.(\d+)\s*@", text[:400])
+    if mh:
+        cap.declared_duration = int(mh.group(1)) * 3600 + int(mh.group(2)) * 60 + int(mh.group(3)) + \
+            int(mh.group(4)) / 10 ** len(mh.group(4))
     rec = re.compile(r"(\d+)[,.](\d+)\t(\d+)\t([0-9A-Fa-f]+)\t([0-9A-Fa-f]+)\t(\d+)\t([^\t]*)")
     newest = None
     for line in split_lines(text):
@@ -229,6 +236,7 @@ def parse_canhacker(text, cap):
                 hexbytes(m.group(7), dlc), dlc)
     # These recorders do not always write frames in time order. Equal times keep file order.
     late = sum(b.t < a.t for a, b in zip(cap.frames, cap.frames[1:]))
+    cap.backsteps += late
     if late:
         cap.frames.sort(key=lambda f: f.t)
         cap.warnings.append("%d frames were out of time order in the file; sorted by time" % late)
@@ -814,6 +822,17 @@ def key_stats(frames: List[Frame], has_time: bool, inv: Optional[dict]) -> dict:
     return r
 
 
+def find_gaps(cap: Capture) -> List[Tuple[float, float]]:
+    """Up to 3 longest silent gaps (start, length): > 10x median inter-frame gap and > 0.2 s."""
+    if not cap.has_time or len(cap.frames) < 3 or cap.inventory:
+        return []
+    ts = sorted(f.t for f in cap.frames)
+    d = [b - a for a, b in zip(ts, ts[1:])]
+    med = sorted(d)[len(d) // 2]
+    big = [(ts[i], g) for i, g in enumerate(d) if g > 10 * med and g > 0.2]
+    return sorted(big, key=lambda x: -x[1])[:3]
+
+
 def fnum(x, fmt="%.1f"):
     return "-" if x is None else fmt % x
 
@@ -852,6 +871,16 @@ def cmd_summary(args):
             lines.append("  bus %s: %.1f frames/s; load %%: %s%s" % (
                 bus or "-", n / dur, "  ".join("%dk=%.1f" % (b // 1000, r) for b, r in zip(COMMON_BITRATES, rates)),
                 "   (declared %d: %.1f%%)" % (cap.bitrate, 100.0 * bits / dur / cap.bitrate) if cap.bitrate else ""))
+    gaps, dur_note = find_gaps(cap), None
+    if cap.backsteps:
+        lines.append("time steps backwards in file order: %d (before sorting/unwrapping); rates uncertain" % cap.backsteps)
+    if gaps:
+        lines.append("silent gaps (no frame on any bus, > 10x median inter-frame gap and > 0.2 s): " + "; ".join(
+            "%.3f s long at t=%.3f s" % (g[1], g[0]) for g in gaps) + " -> rates are lower bounds")
+    if cap.declared_duration and dur and abs(dur - cap.declared_duration) > 0.1 * cap.declared_duration:
+        dur_note = "header declares %.3f s but data spans %.3f s (>10%% apart): rates uncertain" % (
+            cap.declared_duration, dur)
+        lines.append("warning: " + dur_note)
     hint = None
     if cap.bitrate:
         lines.append("bitrate: %d bit/s declared in file header" % cap.bitrate)
@@ -882,7 +911,9 @@ def cmd_summary(args):
         lines.append("... %d more IDs not shown (use --limit N or --all)" % (len(jrows) - len(shown)))
     emit(args, {"file": cap.name, "format": cap.fmt, "declared_bitrate": cap.bitrate, "frames": total,
                 "duration_s": dur, "unparsed_lines": cap.unparsed, "error_frames": cap.error_frames,
-                "warnings": cap.warnings, "bus_load": load, "bitrate_lower_bound_assumed": hint,
+                "warnings": cap.warnings + ([dur_note] if dur_note else []), "bus_load": load,
+                "time_backsteps": cap.backsteps, "declared_duration_s": cap.declared_duration,
+                "silent_gaps": [{"start_s": g[0], "length_s": g[1]} for g in gaps], "bitrate_lower_bound_assumed": hint,
                 "ids": jrows}, "\n".join(lines))
 
 
@@ -1346,6 +1377,8 @@ class RSettings:
         self.vss = None          # index
         self.imu = False
         self.known = False
+        self.extra_tx = []       # (id, ext, bus index or None, period_ms or None) from --tx-id
+        self.missing = []        # msq settings needed but absent (nothing is invented)
 
 
 def settings_from_msq(path: str) -> RSettings:
@@ -1367,7 +1400,14 @@ def settings_from_msq(path: str) -> RSettings:
 
     s = RSettings()
     s.known = True
-    s.verbose = truthy(g("enableVerboseCanTx") or 0) and (g("canWriteEnabled") is None or truthy(g("canWriteEnabled")))
+    s.verbose = truthy(g("enableVerboseCanTx") or 0)
+    if s.verbose:
+        need = ("canWriteEnabled", "verboseCanBaseAddress", "canSleepPeriodMs", "canBroadcastUseChannel")
+        s.missing = [n for n in need if g(n) is None]
+        if s.missing:
+            s.verbose = False      # not invented: the tune lacks what is needed to predict the frames
+        elif not truthy(g("canWriteEnabled")):
+            s.verbose = False
     if g("verboseCanBaseAddress") is not None:
         try:
             s.base = int(float(_unq(g("verboseCanBaseAddress"))))
@@ -1457,8 +1497,29 @@ def settings_from_args(args) -> RSettings:
                                                       "civic": 5}), True
     if args.imu:
         s.imu, cli = True, True
+    for spec in args.tx_id or []:
+        s.extra_tx.append(parse_tx_id(spec))
+        cli = True
     s.known = s.known or cli
     return s
+
+
+def parse_tx_id(spec: str):
+    """ID[:bus[:period_ms]] -> (id, ext, bus or None, period or None); IDs > 0x7FF or a trailing x are 29-bit."""
+    parts = spec.split(":")
+    raw = parts[0].strip().lower()
+    force = raw.endswith("x")
+    if force:
+        raw = raw[:-1]
+    try:
+        cid = parse_int(raw)
+        bus = int(parts[1]) if len(parts) > 1 and parts[1] != "" else None
+        per = float(parts[2]) if len(parts) > 2 and parts[2] != "" else None
+    except ValueError:
+        raise ToolError("bad --tx-id '%s' (use ID[:bus[:period_ms]], e.g. 0x300:0:20 or 1F0000x)" % spec)
+    if bus not in (None, 0, 1, 2) or (per is not None and per <= 0):
+        raise ToolError("bad --tx-id '%s': bus must be 0/1/2 and period > 0" % spec)
+    return cid, force or cid > 0x7FF, bus, per
 
 
 def verbose_period(ms: int) -> int:
@@ -1479,6 +1540,8 @@ def rusefi_map(s: RSettings) -> List[dict]:
         per = verbose_period(s.vperiod)
         for i in range(12):
             add(s.base + i, s.v29, "TX", "verbose broadcast (enableVerboseCanTx)", per, 1 if i == 11 else 8, s.vbus)
+    for cid, ext, bus, per in s.extra_tx:
+        add(cid, ext, "TX", "user --tx-id (Lua/other device)", per, 8, bus)
     if s.dash:
         for cid, dlc, per in DASH_FRAMES[s.dash]:
             add(cid, False, "TX", "dash preset " + s.dash, per, dlc, s.aim_bus if s.dash == "AiM" else 0)
@@ -1567,6 +1630,9 @@ def cmd_conflicts(args):
                      "-" if r["bus"] is None else "can%d" % r["bus"],
                      ("%d on %s" % (e["count"], ",".join(sorted(e["buses"])))) if e else "no", verdict or "ok"])
     lines = capture_note(cap, args.verbose)
+    if s.missing:
+        lines.append("note: verbose broadcast is on in the .msq but %s missing there; nothing assumed, "
+                     "pass --verbose-base/--verbose-period/--verbose-bus to check it" % ", ".join(s.missing))
     lines.append("rusEFI settings: %s" % ("from %s%s" % (args.msq or "CLI flags", " + flags" if args.msq and args.verbose_base else "")
                                          if s.known else "none given (listen IDs shown as potential; pass --msq or flags)"))
     lines.append("")
@@ -1740,12 +1806,194 @@ def cmd_find(args):
         "\n".join(lines))
 
 
+# ------------------------------------------------------------------ signals
+
+SIG_SCORE_FRAMES = 8000   # frames per ID used for scoring
+
+
+def field_candidates(frames: List[Frame]):
+    """Yield (pos, width, big, values list, times list) for 8-bit and 16-bit unsigned fields."""
+    maxd = max(f.dlc for f in frames)
+    for pos in range(maxd):
+        for width, big in ((1, True), (2, True), (2, False)):
+            if pos + width > maxd:
+                continue
+            vs, ts = [], []
+            for f in frames:
+                if len(f.data) >= pos + width:
+                    vs.append(int.from_bytes(f.data[pos:pos + width], "big" if big else "little"))
+                    ts.append(f.t)
+            if len(vs) >= 30:
+                yield pos, width, big, vs, ts
+
+
+def score_field(vs: List[int], width: int) -> Optional[dict]:
+    lo, hi = min(vs), max(vs)
+    distinct = len(set(vs))
+    if hi == lo or distinct < 8:
+        return None
+    d = [abs(b - a) for a, b in zip(vs, vs[1:])]
+    nz = sorted(x for x in d if x)
+    if len(nz) < 5:
+        return None
+    mod = 1 << (8 * width)
+    steps = collections.Counter((b - a) % mod for a, b in zip(vs, vs[1:]) if b != a)
+    if steps and steps.most_common(1)[0][1] >= 0.7 * len(nz):
+        return None             # counter: constant step modulo wrap
+    smooth = nz[len(nz) // 2] / float(hi - lo)
+    if smooth > 0.1:
+        return None
+    return {"min": lo, "max": hi, "first": vs[0], "last": vs[-1], "distinct": distinct, "smooth": smooth,
+            "rank": math.log2(distinct) * (1.0 - min(1.0, smooth * 10))}
+
+
+def aligned_bonus(pos: int, width: int, big: bool) -> float:
+    """Prior: 16-bit fields start on even byte offsets, big-endian slightly more common in OEM frames."""
+    return (0.6 if pos % 2 == 0 else 0.0) + (0.05 if big else 0.0) if width == 2 else 0.0
+
+
+def offset_hint(vs: List[int]) -> Optional[int]:
+    lo = min(vs)
+    r = int(round(lo / 1000.0)) * 1000
+    if r >= 1000 and abs(lo - r) <= 0.05 * r and max(vs) > lo:
+        return r
+    return None
+
+
+def sample_grid(series: List[Tuple[list, list]], n: int = 1500):
+    t0 = max(t[0] for _, t in series)
+    t1 = min(t[-1] for _, t in series)
+    if t1 - t0 < 1.0:
+        return None
+    grid = [t0 + (t1 - t0) * i / (n - 1) for i in range(n)]
+    out = []
+    for vs, ts in series:
+        out.append([vs[max(0, bisect.bisect_right(ts, g) - 1)] for g in grid])
+    return out
+
+
+def fname(c: dict) -> str:
+    b = "b%d" % c["pos"] if c["width"] == 1 else "b%d-b%d" % (c["pos"], c["pos"] + 1)
+    return "%s %s%s" % (idstr(c["id"], c["ext"]), b, "" if c["width"] == 1 else (" BE" if c["big"] else " LE"))
+
+
+def cmd_signals(args):
+    cap = filter_bus(load_capture(args.file, args.format), args.bus)
+    if cap.inventory or not cap.has_time:
+        raise ToolError("signals needs a frame stream with timestamps")
+    want = parse_int(args.id) if args.id else None
+    groups: Dict[Tuple[int, bool], List[Frame]] = {}
+    for f in cap.frames:
+        if not f.rtr and (want is None or f.id == want):
+            groups.setdefault((f.id, f.ext), []).append(f)
+    if not groups:
+        raise ToolError("no frames for ID 0x%X in capture" % (want or 0))
+    chosen = []
+    for (cid, ext), fr in sorted(groups.items()):
+        fr = fr[:SIG_SCORE_FRAMES]
+        if len(fr) < 30:
+            continue
+        cands = []
+        for pos, width, big, vs, ts in field_candidates(fr):
+            sc = score_field(vs, width)
+            if sc:
+                sc["rank"] += aligned_bonus(pos, width, big)
+                sc.update(id=cid, ext=ext, pos=pos, width=width, big=big, vs=vs, ts=ts, hint=offset_hint(vs))
+                cands.append(sc)
+        used = set()      # best-ranked non-overlapping fields per ID (one endianness per byte range)
+        for c in sorted(cands, key=lambda c: -c["rank"]):
+            span = set(range(c["pos"], c["pos"] + c["width"]))
+            if span & used:
+                continue
+            used |= span
+            chosen.append(c)
+    chosen.sort(key=lambda c: -c["rank"])
+    top = chosen[:args.top]
+    lines = capture_note(cap, args.verbose)
+    lines.append("candidate smooth physical fields %s: per ID, unsigned 8/16-bit, many distinct values, small "
+                 "step/range, not constant, not a counter; scored on first %d frames of each ID" % (ASSUMED, SIG_SCORE_FRAMES))
+    rows = []
+    for c in top:
+        hint = ("offset ~%d?" % c["hint"]) if c["hint"] else ""
+        rows.append([idstr(c["id"], c["ext"]), "b%d" % c["pos"] if c["width"] == 1 else "b%d-b%d" % (c["pos"], c["pos"] + 1),
+                     "-" if c["width"] == 1 else ("BE" if c["big"] else "LE"), c["min"], c["max"], c["first"], c["last"],
+                     c["distinct"], "%.4f" % c["smooth"], "%.1f" % c["rank"], hint])
+    lines.append(table(["id", "bytes", "order", "min", "max", "first", "last", "distinct", "smooth", "rank", "hint"],
+                       rows, right=(3, 4, 5, 6, 7, 8, 9)))
+    lines.append("smooth = median non-zero |step| / range (lower = smoother); rank = log2(distinct)*(1-10*smooth) + 0.6 if a 16-bit field starts on an even byte (alignment prior)")
+    if len(chosen) > len(top):
+        lines.append("... %d more candidate fields (use --top N)" % (len(chosen) - len(top)))
+    # groups of 4+ similar fields in one ID (wheel speeds)
+    grp = []
+    by = collections.defaultdict(list)
+    for c in chosen:
+        by[(c["id"], c["ext"], c["width"], c["big"])].append(c)
+    for k, cs in by.items():
+        if len(cs) >= 4:
+            cs = sorted(cs, key=lambda c: -c["rank"])[:8]
+            mx = [c["max"] for c in cs]
+            if max(mx) <= 1.25 * min(mx):
+                off = [c["hint"] for c in cs if c["hint"]]
+                grp.append({"id": k[0], "ext": k[1], "fields": [fname(c) for c in sorted(cs, key=lambda c: c["pos"])],
+                            "offset_hint": max(set(off), key=off.count) if len(off) >= len(cs) // 2 + 1 else None})
+    if grp:
+        lines.append("")
+        lines.append("groups of 4+ similar fields in one ID (wheel-speed-like) %s:" % ASSUMED)
+        for g in grp:
+            lines.append("  %s: %d fields (%s)%s" % (idstr(g["id"], g["ext"]), len(g["fields"]),
+                         ", ".join(f.split(" ", 1)[1] for f in g["fields"]),
+                         "; common offset ~%d? (value-offset = physical, check at standstill)" % g["offset_hint"]
+                         if g["offset_hint"] else ""))
+    # cross-signal relations among the top candidates
+    pairs = []
+    seen_pairs = set()
+    members = {fname(c): ("grp", g["id"], g["ext"]) for g in grp for c in chosen
+               if fname(c) in g["fields"]}
+
+    def gkey(c):
+        return members.get(fname(c), ("fld", fname(c)))
+    pool = chosen[:20]
+    grid = sample_grid([(c["vs"], c["ts"]) for c in pool]) if len(pool) >= 2 else None
+    if grid:
+        for i in range(len(pool)):
+            for j in range(i + 1, len(pool)):
+                a, b = pool[i], pool[j]
+                ga, gb = gkey(a), gkey(b)
+                if ga == gb and ga[0] == "grp":
+                    continue        # wheel-speed-like group members: described in the group section
+                if (ga, gb) in seen_pairs or (gb, ga) in seen_pairs:
+                    continue
+                seen_pairs.add((ga, gb))
+                p = pearson(grid[i], grid[j])
+                if not p or abs(p[0]) < 0.8:
+                    continue
+                lo, rg = b["min"], b["max"] - b["min"]
+                ratios = sorted(x / y for x, y in zip(grid[i], grid[j]) if y and y - lo > 0.05 * rg)
+                if not ratios:
+                    continue
+                ratio = ratios[len(ratios) // 2]
+                pairs.append({"a": fname(a), "b": fname(b), "r": p[0], "ratio_a_over_b": ratio,
+                              "note": "near-duplicate" if abs(ratio - 1) < 0.02 and abs(p[0]) > 0.99 else ""})
+        pairs.sort(key=lambda x: -abs(x["r"]))
+    lines.append("")
+    lines.append("correlated pairs among top %d candidates (nearest previous frame, |r| >= 0.8) %s; "
+                 "ratio = median a/b where b is above 5%% of its range (rpm/speed -> gear, 1.00 -> duplicate):" % (len(pool), ASSUMED))
+    shown = pairs if args.all else pairs[:12]
+    lines.append(table(["a", "b", "r", "ratio a/b", "note"],
+                       [[x["a"], x["b"], "%+.3f" % x["r"], "%.4g" % x["ratio_a_over_b"], x["note"]] for x in shown],
+                       right=(2, 3)) if shown else "  none")
+    if len(pairs) > len(shown):
+        lines.append("... %d more pairs (use --all)" % (len(pairs) - len(shown)))
+    emit(args, {"assumed": True, "fields": [{k: v for k, v in c.items() if k not in ("vs", "ts")} for c in top],
+                "groups": grp, "pairs": shown}, "\n".join(lines))
+
+
 # ------------------------------------------------------------------ CLI
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="rusefi_can.py", description=DESCRIPTION,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", metavar="{summary,compare,watch,decode,conflicts,find}")
+    sub = ap.add_subparsers(dest="cmd", metavar="{summary,compare,watch,decode,conflicts,find,signals}")
     sub.required = True
 
     def common(p, files=True):
@@ -1858,7 +2106,28 @@ rusEFI periodic TX frames/s and added bus load. Lua scripts are invisible to thi
     p.add_argument("--msiobox", type=int, choices=(1, 2, 3), help="MS IO-box ID1/ID2/ID3 (0x200/0x220/0x240)")
     p.add_argument("--vss", help="CAN VSS type label (e46, W202, MK60, Nissan 350, Hyundai, Civic9)")
     p.add_argument("--imu", action="store_true", help="IMU MM5.10")
+    p.add_argument("--tx-id", action="append", metavar="ID[:bus[:period_ms]]",
+                   help="extra frame planned in Lua or by another device, checked like rusEFI TX (repeatable). "
+                        "ID hex; bus = rusEFI index 0/1/2; IDs > 0x7FF or a trailing 'x' (1F0000x) are 29-bit; "
+                        "a period adds it to the predicted load")
     p.set_defaults(fn=cmd_conflicts)
+
+    p = sub.add_parser("signals", formatter_class=R, help="list likely smooth physical signals with no reference series",
+                       description="""Per ID, look at every unsigned 8-bit field and 16-bit field (big- and little-endian,
+byte offsets 0-6) and keep those that look like smooth physical signals: >= 8 distinct values, not
+constant, not a counter (constant step modulo wrap), small steps relative to range. Columns: id; bytes;
+order BE/LE; min/max/first/last raw value; distinct values; smooth = median non-zero |step| / range
+(lower = smoother); rank = log2(distinct)*(1-10*smooth) plus a small prior for even-aligned 16-bit fields; hint 'offset ~N?' when the minimum sits near a
+round thousand (e.g. wheel speeds with +10000 offset). Overlapping fields of one ID keep only the
+best-ranked one. Then: groups of 4+ similar fields in one ID (wheel speeds) and, for the top 20
+candidates aligned in time (nearest previous frame), pairs with |r| >= 0.8 and their median ratio a/b
+(rpm/speed ratio = gear; 1.00 = duplicated signal). Everything is [assumed]; raw values only, scale
+them yourself or use 'find' with a logged channel.""")
+    common(p)
+    p.add_argument("--id", help="hex ID: only this ID")
+    p.add_argument("--top", type=int, default=15, help="fields shown (default %(default)s)")
+    p.add_argument("--all", action="store_true", help="show all correlated pairs")
+    p.set_defaults(fn=cmd_signals)
 
     p = sub.add_parser("find", formatter_class=R, help="find which ID/bytes correlate with a logged channel (e.g. RPM)",
                        description="""Correlate a known series from a TunerStudio/rusEFI CSV/.msl log (tab, ';' or

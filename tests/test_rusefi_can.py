@@ -642,5 +642,94 @@ class CliTest(Base):
         self.assertEqual(sorted(x.name for x in self.dir.iterdir()), ["a.log"])
 
 
+class SignalsTest(Base):
+    def make(self):
+        import math
+        fr = []
+        for i in range(800):
+            t = i * 0.0125
+            kph = 60 * (1 - math.cos(math.pi * t / 10)) / 2
+            rpm = int(800 + kph * 45)
+            sp = int(kph * 100)
+            wheels = [10000 + int(kph * 100 * k) for k in (1.0, 1.003, 0.998, 1.001)]
+            fr.append((t, "201", "%04X0000%04X0000" % (rpm, sp)))
+            fr.append((t, "4B0", "".join("%04X" % w for w in wheels)))
+            fr.append((t, "300", "%02X%02X" % (i % 16, 0x55)))      # counter + constant
+            fr.append((t, "301", "%02X" % ((i * 37) % 256) + "00"))    # jumpy noise
+        return self.write("f.log", synth_log(fr))
+
+    def test_ranks_known_fields_groups_and_offset(self):
+        rc, out, err = run("signals", self.make(), "--json", "--top", "12")
+        self.assertEqual(rc, 0, err)
+        d = json.loads(out)
+        top = [(f["id"], f["pos"], f["width"], f["big"]) for f in d["fields"]]
+        self.assertIn((0x201, 0, 2, True), top[:6])
+        self.assertIn((0x201, 4, 2, True), top[:6])
+        for pos in (0, 2, 4, 6):
+            self.assertIn((0x4B0, pos, 2, True), top)
+        self.assertFalse(any(t[0] in (0x300, 0x301) for t in top))
+        g = d["groups"][0]
+        self.assertEqual((g["id"], len(g["fields"]), g["offset_hint"]), (0x4B0, 4, 10000))
+        pair = [x for x in d["pairs"] if {x["a"][:3], x["b"][:3]} == {"201"}]
+        self.assertTrue(pair)
+        self.assertGreater(pair[0]["r"], 0.95)
+        rc, out, _ = run("signals", self.make())
+        self.assertIn("offset ~10000?", out)
+        self.assertIn("[assumed]", out)
+
+    def test_id_filter_and_untimed(self):
+        p = self.make()
+        d = json.loads(run("signals", p, "--id", "0x201", "--json")[1])
+        self.assertTrue(all(f["id"] == 0x201 for f in d["fields"]))
+        self.assertEqual(run("signals", self.write("c.txt", CONSOLE))[0], 2)
+
+
+class ExtraTest(Base):
+    def test_tx_id_conflict_load_and_29bit(self):
+        cap = self.write("c.log", synth_log([(0.0, "300", "00"), (0.1, "18FEF100", "00"), (0.2, "1F0000", "00")]))
+        rc, out, err = run("conflicts", cap, "--json", "--all", "--tx-id", "0x300:0:20", "--tx-id", "18FEF100",
+                           "--tx-id", "300x:1:10")
+        self.assertEqual(rc, 0, err)
+        d = json.loads(out)
+        rows = {(r["id"], r["ext"], r["bus"]): r for r in d["rows"]}
+        self.assertTrue(rows[(0x300, False, 0)]["verdict"].startswith("CONFLICT"))
+        self.assertTrue(rows[(0x18FEF100, True, None)]["verdict"].startswith("CONFLICT"))
+        self.assertEqual(rows[(0x300, True, 1)]["verdict"], "ok")      # 29-bit 0x300 is a different frame
+        self.assertAlmostEqual(d["tx_frames_per_s"], 50 + 100)
+        self.assertEqual(run("conflicts", cap, "--tx-id", "zz")[0], 2)
+        self.assertEqual(run("conflicts", cap, "--tx-id", "300:7")[0], 2)
+
+    def test_msq_missing_setting_is_not_invented(self):
+        msq = self.write("t.msq", """<?xml version="1.0" encoding="UTF-8"?>
+<msq xmlns="http://www.msefi.com/:msq"><page number="0" size="10">
+<constant name="enableVerboseCanTx">"yes"</constant>
+<constant name="verboseCanBaseAddress" units="">512</constant>
+</page></msq>""")
+        cap = self.write("c.log", synth_log([(0.0, "201", "00")]))
+        rc, out, _ = run("conflicts", cap, "--msq", msq, "--json", "--all")
+        d = json.loads(out)
+        self.assertFalse(any(0x200 <= r["id"] <= 0x20B and not r["ext"] for r in d["rows"]))
+        self.assertIn("nothing assumed", run("conflicts", cap, "--msq", msq)[1])
+
+    def test_summary_gaps_backsteps_and_declared_duration(self):
+        fr = [(i * 0.01, "100", "00") for i in range(100)] + [(3.0 + i * 0.01, "100", "00") for i in range(100)]
+        d = json.loads(run("summary", self.write("g.log", synth_log(fr)), "--json")[1])
+        self.assertEqual(len(d["silent_gaps"]), 1)
+        self.assertAlmostEqual(d["silent_gaps"][0]["length_s"], 3.0 - 0.99, places=2)
+        _, out, _ = run("summary", self.write("g.log", synth_log(fr)))
+        self.assertIn("rates are lower bounds", out)
+        trc = ("@ TEXT @ 3 @ 64 @ 0 @ 10 @ 57500 @ 00:00:57.500 @\r"
+               "01,000000\t1\t0004\t100\t1\t00\t00000000\t.\t\r02,000000\t1\t0004\t100\t1\t00\t00000000\t.\t\r"
+               "01,500000\t1\t0004\t100\t1\t00\t00000000\t.\t\r")
+        p = self.write("h.trc", trc)
+        c = can.load_capture(p)
+        self.assertEqual(c.backsteps, 1)
+        self.assertAlmostEqual(c.declared_duration, 57.5)
+        rc, out, _ = run("summary", p)
+        self.assertIn("time steps backwards in file order: 1", out)
+        self.assertIn("header declares 57.500 s", out)
+        self.assertIn("rates uncertain", out)
+
+
 if __name__ == "__main__":
     unittest.main()
