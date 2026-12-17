@@ -41,6 +41,8 @@ class Setting:
     length: int = 1
     gen2_only: bool = False
     help: str = ""
+    raw: bool = False  # spec="noscalesave": the file holds the raw integer of the channel it compares with
+    scale_link: str = ""  # scaleLink: the setting whose value sets this one's scale
 
 
 @dataclass
@@ -105,7 +107,7 @@ def _root(path: Path) -> ET.Element:
 
 
 def _lookup(text: str) -> tuple[dict[int, str], bool]:
-    pairs = re.findall(r"(\d+)\s*=\s*([^;]*)", text)
+    pairs = re.findall(r"(-?\d+)\s*=\s*([^;]*)", text)
     return {int(k): v.strip() for k, v in pairs}, text.startswith("bitfields")
 
 
@@ -127,7 +129,7 @@ def load(folder: str | Path) -> Defs:
                 name, e.get("type", ""), _number(e.get("minValue")), _number(e.get("maxValue")),
                 _number(e.get("scale")), UNITS.get(e.get("unitClass", ""), e.get("unitClass", "")),
                 e.get("version", ""), int(_number(e.get("length")) or 1), e.get("gen") == "2",
-                texts.get(name, "")))
+                texts.get(name, ""), "noscalesave" in e.get("spec", ""), e.get("scaleLink", "")))
     channels: dict[int, Channel] = {}
     if (folder / "ecuRealtimeDataDefinitions.xml").is_file():
         root = _root(folder / "ecuRealtimeDataDefinitions.xml")
