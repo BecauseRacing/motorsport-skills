@@ -450,8 +450,8 @@ class InjectorSizingTests(unittest.TestCase):
                                         "--regulator", "fixed", "--target-power", "300hp", "--json"])
         self.assertEqual(code, 0)
         p = json.loads(out)["sizing"]["power"]
-        self.assertGreater(p["needed_cc_min_at_run_pressure"], 550)
-        self.assertAlmostEqual(p["needed_cc_min_at_run_pressure"], 550 * p["duty_at_target_pct"] / 85, delta=2)
+        self.assertGreater(p["needed_cc_min_at_fuel_pressure"], 550)
+        self.assertAlmostEqual(p["needed_cc_min_at_fuel_pressure"], 550 * p["duty_at_target_pct"] / 85, delta=2)
 
 
 if __name__ == "__main__":

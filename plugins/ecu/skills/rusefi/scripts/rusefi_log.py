@@ -971,8 +971,8 @@ def cmd_info(args) -> int:
             if uptime[i] + 1 < uptime[i - 1] and not any(r[0] == i for r in resets):
                 resets.append((i, t[i - 1], t[i]))
     breaks = sorted({r[0] for r in resets})
-    # Time restarts at a reset, so measure each run between resets on its own. Each row stands for
-    # one median step, as in the per-state seconds below, so the shares add up to 100 %.
+    # Time restarts at a reset, so measure each run between resets on its own, adding one median
+    # step for the last row, as the per-state seconds below do.
     pieces = zip([0] + breaks, breaks + [log.n])
     dur = sum(t[e - 1] - t[b] + mdt for b, e in pieces if e > b) if log.n > 1 else 0.0
     states = classify(log, args)
@@ -1038,7 +1038,7 @@ def cmd_info(args) -> int:
     return 0
 
 
-def _state_runs(states: List[str], breaks: Sequence[int] = ()) -> List[Tuple[int, int]]:
+def _state_runs(states: Sequence, breaks: Sequence[int] = ()) -> List[Tuple[int, int]]:
     """Inclusive index ranges of equal state; a run also ends before each index in breaks."""
     out = []
     s = 0
@@ -1307,14 +1307,8 @@ def _cond_events(log: Log, mask: List[bool], kind: str, describe: Callable[[int,
                  min_dur: float = 0.0, merge_gap: float = 0.3, sev: str = "warn") -> List[Ev]:
     t = log.time
     seg_lo, _ = segments(t)
-    # split runs at time resets so no event spans one
-    spans = []
-    for s, e in runs(mask):
-        for k in range(s + 1, e + 1):
-            if seg_lo[k] != seg_lo[k - 1]:
-                spans.append((s, k - 1))
-                s = k
-        spans.append((s, e))
+    # split runs at time resets (the segment starts) so no event spans one
+    spans = [(s, e) for s, e in _state_runs(mask, seg_lo) if mask[s]]
     out: List[Ev] = []
     for s, e in spans:
         if (out and out[-1].kind == kind and seg_lo[s] == seg_lo[out[-1]._e]

@@ -320,8 +320,11 @@ class Engine:
     def flow_gps(self, rho: float, map_kpa: float) -> float:
         """One injector in g/s. Referenced regulator: constant drop. Fixed rail: drop falls with MAP
         [fw: controllers/algo/fuel/injector_model.cpp:118-123,186-190]."""
-        dp = self.dp_kpa(map_kpa)
-        return self.inj_flow * rho / 60.0 * math.sqrt(max(dp, 1.0) / self.fuel_p)
+        return self.inj_flow * rho / 60.0 * self.dp_ratio(map_kpa)
+
+    def dp_ratio(self, map_kpa: float) -> float:
+        """Flow at this MAP relative to flow at the nominal fuel pressure."""
+        return math.sqrt(max(self.dp_kpa(map_kpa), 1.0) / self.fuel_p)
 
     def tcharge(self, rpm: float, tps: float, clt: float = 90.0) -> float:
         """Firmware default RPM+TPS charge temperature [fw: controllers/math/speed_density.cpp:24-35,98;
@@ -536,13 +539,12 @@ def injector_sizing(eng: Engine):
     rho = eng.f["rho"]
     bsfc = (365.0 if eng.boosted else 304.0) * eng.f["bsfc"]   # g/kWh = 0.60 / 0.50 lb/hp/h [wiki: Injectors]
     fuel_gps = eng.power_kw * bsfc / 3600.0
-    # 85 % duty planning figure [wiki: Injectors]. Rated at running pressure, so scale up for the
-    # smaller drop a fixed-rail regulator gives at peak MAP, as flow_gps() does.
-    dp_ratio = math.sqrt(max(eng.dp_kpa(eng.max_map), 1.0) / eng.fuel_p)
-    need_cc = fuel_gps / eng.n_inj / rho * 60.0 / 0.85 / dp_ratio
+    # 85 % duty planning figure [wiki: Injectors]. The size is quoted at the nominal fuel pressure,
+    # so it grows with the smaller drop a fixed-rail regulator gives at peak MAP.
+    need_cc = fuel_gps / eng.n_inj / rho * 60.0 / 0.85 / eng.dp_ratio(eng.max_map)
     duty = fuel_gps / eng.n_inj / eng.flow_gps(rho, eng.max_map) * 100
     return {"power": dict(target_kw=round(eng.power_kw, 1), bsfc_g_kwh=round(bsfc), fuel_g_s=round(fuel_gps, 2),
-                          needed_cc_min_at_run_pressure=round(need_cc), duty_at_target_pct=round(duty, 1))}
+                          needed_cc_min_at_fuel_pressure=round(need_cc), duty_at_target_pct=round(duty, 1))}
 
 
 def resolve_map_sensor(label: Optional[str]) -> Optional[Dict]:
@@ -836,7 +838,7 @@ def render(eng: Engine, target: Target, report, points, sizing, map_lines, wide:
         p = sizing["power"]
         w(f"Injector sizing for {p['target_kw']:.0f} kW ({p['target_kw'] / 0.7457:.0f} hp) crank, BSFC {p['bsfc_g_kwh']} "
           "g/kWh [wiki: Injectors] (0.50 NA / 0.60 boosted lb/hp/h, alcohol factor)")
-        w(f"  fuel {p['fuel_g_s']} g/s -> {p['needed_cc_min_at_run_pressure']} cc/min per injector at running pressure "
+        w(f"  fuel {p['fuel_g_s']} g/s -> {p['needed_cc_min_at_fuel_pressure']} cc/min per injector rated at {eng.fuel_p:.0f} kPa "
           f"for 85 % duty; yours run {p['duty_at_target_pct']} %")
         if p["duty_at_target_pct"] > 85:
             w("  FAIL: injectors too small for the target power")
