@@ -28,7 +28,7 @@ The software comes without warranty. See [LICENSE](LICENSE).
 | Skill | Plugin | Covers | Status | Tested firmware |
 | --- | --- | --- | --- | --- |
 | [`engine-tuning`](plugins/ecu/skills/engine-tuning/SKILL.md) | `ecu` | General method, any ECU | Draft, no tuning content yet | Not device-specific |
-| [`rusefi`](plugins/ecu/skills/rusefi/SKILL.md) | `ecu` | rusEFI | Draft, no device content yet | None |
+| [`rusefi`](plugins/ecu/skills/rusefi/SKILL.md) | `ecu` | rusEFI: base maps, tune review, log analysis, CAN, Lua | Draft, written from the firmware source, not tested on hardware | None |
 
 There are no PDM or dash skills yet. [Contributions](CONTRIBUTING.md) are welcome.
 
@@ -67,6 +67,16 @@ Export the tune and logs to files, then ask in plain words, for example:
 "Review this rusEFI tune" or "What does this log show?". The agent should ask
 for the firmware version if it cannot find it, and should answer with a diff for
 you to review.
+
+With the `rusefi` skill you can also ask, for example:
+
+- "Build a base map for a 2.0 turbo four, 550 cc injectors, 1 bar of boost."
+- "It stumbles on tip-in. Here are the log and the tune."
+- "I have an AiM dash, a CAN wideband and a PDM. How do I set up the bus?"
+- "Take me through tuning this engine, one step at a time."
+
+Its scripts read tunes, logs and CAN captures on your computer. They need Python
+3.9 or later and nothing else, and they never connect to the ECU.
 
 ## Repository layout
 
