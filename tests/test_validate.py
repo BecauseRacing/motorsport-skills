@@ -115,6 +115,39 @@ class ValidateTest(RepoTestCase):
         self.skill(body="x\n" * 495)
         self.assertError("500 lines, must be under 500")
 
+    # Reference files
+
+    REF = "plugins/ecu/skills/acme-one/references/a.md"
+
+    def test_short_reference_needs_no_contents(self):
+        self.skill()
+        self.write(self.REF, "# A\n\n## One\n" + "x\n" * 90)
+        self.assertValid()
+
+    def test_reference_with_contents(self):
+        self.skill()
+        self.write(self.REF, "# A\n\nContents:\n\n- 1. One\n  - Sub\n\n## 1. One\n" + "x\n" * 120
+                   + "```\n## not a section\n```\n")
+        self.assertValid()
+
+    def test_reference_without_contents(self):
+        self.skill()
+        self.write(self.REF, "# A\n\n## One\n" + "x\n" * 120)
+        self.assertError("references/a.md: no 'Contents' list")
+
+    def test_reference_section_not_listed(self):
+        self.skill()
+        self.write(self.REF, "# A\n\nContents:\n\n- One\n\n## One\n## Two\n" + "x\n" * 120)
+        self.assertError("section 'Two' is missing")
+
+    def test_reference_size_limits(self):
+        self.skill()
+        head = "# A\n\nContents:\n\n"
+        self.write(self.REF, head + "x\n" * 450)
+        self.assertError("lines, must be under 450")
+        self.write(self.REF, head + ("x" * 100 + "\n") * 360)
+        self.assertError("bytes, must be under 36000")
+
     # Links
 
     def test_valid_links(self):

@@ -2,6 +2,31 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Judge the data first
+- 2. Telling causes apart: general rules
+- 3. Symptoms
+  - 3.1 No start
+  - 3.2 Hard start
+  - 3.3 Starts then dies
+  - 3.4 Sync loss, RPM spikes, trigger errors
+  - 3.5 Lean or rich, by regime
+  - 3.6 Tip-in stumble or bog
+  - 3.7 Idle: hanging, hunting, dip on load
+  - 3.8 WOT lean and injector static
+  - 3.9 Misfire or breakup under load
+  - 3.10 Knock
+  - 3.11 Boost: creep, spike, oscillation
+  - 3.12 Electronic throttle faults
+  - 3.13 Unexplained cut or stumble
+  - 3.14 Resets and brownouts
+  - 3.15 Sensor noise or dropouts
+  - 3.16 VVT hunting or not tracking
+  - 3.17 Warm restart problems
+  - 3.18 MAP sensor saturated
+- 4. Common mistakes
+
 From a symptom to a cause, using log channels, then to a setting change or a check for the human,
 then to the next log to record. Channel meanings and code tables are in
 [log-channels.md](log-channels.md). Recording logs is in [logging.md](logging.md). Mechanisms are in

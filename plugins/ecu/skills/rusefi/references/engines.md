@@ -2,6 +2,26 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Main table, by make
+  - BMW
+  - Chrysler, Dodge, Jeep
+  - Ford
+  - GM
+  - Honda, Acura
+  - Hyundai, Kia
+  - Mazda
+  - Mitsubishi
+  - Nissan
+  - Subaru
+  - Toyota
+  - VAG, Mercedes, Suzuki, others
+- 2. Engines not in the table
+- 3. Universal options and when each applies
+- 4. When the year or variant is ambiguous
+- 5. Presets: what they set and what you must re-enter
+
 Use this when a user names an engine ("2JZ", "LS1", "K20", "EJ25", "1.8T", "Coyote") and you must say what rusEFI
 offers for it. Mechanism of sync and offset is in [trigger.md](trigger.md); the base-map build is in
 [base-map.md](base-map.md). Rules for this file:

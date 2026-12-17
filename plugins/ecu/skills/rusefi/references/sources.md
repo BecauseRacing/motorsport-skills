@@ -2,6 +2,12 @@
 
 Every source used by this skill, and how to open a citation.
 
+Contents (read only the section you need):
+
+- Citation markers
+- Sources
+- Looking further
+
 ## Citation markers
 
 | Marker | Means | Open it at |

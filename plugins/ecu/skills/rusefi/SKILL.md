@@ -70,7 +70,7 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 | The user wants | Do this |
 | --- | --- |
 | A base map from a described engine | Trigger and preset in [engines.md](references/engines.md), questionnaire in [base-map.md](references/base-map.md), then `rusefi_basemap.py`, `apply`, `check`, first-start checklist |
-| A tune reviewed | `info`, `check`, then read the tables with `show`; go through the "flaws" section of each subject file that applies |
+| A tune reviewed | `info`, `check`, then read the tables with `show`; then the flaw lists that apply: [trigger.md](references/trigger.md) §9, [fuel.md](references/fuel.md) §15, [ignition.md](references/ignition.md) §9, [idle.md](references/idle.md) §14, [airpath.md](references/airpath.md) §1.7, §2.5, §4.4, [protection.md](references/protection.md) §4 |
 | A log explained, or a fault found | `rusefi_log.py info`, `match` with the tune, and `events`, then [log-diagnosis.md](references/log-diagnosis.md) |
 | VE corrected from a log | [fuel.md](references/fuel.md) section 14, then `rusefi_log.py ve` with the matching tune |
 | To tune from start to finish | [tuning-workflow.md](references/tuning-workflow.md), one stage at a time |
@@ -85,8 +85,9 @@ would prove it wrong?
 
 ## 4. Scripts
 
-Run them with Python from any folder. Each has full `--help`. They only read
-files and never overwrite an input.
+Run them with Python from any folder. Each has full `--help`; use it instead
+of reading the source, which is large. They only read files and never
+overwrite an input.
 
 | Script | Subcommands |
 | --- | --- |
@@ -172,6 +173,9 @@ Read this before advising. Details and sources are in the linked files.
 - A launch or flat-shift spark skip does not appear in the cut code.
 
 ## 6. Reference index
+
+Each file starts with a contents list. Read that first, then only the section
+you need. Read whole files only when the job really covers all of them.
 
 | Read this | When |
 | --- | --- |

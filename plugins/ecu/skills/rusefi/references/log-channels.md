@@ -2,6 +2,25 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Where names come from, and why they differ between logs
+- 2. Is the log trustworthy?
+- 3. Channels by question
+  - 3.1 Is the engine synced and running?
+  - 3.2 Fuel: what was wanted, what was delivered, what was measured
+  - 3.3 Ignition and knock
+  - 3.4 Idle, throttle, boost, VVT
+- 4. Codes inside channels
+  - 4.1 "Fuel: Cut Code" / "Ign: Cut Code"
+  - 4.2 "Engine" status bits
+  - 4.3 "STFT: stftCorrectionState" and STFT learning state
+  - 4.4 "Idle: idleState"
+  - 4.5 "ETB1: etbErrorCode"
+  - 4.6 SD and wideband
+  - 4.7 Warnings: "Warning: last", "Warning code 1".."Warning code 8", "Warning: counter"
+- 5. Common mistakes
+
 The channels that answer tuning questions, how to read them, and the number codes inside them.
 Not a full list: run `scripts/rusefi_log.py channels LOG` for that. How to record a log is in
 [logging.md](logging.md); what to do with a symptom is in [log-diagnosis.md](log-diagnosis.md).

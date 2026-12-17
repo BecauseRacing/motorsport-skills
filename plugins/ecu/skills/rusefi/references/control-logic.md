@@ -2,6 +2,17 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Task rates
+- 2. Key-on to key-off timeline
+- 3. Sensors: valid, invalid, fallback
+- 4. Errors, warnings and the check-engine light
+- 5. Editing, burning, rebooting
+- 6. Second tables, blends and tune switching
+- 7. Speed and gear as inputs
+- Common mistakes
+
 Read this first to learn how the ECU runs: which code runs when, what each sensor falls back to, and
 what a burn really does. Cut and limit features are in [protection.md](protection.md). Fuel and
 ignition maths are in [fuel.md](fuel.md) and [ignition.md](ignition.md). Trigger decoding is in

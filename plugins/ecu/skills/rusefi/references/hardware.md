@@ -2,6 +2,18 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Identify the board and firmware target
+- 2. Universal boards: what the connector files say
+- 3. How tune pin settings map to connector pins
+- 4. What the firmware assigns by default
+- 5. Output and input electrical types
+- 6. Power, grounds and sensor wiring
+- 7. Wiring faults and what they look like
+- 8. Status LEDs
+- 9. Bench test
+
 Use this to identify the board, wire it, check what the firmware assigns by default, and bench-test it.
 Pin counts below come from the board's connector `.yaml` files, which generate the TunerStudio pin lists.
 "not found" means neither the firmware nor the wiki states it. For anything that will carry current, the

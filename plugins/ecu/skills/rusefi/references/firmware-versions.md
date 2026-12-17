@@ -2,6 +2,16 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. The signature
+- 2. Where the version shows
+- 3. Getting the matching .ini
+- 4. Release, snapshot, development, LTS
+- 5. Tested versions
+- 6. Changes that affect tunes, control logic and logs
+- 7. Updating firmware and what survives
+
 Read this first in every session. Nothing in this skill is tied to a tested firmware build: no facts were checked on hardware. They were read from source at commit 57e686f (2026-12-17). That is a development tree after the August 2026 release, with an "Unreleased" changelog section. For any other build, every behaviour below is [assumed] until you check the changelog rows in section 6.
 
 ## 1. The signature

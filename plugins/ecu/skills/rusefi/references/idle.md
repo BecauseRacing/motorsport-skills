@@ -2,6 +2,25 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. The big picture
+- 2. Hardware
+- 3. Target RPM and the idle thresholds
+- 4. Phases: when the ECU thinks it is idling
+- 5. Open loop, in code order
+- 6. Closed-loop air PID
+- 7. Idle ignition timing
+- 8. Idle VE
+- 9. Interactions
+- 10. Long-term idle trim (LTIT): learns but is not applied
+- 11. Modeled flow idle (experimental)
+- 12. Tuning procedure
+- 13. Log diagnosis
+- 14. Flaws to look for in a tune
+- 15. What tuners from other ECUs get wrong
+- 16. Wiki versus code
+
 Scope: idle air hardware, how the idle controller decides the valve position, when it believes the
 engine is idling, closed-loop air and timing control, idle VE, interaction with A/C, fans, DFCO and
 fuel trims, a tuning procedure, and log diagnosis. Firmware 57e686f (Dec 2026). Paths under

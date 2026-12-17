@@ -2,6 +2,22 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- How to read the rows
+- Engine and display
+- Trigger and cam
+- Injectors and fuel supply
+- Fuel tables and corrections
+- Ignition
+- Cranking and start
+- Idle
+- Sensors
+- Limits and protection
+- Knock
+- Air path (boost, VVT, ETB, launch)
+- Logging and CAN
+
 The settings a tuner really touches, by area. Names are the `.msq` / `.ini` constant names.
 Labels, menus, shapes, units and ranges come from `rusefi_uaefi.ini` at commit 57e686f;
 other boards share the names but may differ in shape. For anything not listed, run

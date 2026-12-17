@@ -2,6 +2,26 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Mechanism in one paragraph
+- 2. Buses, pins, transceivers, termination
+- 3. Global settings (TunerStudio: CAN-bus > CAN Bus Settings, dialog "CAN Bus Communication")
+- 4. rusEFI verbose broadcast
+- 5. Built-in dash and cluster protocols (`canNbcType`)
+- 6. CAN wideband controllers
+- 7. Other CAN inputs the firmware decodes
+- 8. OBD-II, UDS, TunerStudio over CAN, firmware update
+- 9. Bench/QC protocol: dangerous on a car bus
+- 10. Bus load
+- 11. Decision procedure: devices present -> what to configure
+- 12. Questionnaire to ask the user
+- 13. Fault finding
+- 14. Logging and sniffing CAN
+- 15. Usual bitrates and default IDs of common devices
+- 16. Taking over an OEM cluster or body bus
+- 17. CANopen ID planning
+
 Use this file to plan the CAN side of an install from the list of devices on the bus. Work through
 section 12 (questionnaire) and section 11 (decision procedure), then check conflicts with
 `scripts/rusefi_can.py conflicts`. Device defaults: section 15; OEM takeover: section 16; CANopen IDs: section 17.

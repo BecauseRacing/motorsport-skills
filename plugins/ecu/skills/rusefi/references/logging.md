@@ -2,6 +2,22 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Ways to log
+- 2. SD card: when logging starts, rotates and stops
+- 3. Conditional logging (start/stop rules)
+- 4. File names, index file, time
+- 5. Rate, size, limits
+- 6. What is lost at power-off, and the main relay
+- 7. Status channels and console commands
+- 8. Trigger, composite and sniffer logs
+- 9. CAN logging
+- 10. MCP servers shipped with rusEFI
+- 11. Recommended logging setup per job
+- 12. Handing a case to the agent
+- 13. Troubleshooting
+
 Nothing here was tested on hardware. Facts were read from source at the pinned commit.
 
 Channel meanings are in [log-channels.md](log-channels.md). Reading a log is in [log-diagnosis.md](log-diagnosis.md). CAN settings are in [can.md](can.md). Version differences are in [firmware-versions.md](firmware-versions.md).

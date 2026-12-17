@@ -2,6 +2,18 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Runtime model
+- 2. CAN from Lua
+- 3. Sensors and inputs
+- 4. Tables, curves, settings, persistence
+- 5. Control adjustments
+- 6. Pitfalls a tuner from another ECU will hit
+- 7. Never do from Lua
+- 8. Recipes
+- 9. Launch control and vehicle speed from Lua
+
 Lua runs inside the ECU for jobs the built-in features do not cover: custom CAN protocols, OEM
 modules, keypads, extra sensors, extra outputs and small control trims. Bus planning is in
 [can.md](can.md). Every function listed here exists in `firmware/controllers/lua/lua_hooks*.cpp`

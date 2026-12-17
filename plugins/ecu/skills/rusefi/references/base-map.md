@@ -2,6 +2,16 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Intake questionnaire
+- 2. What you start from
+- 3. Ordered settings checklist
+- 4. Sizing and shaping tables per engine type
+- 5. First-start readiness checklist
+- 6. Worked example
+- 7. Command sheet for the user
+
 How to turn "here is my engine" into a starting configuration that fires, idles and can be
 tuned at light load. Run `scripts/rusefi_basemap.py` for the numbers, then work through the
 checklist below. Exact setting names and menus are in [tables.md](tables.md). A base map is

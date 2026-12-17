@@ -2,6 +2,29 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Rules for every iteration
+  - Keep a job file
+  - Proposal format
+- 2. The stages
+  - 0. Intake
+  - 1. Configuration
+  - 2. Bench
+  - 3. Cranking without fuel
+  - 4. First start
+  - 5. Warm idle
+  - 6. Steady-state VE
+  - 7. Light-load spark
+  - 8. Transients
+  - 9. Protection
+  - 10. High load
+  - 11. Cold and hot
+  - 12. Features
+  - 13. Hand-over
+- 3. Who does what
+- 4. Stop and tell the human
+
 How to run a whole tuning job with a human at the car. The agent reads files,
 explains, calculates and proposes. The human connects, checks, applies, drives
 and decides. Work through the stages in order; enter at the stage the engine is

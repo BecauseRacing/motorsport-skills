@@ -2,6 +2,18 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Mechanism in one page
+- 2. Settings (Setup > Trigger, Setup > Advanced Trigger, Setup > Trigger Gap Override)
+- 3. Choosing a trigger
+- 4. Sensors, edges and polarity
+- 5. Setting the trigger offset with a timing light
+- 6. RPM and instant RPM
+- 7. Diagnostic channels and tools
+- 8. Symptom checks
+- 9. Configuration flaws to flag
+
 Scope: how crank and cam signals become engine position, how to pick and set up a trigger,
 how to set the trigger offset with a timing light, and how to diagnose sync problems from logs.
 Spark timing itself is in [ignition.md](ignition.md). VVT closed-loop control is in

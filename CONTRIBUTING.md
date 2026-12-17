@@ -59,6 +59,10 @@ draft notice and set `status: stable`. Validation fails if a TODO remains.
 - Frontmatter has `name`, `description` and `license`, and optionally
   `compatibility` and `metadata`. Nothing else.
 - `SKILL.md` stays under 500 lines. Details go in `references/`, one level deep.
+- Each reference file stays under 450 lines and 36,000 bytes. Split a larger one
+  by subject. A reference of 100 lines or more starts with a `Contents` list
+  (within its first 10 lines) naming every `##` section, so an agent can read
+  one section instead of the whole file.
 - A skill never refers to files outside its own folder. For a script used by
   several skills, see [shared/README.md](shared/README.md).
 - No slash commands, and no tool names that exist in only one AI product.

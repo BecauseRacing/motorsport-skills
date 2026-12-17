@@ -2,6 +2,24 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. The pipeline, in code order
+- 2. Air-mass models (`fuelAlgorithm`, Fuel > VE, "Fuel strategy")
+- 3. VE tables
+- 4. Target lambda, stoich, flex
+- 5. Injectors (Fuel > Injector Setup)
+- 6. Injection mode, timing, staging
+- 7. Start-up: priming, cranking, flood clear, after-start, warm-up
+- 8. Transient fuel (Fuel > "AE / Transient fueling")
+- 9. DFCO (Fuel > "Deceleration fuel cutoff (DFCO)", dialog "Overrun/Decel Fuel Cut")
+- 10. Closed loop: STFT and LTFT
+- 11. Per-cylinder and other trims
+- 12. Injector duty fuel cut
+- 13. GDI basics
+- 14. Tuning order and the VE correction
+- 15. Flaws to look for in a fuel configuration
+
 Scope: every step from air mass to the injector pulse, how to tune each one, and what to check in
 someone's fuel setup. Firmware 57e686f (Dec 2026). Table units and .msq layout are in
 [tables.md](tables.md). Lambda/duty protections are in [protection.md](protection.md). Idle air is

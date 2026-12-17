@@ -2,6 +2,18 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Electronic throttle (ETB)
+- 2. Boost control
+- 3. Electronic (DC) wastegate
+- 4. VVT control
+- 5. Cooling fans
+- 6. A/C
+- 7. Alternator
+- 8. Main relay and fuel pump
+- 9. Wiki versus code
+
 Scope: electronic throttle (ETB), boost control (solenoid and DC electronic wastegate), VVT control,
 cooling fans, A/C, alternator, main relay and fuel pump. Idle control and the idle-to-ETB handoff
 are in [idle.md](idle.md). Cam decoding and trigger setup are in [trigger.md](trigger.md). Fuel and

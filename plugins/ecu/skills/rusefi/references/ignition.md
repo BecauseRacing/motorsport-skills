@@ -2,6 +2,18 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Order in which final timing is built
+- 2. Corrections and helpers
+- 3. Cranking
+- 4. Dwell
+- 5. Outputs, polarity and modes
+- 6. Multispark and trailing spark
+- 7. Knock sensing
+- 8. Building and refining a spark table
+- 9. Configuration flaws to look for
+
 Scope: how the final spark angle is built, dwell, coil outputs and polarity, ignition modes,
 multispark, trailing spark, knock sensing and response, building a spark table, and a review
 checklist. Trigger offset and timing-light procedure: [trigger.md](trigger.md). Rev limiter and

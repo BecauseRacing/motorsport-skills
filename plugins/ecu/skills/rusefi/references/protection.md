@@ -2,6 +2,29 @@
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
+Contents (read only the section you need):
+
+- 1. Two kinds of cut
+- 2. Cut codes: "Fuel: Cut Code" (`fuelCutReason`) and "Ign: Cut Code" (`sparkCutReason`)
+- 3. Each protection
+  - Hard rev limit
+  - Boost cut
+  - Oil pressure
+  - Injector duty
+  - Lambda protection
+  - Launch control
+  - Rolling launch
+  - Shift torque reduction / flat shift
+  - Anti-lag
+  - Traction control
+  - Nitrous
+  - Rotational idle
+  - Electronic throttle limits
+  - Lua cuts and limits
+  - Other
+- 4. Protection set before the first hard pull
+- 5. Warning and error codes tuners meet
+
 Every reason the ECU cuts or limits fuel, spark, boost or throttle, how it shows in logs and on CAN,
 and a protection set to enable before the first hard pull. Timing and loop rates are in
 [control-logic.md](control-logic.md).
