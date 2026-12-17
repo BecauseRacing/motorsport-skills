@@ -69,7 +69,7 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 | --- | --- |
 | A base map or a new engine set up | [engines.md](references/engines.md) (makes A to M) or [engines-n-z.md](references/engines-n-z.md), then [base-map.md](references/base-map.md) and `maxxecu_basemap.py`, `apply`, `check`, first-start checklist |
 | A tune reviewed | `info`, `check`, `defaults`, then the tables with `show`; then "Red flags in a tune" in [tuning-workflow.md](references/tuning-workflow.md) and "Flaws to look for" at the end of each subject file that applies |
-| A log explained, or a fault found | `maxxecu_log.py info`, `match`, `events`, then [log-diagnosis.md](references/log-diagnosis.md) |
+| A log explained, or a fault found | `maxxecu_log.py info`, `match`, `events`, then [log-diagnosis.md](references/log-diagnosis.md), or [log-diagnosis-start.md](references/log-diagnosis-start.md) for no start, no sync, stalls after start and resets |
 | VE corrected from a log | [lambda.md](references/lambda.md) section 5, then `maxxecu_log.py ve` with the matching tune |
 | An error code explained | [error-codes.md](references/error-codes.md) |
 | To know why power was cut | Channels 584, 585 and 590, decoded by `events`; [protection.md](references/protection.md) |
@@ -193,7 +193,7 @@ Each file starts with a contents list. Read that first, then only the section yo
 | [motorsport.md](references/motorsport.md), [nitrous.md](references/nitrous.md) | Launch, anti-lag, power management, traction, shift cut, blip |
 | [transmission.md](references/transmission.md), [tcu-8hp-dct-dsg.md](references/tcu-8hp-dct-dsg.md) | Gearbox control |
 | [log-channels.md](references/log-channels.md) | What a channel means |
-| [logging.md](references/logging.md), [log-diagnosis.md](references/log-diagnosis.md) | Recording logs; from symptom to cause |
+| [logging.md](references/logging.md), [log-diagnosis.md](references/log-diagnosis.md), [log-diagnosis-start.md](references/log-diagnosis-start.md) | Recording logs; from symptom to cause, running and starting |
 | [can.md](references/can.md), [can-devices.md](references/can-devices.md) | Protocols, user CAN, conflicts; modules, keypads, OEM buses |
 | [scripting.md](references/scripting.md), [lua.md](references/lua.md) | Outputs, math, mini scripts; Lua on GEN2 |
 | [hardware.md](references/hardware.md), [pinouts.md](references/pinouts.md), [pdm.md](references/pdm.md) | Models, limits, pins, PDM20 and expansion module |
