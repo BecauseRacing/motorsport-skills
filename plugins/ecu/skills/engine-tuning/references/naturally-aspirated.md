@@ -96,8 +96,8 @@ The full method is in [ignition.md](ignition.md). NA-specific points:
 1. Fuel first. Lambda on target at the rpm being swept, or the spark result is
    contaminated.
 2. Steady-state if the dyno allows: hold the centre of one rpm cell at WOT, add spark in
-   1-degree steps, log torque. Stop at the first of: knock, torque no longer rising
-   (less than about 1 % per degree), or a set ceiling [assumed: step and threshold].
+   1-degree steps, log torque. Stop at the first of: knock, torque gain smaller than
+   run-to-run repeatability, or a set ceiling [assumed: step].
 3. Pick the timing at the low-advance end of the torque plateau, not at its peak; the
    extra degrees add heat and knock risk for almost no torque [assumed].
 4. Ramp runs: compare whole runs with the WOT spark table offset by +2 and -2 degrees.

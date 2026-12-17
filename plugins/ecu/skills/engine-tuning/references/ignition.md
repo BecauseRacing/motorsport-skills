@@ -193,10 +193,11 @@ piston engines. For two-strokes and rotaries see [engine-types.md](engine-types.
   are knock-limited at full load and run within a few degrees of TDC at low
   rpm. A low value there is not by itself an error.
 - Higher knock resistance (E85, methanol, race fuel) moves the knock limit, not
-  MBT. On a cell that was MBT-limited on gasoline, an alcohol fuel needs only a
-  little more advance because it is run richer and burns slower; one example is
-  +4 deg on the same blown engine [src: ebm-ignition-timing-2017]. Large gains
-  appear only in cells that were knock-limited.
+  MBT. On a cell that was MBT-limited on gasoline, E85 needs the same or
+  slightly less advance [src: hpa-flex-ignition]. A very rich alcohol mixture
+  can want a little more; one example is +4 deg on the same blown engine
+  [src: ebm-ignition-timing-2017]. Large gains appear only in cells that were
+  knock-limited.
 - Large bores burn longer and are more knock-prone; hemispherical and open
   chambers with side plugs need more advance than compact central-plug
   chambers [assumed: confirm from the engine's OEM or builder data].
