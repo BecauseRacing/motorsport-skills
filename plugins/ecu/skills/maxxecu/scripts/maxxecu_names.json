@@ -1,0 +1,6845 @@
+{
+ "_about": "MaxxECU tune names for the scripts when MTune's own definition files are not at hand. Labels and pages from the vendor help; option numbers marked values_basis inferred come from base maps and default tunes. See references/tables.md.",
+ "settings": {
+  "Engine Type": {
+   "label": "Engine type",
+   "page": "settings-configuration-engine_settings",
+   "unit": "",
+   "values": {
+    "0": "piston 4-stroke",
+    "1": "piston 2-stroke",
+    "2": "Wankel / rotary"
+   },
+   "values_basis": "inferred",
+   "evidence": "help order 4-stroke, 2-stroke, Wankel; both default tunes and 165 maps 0, RX7 map 2; 1 by order only, no 2-stroke map",
+   "basis": "help"
+  },
+  "Engine Cylcount": {
+   "label": "Cylinder count",
+   "page": "settings-configuration-engine_settings",
+   "unit": "",
+   "note": "Rotors on a Wankel: the RX7 map holds 2.",
+   "basis": "help"
+  },
+  "Engine Volume": {
+   "label": "Engine displacement",
+   "page": "settings-configuration-engine_settings",
+   "unit": "cc",
+   "basis": "help"
+  },
+  "Engine Crank RPM": {
+   "label": "Engine Max Crank RPM",
+   "page": "settings-configuration-engine_settings",
+   "unit": "rpm",
+   "note": "Below this the engine counts as cranking. Default 300.",
+   "basis": "help"
+  },
+  "Engine Fireorder {n}": {
+   "label": "Engine Fireorder",
+   "page": "settings-configuration-engine_settings",
+   "unit": "",
+   "note": "Cylinders stored zero based: 1-3-4-2 is 0,2,3,1. Slots past the cylinder count hold 255.",
+   "values": {
+    "255": "slot not used"
+   },
+   "values_basis": "inferred",
+   "evidence": "4-cyl maps 0,2,3,1; RB26 0,4,2,5,1,3; LS 0,7,6,1,5,4,3,2; unused slots 255",
+   "basis": "help"
+  },
+  "Inhibit Fuel": {
+   "label": "Disable fuel",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Test switch: no injection, no fuel pump. 1 in a delivered tune means no start.",
+   "values": {
+    "0": "off",
+    "1": "on"
+   },
+   "values_basis": "inferred",
+   "evidence": "0 in every map and the default tune",
+   "basis": "help"
+  },
+  "Inhibit Ignition": {
+   "label": "Disable ignition",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Test switch: no spark.",
+   "values": {
+    "0": "off",
+    "1": "on"
+   },
+   "values_basis": "inferred",
+   "evidence": "0 in every map and the default tune",
+   "basis": "help"
+  },
+  "Trigger Wheeltype": {
+   "label": "Trigger system",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Crank decoder. Over 100 patterns; only numbers tied to a known engine by the base maps are listed.",
+   "values": {
+    "0": "distributor",
+    "1": "missing tooth",
+    "2": "multitooth + home",
+    "17": "as in the Audi S2 (5-cyl) maps",
+    "18": "a Nissan CAS decoder (R32, S13, RB25 maps)",
+    "20": "as in Mitsubishi EVO 4-8 maps",
+    "33": "as in GM LS 24x maps",
+    "34": "a Nissan CAS decoder (R34, S14/S15, Patrol maps)",
+    "60": "as in the GM LS5.3 map"
+   },
+   "values_basis": "inferred",
+   "evidence": "1 with 60-2/36-2/36-1 in 91 maps and both default tunes; 2 with 12-tooth crank or flywheel plus home (2JZ, 1JZ, M104, RX7, M30); 0 in the Volvo distributor map only; rest by file name. 18 and 34 are both Nissan CAS: which of CAS V1-V3 each is, is not known",
+   "basis": "help"
+  },
+  "Trigger Toothcount": {
+   "label": "teeth count",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Missing tooth: count includes the missing teeth (60 for 60-2).",
+   "basis": "help"
+  },
+  "Trigger Missingtoothcount": {
+   "label": "missing teeth",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "basis": "help"
+  },
+  "Trigger Firsttoothangle": {
+   "label": "First tooth angle",
+   "page": "settings-inputs-triggers",
+   "unit": "deg",
+   "note": "Sensor position from TDC: the base timing offset. Confirm with a timing light and locked timing.",
+   "basis": "help"
+  },
+  "Trigger Input Type": {
+   "label": "trig sensor type",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "values": {
+    "0": "digital (hall, optical)",
+    "1": "VR, zero crossing"
+   },
+   "values_basis": "inferred",
+   "evidence": "help order digital, VR zero crossing, VR bipolar; VR 60-2 maps 1, Nissan CAS, GM LS, Honda K maps 0",
+   "basis": "help"
+  },
+  "Trigger Polarity": {
+   "label": "trigger polarity",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Edge used. On a VR sensor the wrong edge moves timing by a tooth width.",
+   "basis": "help"
+  },
+  "Trigger Pullup": {
+   "label": "trigger pullup",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Internal pull-up on the trigger input.",
+   "basis": "inferred"
+  },
+  "Trigger Cam Window": {
+   "label": "Cam signal position",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Whether the cam edge comes before or after TDC.",
+   "basis": "help"
+  },
+  "Trigger Missing tooth Camsync": {
+   "label": "Home signal",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Cam pattern for missing-tooth cranks. Values over 100 seen; not mapped.",
+   "basis": "inferred"
+  },
+  "Trigger multitooth Camsync": {
+   "label": "Home signal",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Home pulse per crank turn or per cam turn.",
+   "basis": "inferred"
+  },
+  "Trigger MissingTooth StartWithoutCam": {
+   "label": "unsyncronized start",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Help order: disabled, start in wasted spark and stop if no cam in 3 s, start and keep running without cam. 1 in 16 maps, 2 in 1.",
+   "values": {
+    "0": "disabled"
+   },
+   "values_basis": "inferred",
+   "evidence": "help lists disabled first; default tune and 148 maps 0",
+   "basis": "help"
+  },
+  "Trigger Nissan SyncSize": {
+   "label": "Sync window size",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "basis": "help"
+  },
+  "Trigger Trig VoltageMode": {
+   "label": "Arming voltages",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Crank VR arming: manual table or automatic tracking.",
+   "basis": "help"
+  },
+  "Trigger Home VoltageMode": {
+   "label": "Arming voltages",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Cam VR arming: manual table or automatic tracking.",
+   "basis": "help"
+  },
+  "Trig voltage RPMPt": {
+   "label": "Arming voltages",
+   "page": "settings-inputs-triggers",
+   "unit": "rpm",
+   "note": "RPM points of the manual arming table.",
+   "basis": "help"
+  },
+  "Trig voltage TrigVoltagePt": {
+   "label": "Arming voltages",
+   "page": "settings-inputs-triggers",
+   "unit": "V",
+   "basis": "help"
+  },
+  "Trig voltage HomeVoltagePt": {
+   "label": "Arming voltages",
+   "page": "settings-inputs-triggers",
+   "unit": "V",
+   "basis": "help"
+  },
+  "Trigger Pulse Filter Enable": {
+   "label": "trigger pulse filter",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "note": "Ignores pulses shorter than the filter time.",
+   "basis": "inferred"
+  },
+  "Trigger Pulse Filter Time": {
+   "label": "trigger pulse filter",
+   "page": "settings-inputs-triggers",
+   "unit": "us",
+   "basis": "inferred"
+  },
+  "Trigger Adv Enable": {
+   "label": "Advanced trigger options",
+   "page": "settings-inputs-triggers",
+   "unit": "",
+   "basis": "help"
+  },
+  "Trigger Adv Crank Tolerance": {
+   "label": "Trigger time tolerance",
+   "page": "settings-inputs-triggers",
+   "unit": "%",
+   "note": "6553.5 in some maps is an unwritten value, not a setting.",
+   "basis": "help"
+  },
+  "CamPos {n} Enable": {
+   "label": "Enable position sensor",
+   "page": "settings-vvt-vvt_cam_position_inputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "CamPos {n} Source": {
+   "label": "Source",
+   "page": "settings-vvt-cam_position_inputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "CamPos {n} Teethcount": {
+   "label": "Teeth count",
+   "page": "settings-vvt-vvt_cam_position_inputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "CamPos {n} TrigSys": {
+   "label": "Wheel type",
+   "page": "settings-vvt-cam_position_inputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "CamPos {n} Offset": {
+   "label": "Offset",
+   "page": "settings-vvt-cam_position_inputs",
+   "unit": "deg",
+   "note": "Makes the measured cam angle 0 at the parked end stop.",
+   "basis": "help"
+  },
+  "CamPos {n} Filter": {
+   "label": "Filter level",
+   "page": "settings-vvt-vvt_cam_position_inputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "Fuel Inj Type": {
+   "label": "Fueling calculation",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "values": {
+    "0": "VE"
+   },
+   "values_basis": "inferred",
+   "evidence": "help: VE is the default; default tune and 164 maps 0",
+   "basis": "help"
+  },
+  "Fuel Injmethod": {
+   "label": "Injection method",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "note": "Seven modes in help (simultaneous, group, sequential). Default tune 2, most maps 3 or 4; numbers not confirmed.",
+   "basis": "help"
+  },
+  "Fuel Injflow": {
+   "label": "Injector flow",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "cc/min",
+   "note": "cc/min at 3 bar. An injector preset writes its own value here; 0 in Fuel InjectorPredef means the number was typed in.",
+   "basis": "inferred"
+  },
+  "Fuel InjectorPredef": {
+   "label": "Injector",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "note": "Number of an injector file in MTune's predef folder; 0 = user defined.",
+   "values": {
+    "0": "user defined"
+   },
+   "values_basis": "inferred",
+   "evidence": "other values match predef file numbers 101xx",
+   "basis": "inferred"
+  },
+  "Fuel pressureadj": {
+   "label": "Fuel pressure",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "bar",
+   "note": "Base pressure used to rescale a predefined injector's flow.",
+   "basis": "inferred"
+  },
+  "Fuel StoichAFR": {
+   "label": "Fuel type",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "AFR x10",
+   "note": "Stored x10: 147 petrol, 97 or 102 ethanol blends, 90 in the E100 map. 1 in four ethanol maps, meaning unknown.",
+   "basis": "inferred"
+  },
+  "Fuel Injdeadtime BattVPt": {
+   "label": "Dead time table",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "V",
+   "basis": "inferred"
+  },
+  "Fuel Injdeadtime TimePt": {
+   "label": "Dead time table",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "ms",
+   "note": "Primary dead time at each voltage point.",
+   "basis": "inferred"
+  },
+  "Fuel Injdrv Use PHDriver": {
+   "label": "Peak-Hold drivers",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "note": "On for low impedance injectors.",
+   "values": {
+    "0": "off",
+    "1": "on"
+   },
+   "values_basis": "inferred",
+   "evidence": "tooltip: must be on below 8 ohm; injector preset files set 1 for low impedance injectors (Bosch 1680); only 0 and 1 in the base maps",
+   "basis": "help"
+  },
+  "Fuel Injdrv Peakcurrent": {
+   "label": "Peak current",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "mA",
+   "basis": "help"
+  },
+  "Fuel Injdrv Holdcurrent": {
+   "label": "hold current",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "mA",
+   "basis": "help"
+  },
+  "Fuel Multiply MAP disable": {
+   "label": "Use MAP-sensor",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "note": "MAP in the fuel equation. 170 in 7 maps is not an on/off value.",
+   "basis": "help"
+  },
+  "Fuel PW Adder Enable": {
+   "label": "Pulsewidth adder",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "basis": "help"
+  },
+  "Fuel PW Min Table Enable": {
+   "label": "Min pulsewidth table",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "basis": "help"
+  },
+  "Fuel extra table {n} func": {
+   "label": "Function",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "",
+   "note": "0 most common; 111, 113, 121 seen, not mapped.",
+   "basis": "inferred"
+  },
+  "Fuel Trim Enable": {
+   "label": "fuel adaptation",
+   "page": "settings-fuel-adaptation",
+   "unit": "",
+   "values": {
+    "0": "off",
+    "1": "on"
+   },
+   "values_basis": "inferred",
+   "evidence": "only 0 and 1 in the base maps",
+   "basis": "help"
+  },
+  "Fuel Startup Hold Time": {
+   "label": "cranking fuel hold time",
+   "page": "settings-fuel-fuel_start_warmup_ase",
+   "unit": "s",
+   "basis": "help"
+  },
+  "Fuel Startup Ramp Time": {
+   "label": "cranking fuel ramp out time",
+   "page": "settings-fuel-fuel_start_warmup_ase",
+   "unit": "s",
+   "basis": "help"
+  },
+  "MainFuel Injectors Per Cylinder": {
+   "label": "Injectors per cylinder",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "basis": "help"
+  },
+  "MainFuel Injectors Per Output": {
+   "label": "Injectors per output",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "basis": "help"
+  },
+  "Primary Injectors FuelPressure Source": {
+   "label": "Fuel pressure source",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "note": "Fixed value or sensor for flow tracking.",
+   "basis": "inferred"
+  },
+  "Primary Injectors Deadtime Type": {
+   "label": "Dead time entry method",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "note": "List (voltage) or table (voltage x pressure).",
+   "basis": "help"
+  },
+  "Fuelpressure {n} Type": {
+   "label": "Fuel pressure reference",
+   "page": "settings-fuel-pressure_sensor",
+   "unit": "",
+   "basis": "help"
+  },
+  "Fuelpressure {n} Target": {
+   "label": "target pressure",
+   "page": "settings-fuel-pressure_sensor",
+   "unit": "kPa",
+   "note": "Differential: 300 = 3 bar.",
+   "basis": "help"
+  },
+  "Inj Event Edge": {
+   "label": "event edge",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "note": "Which point of the pulse the injection angle places.",
+   "basis": "help"
+  },
+  "Inj Event Ref": {
+   "label": "angle reference",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "",
+   "note": "Angle before or after TDC of the firing stroke.",
+   "basis": "help"
+  },
+  "SecFuel Enable": {
+   "label": "Staged injection",
+   "page": "settings-fuel-staged_injection",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "SecFuel StageType": {
+   "label": "secondary injector type",
+   "page": "settings-fuel-staged_injection",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "SecFuel Injflow": {
+   "label": "Injector flow",
+   "page": "settings-fuel-staged_injection",
+   "unit": "cc/min",
+   "basis": "inferred"
+  },
+  "SecFuel InjectorPredef": {
+   "label": "Injector",
+   "page": "settings-fuel-staged_injection",
+   "unit": "",
+   "note": "Predef injector file number.",
+   "basis": "inferred"
+  },
+  "SecFuel StoichAFR": {
+   "label": "Fuel type",
+   "page": "settings-fuel-staged_injection",
+   "unit": "AFR x10",
+   "basis": "inferred"
+  },
+  "SecFuel Min PW": {
+   "label": "Min secondary pulsewidth",
+   "page": "settings-fuel-staged_injection",
+   "unit": "ms",
+   "basis": "help"
+  },
+  "AccEnrichment Enable": {
+   "label": "Acceleration enrichment",
+   "page": "settings-fuel-fuel_acc_enrich",
+   "unit": "",
+   "note": "0 off. 1 and 2 both common (2 in the default tune); difference not mapped.",
+   "basis": "inferred"
+  },
+  "AccEnrichment Source": {
+   "label": "Acceleration source",
+   "page": "settings-fuel-fuel_acc_enrich",
+   "unit": "",
+   "basis": "help"
+  },
+  "AccEnrichment MinTpsDot": {
+   "label": "Min TPS rate",
+   "page": "settings-fuel-fuel_acc_enrich",
+   "unit": "%/s",
+   "basis": "help"
+  },
+  "AccEnrichment HoldTime": {
+   "label": "Hold time",
+   "page": "settings-fuel-fuel_acc_enrich",
+   "unit": "s",
+   "basis": "inferred"
+  },
+  "AccEnrichment DecayTime": {
+   "label": "Decay time",
+   "page": "settings-fuel-fuel_acc_enrich",
+   "unit": "s",
+   "basis": "inferred"
+  },
+  "AccEnrichment Hold Events": {
+   "label": "Hold events",
+   "page": "settings-fuel-fuel_acc_enrich",
+   "unit": "events",
+   "basis": "help"
+  },
+  "AccEnrichment Decay Rate": {
+   "label": "Decay time",
+   "page": "settings-fuel-fuel_acc_enrich",
+   "unit": "",
+   "basis": "help"
+  },
+  "Barocorr Enable": {
+   "label": "Baro correction",
+   "page": "settings-fuel-fuel_baro_trim",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "OverrunFuelCut Enable": {
+   "label": "Overrun fuel cut",
+   "page": "settings-fuel-overrun_fuel_cut",
+   "unit": "",
+   "values": {
+    "0": "off",
+    "1": "on"
+   },
+   "values_basis": "inferred",
+   "evidence": "only 0 and 1 in the base maps",
+   "basis": "inferred"
+  },
+  "OverrunFuelCut Delay": {
+   "label": "Activation delay",
+   "page": "settings-fuel-overrun_fuel_cut",
+   "unit": "s",
+   "basis": "inferred"
+  },
+  "OverrunFuelCut MaxTPS": {
+   "label": "Max TPS",
+   "page": "settings-fuel-overrun_fuel_cut",
+   "unit": "%",
+   "basis": "inferred"
+  },
+  "OverrunFuelCut MaxMAP": {
+   "label": "Max MAP",
+   "page": "settings-fuel-overrun_fuel_cut",
+   "unit": "kPa",
+   "note": "Must be below idle MAP.",
+   "basis": "inferred"
+  },
+  "OverrunFuelCut IgnoreMAP": {
+   "label": "Use map signal",
+   "page": "settings-fuel-overrun_fuel_cut",
+   "unit": "",
+   "basis": "help"
+  },
+  "Overrun TableMode": {
+   "label": "Table type",
+   "page": "settings-fuel-overrun_fuel_cut",
+   "unit": "",
+   "values": {
+    "0": "fixed list",
+    "1": "table",
+    "255": "unwritten"
+   },
+   "values_basis": "inferred",
+   "evidence": "tooltip: fixed list or the newer table; default tune and 141 maps 0; 6 of 7 maps with 1 have a shaped OverrunFuelCut RPM Table; 255 in 19 old maps",
+   "basis": "help"
+  },
+  "Overrun Rampin Time": {
+   "label": "Cut ramp IN time",
+   "page": "settings-fuel-overrun_fuel_cut",
+   "unit": "s",
+   "basis": "help"
+  },
+  "Overrun Rampout Time": {
+   "label": "Cut ramp OUT time",
+   "page": "settings-fuel-overrun_fuel_cut",
+   "unit": "s",
+   "basis": "help"
+  },
+  "Primepulse Enable": {
+   "label": "Enable prime pulse",
+   "page": "settings-fuel-fuel_prime",
+   "unit": "",
+   "values": {
+    "0": "disabled",
+    "1": "on first trigger signal",
+    "2": "on sync"
+   },
+   "values_basis": "inferred",
+   "evidence": "help order disabled, on first trigger signal, on sync; default tune and 158 maps 1, 7 maps 0, 1 map 2",
+   "basis": "help"
+  },
+  "Pump Prime Time": {
+   "label": "fuel pump prime time",
+   "page": "settings-fuel-fuel_start_warmup_ase",
+   "unit": "s",
+   "basis": "help"
+  },
+  "Flexfuel Hold Enable": {
+   "label": "hold value at load",
+   "page": "settings-inputs-ethanol_sensor",
+   "unit": "",
+   "basis": "help"
+  },
+  "Flexfuel Custom Scale": {
+   "label": "Custom calibration",
+   "page": "settings-inputs-ethanol_sensor",
+   "unit": "",
+   "basis": "help"
+  },
+  "Lambdareg Type": {
+   "label": "Lambda controller type",
+   "page": "settings-fuel-lambda_control",
+   "unit": "",
+   "values": {
+    "0": "disabled",
+    "2": "wide band"
+   },
+   "values_basis": "inferred",
+   "evidence": "tooltip names off, wide band, narrow band in prose, not as a list; default tune and 142 maps 2. In 137 of them the lambda max correction is above 0 at the top MAP row while targets go below 0.9, which only a wide band loop can do. 24 maps 0; 1 (narrow band) by elimination, unseen",
+   "basis": "help"
+  },
+  "Lambdareg WB Gain": {
+   "label": "Regulator gain",
+   "page": "settings-fuel-lambda_control",
+   "unit": "",
+   "basis": "help"
+  },
+  "Lambdareg MinCLT": {
+   "label": "Min CLT",
+   "page": "settings-fuel-lambda_control",
+   "unit": "C",
+   "basis": "help"
+  },
+  "Lambdareg MinRuntime": {
+   "label": "Min run time",
+   "page": "settings-fuel-lambda_control",
+   "unit": "s",
+   "basis": "help"
+  },
+  "Lambdareg ReactTimer": {
+   "label": "reactivation delay, fuel/ign cuts",
+   "page": "settings-fuel-lambda_control",
+   "unit": "s",
+   "basis": "help"
+  },
+  "Lambdareg Rate Type": {
+   "label": "rate type",
+   "page": "settings-fuel-lambda_control",
+   "unit": "",
+   "note": "Transient pause by old delta or new rate settings.",
+   "basis": "help"
+  },
+  "Lambdareg Max TPSRate New": {
+   "label": "Max TPS delta/rate",
+   "page": "settings-fuel-lambda_control",
+   "unit": "%/s",
+   "basis": "inferred"
+  },
+  "Lambdareg Max MAPRate New": {
+   "label": "Max MAP rate",
+   "page": "settings-fuel-lambda_control",
+   "unit": "kPa/s",
+   "basis": "inferred"
+  },
+  "Lambdareg Max TPS Delta": {
+   "label": "Max TPS delta/rate",
+   "page": "settings-fuel-lambda_control",
+   "unit": "%",
+   "basis": "inferred"
+  },
+  "Lambdareg Max MAP Delta": {
+   "label": "Max MAP delta/rate",
+   "page": "settings-fuel-lambda_control",
+   "unit": "kPa",
+   "basis": "help"
+  },
+  "Lambdareg PauseMode Cut": {
+   "label": "pause mode",
+   "page": "settings-fuel-lambda_control",
+   "unit": "",
+   "note": "Disable or hold the correction during cuts.",
+   "basis": "inferred"
+  },
+  "O2Sensor Type {n}": {
+   "label": "Lambda sensor X",
+   "page": "settings-inputs-lambda_sensor",
+   "unit": "",
+   "basis": "help"
+  },
+  "Use Dual LambdaTables": {
+   "label": "dual lambda tables",
+   "page": "settings-tuning-lambda_table",
+   "unit": "",
+   "note": "Enables Lambda Table 2.",
+   "basis": "inferred"
+  },
+  "LeanError Enable": {
+   "label": "Broken sensor lean error",
+   "page": "settings-inputs-lambda_sensor",
+   "unit": "",
+   "basis": "help"
+  },
+  "Ign Method": {
+   "label": "Ignition system type",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "",
+   "values": {
+    "0": "distributor",
+    "1": "wasted spark",
+    "2": "coil on plug (sequential)",
+    "3": "dual distributor",
+    "4": "manual ignition distribution",
+    "6": "Wankel: wasted spark leading, sequential trailing"
+   },
+   "values_basis": "inferred",
+   "evidence": "0 in 7 distributor maps (Volvo, SBC distributor, Audi S2, M30); 1 in 59 maps incl. those named wasted spark and both default tunes; 2 in 96 cam-synced maps (RB26, 2JZ, LS); 3 Mercedes M119 V8 (two distributors); 4 both Viper V10 maps, whose IgnOutCtrl E2O event map is edited; 6 RX7. 5 (coil on plug 2-stroke/rotary) unseen. Help lists the options in another order",
+   "basis": "help"
+  },
+  "Ign Dwellmode": {
+   "label": "Dwell mode",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "",
+   "values": {
+    "0": "time"
+   },
+   "values_basis": "inferred",
+   "evidence": "help lists time then duty; default tune and 158 maps 0",
+   "basis": "help"
+  },
+  "Ign Dwelltime": {
+   "label": "Dwell time",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "ms",
+   "note": "Dwell at 14 V before battery and MAP correction.",
+   "basis": "help"
+  },
+  "Ign Dwellduty": {
+   "label": "Dwell duty",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "%",
+   "basis": "help"
+  },
+  "Ign Dwell BattcorrPt": {
+   "label": "dwell battery correction",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "%",
+   "note": "100 = no change.",
+   "basis": "inferred"
+  },
+  "Ign Minsparktime": {
+   "label": "Min discharge time",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "ms",
+   "basis": "help"
+  },
+  "Ign Delay": {
+   "label": "Ignition system delay",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "",
+   "basis": "help",
+   "note": "Unit not stated in the help or tooltip; range 0-250, default 40."
+  },
+  "Ign Invert": {
+   "label": "Output polarity",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "",
+   "note": "Inverted only for some CDI units.",
+   "basis": "help"
+  },
+  "Ign Output Voltage": {
+   "label": "Ignition output voltage",
+   "page": "settings-outputs_modes",
+   "unit": "",
+   "basis": "help"
+  },
+  "Ign Crank Angle": {
+   "label": "Cranking ignition angle",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "deg BTDC",
+   "basis": "help"
+  },
+  "Ign CrankAngle UseTable": {
+   "label": "Cranking ignition angle",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "",
+   "note": "Fixed value or Ign CrankAngle Table.",
+   "basis": "help"
+  },
+  "Ign Enable Lock Angle": {
+   "label": "Lock ignition angle",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "",
+   "note": "1 in a delivered tune fixes timing at every load.",
+   "values": {
+    "0": "off",
+    "1": "on"
+   },
+   "values_basis": "inferred",
+   "evidence": "0 in every map",
+   "basis": "help"
+  },
+  "Ign Angle Lock": {
+   "label": "Ignition lock angle",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "deg BTDC",
+   "basis": "help"
+  },
+  "Ign Extra table func": {
+   "label": "Function",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "",
+   "note": "111 and 113 seen; not mapped.",
+   "basis": "inferred"
+  },
+  "Ign extra table {n} func": {
+   "label": "Function",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "Ignition AngleLimit Use Custom": {
+   "label": "ign angle range",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "",
+   "note": "Default window 80 BTDC to 50 ATDC.",
+   "basis": "help"
+  },
+  "Ignition AngleLimit Max Before": {
+   "label": "max angle before TDC",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "deg",
+   "basis": "help"
+  },
+  "Ignition AngleLimit Max After": {
+   "label": "max angle after TDC",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "deg",
+   "basis": "help"
+  },
+  "IgnOffset Enable": {
+   "label": "individual cylinder adjustment",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "",
+   "basis": "help"
+  },
+  "IgnOffset Offset {n}": {
+   "label": "Cylinder offset",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "note": "Per cylinder number. -0.1 in 4 maps is an unwritten value.",
+   "basis": "help"
+  },
+  "IgnitionSplit Enable": {
+   "label": "Trailing ignition",
+   "page": "settings-ignition-trailing_ignition",
+   "unit": "",
+   "note": "Tooltip: only for engines with 2 coils per cylinder; the second coil fires later by IgnitionSplit Table.",
+   "basis": "inferred"
+  },
+  "IgnAccCorr Enable": {
+   "label": "Enable correction",
+   "page": "settings-ignition_acc_correction",
+   "unit": "",
+   "basis": "help"
+  },
+  "Use Dual Bank Ignition": {
+   "label": "Dual Bank Control",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "",
+   "basis": "help"
+  },
+  "Ign Idlelock Enable": {
+   "label": "Idle angle mode",
+   "page": "settings-ignition-idle_control",
+   "unit": "",
+   "note": "0, 1, 2 seen; not mapped.",
+   "basis": "help"
+  },
+  "Ign Idlelock Angle": {
+   "label": "idle ignition angle",
+   "page": "settings-ignition-idle_control",
+   "unit": "deg BTDC",
+   "basis": "inferred"
+  },
+  "Ign Idlelock MaxRPM": {
+   "label": "max rpm",
+   "page": "settings-ignition-idle_control",
+   "unit": "rpm",
+   "basis": "help"
+  },
+  "Ign Idlelock MaxTPS": {
+   "label": "max tps",
+   "page": "settings-ignition-idle_control",
+   "unit": "%",
+   "basis": "help"
+  },
+  "Ign Idlelock MaxMAP": {
+   "label": "max MAP",
+   "page": "settings-ignition-idle_control",
+   "unit": "kPa",
+   "basis": "help"
+  },
+  "Ign Idlelock MaxSpeed": {
+   "label": "max speed",
+   "page": "settings-ignition-idle_control",
+   "unit": "km/h",
+   "basis": "help"
+  },
+  "Ign Idle Max Advance": {
+   "label": "max advance",
+   "page": "settings-ignition-idle_control",
+   "unit": "deg BTDC",
+   "note": "Highest angle idle control may use.",
+   "basis": "inferred"
+  },
+  "Ign Idle Max Retard": {
+   "label": "max retard",
+   "page": "settings-ignition-idle_control",
+   "unit": "deg BTDC",
+   "note": "Lowest angle idle control may use: an angle, not an amount (-40 means 40 ATDC).",
+   "basis": "inferred"
+  },
+  "IdleLockAngle Table Enable": {
+   "label": "idle ignition table",
+   "page": "settings-ignition-idle_control",
+   "unit": "",
+   "note": "Fixed angle or IdleLockAngle Table.",
+   "basis": "inferred"
+  },
+  "Ign UserAdj on idle": {
+   "label": "corrections on idle",
+   "page": "settings-ignition-idle_control",
+   "unit": "",
+   "note": "IAT/CLT corrections also act on the idle angle.",
+   "basis": "inferred"
+  },
+  "KnockCtrl Enable": {
+   "label": "Knock sensors",
+   "page": "settings-ignition-knock_sensors",
+   "unit": "",
+   "values": {
+    "0": "off",
+    "1": "on"
+   },
+   "values_basis": "inferred",
+   "evidence": "only 0 and 1 in the base maps",
+   "basis": "help"
+  },
+  "KnockCtrl Diameter": {
+   "label": "Cylinder diameter",
+   "page": "settings-ignition-knock_sensors",
+   "unit": "mm",
+   "note": "Bore; sets the knock frequency.",
+   "basis": "help"
+  },
+  "KnockCtrl Retard Enable": {
+   "label": "Enable",
+   "page": "settings-ignition-knock_retard",
+   "unit": "",
+   "note": "0 off; 1 and 2 seen, not mapped.",
+   "basis": "help"
+  },
+  "KnockCtrl Retard Mode": {
+   "label": "Retard step mode",
+   "page": "settings-ignition-knock_sensors",
+   "unit": "",
+   "note": "Fixed or progressive.",
+   "basis": "help"
+  },
+  "KnockCtrl Retard RetStep": {
+   "label": "Retard step size",
+   "page": "settings-ignition-knock_sensors",
+   "unit": "deg",
+   "basis": "help"
+  },
+  "KnockCtrl Retard MaxRet": {
+   "label": "Max accumulated retard",
+   "page": "settings-ignition-knock_sensors",
+   "unit": "deg",
+   "basis": "help"
+  },
+  "KnockCtrl CylMap{n}": {
+   "label": "Cylinder X knock sensor",
+   "page": "settings-ignition-knock_sensors",
+   "unit": "",
+   "basis": "help"
+  },
+  "Knock CylinderAdjust Enable": {
+   "label": "Individual cylinder adjustments",
+   "page": "settings-ignition-knock_sensors",
+   "unit": "",
+   "basis": "help"
+  },
+  "Knock CylinderAdjust {n}": {
+   "label": "Individual cylinder adjustments",
+   "page": "settings-ignition-knock_sensors",
+   "unit": "%",
+   "note": "100 = none.",
+   "basis": "help"
+  },
+  "Knock Induce Angle": {
+   "label": "Ignition angle",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "deg",
+   "basis": "help"
+  },
+  "Knock Induce Time": {
+   "label": "Time",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "s",
+   "basis": "help"
+  },
+  "KnockCtrl KnockWindow Enable": {
+   "label": "knock sensing window",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "",
+   "basis": "help"
+  },
+  "KnockCtrl CylinderSens Enable": {
+   "label": "Sensitivity tables",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "",
+   "basis": "help"
+  },
+  "Idle ClosedLoop Enable": {
+   "label": "Control mode",
+   "page": "settings-idle_control-settings",
+   "unit": "",
+   "note": "0, 1 and 3 seen; default 0. Not mapped.",
+   "basis": "inferred"
+  },
+  "Idle closedloop Enable Slow PID": {
+   "label": "secondary air PID control",
+   "page": "settings-idle_control-settings",
+   "unit": "",
+   "basis": "help"
+  },
+  "Idle closedloop Range Mode": {
+   "label": "range mode",
+   "page": "settings-idle_control-settings",
+   "unit": "",
+   "basis": "help"
+  },
+  "Idle closedloop P Gain": {
+   "label": "P gain",
+   "page": "settings-idle_control-settings",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "Idle closedloop I Gain": {
+   "label": "I gain",
+   "page": "settings-idle_control-settings",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "Idle closedloop D Gain": {
+   "label": "D gain",
+   "page": "settings-idle_control-settings",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "Idle closedloop deadband": {
+   "label": "Control deadband",
+   "page": "settings-idle_control-settings",
+   "unit": "rpm",
+   "basis": "help"
+  },
+  "Idle closedloop disable RPM": {
+   "label": "Disable over rpm",
+   "page": "settings-idle_control-settings",
+   "unit": "rpm",
+   "note": "Above target + this, open loop.",
+   "basis": "help"
+  },
+  "Idle closedloop disable TPS": {
+   "label": "disable over tps",
+   "page": "settings-idle_control-settings",
+   "unit": "%",
+   "basis": "help"
+  },
+  "Idle closedloop Disable Spd": {
+   "label": "disable over speed",
+   "page": "settings-idle_control-settings",
+   "unit": "km/h",
+   "basis": "help"
+  },
+  "Idle closedloop Min Pos": {
+   "label": "min PID range",
+   "page": "settings-idle_control-settings",
+   "unit": "%",
+   "basis": "help"
+  },
+  "Idle closedloop Max Pos": {
+   "label": "max PID range",
+   "page": "settings-idle_control-settings",
+   "unit": "%",
+   "basis": "help"
+  },
+  "Idle Crank Duty": {
+   "label": "idle crank duty",
+   "page": "settings-idle_control-settings",
+   "unit": "%",
+   "basis": "help"
+  },
+  "Idle Afterstart Duty": {
+   "label": "afterstart duty",
+   "page": "settings-idle_control-settings",
+   "unit": "",
+   "note": "Fixed value or Afterstart IdleDutyTable.",
+   "basis": "inferred"
+  },
+  "Idle Afterstart Hold Time": {
+   "label": "idle afterstart hold time",
+   "page": "settings-idle_control-settings",
+   "unit": "s",
+   "basis": "help"
+  },
+  "Idle PWM Freq": {
+   "label": "PWM frequency",
+   "page": "settings-idle_control-settings",
+   "unit": "Hz",
+   "basis": "inferred"
+  },
+  "Idle CloseAboveMap": {
+   "label": "close above map",
+   "page": "settings-idle_control-settings",
+   "unit": "kPa",
+   "basis": "help"
+  },
+  "Idle AC Duty Up": {
+   "label": "ac idle up",
+   "page": "settings-idle_control-settings",
+   "unit": "%",
+   "basis": "help"
+  },
+  "Idle closedloop AC RPM": {
+   "label": "ac idle up",
+   "page": "settings-idle_control-settings",
+   "unit": "rpm",
+   "basis": "help"
+  },
+  "Revlimit Rpm Type": {
+   "label": "Rev limit RPM source",
+   "page": "settings-limits-rev_limit",
+   "unit": "",
+   "note": "Help: single value, two values switched, table; numbers not confirmed.",
+   "basis": "inferred"
+  },
+  "Revlimit RPM": {
+   "label": "Rev limit RPM",
+   "page": "settings-limits-rev_limit",
+   "unit": "rpm",
+   "note": "Cut starts here; full cut at RPM + control range. Default 5000.",
+   "basis": "help"
+  },
+  "Revlimit Secondary RPM": {
+   "label": "Rev limit secondary RPM",
+   "page": "settings-limits-rev_limit",
+   "unit": "rpm",
+   "basis": "help"
+  },
+  "Revlimit Type": {
+   "label": "Rev limit type",
+   "page": "settings-limits-rev_limit",
+   "unit": "",
+   "note": "Help lists fuel, ignition and two staged mixes; numbers not confirmed. Default 0.",
+   "basis": "help"
+  },
+  "Revlimit Cut Type": {
+   "label": "Cut pattern",
+   "page": "settings-limits-rev_limit",
+   "unit": "",
+   "note": "Also used by every other cut.",
+   "values": {
+    "0": "random (normal)",
+    "1": "sequential"
+   },
+   "values_basis": "inferred",
+   "evidence": "help and tooltip order random, sequential (sequential added in 1.113, so 0 kept the old pattern); default and 145 maps 0, 22 maps 1. Max 4 in the definitions",
+   "basis": "help"
+  },
+  "Revlimit Ctrlrange": {
+   "label": "Rev limit control range",
+   "page": "settings-limits-rev_limit",
+   "unit": "rpm",
+   "basis": "help"
+  },
+  "Revlimit IgnAdjust New": {
+   "label": "Rev limit ignition retard",
+   "page": "settings-limits-rev_limit",
+   "unit": "deg",
+   "note": "Negative = retard.",
+   "basis": "help"
+  },
+  "Revlimit FuelAdjust New": {
+   "label": "Rev limit fuel enrichment",
+   "page": "settings-limits-rev_limit",
+   "unit": "%",
+   "basis": "help"
+  },
+  "Revlimit IgnAdjust": {
+   "label": "Rev limit ignition retard",
+   "page": "settings-limits-rev_limit",
+   "unit": "deg",
+   "note": "Old field (firmware 1.92); newer firmware uses the New field.",
+   "basis": "inferred"
+  },
+  "Revlimit FuelAdjust": {
+   "label": "Rev limit fuel enrichment",
+   "page": "settings-limits-rev_limit",
+   "unit": "%",
+   "note": "Old field (firmware 1.92).",
+   "basis": "inferred"
+  },
+  "Revlimit DualMode Enable": {
+   "label": "Dual mode rev-limiter",
+   "page": "settings-limits-rev_limit",
+   "unit": "",
+   "basis": "help"
+  },
+  "Revlimit Pred Enable": {
+   "label": "Predictive limiter",
+   "page": "settings-limits-rev_limit",
+   "unit": "",
+   "basis": "help"
+  },
+  "Revlimit Secondary disable traction": {
+   "label": "secondary limiter disables traction control",
+   "page": "settings-limits-rev_limit",
+   "unit": "",
+   "basis": "help"
+  },
+  "RevLimit Method": {
+   "label": "limiter type",
+   "page": "settings-limits-rev_limit",
+   "unit": "",
+   "values": {
+    "0": "control band"
+   },
+   "values_basis": "inferred",
+   "evidence": "tooltip order control band, rpm regulator; default 0",
+   "basis": "help"
+  },
+  "RevLimit ThrottleFold": {
+   "label": "Throttle control",
+   "page": "settings-limits-rev_limit",
+   "unit": "",
+   "note": "Needs rpm regulator mode and an e-throttle.",
+   "basis": "help"
+  },
+  "BoostCut Enable": {
+   "label": "Boost limit",
+   "page": "settings-limits-boost_cut",
+   "unit": "",
+   "values": {
+    "0": "disabled",
+    "1": "enabled, fuel cut"
+   },
+   "values_basis": "inferred",
+   "evidence": "help order disabled, enabled fuel cut, enabled ignition cut; only 0 and 1 in the base maps",
+   "basis": "inferred",
+   "note": "Help lists a third option, ignition cut (probably 2, not in any map)."
+  },
+  "BoostCut MAP level": {
+   "label": "Boost limit level",
+   "page": "settings-limits-boost_cut",
+   "unit": "kPa",
+   "note": "Absolute.",
+   "basis": "help"
+  },
+  "BoostCut Delay": {
+   "label": "Activation delay",
+   "page": "settings-limits-boost_cut",
+   "unit": "s",
+   "basis": "help"
+  },
+  "BoostCut React Mode": {
+   "label": "reactivation",
+   "page": "settings-limits-boost_cut",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "BoostLimiter Use Table": {
+   "label": "Boost limit value",
+   "page": "settings-limits-boost_cut",
+   "unit": "",
+   "note": "Fixed level or BoostLimiter Table.",
+   "basis": "inferred"
+  },
+  "LeanPowerCut Enable": {
+   "label": "Lean power cut",
+   "page": "settings-limits-lean_power_cut",
+   "unit": "",
+   "values": {
+    "0": "off",
+    "1": "on"
+   },
+   "values_basis": "inferred",
+   "evidence": "only 0 and 1 in the base maps",
+   "basis": "inferred"
+  },
+  "LeanPowerCut Lambda": {
+   "label": "Max lambda",
+   "page": "settings-limits-lean_power_cut",
+   "unit": "lambda",
+   "basis": "inferred"
+  },
+  "LeanPowerCut Min MAP": {
+   "label": "Min MAP",
+   "page": "settings-limits-lean_power_cut",
+   "unit": "kPa",
+   "basis": "help"
+  },
+  "LeanPowerCut Min RPM": {
+   "label": "Min RPM",
+   "page": "settings-limits-lean_power_cut",
+   "unit": "rpm",
+   "basis": "inferred"
+  },
+  "LeanPowerCut Min TPS": {
+   "label": "Min TPS",
+   "page": "settings-limits-lean_power_cut",
+   "unit": "%",
+   "basis": "inferred"
+  },
+  "LeanPowerCut Time": {
+   "label": "Time before cut",
+   "page": "settings-limits-lean_power_cut",
+   "unit": "s",
+   "basis": "help"
+  },
+  "LeanPowerCut Soft Enable": {
+   "label": "Soft cut enable",
+   "page": "settings-limits-lean_power_cut",
+   "unit": "",
+   "basis": "help"
+  },
+  "LeanPowerCut Soft Time": {
+   "label": "Time before soft cut",
+   "page": "settings-limits-lean_power_cut",
+   "unit": "s",
+   "basis": "help"
+  },
+  "Leancut Use LambdaTable": {
+   "label": "use lambda table",
+   "page": "settings-limits-lean_power_cut",
+   "unit": "",
+   "note": "Fixed lambda or target + deviation.",
+   "basis": "inferred"
+  },
+  "Leancut LambdaTable Deviation": {
+   "label": "deviation",
+   "page": "settings-limits-lean_power_cut",
+   "unit": "lambda",
+   "basis": "inferred"
+  },
+  "OilPressureCut Enable": {
+   "label": "oil pressure cut enable",
+   "page": "settings-limits-oil_pressure_cut",
+   "unit": "",
+   "basis": "help"
+  },
+  "OilPressureCut Delay": {
+   "label": "cut delay",
+   "page": "settings-limits-oil_pressure_cut",
+   "unit": "s",
+   "basis": "help"
+  },
+  "OilPressureCut Min Runtime": {
+   "label": "min runtime",
+   "page": "settings-limits-oil_pressure_cut",
+   "unit": "s",
+   "basis": "help"
+  },
+  "EGT Cut Enable": {
+   "label": "EGT power cut",
+   "page": "settings-limits-egt_power_cut",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "GP RPM Limit {n} Enable": {
+   "label": "GP rpm limiter",
+   "page": "settings-limits-gp_rpm_limiters",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "User Cut {n} Enable": {
+   "label": "user cut mode enable",
+   "page": "settings-limits-user_cut_tables",
+   "unit": "",
+   "basis": "help"
+  },
+  "User Cut {n} CutMode": {
+   "label": "user cut method",
+   "page": "settings-limits-user_cut_tables",
+   "unit": "",
+   "basis": "help"
+  },
+  "SpeedLimiter Enable": {
+   "label": "enable speed limiter",
+   "page": "settings-wheel_transmission_speed-limiters",
+   "unit": "",
+   "basis": "help"
+  },
+  "SpeedLimiter Method": {
+   "label": "power reduction method",
+   "page": "settings-wheel_transmission_speed-limiters",
+   "unit": "",
+   "basis": "help"
+  },
+  "WarnSys Enable": {
+   "label": "Enable warning system",
+   "page": "settings-limits-advanced_warning_outputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "WarnSys UsedCHs": {
+   "label": "Used channels",
+   "page": "settings-limits-advanced_warning_outputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "WarnSys CH{n} Index": {
+   "label": "channel",
+   "page": "settings-limits-advanced_warning_outputs",
+   "unit": "",
+   "note": "Real-time channel ID watched.",
+   "basis": "inferred"
+  },
+  "WarnSys CH{n} Level{n}": {
+   "label": "level",
+   "page": "settings-limits-advanced_warning_outputs",
+   "unit": "raw",
+   "note": "Raw channel units: CLT 1020 = 102.0 C (CLT scale 0.1).",
+   "basis": "inferred"
+  },
+  "WarnSys CH{n} CutEnable": {
+   "label": "Enable engine cut",
+   "page": "settings-limits-advanced_warning_outputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "WarnSys Cut Enable": {
+   "label": "Enable engine cut",
+   "page": "settings-limits-advanced_warning_outputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "WarnSys Cut Delay": {
+   "label": "Cut delay",
+   "page": "settings-limits-advanced_warning_outputs",
+   "unit": "s",
+   "basis": "help"
+  },
+  "WarnSys Cut Above RPM": {
+   "label": "Cut above RPM",
+   "page": "settings-limits-advanced_warning_outputs",
+   "unit": "rpm",
+   "basis": "help"
+  },
+  "BoostCtrl Mode": {
+   "label": "Boost control",
+   "page": "settings-boost_control-open_loop",
+   "unit": "",
+   "values": {
+    "0": "disabled",
+    "1": "enabled",
+    "2": "enabled with digital input"
+   },
+   "values_basis": "inferred",
+   "evidence": "help and tooltip order disabled, enabled, enabled with digital input; default tune and 130 maps 1, 38 maps 0; 2 unseen",
+   "basis": "inferred",
+   "note": "Open loop (simple) boost control only. Turbo maps on closed loop often hold 0 here; ClosedBoost Mode runs the closed loop."
+  },
+  "BoostCtrl Dualtable": {
+   "label": "target tables",
+   "page": "settings-boost_control-open_loop",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "BoostCtrl Freq": {
+   "label": "Solenoid frequency",
+   "page": "settings-boost_control-open_loop",
+   "unit": "Hz",
+   "note": "Only for a user defined solenoid.",
+   "basis": "help"
+  },
+  "BoostCtrl Predef Solenoid": {
+   "label": "Solenoid",
+   "page": "settings-boost_control-open_loop",
+   "unit": "",
+   "note": "Predef solenoid file number (20101 MAC, 20102 Pierburg); 0 = user defined.",
+   "basis": "inferred"
+  },
+  "BoostCtrl Activation MAP": {
+   "label": "Activate above MAP",
+   "page": "advanced-boost_control_closed_loop",
+   "unit": "kPa",
+   "basis": "help"
+  },
+  "BoostCtrl TPSAdj Enable": {
+   "label": "TPS adjustments",
+   "page": "settings-boost_control-open_loop",
+   "unit": "",
+   "basis": "help"
+  },
+  "ClosedBoost Mode": {
+   "label": "control mode",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "values": {
+    "0": "open loop",
+    "1": "closed loop",
+    "2": "wastegate backpressure control"
+   },
+   "values_basis": "inferred",
+   "evidence": "help and tooltip order open loop (base table tuning), closed loop, wastegate back pressure; default tune 0, 140 maps 1, one map 2 (GSXR1000)",
+   "basis": "inferred"
+  },
+  "ClosedBoost EnableMode": {
+   "label": "control enable",
+   "page": "advanced-boost_control_closed_loop_wastegate_back_pressure_control",
+   "unit": "",
+   "basis": "help"
+  },
+  "ClosedBoost TargetTables": {
+   "label": "target tables",
+   "page": "settings-boost_control-closed_loop_targets",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "ClosedBoost BoostTablePressureMode": {
+   "label": "target pressure mode",
+   "page": "settings-boost_control-closed_loop_targets",
+   "unit": "",
+   "note": "Tooltip: target MAP (absolute, 250 = 1.5 bar boost), above sea-level ambient, or above current baro. 0 in all maps but one (187, invalid).",
+   "basis": "inferred"
+  },
+  "ClosedBoost Activation MAP": {
+   "label": "active above map",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "kPa",
+   "basis": "help"
+  },
+  "ClosedBoost Spool Threshold": {
+   "label": "spool threshold",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "kPa",
+   "basis": "inferred",
+   "note": "Gauge difference below the boost target."
+  },
+  "ClosedBoost Control Threshold": {
+   "label": "control threshold",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "kPa",
+   "basis": "inferred",
+   "note": "Gauge difference below the boost target."
+  },
+  "ClosedBoost P Gain": {
+   "label": "P Gain (Proportional)",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "basis": "help"
+  },
+  "ClosedBoost I Gain": {
+   "label": "I Gain (Integral)",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "basis": "help"
+  },
+  "ClosedBoost D Gain": {
+   "label": "D Gain (Derivative)",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "basis": "help"
+  },
+  "ClosedBoost PID Freq": {
+   "label": "PID control Frequency",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "Hz",
+   "basis": "help"
+  },
+  "ClosedBoost Max Duty": {
+   "label": "max duty",
+   "page": "settings-boost_control-closed_loop_solenoids",
+   "unit": "%",
+   "basis": "help"
+  },
+  "ClosedBoost Min Duty": {
+   "label": "off below duty",
+   "page": "settings-boost_control-closed_loop_solenoids",
+   "unit": "%",
+   "basis": "help"
+  },
+  "ClosedBoost PWM Freq": {
+   "label": "solenoid PWM frequency",
+   "page": "settings-boost_control-closed_loop_solenoids",
+   "unit": "Hz",
+   "basis": "help"
+  },
+  "ClosedBoost Deadband": {
+   "label": "Deadband",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "kPa",
+   "basis": "help",
+   "note": "Gauge difference around the boost target."
+  },
+  "ClosedBoost PID Table Enable": {
+   "label": "PID as tables",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "basis": "help"
+  },
+  "DBW Enable": {
+   "label": "E-throttle",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "values": {
+    "0": "disabled",
+    "1": "enabled (PID control)"
+   },
+   "values_basis": "inferred",
+   "evidence": "help order disabled, enabled, test mode; 1 in 53 maps, among them every map named E-throttle or DBW",
+   "basis": "inferred",
+   "note": "Help lists a third option, test mode with constant duty (probably 2, not in any map)."
+  },
+  "DBW PID Predef": {
+   "label": "Throttle",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "note": "Predefined throttle body.",
+   "basis": "help"
+  },
+  "DBW P Gain": {
+   "label": "P gain",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "DBW I Gain": {
+   "label": "I gain",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "DBW D Gain": {
+   "label": "D gain",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "DBW PWM Freq": {
+   "label": "PWM frequency",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "Hz",
+   "basis": "help"
+  },
+  "DBW FF Enable": {
+   "label": "Feed forward enable",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "basis": "help"
+  },
+  "DBW TPS Main Voltage Closed": {
+   "label": "closed voltage",
+   "page": "settings-ethrottle-throttle_position",
+   "unit": "V",
+   "note": "Throttle sensor 1 at the closed stop.",
+   "basis": "inferred"
+  },
+  "DBW TPS Main Voltage Open": {
+   "label": "open voltage",
+   "page": "settings-ethrottle-throttle_position",
+   "unit": "V",
+   "basis": "inferred"
+  },
+  "DBW TPS Sub Voltage Closed": {
+   "label": "closed voltage",
+   "page": "settings-ethrottle-throttle_position",
+   "unit": "V",
+   "note": "Throttle sensor 2.",
+   "basis": "inferred"
+  },
+  "DBW TPS Sub Voltage Open": {
+   "label": "open voltage",
+   "page": "settings-ethrottle-throttle_position",
+   "unit": "V",
+   "basis": "inferred"
+  },
+  "DBW FPS Main Voltage Closed": {
+   "label": "closed voltage",
+   "page": "settings-ethrottle-pedal_position",
+   "unit": "V",
+   "note": "Pedal sensor 1 released.",
+   "basis": "inferred"
+  },
+  "DBW FPS Main Voltage Open": {
+   "label": "open voltage",
+   "page": "settings-ethrottle-pedal_position",
+   "unit": "V",
+   "basis": "inferred"
+  },
+  "DBW TPS Backup Allowed Error": {
+   "label": "allowed error",
+   "page": "settings-ethrottle-throttle_position",
+   "unit": "%",
+   "basis": "inferred"
+  },
+  "DBW FPS Backup Allowed Error": {
+   "label": "allowed error",
+   "page": "settings-ethrottle-pedal_position",
+   "unit": "%",
+   "basis": "inferred"
+  },
+  "DBW ErrorTime Sensor": {
+   "label": "sensor error delay",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "s",
+   "basis": "help"
+  },
+  "DBW ErrorTime Target": {
+   "label": "target error delay",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "s",
+   "basis": "help"
+  },
+  "DBW Position Error Threshold": {
+   "label": "Target error Threshold",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "%",
+   "basis": "help"
+  },
+  "DBW Idle Min Pos": {
+   "label": "Idle control min throttle",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "%",
+   "basis": "help"
+  },
+  "DBW Idle Max Pos": {
+   "label": "Idle control max throttle",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "%",
+   "basis": "help"
+  },
+  "VVT{n} Enable": {
+   "label": "VVT control",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "values": {
+    "0": "off",
+    "1": "on"
+   },
+   "values_basis": "inferred",
+   "evidence": "1 where the map drives a VVT output",
+   "basis": "help"
+  },
+  "VVT{n} Direction": {
+   "label": "Sensor direction",
+   "page": "settings-vvt-vvt_cam_position_inputs",
+   "unit": "",
+   "note": "Sign of the cam angle; wrong sign drives the cam away from target.",
+   "basis": "help"
+  },
+  "VVT{n} Freq": {
+   "label": "PWM frequency",
+   "page": "settings-vvt-control_intake_or_exhaust_cam",
+   "unit": "Hz",
+   "basis": "help"
+  },
+  "VVT{n} P Gain": {
+   "label": "P gain",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "VVT{n} I Gain": {
+   "label": "I gain",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "VVT{n} D Gain": {
+   "label": "D gain",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "VVT{n} Max Duty": {
+   "label": "Max PWM duty",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "%",
+   "basis": "help"
+  },
+  "VVT{n} Min Target Angle": {
+   "label": "Min controllable angle",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "deg",
+   "basis": "help"
+  },
+  "VVT{n} Max Target Angle": {
+   "label": "Max controllable angle",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "deg",
+   "basis": "inferred"
+  },
+  "Launchctrl Enable": {
+   "label": "Launch control",
+   "page": "settings-motorsport-launch_control",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "Launchctrl Activation Mode": {
+   "label": "activation mode",
+   "page": "settings-motorsport-launch_control",
+   "unit": "",
+   "basis": "help"
+  },
+  "Launchctrl RPM Limit": {
+   "label": "launch rpm",
+   "page": "settings-motorsport-launch_control",
+   "unit": "rpm",
+   "basis": "inferred"
+  },
+  "Launchctrl Ign Trim": {
+   "label": "ignition retard",
+   "page": "settings-motorsport-launch_control",
+   "unit": "deg",
+   "basis": "help"
+  },
+  "Launchctrl Speed Src": {
+   "label": "Speed source",
+   "page": "settings-motorsport-launch_control",
+   "unit": "",
+   "basis": "help"
+  },
+  "Launchctrl Retard Mode": {
+   "label": "ignition retard mode",
+   "page": "settings-motorsport-launch_control",
+   "unit": "",
+   "basis": "help"
+  },
+  "Launchctrl Multistagemode": {
+   "label": "multi stage launch",
+   "page": "settings-motorsport-launch_control",
+   "unit": "",
+   "basis": "help"
+  },
+  "Launch Stage {n} Use Table Enable": {
+   "label": "RPM set mode",
+   "page": "settings-motorsport-launch_control",
+   "unit": "",
+   "basis": "help"
+  },
+  "RollingLaunch Enable": {
+   "label": "enable rolling launch control",
+   "page": "settings-motorsport-rolling_launch_control",
+   "unit": "",
+   "basis": "help"
+  },
+  "Antilag Enable": {
+   "label": "Enable",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "",
+   "values": {
+    "0": "off",
+    "1": "on"
+   },
+   "values_basis": "inferred",
+   "evidence": "only 0 and 1 in the base maps",
+   "basis": "help"
+  },
+  "Antilag EnableRPM": {
+   "label": "Enable RPM",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "rpm",
+   "basis": "help"
+  },
+  "Antilag EnableTPS": {
+   "label": "Enable TPS",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "%",
+   "basis": "help"
+  },
+  "Antilag Limit RPM": {
+   "label": "Timeout RPM limiter",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "rpm",
+   "basis": "help"
+  },
+  "Antilag Max EGT": {
+   "label": "Max EGT",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "C",
+   "basis": "help"
+  },
+  "Antilag Min CLT": {
+   "label": "Min CLT",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "C",
+   "basis": "help"
+  },
+  "Antilag IgnCtrlMode": {
+   "label": "Ignition control mode",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "",
+   "basis": "help"
+  },
+  "Trac Ctrl Enable": {
+   "label": "enable",
+   "page": "settings-wheel_transmission_speed-traction_control_setup",
+   "unit": "",
+   "basis": "help"
+  },
+  "Trac Sensors DriveType": {
+   "label": "driven wheels",
+   "page": "settings-wheel_transmission_speed-sensor_setup",
+   "unit": "",
+   "basis": "help"
+  },
+  "Trac Ctrl Max Retard": {
+   "label": "max ignition retard",
+   "page": "settings-wheel_transmission_speed-traction_control_setup",
+   "unit": "deg",
+   "basis": "help"
+  },
+  "PwrMgm RunMode": {
+   "label": "Activation mode",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "basis": "help"
+  },
+  "PwrMgm Allow Advance": {
+   "label": "allow ignition advance",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "basis": "help"
+  },
+  "Shiftcut Enable": {
+   "label": "shiftcut",
+   "page": "settings-motorsport-shiftcut",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "Shiftcut cut above TPS": {
+   "label": "Enable cut above TPS",
+   "page": "settings-motorsport-shiftcut",
+   "unit": "%",
+   "basis": "help"
+  },
+  "Logging Enable": {
+   "label": "logging",
+   "page": "settings-configuration-ecu_logging_settings",
+   "unit": "",
+   "note": "Internal ECU logging.",
+   "basis": "inferred"
+  },
+  "Logging Source": {
+   "label": "logging start",
+   "page": "settings-configuration-ecu_logging_settings",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "Logging Frequency": {
+   "label": "logging rate",
+   "page": "settings-configuration-ecu_logging_settings",
+   "unit": "",
+   "note": "Coded rate.",
+   "basis": "inferred"
+  },
+  "LogStart RPM": {
+   "label": "Start above RPM",
+   "page": "settings-configuration-ecu_logging_settings",
+   "unit": "rpm",
+   "basis": "help"
+  },
+  "LogStart MAP": {
+   "label": "Start above MAP",
+   "page": "settings-configuration-ecu_logging_settings",
+   "unit": "kPa",
+   "basis": "help"
+  },
+  "TPS Voltage Closed": {
+   "label": "closed voltage",
+   "page": "settings-inputs-sensors",
+   "unit": "V",
+   "basis": "inferred"
+  },
+  "TPS Voltage Open": {
+   "label": "open voltage",
+   "page": "settings-inputs-sensors",
+   "unit": "V",
+   "basis": "inferred"
+  },
+  "MAP Offset": {
+   "label": "MAP sensor offset",
+   "page": "settings-advanced-calibration",
+   "unit": "kPa",
+   "basis": "help"
+  },
+  "BARO Offset": {
+   "label": "BARO sensor offset",
+   "page": "settings-advanced-calibration",
+   "unit": "kPa",
+   "basis": "help"
+  },
+  "IATSensor Predef": {
+   "label": "IAT sensor",
+   "page": "settings-inputs-sensors",
+   "unit": "",
+   "note": "Sensor file number in MTune's sensors folder.",
+   "basis": "inferred"
+  },
+  "IATSensor Offset": {
+   "label": "IAT OFFSET",
+   "page": "settings-inputs-sensors",
+   "unit": "C",
+   "basis": "help"
+  },
+  "CLTSensor Predef": {
+   "label": "CLT sensor",
+   "page": "settings-inputs-sensors",
+   "unit": "",
+   "note": "Sensor file number in MTune's sensors folder.",
+   "basis": "inferred"
+  },
+  "CLTSensor Offset": {
+   "label": "CLT OFFSET",
+   "page": "settings-inputs-sensors",
+   "unit": "C",
+   "basis": "inferred"
+  },
+  "USERAIN {n} Class": {
+   "label": "Function",
+   "page": "input_functions",
+   "unit": "",
+   "note": "Input function number; not mapped.",
+   "basis": "help"
+  },
+  "USERAIN {n} Predef": {
+   "label": "sensor",
+   "page": "input_functions",
+   "unit": "",
+   "note": "Sensor file number.",
+   "basis": "inferred"
+  },
+  "USERAIN {n} Filter": {
+   "label": "Smoothing",
+   "page": "input_functions",
+   "unit": "",
+   "basis": "help"
+  },
+  "USERAIN {n} Failsafe Enable": {
+   "label": "error detection",
+   "page": "input_functions",
+   "unit": "",
+   "basis": "help"
+  },
+  "GPO PinFunc AUX {n}": {
+   "label": "Function",
+   "page": "settings-outputs-config",
+   "unit": "",
+   "note": "Output function of AUX {n}. Numbers not listed are not mapped; 92 is probably the sensor 2 heater, 175/176 probably motor 2.",
+   "values": {
+    "10": "not used",
+    "31": "VVT 1",
+    "32": "VVT 1 second output (role unclear)",
+    "33": "VVT 3",
+    "34": "VVT 3 second output (role unclear)",
+    "35": "VVT 2",
+    "36": "VVT 2 second output (role unclear)",
+    "37": "VVT 4",
+    "38": "VVT 4 second output (role unclear)",
+    "91": "internal lambda sensor 1 heater",
+    "158": "E-throttle motor 1 +",
+    "159": "E-throttle motor 1 -"
+   },
+   "values_basis": "inferred",
+   "evidence": "default tunes: 10 on every free AUX, 91 on AUX 9 (GEN1, GP OUT 9 = lambda heater per the RACE wiring sheet and V1 handbook) and AUX 7 (GEN2, lambda 1 heater pin); 31/35/33/37 match VVT1..4 Enable in 40+ maps; 32/36/34/38 pair with them on BMW double VANOS (S50, S54, S62), but the Barra map drives its cams with 32/36 alone; 158 on the + and 159 on the - motor pin of the help screenshot (AUX 12/11), in 50 of 53 maps with DBW Enable 1",
+   "basis": "inferred"
+  },
+  "GPO PinFunc INJ {n}": {
+   "label": "Function",
+   "page": "settings-outputs-config",
+   "unit": "",
+   "note": "0 = injector output (default); 10 = not used, mostly on outputs past the cylinder count. Other numbers as on AUX.",
+   "values": {
+    "0": "injector",
+    "10": "not used"
+   },
+   "values_basis": "inferred",
+   "evidence": "default tune 0 on every INJ output; 323 of 326 uses of 10 sit on outputs past the cylinder count",
+   "basis": "inferred"
+  },
+  "GPO PinFunc IGN {n}": {
+   "label": "Function",
+   "page": "settings-outputs-config",
+   "unit": "",
+   "note": "0 = ignition output (default); 10 = not used. Other numbers as on AUX.",
+   "values": {
+    "0": "ignition",
+    "10": "not used"
+   },
+   "values_basis": "inferred",
+   "evidence": "default tune 0 on every IGN output; 10 on outputs past the cylinder count or unused on wasted spark",
+   "basis": "inferred"
+  },
+  "GPO {n} Enable": {
+   "label": "Output enabled",
+   "page": "output_functions-user_output",
+   "unit": "",
+   "basis": "help"
+  },
+  "DIN PinFunc {n}": {
+   "label": "Function",
+   "page": "wirings-digital-inputs",
+   "unit": "",
+   "note": "Input function number.",
+   "values": {
+    "255": "no function"
+   },
+   "values_basis": "inferred",
+   "evidence": "255 on every DIN in the default tune",
+   "basis": "help"
+  },
+  "DIN PinLevel {n}": {
+   "label": "Active level",
+   "page": "wirings-digital-inputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "DIN {n} Pullup": {
+   "label": "Pullup",
+   "page": "wirings-digital-inputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "Fan Ctrl Temp": {
+   "label": "fan temperature",
+   "page": "output_functions-engine_fan",
+   "unit": "C",
+   "note": "Fan on above this CLT.",
+   "basis": "inferred"
+  },
+  "Tach Enable": {
+   "label": "enable tachometer output",
+   "page": "output_functions-tach_output",
+   "unit": "",
+   "basis": "help"
+  },
+  "VSS source": {
+   "label": "Speed source",
+   "page": "settings-wheel_transmission_speed-speed_gear",
+   "unit": "",
+   "basis": "help"
+  },
+  "Wheelspeed {n} Cirumference": {
+   "label": "wheel circumference",
+   "page": "settings-wheel_transmission_speed-wheel_setup",
+   "unit": "mm",
+   "basis": "inferred"
+  },
+  "CAN Protocol MaxxECU": {
+   "label": "output protocol",
+   "page": "settings-can_protocols",
+   "unit": "",
+   "basis": "help"
+  },
+  "DefaultCANProtocol ID Offset": {
+   "label": "CAN ID OFFSET",
+   "page": "settings-can_protocols",
+   "unit": "",
+   "note": "Shifts every ID of the default protocol.",
+   "basis": "help"
+  },
+  "CAN Protocol Peripheral": {
+   "label": "peripheral integration protocol",
+   "page": "settings-can_protocols",
+   "unit": "",
+   "basis": "help"
+  },
+  "CANInVal {n} Enable": {
+   "label": "enable",
+   "page": "settings-can-inputs",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "CANInVal {n} MsgID": {
+   "label": "CAN message ID",
+   "page": "settings-can-inputs",
+   "unit": "",
+   "note": "Decimal: 1792 = 0x700.",
+   "basis": "help"
+  },
+  "CANInVal {n} ByteOffset": {
+   "label": "ByteOffset",
+   "page": "settings-can-inputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "CANInVal {n} ByteOrder": {
+   "label": "Endian",
+   "page": "settings-can-inputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "CANInVal {n} ValMult": {
+   "label": "multiplier",
+   "page": "settings-can-inputs",
+   "unit": "",
+   "note": "Value = raw x ValMult / ValDiv + ValOffset.",
+   "basis": "inferred"
+  },
+  "CANInVal {n} ValDiv": {
+   "label": "divider",
+   "page": "settings-can-inputs",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "CANInVal {n} ValOffset": {
+   "label": "offset",
+   "page": "settings-can-inputs",
+   "unit": "",
+   "basis": "inferred"
+  },
+  "CANOutVal {n} MsgID": {
+   "label": "can message id",
+   "page": "settings-can-outputs",
+   "unit": "",
+   "note": "Decimal.",
+   "basis": "help"
+  },
+  "CANOutVal {n} Rate": {
+   "label": "Message rate",
+   "page": "settings-can-outputs",
+   "unit": "",
+   "basis": "help"
+  },
+  "CANOutVal {n} {n} ValSrcIndex": {
+   "label": "Variable",
+   "page": "settings-can-outputs",
+   "unit": "",
+   "note": "Real-time channel ID, as in log headers.",
+   "basis": "help"
+  }
+ },
+ "tables": {
+  "AccEnrichment CLTCorr Table": {
+   "label": "AccEnrichment CLTCorr Table",
+   "page": "settings-fuel-fuel_acc_enrich",
+   "unit": "%",
+   "x": "Coolant temp",
+   "y": "",
+   "size": "1x8",
+   "basis": "inferred"
+  },
+  "AccEnrichment Corr2 Table": {
+   "label": "AccEnrichment Corr2 Table",
+   "page": "settings-fuel-fuel_acc_enrich",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "AccEnrichment Table": {
+   "label": "AccEnrichment Table",
+   "page": "settings-fuel-fuel_acc_enrich",
+   "unit": "%",
+   "x": "RPM",
+   "y": "TPS Rate",
+   "size": "6x6",
+   "note": "Acceleration enrichment by RPM and TPS rate.",
+   "basis": "inferred"
+  },
+  "Afterstart IdleDutyTable": {
+   "label": "Afterstart IdleDutyTable",
+   "page": "settings-idle_control-settings",
+   "unit": "%",
+   "x": "Engine runtime",
+   "y": "Coolant temp",
+   "size": "5x6",
+   "note": "Rightmost column must be 0.",
+   "basis": "inferred"
+  },
+  "AirBleedOutput Position FF Table": {
+   "label": "AirBleedOutput Position FF Table",
+   "page": "settings-boost_control-air_bleed_output",
+   "unit": "%",
+   "x": "Air Bleed Target",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "AirBleedOutput Position ILimiter Table": {
+   "label": "AirBleedOutput Position ILimiter Table",
+   "page": "settings-boost_control-air_bleed_output",
+   "unit": "%",
+   "x": "Air Bleed Position Error",
+   "y": "",
+   "size": "1x9",
+   "basis": "inferred"
+  },
+  "AirBleedTarget Launch Table": {
+   "label": "AirBleedTarget Launch Table",
+   "page": "settings-boost_control-air_bleed_output",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "AirBleedTarget Main Table": {
+   "label": "AirBleedTarget Main Table",
+   "page": "settings-boost_control-air_bleed_output",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "AltCtrl MaxDuty Table": {
+   "label": "AltCtrl MaxDuty Table",
+   "page": "output_functions",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "AltCtrl TargetVoltage Table": {
+   "label": "AltCtrl TargetVoltage Table",
+   "page": "output_functions",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Antilag AirTable": {
+   "label": "Antilag AirTable",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "",
+   "x": "Coolant temp",
+   "y": "MAP",
+   "size": "4x4",
+   "basis": "inferred"
+  },
+  "Antilag FuelAdjust": {
+   "label": "Antilag FuelAdjust",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "4x4",
+   "basis": "inferred"
+  },
+  "Antilag FuelDrop": {
+   "label": "Antilag FuelDrop",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Antilag IgnAdjust": {
+   "label": "Antilag IgnAdjust",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "4x4",
+   "basis": "inferred"
+  },
+  "Antilag IgnDrop": {
+   "label": "Antilag IgnDrop",
+   "page": "settings-motorsport-anti_lag",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "4x4",
+   "basis": "inferred"
+  },
+  "AuxInj Deadtime Table": {
+   "label": "AuxInj Deadtime Table",
+   "page": "settings-fuel-aux_injection",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "AuxInj Duty Table": {
+   "label": "AuxInj Duty Table",
+   "page": "settings-fuel-aux_injection",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "size": "1x8",
+   "basis": "inferred"
+  },
+  "AuxInj PulseWidth Table": {
+   "label": "AuxInj PulseWidth Table",
+   "page": "settings-fuel-aux_injection",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "size": "1x8",
+   "basis": "inferred"
+  },
+  "Boost Extra 1 Table": {
+   "label": "Boost Extra 1 Table",
+   "page": "advanced-boost_control-extra_table_adjustment",
+   "unit": "%",
+   "x": "RPM",
+   "y": "VSS Speed",
+   "size": "6x6",
+   "basis": "inferred"
+  },
+  "Boost Extra 2 Table": {
+   "label": "Boost Extra 2 Table",
+   "page": "advanced-boost_control-extra_table_adjustment",
+   "unit": "%",
+   "x": "RPM",
+   "y": "VSS Speed",
+   "size": "6x6",
+   "basis": "inferred"
+  },
+  "Boost Extra 3 Table": {
+   "label": "Boost Extra 3 Table",
+   "page": "advanced-boost_control-extra_table_adjustment",
+   "unit": "%",
+   "x": "RPM",
+   "y": "VSS Speed",
+   "size": "6x6",
+   "basis": "inferred"
+  },
+  "BoostCtrl New DC Table 1": {
+   "label": "Boost duty table 1",
+   "page": "settings-boost_control-open_loop",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "9x11",
+   "note": "Open-loop solenoid duty by RPM and MAP.",
+   "basis": "inferred"
+  },
+  "BoostCtrl New DC Table 2": {
+   "label": "Boost duty table 2",
+   "page": "settings-boost_control-open_loop",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "8x8",
+   "note": "Open-loop solenoid duty by RPM and MAP.",
+   "basis": "inferred"
+  },
+  "BoostCtrl New DC Table 3": {
+   "label": "Boost duty table 3",
+   "page": "settings-boost_control-open_loop",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "8x8",
+   "note": "Open-loop solenoid duty by RPM and MAP.",
+   "basis": "inferred"
+  },
+  "BoostLimiter Table": {
+   "label": "BoostLimiter Table",
+   "page": "settings-limits-boost_cut",
+   "unit": "kPa",
+   "x": "RPM",
+   "y": "Boost Target MAP",
+   "size": "4x5",
+   "note": "Boost cut level, absolute.",
+   "basis": "inferred"
+  },
+  "Bump Duty Table": {
+   "label": "Bump Duty Table",
+   "page": "settings-boost_control",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost D Gain Table": {
+   "label": "ClosedBoost D Gain Table",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost Duty Table": {
+   "label": "ClosedBoost Duty Table",
+   "page": "settings-boost_control-closed_loop_solenoids",
+   "unit": "%",
+   "x": "RPM",
+   "y": "Boost Target MAP",
+   "size": "8x8",
+   "note": "Base solenoid duty by RPM and boost target.",
+   "basis": "inferred"
+  },
+  "ClosedBoost Extra Table 1": {
+   "label": "ClosedBoost Extra Table 1",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "Power Adder Adjustment",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "ClosedBoost Extra Table 2 1": {
+   "label": "ClosedBoost Extra Table 2 1",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost Extra Table 2": {
+   "label": "ClosedBoost Extra Table 2",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost Extra Table 3": {
+   "label": "ClosedBoost Extra Table 3",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost I Gain Table": {
+   "label": "ClosedBoost I Gain Table",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost I Limiter Table": {
+   "label": "ClosedBoost I Limiter Table",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "Boost Pressure Error",
+   "y": "",
+   "size": "1x7",
+   "basis": "inferred"
+  },
+  "ClosedBoost Max Duty Table": {
+   "label": "ClosedBoost Max Duty Table",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost Min Duty Table": {
+   "label": "ClosedBoost Min Duty Table",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost P Gain Table": {
+   "label": "ClosedBoost P Gain Table",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost PWM Freq Table": {
+   "label": "ClosedBoost PWM Freq Table",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost Spool Threshold Table": {
+   "label": "ClosedBoost Spool Threshold Table",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost Target Ramp Table": {
+   "label": "ClosedBoost Target Ramp Table",
+   "page": "settings-boost_control-closed_loop_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ClosedBoost Target1 Table": {
+   "label": "Boost target table 1",
+   "page": "settings-boost_control-closed_loop_targets",
+   "unit": "kPa",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "5x4",
+   "note": "Meaning set by ClosedBoost BoostTablePressureMode; in mode 0 (all maps) absolute MAP: 100 = no boost.",
+   "basis": "inferred"
+  },
+  "ClosedBoost Target2 Table": {
+   "label": "Boost target table 2",
+   "page": "settings-boost_control-closed_loop_targets",
+   "unit": "kPa",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "5x4",
+   "note": "Meaning set by ClosedBoost BoostTablePressureMode; in mode 0 (all maps) absolute MAP: 100 = no boost.",
+   "basis": "inferred"
+  },
+  "ClosedBoost Target3 Table": {
+   "label": "Boost target table 3",
+   "page": "settings-boost_control-closed_loop_targets",
+   "unit": "kPa",
+   "x": "",
+   "y": "",
+   "size": "11x11",
+   "note": "Meaning set by ClosedBoost BoostTablePressureMode; in mode 0 (all maps) absolute MAP: 100 = no boost.",
+   "basis": "inferred"
+  },
+  "Cruise MaxTPS Table": {
+   "label": "Cruise MaxTPS Table",
+   "page": "settings-ethrottle-cruise_control",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "5x4",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 1 Table": {
+   "label": "Cylinder Fuel Trim 1 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x5",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 10 Table": {
+   "label": "Cylinder Fuel Trim 10 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "size": "2x5",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 11 Table": {
+   "label": "Cylinder Fuel Trim 11 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "size": "2x5",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 12 Table": {
+   "label": "Cylinder Fuel Trim 12 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "size": "2x5",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 2 Table": {
+   "label": "Cylinder Fuel Trim 2 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x6",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 3 Table": {
+   "label": "Cylinder Fuel Trim 3 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "3x6",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 4 Table": {
+   "label": "Cylinder Fuel Trim 4 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x5",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 5 Table": {
+   "label": "Cylinder Fuel Trim 5 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x6",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 6 Table": {
+   "label": "Cylinder Fuel Trim 6 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x6",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 7 Table": {
+   "label": "Cylinder Fuel Trim 7 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x6",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 8 Table": {
+   "label": "Cylinder Fuel Trim 8 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x6",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Fuel Trim 9 Table": {
+   "label": "Cylinder Fuel Trim 9 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "size": "2x5",
+   "note": "Per-cylinder fuel trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 1 Table": {
+   "label": "Cylinder Ign Trim 1 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x5",
+   "note": "Per-cylinder ignition trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 10 Table": {
+   "label": "Cylinder Ign Trim 10 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder ignition trim, by cylinder number. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 11 Table": {
+   "label": "Cylinder Ign Trim 11 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder ignition trim, by cylinder number. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 12 Table": {
+   "label": "Cylinder Ign Trim 12 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder ignition trim, by cylinder number. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 2 Table": {
+   "label": "Cylinder Ign Trim 2 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x5",
+   "note": "Per-cylinder ignition trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 3 Table": {
+   "label": "Cylinder Ign Trim 3 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x5",
+   "note": "Per-cylinder ignition trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 4 Table": {
+   "label": "Cylinder Ign Trim 4 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x5",
+   "note": "Per-cylinder ignition trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 5 Table": {
+   "label": "Cylinder Ign Trim 5 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x5",
+   "note": "Per-cylinder ignition trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 6 Table": {
+   "label": "Cylinder Ign Trim 6 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x5",
+   "note": "Per-cylinder ignition trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 7 Table": {
+   "label": "Cylinder Ign Trim 7 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x5",
+   "note": "Per-cylinder ignition trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 8 Table": {
+   "label": "Cylinder Ign Trim 8 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x5",
+   "note": "Per-cylinder ignition trim, by cylinder number.",
+   "basis": "inferred"
+  },
+  "Cylinder Ign Trim 9 Table": {
+   "label": "Cylinder Ign Trim 9 Table",
+   "page": "settings-ignition-cylinder_angle_trim",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder ignition trim, by cylinder number. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "DBW FF Spring Comp Table": {
+   "label": "DBW FF Spring Comp Table",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "x": "Target throttle position 1",
+   "y": "",
+   "size": "1x11",
+   "basis": "inferred"
+  },
+  "DBW Intergal Limit 1 Table": {
+   "label": "DBW Intergal Limit 1 Table",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "DBW Intergal Limit 2 Table": {
+   "label": "DBW Intergal Limit 2 Table",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "DBW PID D Table": {
+   "label": "DBW PID D Table",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "DBW PID I Table": {
+   "label": "DBW PID I Table",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "DBW PID P Table": {
+   "label": "DBW PID P Table",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "DBW Pedal Alpha Table": {
+   "label": "DBW Pedal Alpha Table",
+   "page": "settings-ethrottle-throttle_control",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "DBW PedalToThrottleTable Table": {
+   "label": "Pedal to throttle table",
+   "page": "settings-ethrottle-pedal_to_throttle_table",
+   "unit": "%",
+   "x": "RPM",
+   "y": "Main pedal position",
+   "size": "8x8",
+   "note": "Throttle target by RPM and pedal.",
+   "basis": "help"
+  },
+  "DBW Target2 Table": {
+   "label": "DBW Target2 Table",
+   "page": "settings-ethrottle-throttle_targets",
+   "unit": "%",
+   "x": "RPM",
+   "y": "Main pedal position",
+   "size": "4x4",
+   "basis": "inferred"
+  },
+  "DCT Burnout RPM Table": {
+   "label": "DCT Burnout RPM Table",
+   "page": "settings-dct",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "DCT TPS Table": {
+   "label": "DCT TPS Table",
+   "page": "settings-dct",
+   "unit": "",
+   "x": "Throttle position",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "DCT Torque Adjust": {
+   "label": "DCT Torque Adjust",
+   "page": "settings-dct",
+   "unit": "",
+   "x": "Time after launch",
+   "y": "",
+   "size": "1x8",
+   "basis": "inferred"
+  },
+  "DCT Torque During Launch Table": {
+   "label": "DCT Torque During Launch Table",
+   "page": "settings-dct",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "5x6",
+   "basis": "inferred"
+  },
+  "DCT Torque Table": {
+   "label": "DCT Torque Table",
+   "page": "settings-dct",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "7x7",
+   "basis": "inferred"
+  },
+  "DSG Torque Table": {
+   "label": "DSG Torque Table",
+   "page": "settings-dsg",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Dodge 8HP 2 Table": {
+   "label": "Dodge 8HP 2 Table",
+   "page": "settings-dodge_8hp",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Dodge 8HP 3 Table": {
+   "label": "Dodge 8HP 3 Table",
+   "page": "settings-dodge_8hp",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Dodge 8HP 4 Table": {
+   "label": "Dodge 8HP 4 Table",
+   "page": "settings-dodge_8hp",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Dodge 8HP Shift Target Table": {
+   "label": "Dodge 8HP Shift Target Table",
+   "page": "settings-dodge_8hp",
+   "unit": "",
+   "x": "Dodge 8HP Target Gear",
+   "y": "Effective Throttle Position",
+   "size": "12x4",
+   "basis": "inferred"
+  },
+  "Dodge 8HP Torque Adjust": {
+   "label": "Dodge 8HP Torque Adjust",
+   "page": "settings-dodge_8hp",
+   "unit": "",
+   "x": "Dodge 8HP Shift Status",
+   "y": "Throttle position",
+   "size": "4x3",
+   "basis": "inferred"
+  },
+  "Dodge 8HP Torque Table": {
+   "label": "Dodge 8HP Torque Table",
+   "page": "settings-dodge_8hp",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "7x5",
+   "basis": "inferred"
+  },
+  "DownShiftCut TimeTable": {
+   "label": "DownShiftCut TimeTable",
+   "page": "settings-motorsport-downshift_cut",
+   "unit": "s",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "8x8",
+   "basis": "inferred"
+  },
+  "Dwell Table": {
+   "label": "Dwell table",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "ms",
+   "x": "Battery voltage",
+   "y": "MAP",
+   "size": "5x5",
+   "note": "Dwell by battery voltage and MAP.",
+   "basis": "inferred"
+  },
+  "EGTCorr Corr Table": {
+   "label": "EGTCorr Corr Table",
+   "page": "settings-fuel-egt_correction",
+   "unit": "%",
+   "x": "EGT Highest",
+   "y": "",
+   "size": "1x7",
+   "basis": "inferred"
+  },
+  "EGTCut Temp Table": {
+   "label": "EGTCut Temp Table",
+   "page": "settings-limits-egt_power_cut",
+   "unit": "C",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Engine Power Estimation Efficiency Adjustment Table": {
+   "label": "Engine Power Estimation Efficiency Adjustment Table",
+   "page": "settings-advanced",
+   "unit": "",
+   "x": "RPM",
+   "y": "Fuel load primary",
+   "size": "3x5",
+   "basis": "inferred"
+  },
+  "Engine Power Estimation Ignition Adjustment Table": {
+   "label": "Engine Power Estimation Ignition Adjustment Table",
+   "page": "settings-advanced",
+   "unit": "",
+   "x": "Total Ign Retard for Torque Estimation",
+   "y": "",
+   "size": "1x9",
+   "basis": "inferred"
+  },
+  "Engine Power Estimation Thermal Efficiency Table": {
+   "label": "Engine Power Estimation Thermal Efficiency Table",
+   "page": "settings-advanced",
+   "unit": "",
+   "x": "RPM",
+   "y": "Fuel load primary",
+   "size": "7x7",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 1 Blend": {
+   "label": "Extra Fuel Table 1 Blend",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "Ethanol concentration",
+   "y": "",
+   "size": "1x6",
+   "note": "Blend factor of extra fuel table 1.",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 1": {
+   "label": "Extra fuel table 1",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "8x10",
+   "note": "Unit depends on the table function.",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 2 Blend": {
+   "label": "Extra Fuel Table 2 Blend",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Blend factor of extra fuel table 2. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 2": {
+   "label": "Extra fuel table 2",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "11x11",
+   "note": "Unit depends on the table function.",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 3 Blend": {
+   "label": "Extra Fuel Table 3 Blend",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Blend factor of extra fuel table 3. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 3": {
+   "label": "Extra fuel table 3",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "RPM",
+   "y": "RPM",
+   "size": "4x4",
+   "note": "Unit depends on the table function.",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 4": {
+   "label": "Extra fuel table 4",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Unit depends on the table function. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 5": {
+   "label": "Extra fuel table 5",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Unit depends on the table function. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 6": {
+   "label": "Extra fuel table 6",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Unit depends on the table function. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 7": {
+   "label": "Extra fuel table 7",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Unit depends on the table function. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 8": {
+   "label": "Extra fuel table 8",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Unit depends on the table function. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Extra Fuel Table 9": {
+   "label": "Extra fuel table 9",
+   "page": "settings-tuning-extra_fuel_tables",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Unit depends on the table function. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Extra Ign Table 1 Blend": {
+   "label": "Extra Ign Table 1 Blend",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "%",
+   "x": "Ethanol concentration",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "Extra Ign Table 1 Neg Ramp Table": {
+   "label": "Extra Ign Table 1 Neg Ramp Table",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "deg/s",
+   "x": "",
+   "y": "",
+   "size": "6x1",
+   "basis": "inferred"
+  },
+  "Extra Ign Table 1 Pos Ramp Table": {
+   "label": "Extra Ign Table 1 Pos Ramp Table",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "deg/s",
+   "x": "",
+   "y": "",
+   "size": "6x1",
+   "basis": "inferred"
+  },
+  "Extra Ign Table 1": {
+   "label": "Extra ignition table 1",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "6x5",
+   "note": "Unit depends on the table function.",
+   "basis": "help"
+  },
+  "Extra Ign Table 2 Blend": {
+   "label": "Extra Ign Table 2 Blend",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "%",
+   "x": "Ethanol concentration",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "Extra Ign Table 2": {
+   "label": "Extra ignition table 2",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "4x5",
+   "note": "Unit depends on the table function.",
+   "basis": "inferred"
+  },
+  "Extra Ign Table 3 Blend": {
+   "label": "Extra Ign Table 3 Blend",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Extra Ign Table 3": {
+   "label": "Extra ignition table 3",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "4x5",
+   "note": "Unit depends on the table function.",
+   "basis": "inferred"
+  },
+  "Extra Ign Table 4": {
+   "label": "Extra ignition table 4",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Unit depends on the table function. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Extra Ign Table 5": {
+   "label": "Extra ignition table 5",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Unit depends on the table function. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Extra Ign Table 6": {
+   "label": "Extra ignition table 6",
+   "page": "settings-tuning-extra_ignition_tables",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Unit depends on the table function. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Fuel ASE Table": {
+   "label": "Afterstart enrichment",
+   "page": "settings-fuel-fuel_start_warmup_ase",
+   "unit": "%",
+   "x": "Engine runtime",
+   "y": "Coolant temp",
+   "size": "6x6",
+   "note": "Rightmost column must be 0; zeroed after 300 s.",
+   "basis": "help"
+  },
+  "Fuel Crank Table": {
+   "label": "Cranking fuel",
+   "page": "settings-fuel-fuel_start_warmup_ase",
+   "unit": "",
+   "x": "Coolant temp",
+   "y": "",
+   "size": "1x8",
+   "note": "Fuel while below Engine Crank RPM; unit not stated in help.",
+   "basis": "help"
+  },
+  "Fuel CylInjAngleAdjustment 1 Table": {
+   "label": "Fuel CylInjAngleAdjustment 1 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "size": "6x6x2",
+   "note": "Per-cylinder injection angle trim.",
+   "basis": "inferred"
+  },
+  "Fuel CylInjAngleAdjustment 2 Table": {
+   "label": "Fuel CylInjAngleAdjustment 2 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder injection angle trim. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Fuel CylInjAngleAdjustment 3 Table": {
+   "label": "Fuel CylInjAngleAdjustment 3 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder injection angle trim. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Fuel CylInjAngleAdjustment 4 Table": {
+   "label": "Fuel CylInjAngleAdjustment 4 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder injection angle trim. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Fuel CylInjAngleAdjustment 5 Table": {
+   "label": "Fuel CylInjAngleAdjustment 5 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder injection angle trim. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Fuel CylInjAngleAdjustment 6 Table": {
+   "label": "Fuel CylInjAngleAdjustment 6 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder injection angle trim. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Fuel CylInjAngleAdjustment 7 Table": {
+   "label": "Fuel CylInjAngleAdjustment 7 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder injection angle trim. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Fuel CylInjAngleAdjustment 8 Table": {
+   "label": "Fuel CylInjAngleAdjustment 8 Table",
+   "page": "settings-fuel-cylinder_adjustment",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder injection angle trim. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Fuel IATCorr Table": {
+   "label": "Fuel IATCorr Table",
+   "page": "settings-fuel-fuel_iat_trim",
+   "unit": "%",
+   "x": "Intake air temp",
+   "y": "",
+   "size": "1x12",
+   "note": "Fuel trim by IAT.",
+   "basis": "inferred"
+  },
+  "Fuel Injangle Angle Table": {
+   "label": "injection angle",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "",
+   "size": "1x8",
+   "basis": "help"
+  },
+  "Fuel PW Adder Table": {
+   "label": "Pulsewidth adder",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "ms",
+   "x": "Fuel pulse effective primary",
+   "y": "",
+   "size": "1x29",
+   "note": "Small-pulse correction by effective pulse width.",
+   "basis": "help"
+  },
+  "Fuel PW Min Table": {
+   "label": "Min pulsewidth table",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "ms",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "help"
+  },
+  "Fuel Primary Density Table": {
+   "label": "Fuel Primary Density Table",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "kg/m3",
+   "x": "Ethanol concentration",
+   "y": "Fuel temperature",
+   "size": "5x5",
+   "note": "Fuel density for flow calculation.",
+   "basis": "inferred"
+  },
+  "Fuel Secondary Density Table": {
+   "label": "Fuel Secondary Density Table",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "kg/m3",
+   "x": "",
+   "y": "",
+   "note": "Fuel density for flow calculation. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Fuel Trim Max Table": {
+   "label": "Fuel Trim Max Table",
+   "page": "settings-fuel-adaptation",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Adaptation limits. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Fuel Trim Min Table": {
+   "label": "Fuel Trim Min Table",
+   "page": "settings-fuel-adaptation",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Adaptation limits. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Fuel Trim Rate Table": {
+   "label": "Fuel Trim Rate Table",
+   "page": "settings-fuel-adaptation",
+   "unit": "",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "6x6",
+   "note": "Adaptation learning rate.",
+   "basis": "inferred"
+  },
+  "Fuel Warmup Table": {
+   "label": "Warmup fuel",
+   "page": "settings-fuel-fuel_start_warmup_ase",
+   "unit": "%",
+   "x": "Coolant temp",
+   "y": "",
+   "size": "1x8",
+   "note": "Rightmost cell must be 0.",
+   "basis": "help"
+  },
+  "GP RPM Limit 1 Table": {
+   "label": "GP RPM Limit 1 Table",
+   "page": "settings-limits-gp_rpm_limiters",
+   "unit": "rpm",
+   "x": "Coolant temp",
+   "y": "RPM",
+   "size": "2x2",
+   "basis": "inferred"
+  },
+  "GP RPM Limit 2 Table": {
+   "label": "GP RPM Limit 2 Table",
+   "page": "settings-limits-gp_rpm_limiters",
+   "unit": "rpm",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GP RPM Limit 3 Table": {
+   "label": "GP RPM Limit 3 Table",
+   "page": "settings-limits-gp_rpm_limiters",
+   "unit": "rpm",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPFreq1 DutyTable 1": {
+   "label": "GPFreq1 DutyTable 1",
+   "page": "output_functions-user_frequency_or_duty",
+   "unit": "",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "5x5",
+   "basis": "inferred"
+  },
+  "GPFreq1 FreqTable 1": {
+   "label": "GPFreq1 FreqTable 1",
+   "page": "output_functions-user_frequency_or_duty",
+   "unit": "",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "5x5",
+   "basis": "inferred"
+  },
+  "GPFreq2 DutyTable 1": {
+   "label": "GPFreq2 DutyTable 1",
+   "page": "output_functions-user_frequency_or_duty",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPFreq2 FreqTable 1": {
+   "label": "GPFreq2 FreqTable 1",
+   "page": "output_functions-user_frequency_or_duty",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID1 DGain Table": {
+   "label": "GPPID1 DGain Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID1 FF Table": {
+   "label": "GPPID1 FF Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "User AIN1",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "GPPID1 IGain Table": {
+   "label": "GPPID1 IGain Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID1 ILimiter Table": {
+   "label": "GPPID1 ILimiter Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "User PID 1 Error",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "GPPID1 PGain Table": {
+   "label": "GPPID1 PGain Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID1 Setpoint Table": {
+   "label": "GPPID1 Setpoint Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "GPPID2 DGain Table": {
+   "label": "GPPID2 DGain Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID2 FF Table": {
+   "label": "GPPID2 FF Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "User AIN1",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "GPPID2 IGain Table": {
+   "label": "GPPID2 IGain Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID2 ILimiter Table": {
+   "label": "GPPID2 ILimiter Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "User PID 2 Error",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "GPPID2 PGain Table": {
+   "label": "GPPID2 PGain Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID2 Setpoint Table": {
+   "label": "GPPID2 Setpoint Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID3 FF Table": {
+   "label": "GPPID3 FF Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID3 ILimiter Table": {
+   "label": "GPPID3 ILimiter Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID3 Setpoint Table": {
+   "label": "GPPID3 Setpoint Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID4 FF Table": {
+   "label": "GPPID4 FF Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID4 ILimiter Table": {
+   "label": "GPPID4 ILimiter Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPID4 Setpoint Table": {
+   "label": "GPPID4 Setpoint Table",
+   "page": "output_functions-user_pid",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPWM1 Table 1": {
+   "label": "GPPWM1 Table 1",
+   "page": "output_functions-user_pwm",
+   "unit": "",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "12x12",
+   "basis": "inferred"
+  },
+  "GPPWM2 Table 1": {
+   "label": "GPPWM2 Table 1",
+   "page": "output_functions-user_pwm",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "6x6",
+   "basis": "inferred"
+  },
+  "GPPWM3 Table 1": {
+   "label": "GPPWM3 Table 1",
+   "page": "output_functions-user_pwm",
+   "unit": "",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "6x6",
+   "basis": "inferred"
+  },
+  "GPPWM4 Table 1": {
+   "label": "GPPWM4 Table 1",
+   "page": "output_functions-user_pwm",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPWM5 Table 1": {
+   "label": "GPPWM5 Table 1",
+   "page": "output_functions-user_pwm",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPWM6 Table 1": {
+   "label": "GPPWM6 Table 1",
+   "page": "output_functions-user_pwm",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPulse1 Freq Table": {
+   "label": "GPPulse1 Freq Table",
+   "page": "output_functions-user_pulse",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPulse1 PW Table": {
+   "label": "GPPulse1 PW Table",
+   "page": "output_functions-user_pulse",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPulse2 Freq Table": {
+   "label": "GPPulse2 Freq Table",
+   "page": "output_functions-user_pulse",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "GPPulse2 PW Table": {
+   "label": "GPPulse2 PW Table",
+   "page": "output_functions-user_pulse",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Idle ClosedloopTargetTable": {
+   "label": "Idle ClosedloopTargetTable",
+   "page": "settings-idle_control_target_rpm",
+   "unit": "rpm",
+   "x": "Coolant temp",
+   "y": "",
+   "size": "1x8",
+   "note": "Idle target RPM by CLT.",
+   "basis": "inferred"
+  },
+  "Idle OpenloopDutyTable": {
+   "label": "Idle OpenloopDutyTable",
+   "page": "settings-idle_control-settings",
+   "unit": "%",
+   "x": "Coolant temp",
+   "y": "",
+   "size": "1x8",
+   "note": "Base idle duty by CLT.",
+   "basis": "inferred"
+  },
+  "IdleCtrl User Duty Adjust Table": {
+   "label": "IdleCtrl User Duty Adjust Table",
+   "page": "settings-idle_control-settings",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "IdleCtrl User RPM Adjust Table": {
+   "label": "IdleCtrl User RPM Adjust Table",
+   "page": "settings-idle_control-settings",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "IdleLockAngle Table": {
+   "label": "IdleLockAngle Table",
+   "page": "settings-ignition-idle_control",
+   "unit": "deg BTDC",
+   "x": "Idle RPM error",
+   "y": "",
+   "size": "1x9",
+   "note": "Idle ignition angle by idle RPM error.",
+   "basis": "inferred"
+  },
+  "Ign CLTCorr Offset Table": {
+   "label": "Ign CLTCorr Offset Table",
+   "page": "settings-ignition-angle_correction",
+   "unit": "deg",
+   "x": "Coolant temp",
+   "y": "",
+   "size": "1x12",
+   "note": "Timing added by CLT.",
+   "basis": "inferred"
+  },
+  "Ign CrankAngle Table": {
+   "label": "Cranking ignition angle",
+   "page": "settings-ignition-ignition_settings",
+   "unit": "deg BTDC",
+   "x": "Coolant temp",
+   "y": "",
+   "size": "1x6",
+   "basis": "help"
+  },
+  "Ign IATCorr Offset Table": {
+   "label": "Ign IATCorr Offset Table",
+   "page": "settings-ignition-angle_correction",
+   "unit": "deg",
+   "x": "Intake air temp",
+   "y": "",
+   "size": "1x12",
+   "note": "Timing added by IAT; negative = retard.",
+   "basis": "inferred"
+  },
+  "IgnAccCorr Correction Table": {
+   "label": "IgnAccCorr Correction Table",
+   "page": "settings-ignition_acc_correction",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "TPS Rate",
+   "size": "7x4",
+   "basis": "inferred"
+  },
+  "IgnAdv Table 1": {
+   "label": "Ignition table 1",
+   "page": "settings-tuning-ignition_angle_table",
+   "unit": "deg BTDC",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "11x15",
+   "note": "Base ignition angle before corrections.",
+   "basis": "inferred"
+  },
+  "IgnAdv Table 2": {
+   "label": "Ignition table 2",
+   "page": "settings-tuning-ignition_angle_table",
+   "unit": "deg BTDC",
+   "x": "",
+   "y": "",
+   "note": "Base ignition angle before corrections. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "IgnitionSplit Table": {
+   "label": "IgnitionSplit Table",
+   "page": "settings-ignition-trailing_ignition",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "8x9",
+   "note": "Trailing split angle.",
+   "basis": "inferred"
+  },
+  "InjDeadTime Primary Table": {
+   "label": "Dead time table",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "ms",
+   "x": "Battery voltage",
+   "y": "Primary fuel pressure",
+   "size": "6x5",
+   "note": "Dead time by battery voltage (X) and fuel pressure in kPa gauge (Y). Used in table mode only. Set X source to 21; many maps hold a stale 61.",
+   "basis": "inferred"
+  },
+  "InjDeadTime Secondary Table": {
+   "label": "Dead time table",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "ms",
+   "x": "Battery voltage",
+   "y": "Secondary fuel pressure",
+   "size": "6x5",
+   "note": "Dead time by battery voltage (X) and fuel pressure in kPa gauge (Y). Used in table mode only. Set X source to 21; many maps hold a stale 61.",
+   "basis": "inferred"
+  },
+  "KnockCtrl AdvRate": {
+   "label": "KnockCtrl AdvRate",
+   "page": "settings-ignition-knock_retard",
+   "unit": "s",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "6x8",
+   "note": "Recovery time back to base timing.",
+   "basis": "inferred"
+  },
+  "KnockCtrl CylinderSens Cyl 1 Table": {
+   "label": "KnockCtrl CylinderSens Cyl 1 Table",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder sensitivity (1.162+). Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "KnockCtrl CylinderSens Cyl 2 Table": {
+   "label": "KnockCtrl CylinderSens Cyl 2 Table",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder sensitivity (1.162+). Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "KnockCtrl CylinderSens Cyl 3 Table": {
+   "label": "KnockCtrl CylinderSens Cyl 3 Table",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder sensitivity (1.162+). Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "KnockCtrl CylinderSens Cyl 4 Table": {
+   "label": "KnockCtrl CylinderSens Cyl 4 Table",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder sensitivity (1.162+). Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "KnockCtrl CylinderSens Cyl 5 Table": {
+   "label": "KnockCtrl CylinderSens Cyl 5 Table",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder sensitivity (1.162+). Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "KnockCtrl CylinderSens Cyl 6 Table": {
+   "label": "KnockCtrl CylinderSens Cyl 6 Table",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder sensitivity (1.162+). Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "KnockCtrl CylinderSens Cyl 7 Table": {
+   "label": "KnockCtrl CylinderSens Cyl 7 Table",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder sensitivity (1.162+). Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "KnockCtrl CylinderSens Cyl 8 Table": {
+   "label": "KnockCtrl CylinderSens Cyl 8 Table",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Per-cylinder sensitivity (1.162+). Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "KnockCtrl KnockWindow Table": {
+   "label": "KnockCtrl KnockWindow Table",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "deg",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "KnockCtrl RetRange": {
+   "label": "KnockCtrl RetRange",
+   "page": "settings-ignition-knock_retard",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "8x8",
+   "basis": "inferred"
+  },
+  "KnockCtrl Sens": {
+   "label": "Sensitivity table",
+   "page": "settings-ignition-knock_sensing",
+   "unit": "",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "6x8",
+   "note": "Knock threshold by RPM and MAP; higher = less sensitive.",
+   "basis": "help"
+  },
+  "Lambda Freq Table": {
+   "label": "Lambda Freq Table",
+   "page": "settings-fuel-lambda_control",
+   "unit": "Hz",
+   "x": "",
+   "y": "",
+   "size": "9x9",
+   "basis": "inferred"
+  },
+  "Lambda Pressurecorrection Table": {
+   "label": "Lambda Pressurecorrection Table",
+   "page": "settings-inputs-lambda_sensor",
+   "unit": "%",
+   "x": "Exhaust Backpressure",
+   "y": "Lambda",
+   "size": "2x11",
+   "note": "Lambda reading correction for exhaust backpressure.",
+   "basis": "inferred"
+  },
+  "Lambda Table 1": {
+   "label": "Lambda table 1",
+   "page": "settings-tuning-lambda_table",
+   "unit": "lambda",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "12x15",
+   "note": "Target lambda; always lambda, not AFR.",
+   "basis": "inferred"
+  },
+  "Lambda Table 2": {
+   "label": "Lambda table 2",
+   "page": "settings-tuning-lambda_table",
+   "unit": "lambda",
+   "x": "",
+   "y": "",
+   "note": "Target lambda; always lambda, not AFR. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Lambda Target Limiter Max Table": {
+   "label": "Lambda Target Limiter Max Table",
+   "page": "settings-fuel-lambda_control",
+   "unit": "lambda",
+   "x": "",
+   "y": "",
+   "note": "Clamp on the final lambda target after extra tables. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Lambda Target Limiter Min Table": {
+   "label": "Lambda Target Limiter Min Table",
+   "page": "settings-fuel-lambda_control",
+   "unit": "lambda",
+   "x": "",
+   "y": "",
+   "note": "Clamp on the final lambda target after extra tables. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Lambda max corr Table": {
+   "label": "Lambda max corr Table",
+   "page": "settings-fuel-lambda_control",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "6x6",
+   "note": "Limit of closed-loop correction; min table is negative.",
+   "basis": "inferred"
+  },
+  "Lambda min corr Table": {
+   "label": "Lambda min corr Table",
+   "page": "settings-fuel-lambda_control",
+   "unit": "%",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "6x6",
+   "note": "Limit of closed-loop correction; min table is negative.",
+   "basis": "inferred"
+  },
+  "LambdaReact Time Table": {
+   "label": "LambdaReact Time Table",
+   "page": "settings-fuel-lambda_control",
+   "unit": "s",
+   "x": "RPM",
+   "y": "",
+   "size": "1x6",
+   "note": "Delay before closed loop resumes.",
+   "basis": "inferred"
+  },
+  "LambdaReact Time Transient Table": {
+   "label": "LambdaReact Time Transient Table",
+   "page": "settings-fuel-lambda_control",
+   "unit": "s",
+   "x": "",
+   "y": "",
+   "note": "Delay before closed loop resumes. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Launch Ctrl MainIgnition Table": {
+   "label": "Launch Ctrl MainIgnition Table",
+   "page": "settings-motorsport-launch_control",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Launch Drop Table": {
+   "label": "Launch Drop Table",
+   "page": "settings-motorsport-launch_control",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "size": "1x16",
+   "basis": "inferred"
+  },
+  "Launch Stage 1 RPM Table": {
+   "label": "Launch Stage 1 RPM Table",
+   "page": "settings-motorsport-launch_control",
+   "unit": "",
+   "x": "Tune Selector",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "Launch Stage 2 RPM Table": {
+   "label": "Launch Stage 2 RPM Table",
+   "page": "settings-motorsport-launch_control",
+   "unit": "",
+   "x": "Tune Selector",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "Launch Stage 3 RPM Table": {
+   "label": "Launch Stage 3 RPM Table",
+   "page": "settings-motorsport-launch_control",
+   "unit": "",
+   "x": "Tune Selector",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "MainFuel Fuel AFR Table": {
+   "label": "MainFuel Fuel AFR Table",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "AFR",
+   "x": "",
+   "y": "",
+   "note": "Custom stoich AFR; display value, unlike the x10 Fuel StoichAFR. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ManualPrime Pulse Table": {
+   "label": "ManualPrime Pulse Table",
+   "page": "settings-fuel-fuel_prime",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "MapFilter Custom Avg Table": {
+   "label": "Average filtering",
+   "page": "settings-advanced_filters_error_codes",
+   "unit": "samples",
+   "x": "RPM",
+   "y": "",
+   "size": "1x5",
+   "basis": "help"
+  },
+  "MethInj FuelCorr Flow Table": {
+   "label": "MethInj FuelCorr Flow Table",
+   "page": "settings-fuel-aux_injection",
+   "unit": "cc/min",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 1 Extra Table": {
+   "label": "N2O Stage 1 Extra Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Power Adder Adjustment",
+   "y": "",
+   "size": "1x3",
+   "basis": "inferred"
+  },
+  "N2O Stage 1 FlowCorr": {
+   "label": "N2O Stage 1 FlowCorr",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 1 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 1 Lambda Table": {
+   "label": "N2O Stage 1 Lambda Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 1 ManualFuel Table": {
+   "label": "N2O Stage 1 ManualFuel Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 1 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 1 PWMTable": {
+   "label": "N2O Stage 1 PWMTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Timer",
+   "y": "",
+   "size": "1x4",
+   "basis": "inferred"
+  },
+  "N2O Stage 1 RetardTable": {
+   "label": "N2O Stage 1 RetardTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 2 Extra Table": {
+   "label": "N2O Stage 2 Extra Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 2 FlowCorr": {
+   "label": "N2O Stage 2 FlowCorr",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 2 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 2 Lambda Table": {
+   "label": "N2O Stage 2 Lambda Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 2 ManualFuel Table": {
+   "label": "N2O Stage 2 ManualFuel Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 2 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 2 PWMTable": {
+   "label": "N2O Stage 2 PWMTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Timer",
+   "y": "",
+   "size": "1x4",
+   "basis": "inferred"
+  },
+  "N2O Stage 2 RetardTable": {
+   "label": "N2O Stage 2 RetardTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 2 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 3 Extra Table": {
+   "label": "N2O Stage 3 Extra Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 3 FlowCorr": {
+   "label": "N2O Stage 3 FlowCorr",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 3 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 3 Lambda Table": {
+   "label": "N2O Stage 3 Lambda Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 3 ManualFuel Table": {
+   "label": "N2O Stage 3 ManualFuel Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 3 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 3 PWMTable": {
+   "label": "N2O Stage 3 PWMTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Timer",
+   "y": "",
+   "size": "1x4",
+   "basis": "inferred"
+  },
+  "N2O Stage 3 RetardTable": {
+   "label": "N2O Stage 3 RetardTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 4 Extra Table": {
+   "label": "N2O Stage 4 Extra Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 4 FlowCorr": {
+   "label": "N2O Stage 4 FlowCorr",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 4 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 4 Lambda Table": {
+   "label": "N2O Stage 4 Lambda Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 4 ManualFuel Table": {
+   "label": "N2O Stage 4 ManualFuel Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 5 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 4 PWMTable": {
+   "label": "N2O Stage 4 PWMTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Timer",
+   "y": "",
+   "size": "1x4",
+   "basis": "inferred"
+  },
+  "N2O Stage 4 RetardTable": {
+   "label": "N2O Stage 4 RetardTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 5 Extra Table": {
+   "label": "N2O Stage 5 Extra Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 5 FlowCorr": {
+   "label": "N2O Stage 5 FlowCorr",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 5 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 5 Lambda Table": {
+   "label": "N2O Stage 5 Lambda Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 5 ManualFuel Table": {
+   "label": "N2O Stage 5 ManualFuel Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 4 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 5 PWMTable": {
+   "label": "N2O Stage 5 PWMTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Timer",
+   "y": "",
+   "size": "1x4",
+   "basis": "inferred"
+  },
+  "N2O Stage 5 RetardTable": {
+   "label": "N2O Stage 5 RetardTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 6 Extra Table": {
+   "label": "N2O Stage 6 Extra Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 6 FlowCorr": {
+   "label": "N2O Stage 6 FlowCorr",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 6 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 6 Lambda Table": {
+   "label": "N2O Stage 6 Lambda Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "N2O Stage 6 ManualFuel Table": {
+   "label": "N2O Stage 6 ManualFuel Table",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Stage 6 Duty",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "N2O Stage 6 PWMTable": {
+   "label": "N2O Stage 6 PWMTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "Nitrous Timer",
+   "y": "",
+   "size": "1x4",
+   "basis": "inferred"
+  },
+  "N2O Stage 6 RetardTable": {
+   "label": "N2O Stage 6 RetardTable",
+   "page": "settings-nitrous-stages",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "OilPressureCut MinPressure Table": {
+   "label": "OilPressureCut MinPressure Table",
+   "page": "settings-limits-oil_pressure_cut",
+   "unit": "kPa gauge",
+   "x": "RPM",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "Overrun ReactivationEnrichment Table": {
+   "label": "Overrun ReactivationEnrichment Table",
+   "page": "settings-fuel-overrun_fuel_cut",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "OverrunFuelCut RPM Table": {
+   "label": "Overrun deactivation RPM table",
+   "page": "settings-fuel-overrun_fuel_cut",
+   "unit": "rpm",
+   "x": "Coolant temp",
+   "y": "Engine runtime",
+   "size": "1x5",
+   "note": "Used when Overrun TableMode = 1.",
+   "basis": "help"
+  },
+  "Primary Injector Flow Flow Table": {
+   "label": "Primary Injector Flow Flow Table",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "cc/min",
+   "x": "Primary fuel pressure",
+   "y": "",
+   "size": "1x6",
+   "note": "Flow by fuel pressure.",
+   "basis": "inferred"
+  },
+  "Primepulse Fuel Table": {
+   "label": "prime pulse",
+   "page": "settings-fuel-fuel_prime",
+   "unit": "",
+   "x": "Coolant temp",
+   "y": "",
+   "size": "1x8",
+   "basis": "help"
+  },
+  "Pro AOUT 1 Table": {
+   "label": "Pro AOUT 1 Table",
+   "page": "output_functions",
+   "unit": "V",
+   "x": "RPM",
+   "y": "User AIN4",
+   "size": "8x2",
+   "basis": "inferred"
+  },
+  "Pro AOUT 2 Table": {
+   "label": "Pro AOUT 2 Table",
+   "page": "output_functions",
+   "unit": "V",
+   "x": "",
+   "y": "",
+   "size": "2x2",
+   "basis": "inferred"
+  },
+  "Pro AOUT 3 Table": {
+   "label": "Pro AOUT 3 Table",
+   "page": "output_functions",
+   "unit": "V",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Pulse 1 Armvoltage Table": {
+   "label": "Pulse 1 Armvoltage Table",
+   "page": "settings-inputs-pulse",
+   "unit": "V",
+   "x": "RPM",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "Pulse 2 Armvoltage Table": {
+   "label": "Pulse 2 Armvoltage Table",
+   "page": "settings-inputs-pulse",
+   "unit": "V",
+   "x": "RPM",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "Pulse 3 Armvoltage Table": {
+   "label": "Pulse 3 Armvoltage Table",
+   "page": "settings-inputs-pulse",
+   "unit": "V",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Pulse 4 Armvoltage Table": {
+   "label": "Pulse 4 Armvoltage Table",
+   "page": "settings-inputs-pulse",
+   "unit": "V",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Pulse 5 Armvoltage Table": {
+   "label": "Pulse 5 Armvoltage Table",
+   "page": "settings-inputs-pulse",
+   "unit": "V",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Pulse 6 Armvoltage Table": {
+   "label": "Pulse 6 Armvoltage Table",
+   "page": "settings-inputs-pulse",
+   "unit": "V",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Pulse 7 Armvoltage Table": {
+   "label": "Pulse 7 Armvoltage Table",
+   "page": "settings-inputs-pulse",
+   "unit": "V",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Pulse 8 Armvoltage Table": {
+   "label": "Pulse 8 Armvoltage Table",
+   "page": "settings-inputs-pulse",
+   "unit": "V",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "PwrMgm Adder Max Table": {
+   "label": "PwrMgm Adder Max Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "Time after launch",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "PwrMgm Adder Min Table": {
+   "label": "PwrMgm Adder Min Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "Time after launch",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "PwrMgm Adder Ramp Down Table": {
+   "label": "PwrMgm Adder Ramp Down Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "Time after launch",
+   "y": "Speed Deviation",
+   "size": "5x5",
+   "basis": "inferred"
+  },
+  "PwrMgm Adder Ramp Up Table": {
+   "label": "PwrMgm Adder Ramp Up Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "Time after launch",
+   "y": "Speed Deviation",
+   "size": "5x5",
+   "basis": "inferred"
+  },
+  "Radiatorfan PWM Duty Table": {
+   "label": "Radiatorfan PWM Duty Table",
+   "page": "output_functions-radiator_fan_pwm",
+   "unit": "%",
+   "x": "",
+   "y": "Coolant temp",
+   "size": "5x1",
+   "basis": "inferred"
+  },
+  "RevLimit Table": {
+   "label": "Rev limit RPM table",
+   "page": "settings-limits-rev_limit",
+   "unit": "rpm",
+   "x": "Coolant temp",
+   "y": "Throttle position",
+   "size": "5x6",
+   "note": "Used when Revlimit Rpm Type selects the table.",
+   "basis": "help"
+  },
+  "SecFuel AFR Table": {
+   "label": "SecFuel AFR Table",
+   "page": "settings-fuel-staged_injection",
+   "unit": "AFR",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "SecFuel PW Adder Table": {
+   "label": "SecFuel PW Adder Table",
+   "page": "settings-fuel-staged_injection",
+   "unit": "ms",
+   "x": "Fuel pulse effective secondary",
+   "y": "",
+   "size": "1x29",
+   "basis": "inferred"
+  },
+  "Secondary Injector Flow Flow Table": {
+   "label": "Secondary Injector Flow Flow Table",
+   "page": "settings-fuel-fuel_inj_general",
+   "unit": "cc/min",
+   "x": "Secondary fuel pressure",
+   "y": "",
+   "size": "1x6",
+   "note": "Flow by fuel pressure.",
+   "basis": "inferred"
+  },
+  "Seq Trans Down Solenoid Time Table": {
+   "label": "Seq Trans Down Solenoid Time Table",
+   "page": "settings-motorsport-seq_gearbox",
+   "unit": "s",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Seq Trans Up Solenoid Time Table": {
+   "label": "Seq Trans Up Solenoid Time Table",
+   "page": "settings-motorsport-seq_gearbox",
+   "unit": "s",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ShiftCut Drop Fuel Table": {
+   "label": "ShiftCut Drop Fuel Table",
+   "page": "settings-motorsport-shiftcut",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "5x8",
+   "basis": "inferred"
+  },
+  "ShiftCut Drop Ign Table": {
+   "label": "ShiftCut Drop Ign Table",
+   "page": "settings-motorsport-shiftcut",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "5x8",
+   "basis": "inferred"
+  },
+  "ShiftCut TimeTable": {
+   "label": "ShiftCut TimeTable",
+   "page": "settings-motorsport-shiftcut",
+   "unit": "",
+   "x": "RPM",
+   "y": "Coolant temp",
+   "size": "4x4",
+   "basis": "inferred"
+  },
+  "ShiftLockout Max RPM": {
+   "label": "ShiftLockout Max RPM",
+   "page": "settings-motorsport-seq_gearbox-upshift_lockout",
+   "unit": "rpm",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Shiftcut Retard Angle": {
+   "label": "Shiftcut Retard Angle",
+   "page": "settings-motorsport-shiftcut",
+   "unit": "",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x5",
+   "basis": "inferred"
+  },
+  "Shiftcut Retard BackTime": {
+   "label": "Shiftcut Retard BackTime",
+   "page": "settings-motorsport-shiftcut",
+   "unit": "",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x6",
+   "basis": "inferred"
+  },
+  "Shiftcut Retard Time": {
+   "label": "Shiftcut Retard Time",
+   "page": "settings-motorsport-shiftcut",
+   "unit": "",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "2x6",
+   "basis": "inferred"
+  },
+  "SpdOut Calibration Table": {
+   "label": "SpdOut Calibration Table",
+   "page": "output_functions",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "SpeedLimiter ThrottleCtrl Table": {
+   "label": "SpeedLimiter ThrottleCtrl Table",
+   "page": "settings-wheel_transmission_speed-limiters",
+   "unit": "%",
+   "x": "Speed Limiter Current",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "Speedlimiter SpeedTable": {
+   "label": "Speedlimiter SpeedTable",
+   "page": "settings-wheel_transmission_speed-limiters",
+   "unit": "km/h",
+   "x": "RPM",
+   "y": "RPM",
+   "size": "2x2",
+   "basis": "inferred"
+  },
+  "Stepper TargetTable": {
+   "label": "Stepper TargetTable",
+   "page": "output_functions-user_stepper_motor",
+   "unit": "%",
+   "x": "RPM",
+   "y": "",
+   "size": "1x5",
+   "basis": "inferred"
+  },
+  "Stepper2 Target Table": {
+   "label": "Stepper2 Target Table",
+   "page": "output_functions-user_stepper_motor",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "SyncPulseOut 1 DurationAngle Table": {
+   "label": "SyncPulseOut 1 DurationAngle Table",
+   "page": "output_functions-sync_pulse_out",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "SyncPulseOut 1 DurationTime Table": {
+   "label": "SyncPulseOut 1 DurationTime Table",
+   "page": "output_functions-sync_pulse_out",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "SyncPulseOut 1 OnAngle Table": {
+   "label": "SyncPulseOut 1 OnAngle Table",
+   "page": "output_functions-sync_pulse_out",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "SyncPulseOut 2 DurationAngle Table": {
+   "label": "SyncPulseOut 2 DurationAngle Table",
+   "page": "output_functions-sync_pulse_out",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "SyncPulseOut 2 DurationTime Table": {
+   "label": "SyncPulseOut 2 DurationTime Table",
+   "page": "output_functions-sync_pulse_out",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "SyncPulseOut 2 OnAngle Table": {
+   "label": "SyncPulseOut 2 OnAngle Table",
+   "page": "output_functions-sync_pulse_out",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "TachoOutput Calib Table": {
+   "label": "TachoOutput Calib Table",
+   "page": "output_functions",
+   "unit": "%",
+   "x": "Tachometer RPM",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "ThrottleBlip Air": {
+   "label": "ThrottleBlip Air",
+   "page": "settings-motorsport-throttle_blip",
+   "unit": "",
+   "x": "RPM",
+   "y": "Dodge 8HP Target Gear",
+   "size": "8x9",
+   "basis": "inferred"
+  },
+  "ThrottleBlip Time": {
+   "label": "ThrottleBlip Time",
+   "page": "settings-motorsport-throttle_blip",
+   "unit": "",
+   "x": "RPM",
+   "y": "Dodge 8HP Target Gear",
+   "size": "8x9",
+   "basis": "inferred"
+  },
+  "ThrottleCtrl Target 1 Neg Ramp Table": {
+   "label": "ThrottleCtrl Target 1 Neg Ramp Table",
+   "page": "settings-ethrottle-throttle_targets",
+   "unit": "%/s",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ThrottleCtrl Target 1 Pos Ramp Table": {
+   "label": "ThrottleCtrl Target 1 Pos Ramp Table",
+   "page": "settings-ethrottle-throttle_targets",
+   "unit": "%/s",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ThrottleLimiter 1 Limit Table": {
+   "label": "ThrottleLimiter 1 Limit Table",
+   "page": "settings-ethrottle-throttle_targets",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ThrottleLimiter 1 Rate Table": {
+   "label": "ThrottleLimiter 1 Rate Table",
+   "page": "settings-ethrottle-throttle_targets",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ThrottleLimiter 2 Limit Table": {
+   "label": "ThrottleLimiter 2 Limit Table",
+   "page": "settings-ethrottle-throttle_targets",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "ThrottleLimiter 2 Rate Table": {
+   "label": "ThrottleLimiter 2 Rate Table",
+   "page": "settings-ethrottle-throttle_targets",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Trac Max Cut Table": {
+   "label": "Trac Max Cut Table",
+   "page": "settings-wheel_transmission_speed-traction_control_setup",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "Trac Target Slip Table": {
+   "label": "Trac Target Slip Table",
+   "page": "settings-wheel_transmission_speed-traction_control_setup",
+   "unit": "",
+   "x": "Undriven wheels avg spd",
+   "y": "Throttle position",
+   "size": "7x8",
+   "basis": "inferred"
+  },
+  "TracMod AOUT 1 Table": {
+   "label": "TracMod AOUT 1 Table",
+   "page": "output_functions",
+   "unit": "V",
+   "x": "Lambda",
+   "y": "",
+   "size": "2x2",
+   "basis": "inferred"
+  },
+  "TracMod AOUT 2 Table": {
+   "label": "TracMod AOUT 2 Table",
+   "page": "output_functions",
+   "unit": "V",
+   "x": "MAP",
+   "y": "",
+   "size": "2x2",
+   "basis": "inferred"
+  },
+  "TransCtrl AccPressure ShiftDuty Table": {
+   "label": "TransCtrl AccPressure ShiftDuty Table",
+   "page": "settings-transmission_control",
+   "unit": "",
+   "x": "VSS Gear",
+   "y": "Throttle position",
+   "size": "6x4",
+   "basis": "inferred"
+  },
+  "TransCtrl AccPressure ShiftTime Table": {
+   "label": "TransCtrl AccPressure ShiftTime Table",
+   "page": "settings-transmission_control",
+   "unit": "",
+   "x": "DCT gear",
+   "y": "Throttle position",
+   "size": "6x4",
+   "basis": "inferred"
+  },
+  "TransCtrl LineP Table": {
+   "label": "TransCtrl LineP Table",
+   "page": "settings-transmission_control",
+   "unit": "",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "6x6",
+   "basis": "inferred"
+  },
+  "TransCtrl LoadAxis Table": {
+   "label": "TransCtrl LoadAxis Table",
+   "page": "settings-transmission_control",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "TransCtrl TCC Enable RPM": {
+   "label": "TransCtrl TCC Enable RPM",
+   "page": "settings-transmission_control",
+   "unit": "",
+   "x": "VSS Gear",
+   "y": "Throttle position",
+   "size": "5x4",
+   "basis": "inferred"
+  },
+  "TransCtrl TCC Enable Spd": {
+   "label": "TransCtrl TCC Enable Spd",
+   "page": "settings-transmission_control",
+   "unit": "",
+   "x": "RPM",
+   "y": "",
+   "size": "2x8",
+   "basis": "inferred"
+  },
+  "TransCtrl TCC Ramp Off Time Table": {
+   "label": "TransCtrl TCC Ramp Off Time Table",
+   "page": "settings-transmission_control",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "TransCtrl TCC Ramp On Time Table": {
+   "label": "TransCtrl TCC Ramp On Time Table",
+   "page": "settings-transmission_control",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "TrqMgm Cut Table": {
+   "label": "TrqMgm Cut Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "RPM",
+   "y": "Speed Deviation",
+   "size": "5x5",
+   "basis": "inferred"
+  },
+  "TrqMgm Openloop Cut Table": {
+   "label": "TrqMgm Openloop Cut Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "Time after launch",
+   "y": "Tune Selector",
+   "size": "4x6",
+   "basis": "inferred"
+  },
+  "TrqMgm Openloop Retard Table": {
+   "label": "TrqMgm Openloop Retard Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "Time after launch",
+   "y": "Tune Selector",
+   "size": "4x6",
+   "basis": "inferred"
+  },
+  "TrqMgm Retard Table": {
+   "label": "TrqMgm Retard Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "Time after launch",
+   "y": "Speed Deviation",
+   "size": "5x5",
+   "basis": "inferred"
+  },
+  "TrqMgm Target RPM Table": {
+   "label": "TrqMgm Target RPM Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "Time after launch",
+   "y": "",
+   "size": "1x13",
+   "basis": "inferred"
+  },
+  "TrqMgm Target Table": {
+   "label": "TrqMgm Target Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "Time after launch",
+   "y": "Tune Selector",
+   "size": "4x21",
+   "basis": "inferred"
+  },
+  "TrqMgm TargetCorr Table": {
+   "label": "TrqMgm TargetCorr Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "Time after shift",
+   "y": "VSS Gear",
+   "size": "5x5",
+   "basis": "inferred"
+  },
+  "TrqMgm TargetRPM Corr Table": {
+   "label": "TrqMgm TargetRPM Corr Table",
+   "page": "settings-motorsport-power_management",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "User Cut 1 Table": {
+   "label": "User Cut 1 Table",
+   "page": "settings-limits-user_cut_tables",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "User Cut 2 Table": {
+   "label": "User Cut 2 Table",
+   "page": "settings-limits-user_cut_tables",
+   "unit": "%",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "User PowerHold Duration Table": {
+   "label": "User PowerHold Duration Table",
+   "page": "output_functions",
+   "unit": "s",
+   "x": "Coolant temp",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "UserTable1": {
+   "label": "UserTable1",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "5x5",
+   "note": "User table; output is a real-time channel.",
+   "basis": "inferred"
+  },
+  "UserTable10": {
+   "label": "UserTable10",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "MAP",
+   "y": "Throttle position",
+   "size": "5x4",
+   "note": "User table; output is a real-time channel.",
+   "basis": "inferred"
+  },
+  "UserTable11": {
+   "label": "UserTable11",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "Tune Selector",
+   "y": "Tune Selector",
+   "size": "1x4",
+   "note": "User table; output is a real-time channel.",
+   "basis": "inferred"
+  },
+  "UserTable12": {
+   "label": "UserTable12",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "Error code count",
+   "y": "Warning System Active",
+   "size": "2x2",
+   "note": "User table; output is a real-time channel.",
+   "basis": "inferred"
+  },
+  "UserTable13": {
+   "label": "UserTable13",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "User table; output is a real-time channel. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "UserTable14": {
+   "label": "UserTable14",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "User table; output is a real-time channel. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "UserTable15": {
+   "label": "UserTable15",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "User table; output is a real-time channel. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "UserTable16": {
+   "label": "UserTable16",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "User table; output is a real-time channel. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "UserTable17": {
+   "label": "UserTable17",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "User table; output is a real-time channel. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "UserTable18": {
+   "label": "UserTable18",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "MAP",
+   "y": "Throttle position",
+   "size": "2x2",
+   "note": "User table; output is a real-time channel.",
+   "basis": "inferred"
+  },
+  "UserTable19": {
+   "label": "UserTable19",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "User table; output is a real-time channel. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "UserTable2": {
+   "label": "UserTable2",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "5x5",
+   "note": "User table; output is a real-time channel.",
+   "basis": "inferred"
+  },
+  "UserTable20": {
+   "label": "UserTable20",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "size": "2x4",
+   "note": "User table; output is a real-time channel.",
+   "basis": "inferred"
+  },
+  "UserTable3": {
+   "label": "UserTable3",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "5x5",
+   "note": "User table; output is a real-time channel.",
+   "basis": "inferred"
+  },
+  "UserTable4": {
+   "label": "UserTable4",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "8x8",
+   "note": "User table; output is a real-time channel.",
+   "basis": "inferred"
+  },
+  "UserTable5": {
+   "label": "UserTable5",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "8x8",
+   "note": "User table; output is a real-time channel.",
+   "basis": "inferred"
+  },
+  "UserTable6": {
+   "label": "UserTable6",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "RPM",
+   "y": "Throttle position",
+   "size": "8x8",
+   "note": "User table; output is a real-time channel.",
+   "basis": "inferred"
+  },
+  "UserTable7": {
+   "label": "UserTable7",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "User table; output is a real-time channel. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "UserTable8": {
+   "label": "UserTable8",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "User table; output is a real-time channel. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "UserTable9": {
+   "label": "UserTable9",
+   "page": "settings-advanced-user_tables",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "User table; output is a real-time channel. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "VE Table 1": {
+   "label": "Fuel table 1",
+   "page": "settings-tuning-main_fuel_table",
+   "unit": "% VE",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "11x16",
+   "note": "Main VE table. A Z axis with more than one value makes it 4D; no base map does that.",
+   "basis": "inferred"
+  },
+  "VE Table 2": {
+   "label": "Fuel table 2",
+   "page": "settings-tuning-main_fuel_table",
+   "unit": "% VE",
+   "x": "",
+   "y": "",
+   "note": "Main VE table. A Z axis with more than one value makes it 4D; no base map does that. Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "VVT Exhaust PID D Gain Table": {
+   "label": "VVT Exhaust PID D Gain Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "VVT Exhaust PID I Gain Table": {
+   "label": "VVT Exhaust PID I Gain Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "VVT Exhaust PID P Gain Table": {
+   "label": "VVT Exhaust PID P Gain Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "VVT Exhaust Target Table": {
+   "label": "VVT Exhaust Target Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "8x8",
+   "note": "Cam target angle by RPM and MAP.",
+   "basis": "inferred"
+  },
+  "VVT Intake PID D Gain Table": {
+   "label": "VVT Intake PID D Gain Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "VVT Intake PID I Gain Table": {
+   "label": "VVT Intake PID I Gain Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "VVT Intake PID P Gain Table": {
+   "label": "VVT Intake PID P Gain Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "VVT Intake Target Table": {
+   "label": "VVT Intake Target Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "deg",
+   "x": "RPM",
+   "y": "MAP",
+   "size": "8x8",
+   "note": "Cam target angle by RPM and MAP.",
+   "basis": "inferred"
+  },
+  "VVT1 Duty Corr Table": {
+   "label": "VVT1 Duty Corr Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "Battery voltage",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "VVT1 FF Table": {
+   "label": "VVT1 FF Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "Intake cam target angle",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "VVT1 ILimiter Table": {
+   "label": "VVT1 ILimiter Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "VVT2 Duty Corr Table": {
+   "label": "VVT2 Duty Corr Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "Battery voltage",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "VVT2 FF Table": {
+   "label": "VVT2 FF Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "VVT2 ILimiter Table": {
+   "label": "VVT2 ILimiter Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "VVT3 Duty Corr Table": {
+   "label": "VVT3 Duty Corr Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "Battery voltage",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "VVT3 FF Table": {
+   "label": "VVT3 FF Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "size": "6x6",
+   "basis": "inferred"
+  },
+  "VVT3 ILimiter Table": {
+   "label": "VVT3 ILimiter Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "VVT4 Duty Corr Table": {
+   "label": "VVT4 Duty Corr Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "Battery voltage",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "VVT4 FF Table": {
+   "label": "VVT4 FF Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "VVT4 ILimiter Table": {
+   "label": "VVT4 ILimiter Table",
+   "page": "settings-vvt-vvt_control_intake_or_exhaust_cam",
+   "unit": "",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "inferred"
+  },
+  "WBO2 StartupDelay Table": {
+   "label": "WBO2 StartupDelay Table",
+   "page": "settings-inputs-lambda_sensor",
+   "unit": "s",
+   "x": "",
+   "y": "",
+   "size": "1x6",
+   "basis": "inferred"
+  },
+  "Waterpump Target Table": {
+   "label": "Target temperature",
+   "page": "output_functions-electric_waterpump_control_pwm",
+   "unit": "C",
+   "x": "",
+   "y": "",
+   "note": "Left at placeholder axes in every base map.",
+   "basis": "help"
+  }
+ },
+ "channels": {
+  "781": {
+   "name": "BT Switch 7",
+   "unit": "",
+   "basis": "log"
+  },
+  "108": {
+   "name": "Error code count",
+   "unit": "",
+   "basis": "log"
+  },
+  "71": {
+   "name": "Last error code",
+   "unit": "",
+   "basis": "log"
+  },
+  "21": {
+   "name": "Battery voltage",
+   "unit": "V",
+   "basis": "log"
+  },
+  "18": {
+   "name": "Coolant temp",
+   "unit": "C",
+   "basis": "log"
+  },
+  "17": {
+   "name": "Intake air temp",
+   "unit": "C",
+   "basis": "log"
+  },
+  "5": {
+   "name": "Lambda",
+   "unit": "",
+   "basis": "log",
+   "values": {
+    "0": "---",
+    "1": "Warmup",
+    "2": "ERROR"
+   },
+   "note": "Codes apply to the raw number: 0.001 = warmup, 0.002 = error."
+  },
+  "20": {
+   "name": "MAP",
+   "unit": "kPa abs",
+   "basis": "log"
+  },
+  "61": {
+   "name": "RPM",
+   "unit": "rpm",
+   "basis": "log"
+  },
+  "19": {
+   "name": "Throttle position",
+   "unit": "%",
+   "basis": "log"
+  },
+  "804": {
+   "name": "Engine Oil Pressure",
+   "unit": "kPa gauge",
+   "basis": "log"
+  },
+  "805": {
+   "name": "Engine Oil Temp",
+   "unit": "C",
+   "basis": "log"
+  },
+  "207": {
+   "name": "Backup pedal position",
+   "unit": "%",
+   "basis": "log"
+  },
+  "204": {
+   "name": "Main throttle 1 position",
+   "unit": "%",
+   "basis": "log"
+  },
+  "584": {
+   "name": "Fuel cut reason",
+   "unit": "",
+   "basis": "log",
+   "values": {
+    "0": "None",
+    "1": "Revlimit",
+    "2": "Antilag",
+    "4": "Traction",
+    "8": "Blip/Revmatch",
+    "16": "Speed limiter",
+    "32": "Launch",
+    "64": "Boost-cut",
+    "128": "EGT-cut",
+    "256": "Warning Sys cut",
+    "512": "Leancut",
+    "1024": "Shiftcut",
+    "2048": "Throttle Safety",
+    "4096": "Commanded Engine Stop",
+    "8192": "GP Limit",
+    "16384": "Overrun",
+    "32768": "Other"
+   },
+   "note": "Bit field: add the values of the active reasons."
+  },
+  "64": {
+   "name": "Fuel duty primary",
+   "unit": "%",
+   "basis": "log"
+  },
+  "81": {
+   "name": "Lambda target",
+   "unit": "",
+   "basis": "log"
+  },
+  "499": {
+   "name": "Primary fuel pressure",
+   "unit": "kPa gauge",
+   "basis": "log"
+  },
+  "60": {
+   "name": "Ignition angle",
+   "unit": "BTDC",
+   "basis": "log"
+  },
+  "585": {
+   "name": "Ignition cut reason",
+   "unit": "",
+   "basis": "log",
+   "values": {
+    "0": "None",
+    "1": "Revlimit",
+    "2": "Antilag",
+    "4": "Traction",
+    "8": "Blip/Revmatch",
+    "16": "Speed limiter",
+    "32": "Launch",
+    "64": "Boost-cut",
+    "128": "EGT-cut",
+    "256": "Warning Sys cut",
+    "512": "Leancut",
+    "1024": "Shiftcut",
+    "2048": "Throttle Safety",
+    "4096": "Commanded Engine Stop",
+    "8192": "GP Limit",
+    "16384": "Overrun",
+    "32768": "Other"
+   },
+   "note": "Bit field: add the values of the active reasons."
+  },
+  "80": {
+   "name": "Total ignition correction",
+   "unit": "degrees",
+   "basis": "log"
+  },
+  "488": {
+   "name": "Knock Count",
+   "unit": "",
+   "basis": "log"
+  },
+  "669": {
+   "name": "Knock Detected",
+   "unit": "",
+   "basis": "log"
+  },
+  "815": {
+   "name": "Knock Sensitivity",
+   "unit": "",
+   "basis": "log"
+  },
+  "656": {
+   "name": "Knocklevel All Peak",
+   "unit": "",
+   "basis": "log"
+  },
+  "498": {
+   "name": "Log Timestamp",
+   "unit": "ms",
+   "basis": "log"
+  },
+  "675": {
+   "name": "PDM1 Out 4 State",
+   "unit": "%",
+   "basis": "log"
+  },
+  "688": {
+   "name": "PDM1 Out 17 State",
+   "unit": "%",
+   "basis": "log"
+  },
+  "401": {
+   "name": "User PWM Table 1",
+   "unit": "%",
+   "basis": "log"
+  },
+  "192": {
+   "name": "Intake cam 1 ctrl duty",
+   "unit": "%",
+   "basis": "log"
+  },
+  "188": {
+   "name": "Intake cam 1 position",
+   "unit": "°",
+   "basis": "log"
+  },
+  "198": {
+   "name": "Intake cam target angle",
+   "unit": "°",
+   "basis": "log"
+  },
+  "9": {
+   "name": "User AIN1",
+   "unit": "{y}",
+   "basis": "mtune"
+  },
+  "14": {
+   "name": "User AIN3",
+   "unit": "{y}",
+   "basis": "mtune"
+  },
+  "15": {
+   "name": "User AIN4",
+   "unit": "{y}",
+   "basis": "mtune"
+  },
+  "69": {
+   "name": "Engine runtime",
+   "unit": "sec",
+   "basis": "mtune"
+  },
+  "89": {
+   "name": "VSS Speed",
+   "unit": "km/h",
+   "basis": "mtune"
+  },
+  "90": {
+   "name": "VSS Gear",
+   "unit": "",
+   "basis": "mtune",
+   "values": {
+    "-3": "Park",
+    "-2": "Unknown",
+    "-1": "Reverse",
+    "0": "Neutral"
+   }
+  },
+  "103": {
+   "name": "TPS Rate",
+   "unit": "%/sec",
+   "basis": "mtune"
+  },
+  "128": {
+   "name": "EGT 1",
+   "unit": "C",
+   "basis": "mtune"
+  },
+  "136": {
+   "name": "EGT Highest",
+   "unit": "C",
+   "basis": "mtune"
+  },
+  "206": {
+   "name": "Main pedal position",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "208": {
+   "name": "Target throttle position 1",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "246": {
+   "name": "Ethanol concentration",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "247": {
+   "name": "Fuel temperature",
+   "unit": "C",
+   "basis": "mtune"
+  },
+  "253": {
+   "name": "Driveshaft RPM",
+   "unit": "rpm",
+   "basis": "mtune"
+  },
+  "254": {
+   "name": "Undriven wheels avg spd",
+   "unit": "km/h",
+   "basis": "mtune"
+  },
+  "255": {
+   "name": "Driven wheels avg spd",
+   "unit": "km/h",
+   "basis": "mtune"
+  },
+  "260": {
+   "name": "Time after launch",
+   "unit": "sec",
+   "basis": "mtune"
+  },
+  "273": {
+   "name": "Fuel load primary",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "280": {
+   "name": "Boost Target MAP",
+   "unit": "kPa abs",
+   "basis": "mtune"
+  },
+  "289": {
+   "name": "Shiftcut active",
+   "unit": "",
+   "basis": "mtune",
+   "values": {
+    "0": "Not engaged",
+    "1": "Up shift",
+    "2": "Down shift"
+   }
+  },
+  "310": {
+   "name": "User table 1",
+   "unit": "{y}",
+   "basis": "mtune"
+  },
+  "311": {
+   "name": "User table 2",
+   "unit": "{y}",
+   "basis": "mtune"
+  },
+  "312": {
+   "name": "User table 3",
+   "unit": "{y}",
+   "basis": "mtune"
+  },
+  "318": {
+   "name": "DIN 9 Active",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "319": {
+   "name": "DIN 10 Active",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "322": {
+   "name": "USER AIN5 input voltage",
+   "unit": "V",
+   "basis": "mtune"
+  },
+  "375": {
+   "name": "BT Switch 1",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "377": {
+   "name": "BT Switch 3",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "389": {
+   "name": "Counter 1",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "420": {
+   "name": "INJ out 4",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "496": {
+   "name": "Boost Pressure Error",
+   "unit": "kPa gauge",
+   "basis": "mtune"
+  },
+  "500": {
+   "name": "Secondary fuel pressure",
+   "unit": "kPa gauge",
+   "basis": "mtune"
+  },
+  "503": {
+   "name": "Tune Selector",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "504": {
+   "name": "Speed Deviation",
+   "unit": "km/h",
+   "basis": "mtune"
+  },
+  "511": {
+   "name": "Time after shift",
+   "unit": "sec",
+   "basis": "mtune"
+  },
+  "517": {
+   "name": "Nitrous Timer",
+   "unit": "sec",
+   "basis": "mtune"
+  },
+  "518": {
+   "name": "Nitrous Stage 1 Duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "519": {
+   "name": "Nitrous Stage 2 Duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "520": {
+   "name": "Nitrous Stage 3 Duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "521": {
+   "name": "Nitrous Stage 4 Duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "522": {
+   "name": "Nitrous Stage 5 Duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "523": {
+   "name": "Nitrous Stage 6 Duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "536": {
+   "name": "Warning System Active",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "562": {
+   "name": "Idle RPM error",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "568": {
+   "name": "Fuel pulse effective primary",
+   "unit": "ms",
+   "basis": "mtune"
+  },
+  "569": {
+   "name": "Fuel pulse effective secondary",
+   "unit": "ms",
+   "basis": "mtune"
+  },
+  "589": {
+   "name": "Lambda target error",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "663": {
+   "name": "Brake switch active",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "713": {
+   "name": "DCT gear",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "727": {
+   "name": "Keypad 1 Button 5 State",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "756": {
+   "name": "User PID 1 Error",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "757": {
+   "name": "User PID 2 Error",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "758": {
+   "name": "Tachometer RPM",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "800": {
+   "name": "Power Adder Adjustment",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "904": {
+   "name": "Dodge 8HP Target Gear",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "920": {
+   "name": "Dodge 8HP Shift Status",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "997": {
+   "name": "User table 10",
+   "unit": "{y}",
+   "basis": "mtune"
+  },
+  "999": {
+   "name": "User table 12",
+   "unit": "{y}",
+   "basis": "mtune"
+  },
+  "1018": {
+   "name": "Throttle Blip Target RPM",
+   "unit": "rpm",
+   "basis": "mtune"
+  },
+  "1117": {
+   "name": "Speed Limiter Current",
+   "unit": "km/h",
+   "basis": "mtune"
+  },
+  "1230": {
+   "name": "Exhaust Backpressure",
+   "unit": "kPa abs",
+   "basis": "mtune"
+  },
+  "1252": {
+   "name": "Effective Throttle Position",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "1618": {
+   "name": "Air Bleed Target",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "1619": {
+   "name": "Air Bleed Position Error",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "1644": {
+   "name": "Total Ign Retard for Torque Estimation",
+   "unit": "degrees",
+   "basis": "mtune"
+  },
+  "0": {
+   "name": "TPS input voltage",
+   "unit": "V",
+   "basis": "mtune"
+  },
+  "1": {
+   "name": "IAT input voltage",
+   "unit": "V",
+   "basis": "mtune"
+  },
+  "2": {
+   "name": "CLT input voltage",
+   "unit": "V",
+   "basis": "mtune"
+  },
+  "3": {
+   "name": "USER AIN1 input voltage",
+   "unit": "V",
+   "basis": "mtune"
+  },
+  "4": {
+   "name": "USER AIN2 input voltage",
+   "unit": "V",
+   "basis": "mtune"
+  },
+  "7": {
+   "name": "USER AIN3 input voltage",
+   "unit": "V",
+   "basis": "mtune"
+  },
+  "8": {
+   "name": "USER AIN4 input voltage",
+   "unit": "V",
+   "basis": "mtune"
+  },
+  "13": {
+   "name": "User AIN2",
+   "unit": "{y}",
+   "basis": "mtune"
+  },
+  "33": {
+   "name": "WBO2 Status",
+   "unit": "",
+   "basis": "mtune",
+   "values": {
+    "0": "Off",
+    "1": "On",
+    "2": "Warmup",
+    "8": "Err Vref",
+    "16": "Err Pump",
+    "32": "Err Warmup",
+    "64": "Too cold",
+    "128": "Too hot"
+   },
+   "note": "Bit field: add the values of the active reasons."
+  },
+  "34": {
+   "name": "WBO2 Lambda",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "63": {
+   "name": "Fuel pulse primary",
+   "unit": "ms",
+   "basis": "mtune"
+  },
+  "66": {
+   "name": "Baro trim",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "70": {
+   "name": "VE table 1",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "72": {
+   "name": "Idle ctrl duty Ign",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "76": {
+   "name": "RPM rate",
+   "unit": "rpm/sec",
+   "basis": "mtune"
+  },
+  "95": {
+   "name": "Baro pressure",
+   "unit": "kPa abs",
+   "basis": "mtune"
+  },
+  "101": {
+   "name": "Ignition cut",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "102": {
+   "name": "Lambda corr A",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "110": {
+   "name": "Lambda A",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "111": {
+   "name": "Lambda B",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "112": {
+   "name": "Lambda corr B",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "119": {
+   "name": "Boost solenoid duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "183": {
+   "name": "Ignition delay angle",
+   "unit": "degrees",
+   "basis": "mtune"
+  },
+  "189": {
+   "name": "Exhaust cam 1 position",
+   "unit": "°",
+   "basis": "mtune"
+  },
+  "190": {
+   "name": "Intake cam 2 position",
+   "unit": "°",
+   "basis": "mtune"
+  },
+  "191": {
+   "name": "Exhaust cam 2 position",
+   "unit": "°",
+   "basis": "mtune"
+  },
+  "193": {
+   "name": "Exhaust cam 1 ctrl duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "194": {
+   "name": "Intake cam 2 ctrl duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "195": {
+   "name": "Exhaust cam 2 ctrl duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "199": {
+   "name": "Exhaust cam target angle",
+   "unit": "°",
+   "basis": "mtune"
+  },
+  "258": {
+   "name": "Power limit",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "262": {
+   "name": "Fuel pulse secondary",
+   "unit": "ms",
+   "basis": "mtune"
+  },
+  "263": {
+   "name": "Fuel duty secondary",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "281": {
+   "name": "Boost Stage",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "286": {
+   "name": "Antilag active",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "287": {
+   "name": "Antilag cooldown active",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "288": {
+   "name": "Launchcontrol stage",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "364": {
+   "name": "WBO2 sensor 2 Status",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "365": {
+   "name": "WBO2 sensor 2 Lambda",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "373": {
+   "name": "Pedal position sensor error",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "374": {
+   "name": "Throttle 1 position sensor error",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "385": {
+   "name": "Boost PID P Term",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "386": {
+   "name": "Boost PID I Term",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "387": {
+   "name": "Boost PID D Term",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "388": {
+   "name": "Throttle 1 motor duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "393": {
+   "name": "Fuel load secondary",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "408": {
+   "name": "Target throttle position 2",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "480": {
+   "name": "Throttle 2 position sensor error",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "485": {
+   "name": "Throttle 2 motor duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "489": {
+   "name": "Throttle 1 target error",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "490": {
+   "name": "Throttle 2 target error",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "497": {
+   "name": "Sync without cam",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "508": {
+   "name": "Power mgm. correction",
+   "unit": "degrees",
+   "basis": "mtune"
+  },
+  "550": {
+   "name": "Antilag correction",
+   "unit": "degrees",
+   "basis": "mtune"
+  },
+  "553": {
+   "name": "Launch ctrl. correction",
+   "unit": "degrees",
+   "basis": "mtune"
+  },
+  "555": {
+   "name": "Traction ctrl. correction",
+   "unit": "degrees",
+   "basis": "mtune"
+  },
+  "563": {
+   "name": "Idle ctrl duty Air",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "583": {
+   "name": "RPM Deviation",
+   "unit": "RPM",
+   "basis": "mtune"
+  },
+  "590": {
+   "name": "Retard reason",
+   "unit": "",
+   "basis": "mtune",
+   "values": {
+    "0": "None",
+    "1": "Antilag",
+    "2": "Extra table",
+    "4": "CLT corr",
+    "8": "IAT corr",
+    "16": "Launch",
+    "32": "Rolling",
+    "64": "Revlimit",
+    "128": "Traction",
+    "256": "Shiftcut",
+    "512": "Nitrous",
+    "1024": "Idle",
+    "2048": "Knock",
+    "4096": "Crank",
+    "8192": "Locked",
+    "16384": "Acc",
+    "32768": "Overrun"
+   },
+   "note": "Bit field: add the values of the active reasons."
+  },
+  "670": {
+   "name": "Lambda corr state",
+   "unit": "",
+   "basis": "mtune",
+   "values": {
+    "0": "Off",
+    "1": "Active",
+    "2": "Hold"
+   }
+  },
+  "701": {
+   "name": "Tractioncontrol Reached",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "801": {
+   "name": "Boost openloop duty",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "813": {
+   "name": "Ethanol concentration used",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "818": {
+   "name": "Idle Target RPM",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "819": {
+   "name": "RPM FAST",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "1110": {
+   "name": "Launch RPM",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "1179": {
+   "name": "Crankcase Pressure",
+   "unit": "kPa gauge",
+   "basis": "mtune"
+  },
+  "1236": {
+   "name": "Throttle PID P Term",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "1237": {
+   "name": "Throttle PID I Term",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "1238": {
+   "name": "Throttle PID D Term",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "1314": {
+   "name": "MAP Rate",
+   "unit": "kpa/sec",
+   "basis": "mtune"
+  },
+  "1315": {
+   "name": "VE table 2",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "1371": {
+   "name": "Lambda target 2",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "1382": {
+   "name": "Ignition angle 2",
+   "unit": "BTDC",
+   "basis": "mtune"
+  },
+  "1667": {
+   "name": "Intake cam 1 target error",
+   "unit": "°",
+   "basis": "mtune"
+  },
+  "1668": {
+   "name": "Exhaust cam 1 target error",
+   "unit": "°",
+   "basis": "mtune"
+  },
+  "1669": {
+   "name": "Intake cam 2 target error",
+   "unit": "°",
+   "basis": "mtune"
+  },
+  "1670": {
+   "name": "Exhaust cam 2 target error",
+   "unit": "°",
+   "basis": "mtune"
+  },
+  "1637": {
+   "name": "Tractioncontrol Enabled",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "1638": {
+   "name": "Power Management Enabled",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "1217": {
+   "name": "Fuel Pump State",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "1613": {
+   "name": "Fuel Flow Engine Power (kW)",
+   "unit": "kW",
+   "basis": "mtune"
+  },
+  "1614": {
+   "name": "Fuel Flow Engine Power (hp)",
+   "unit": "hp",
+   "basis": "mtune"
+  },
+  "1615": {
+   "name": "Fuel Flow Engine Torque (Nm)",
+   "unit": "Nm",
+   "basis": "mtune"
+  },
+  "100": {
+   "name": "Fuel cut",
+   "unit": "%",
+   "basis": "mtune"
+  },
+  "62": {
+   "name": "Fuel flow",
+   "unit": "cc/min",
+   "basis": "mtune"
+  },
+  "494": {
+   "name": "Fuel flow avg",
+   "unit": "cc/min",
+   "basis": "mtune"
+  },
+  "282": {
+   "name": "Fuel consumption",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "284": {
+   "name": "Fuel consumption avg",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "39": {
+   "name": "Lost sync count",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "129": {
+   "name": "EGT 2",
+   "unit": "C",
+   "basis": "mtune"
+  },
+  "130": {
+   "name": "EGT 3",
+   "unit": "C",
+   "basis": "mtune"
+  },
+  "131": {
+   "name": "EGT 4",
+   "unit": "C",
+   "basis": "mtune"
+  },
+  "132": {
+   "name": "EGT 5",
+   "unit": "C",
+   "basis": "mtune"
+  },
+  "133": {
+   "name": "EGT 6",
+   "unit": "C",
+   "basis": "mtune"
+  },
+  "134": {
+   "name": "EGT 7",
+   "unit": "C",
+   "basis": "mtune"
+  },
+  "135": {
+   "name": "EGT 8",
+   "unit": "C",
+   "basis": "mtune"
+  },
+  "812": {
+   "name": "Wheel Setup",
+   "unit": "",
+   "basis": "mtune"
+  },
+  "248": {
+   "name": "Wheelspeed Rear Left",
+   "unit": "km/h",
+   "basis": "mtune"
+  },
+  "249": {
+   "name": "Wheelspeed Rear Right",
+   "unit": "km/h",
+   "basis": "mtune"
+  },
+  "250": {
+   "name": "Wheelspeed Front Left",
+   "unit": "km/h",
+   "basis": "mtune"
+  },
+  "251": {
+   "name": "Wheelspeed Front Right",
+   "unit": "km/h",
+   "basis": "mtune"
+  },
+  "256": {
+   "name": "Wheel Slip",
+   "unit": "%",
+   "basis": "mtune"
+  }
+ }
+}

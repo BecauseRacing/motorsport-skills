@@ -89,6 +89,13 @@ the firmware and wiki repositories, also check that every citation still exists:
 python tools/check_rusefi_sources.py --firmware <rusefi> --wiki <rusefi_documentation>
 ```
 
+The `maxxecu` skill cites the vendor's help, manuals and the data files that MTune
+installs. If you change it and have MTune, check that every citation still exists:
+
+```shell
+python tools/check_maxxecu_sources.py --mtune <MTune program folder>
+```
+
 ## Release
 
 Raise the plugin's `version` in [tools/catalog.toml](tools/catalog.toml) and run

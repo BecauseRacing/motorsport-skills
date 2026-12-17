@@ -1,6 +1,6 @@
 {
   "name": "ecu",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Skills for reviewing engine tunes, analysing ECU logs and proposing changes for a human to check and apply. Unofficial, not affiliated with any vendor.",
   "author": {
     "name": "BecauseRacing",
