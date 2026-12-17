@@ -28,9 +28,10 @@ The software comes without warranty. See [LICENSE](LICENSE).
 | Skill | Plugin | Covers | Status | Tested firmware |
 | --- | --- | --- | --- | --- |
 | [`engine-tuning`](plugins/ecu/skills/engine-tuning/SKILL.md) | `ecu` | Any engine, any ECU: approach by aspiration, fuel and engine type, fuel, spark, knock, boost, protection, log analysis | Draft, written from published sources, not tested on an engine | Not device-specific |
+| [`maxxecu`](plugins/ecu/skills/maxxecu/SKILL.md) | `ecu` | MaxxECU: tune review, log analysis, base maps, triggers, motorsport functions, gearboxes, CAN, PDM20, Lua | Draft, written from the vendor's help, manuals and definition files, not tested on hardware | None |
 | [`rusefi`](plugins/ecu/skills/rusefi/SKILL.md) | `ecu` | rusEFI: base maps, tune review, log analysis, CAN, Lua | Draft, written from the firmware source, not tested on hardware | None |
 
-There are no PDM or dash skills yet. [Contributions](CONTRIBUTING.md) are welcome.
+There are no separate PDM or dash skills yet. [Contributions](CONTRIBUTING.md) are welcome.
 
 ## Install
 
@@ -81,6 +82,14 @@ With the `rusefi` skill you can also ask, for example:
 - "It stumbles on tip-in. Here are the log and the tune."
 - "I have an AiM dash, a CAN wideband and a PDM. How do I set up the bus?"
 - "Take me through tuning this engine, one step at a time."
+
+With the `maxxecu` skill, give the agent your `.MaxxECU-save`, your log (best as
+`.MaxxECU-Zip-log`) and the path of your MTune program folder. Then ask, for example:
+
+- "Review this tune before it goes on the dyno."
+- "It goes lean at the top of third. Is it the VE table?"
+- "Which base map fits a K20A2 turbo, and what do I have to change?"
+- "The log says ignition cut reason 2112. What happened?"
 
 The scripts run on your computer. They need Python 3.9 or later and nothing else,
 and they never connect to the ECU.
