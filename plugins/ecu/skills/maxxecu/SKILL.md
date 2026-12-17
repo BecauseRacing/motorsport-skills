@@ -138,8 +138,8 @@ Read this before advising. Details and sources are in the linked files.
   5 % in VE is 5 % in fuel.
 - Lambda 0.001 and 0.002 in a log are sensor states (warm-up, error), not mixtures.
 - A VE correction is measured divided by target, times the active lambda correction.
-- The default limit lets closed loop add 30 % up to 300 kPa, so a failed sensor has full authority
-  under boost.
+- By default closed loop may add 30 % fuel at any boost, but may not remove any from 200 kPa up. A sensor
+  that reads falsely lean makes a boosted engine very rich; one that reads rich is not corrected.
 - Primary fuel pressure [499] is the pressure across the injector, not in the rail.
 
 **Ignition** ([ignition.md](references/ignition.md), [knock.md](references/knock.md))

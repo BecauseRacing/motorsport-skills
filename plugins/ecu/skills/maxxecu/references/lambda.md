@@ -161,7 +161,7 @@ Fuel scales with VE and with 1/target ([fuel.md](fuel.md) section 1). Lambda cor
 
 ## 6. Flaws to look for
 
-- Closed loop at the default +30 % positive limit up to 300 kPa: a failed or unplugged sensor gets full authority at boost.
+- Closed loop at the default +30 % positive limit up to 300 kPa: a sensor that reads falsely lean adds up to 30 % fuel under boost. The default negative limit is 0 from 200 kPa up, so a false rich reading removes none there [mtune: default.MaxxECU-save].
 - Narrowband controller with correction at load or when cold.
 - Min CLT near 0 or min run time at the 2 s floor on an internal LSU.
 - Transient rate limits at the 10 floor (pauses on noise) or huge (never pauses); per-cycle values copied into rate/sec.

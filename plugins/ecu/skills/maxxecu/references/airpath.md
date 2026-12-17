@@ -92,7 +92,7 @@ The RealTime value "Boost stage" shows 0 to 3 [help: settings-boost_control-cont
 ### Activation and PID
 
 - "Active above MAP" and its mode (`ClosedBoost Activation MAP`, `ClosedBoost Activation MAP Mode`). Mode baro corrected exists since 1.148 and is off in all base maps [help: software_releases-1_148] [maps: ClosedBoost Activation MAP Mode]. The help text and the tooltip both say the threshold has the barometric pressure "subtracted", but their example (120 kPa, baro 95 kPa, effective 115 kPa) fits threshold + (baro - 100): the threshold moves down by the baro deficit from 100 kPa. Subtracting baro would give 25 kPa, scaling by baro/100 would give 114. Use the example as the working rule (inferred) and check the activation point on a log at your altitude [help: settings-boost_control-closed_loop_pid] [mtune: helpDef.eng.xml].
-- Stage 2 or 3 needs MAP above the activation MAP and the target above it too. Below it the controller stays in stage 0 or stage 1 (spool duty) [help: settings-boost_control-closed_loop_pid]. A target table that sits below the activation MAP therefore never regulates.
+- Stage 2 or 3 needs MAP above the activation MAP. Below it the controller stays in stage 0 or stage 1 (spool duty) [help: settings-boost_control-closed_loop_pid]. Before 1.159 the target had to be above it too, so a lower target table never regulated; 1.159 removed that check [help: software_releases-1_159], but the PID page still describes it.
 - Gain unit is "%/100": percent duty per 100 units of error. In the help example, gain 100 with error 100 gives 100% duty [help: information-pid_control]. Error = target - actual in kPa [help: settings-boost_control-closed_loop_pid] [mtune: ecuRealtimeDataDefinitions.xml], so a positive error (under target) adds duty (inferred). Gains 0 to 3000, 0.1 steps [mtune: ecuSettingsDefinitions.xml].
 - P, I and D are fixed values or 3D tables (1.154). I acts only in stage 3, D in stage 2 and in back pressure mode [help: settings-boost_control-closed_loop_pid, software_releases-1_154].
 - Base maps and default tune: P 20, I 30 (146 maps), D 40, PID frequency 25 Hz (range 10 to 1000), solenoid 20 Hz [maps: ClosedBoost P Gain, ClosedBoost I Gain, ClosedBoost PID Freq] [mtune: default.MaxxECU-save]. PID frequency can be above the solenoid frequency here; the VVT page forbids that, the boost page is silent.
@@ -200,7 +200,7 @@ Output "Alternator control", PI regulator on battery voltage [help: output_funct
 
 - Closed loop enabled while the open loop duty table is empty or untuned. Check the table first [help: settings-boost_control-closed_loop_pid].
 - "Control enable: always active" with the engine off or at idle: solenoid pulsing for no reason, or the wastegate over-driven when the table duty is high at low MAP [help: settings-boost_control-closed_loop_solenoids].
-- Activation MAP above the real boost threshold or wrongly in baro mode, so PID starts late; or a target table that never exceeds the activation MAP, so it never regulates.
+- Activation MAP above the real boost threshold or wrongly in baro mode, so PID starts late; or, before 1.159, a target table that never exceeds the activation MAP, so it never regulates.
 - Air bleed in position control with the end-stop current limit off.
 - Target table in the wrong reference (absolute vs above baro) after copying from another tune: a 200 target is 1 bar boost in one and 2 bar in the other.
 - Spool threshold larger than the target minus activation MAP: stage 3 never reached, boost sits on table duty.

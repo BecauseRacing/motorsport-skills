@@ -245,7 +245,7 @@ Each group heading names the release page for every line under it (`software_rel
 - Lean power cut could activate during a shiftcut; fixed
 - Broken sensor lean error added, with code 112
 ### 1.145 [help: software_releases-1_145]
-- Closed-loop boost: before 1.145 MAP had to exceed 120 kPa to pulse. Activation MAP now a setting, default 120 kPa [help: advanced-boost_control_closed_loop]
+- Closed-loop boost: before 1.145 MAP had to exceed 120 kPa to pulse. Activation MAP (`ClosedBoost Activation MAP`, 20-200 kPa abs) is a setting since 1.145. Default: the help page says 120 kPa [help: advanced-boost_control_closed_loop], the 1.162 default tune holds 110 [mtune: default.MaxxECU-save, ecuSettingsDefinitions.xml]. The open loop twin `BoostCtrl Activation MAP` is the same: 120 on its page, 110 in the default tune [help: settings-boost_control-open_loop]
 - ASE trim maximum 120 to 300 s (1.122 zeroed ASE after 120 s) [help: software_releases-1_122]
 - Unsync start option: starts in wasted spark and keeps running if cam is lost [help: settings-inputs-triggers]
 ### 1.144 [help: software_releases-1_144]
@@ -374,7 +374,7 @@ Left out: pages 1.156, 1.153, 1.132 and 1.117 (fixes to MTune only), and on ever
 
 Changes most likely to alter how an existing tune runs or protects, by when the tune was last used on a firmware:
 - Tune moved from before 1.109: all memory was relocated and nitrous was reworked. The page says to check every nitrous setting after the update. Downgrading across 1.109 corrupts the tune (section 3).
-- Closed-loop boost: activation MAP is a setting since 1.145 (default 120 kPa; before it the output pulsed only above 120 kPa). 1.159 removed the target-boost check. 1.161 fixed an I-limiter table mode that defaulted to fixed value. Review boost on any tune carried across these.
+- Closed-loop boost: activation MAP is a setting since 1.145 (default 120 kPa on the help page, 110 kPa in the 1.162 default tune; before 1.145 the output pulsed only above 120 kPa) [help: advanced-boost_control_closed_loop] [mtune: default.MaxxECU-save]. A tune carried from before 1.145 gets whatever value the update writes: check it. 1.159 removed the target-boost check. 1.161 fixed an I-limiter table mode that defaulted to fixed value. Review boost on any tune carried across these.
 - Lambda correction: 1.161 held correction through throttle changes by mistake; 1.161.2 added keep or disable options for throttle changes and cuts; 1.162.1 deactivates correction instead of HOLD when firmware-update settings are invalid. Check those options on a tune written before 1.161.2.
 - Cranking fuel: 1.160 ramps the hold down to normal fuelling instead of adding on top. Cranking fuel is lower than before; retune cranking and flood clear (a fuel cut since 1.157).
 - Protection that misbehaved: lean power cut activated falsely (rolling launch 1.114, 1.115, during a shiftcut 1.146; 1.149 fixed an unspecified issue); oil pressure cut did not work with a 0.0 s delay (fixed 1.161) and never fired on negative readings (fixed 1.161.2); knock control did not function properly before 1.118 and not in Reverse before 1.161.
