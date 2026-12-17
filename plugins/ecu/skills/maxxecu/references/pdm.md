@@ -239,7 +239,7 @@ A CAN module with 12 analog inputs, 4 pulse inputs, 2 H-bridges (4 outputs) and 
 
 - PWM CAN module: high-current PWM output for fuel pump, fan, water pump, lights. Supply 8 to 24 V, 60 A intermittent, 50 A continuous, -40 to 125 C. Up to four modules; REV3 and later can change the module ID. [pdf: pwm-can p1], [help: can-modules_pwm]
 - CAN: output messages (module to ECU) IDs 0x111 to 0x114: temperature (40 = -40 C, 380 = 130 C), current (2048 = 0 A, 4095 = 50 A), error status (0 = OK, 1 = overload). Input messages 0x301 to 0x304: frequency 20 to 1000 Hz, duty 0 to 1000 (= 0 to 100 %), sent at least 10 times a second or the output turns off. [help: can-modules_pwm]
-- CAN wiring for modules: twisted 0.5 mm2 (20 AWG), bus length up to 25 m, branches up to 100 mm, 120 ohm termination (supplied), not needed for cables over 3 m. [pdf: pwm-can p1]
+- CAN wiring for modules: twisted 0.5 mm2 (20 AWG), bus length up to 25 m, branches up to 100 mm, 120 ohm termination (supplied); the manual says cables over 3 m do not need it. [pdf: pwm-can p1]
 - CAN lambda module (WBO): 4-pin Superseal 1 +12 V, 2 CAN H, 3 CAN L, 4 engine ground; up to 8 extra on one ECU. [help: wirings-wbo_can_module, settings-inputs-lambda_sensor]
 - E-throttle, input, output and traction modules are discontinued. [help: can-modules]
 

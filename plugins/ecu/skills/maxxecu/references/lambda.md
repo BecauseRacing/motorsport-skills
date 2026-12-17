@@ -154,7 +154,7 @@ Fuel scales with VE and with 1/target ([fuel.md](fuel.md) section 1). Lambda cor
   - CLT trim [67] and ASE trim [68] = 0.
   - Lambda not 0.001/0.002 (warmup/error) and not pinned at a sensor limit.
   - RPM and load close to the cell.
-- Shift lambda later by the transport delay. Measure it from a tip-in step in the same log. "Log Timestamp" [498] is the time since the previous sample; sum it [log].
+- Pair each sample with the lambda read one transport delay later. Measure it from a tip-in step in the same log. "Log Timestamp" [498] is the time since the previous sample; sum it [log].
 - Extra table that multiplies VE there: the ratio still holds for the main VE. One that adds %: the ratio applies to Adjusted VE 1 [93]; new VE = Adjusted VE x ratio - extra %.
 - Dual VE: correct VE 2 from Lambda B, Lambda corr B and Long term trim 2.
 - The public sample log has Lambda, Lambda target, fuel duty and fuel cut reason, but no lambda correction or trim [log]. Log [102], [123] and [670] before correcting with closed loop on.

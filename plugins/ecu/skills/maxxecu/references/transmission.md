@@ -174,7 +174,8 @@ Low-side outputs for SLU (lock-up), SLN (accumulator), SLT (line pressure) with 
 (PRO GPO 23 to 30); S1, S2 high-side. Front speed input is the input shaft sensor, rear is the drive shaft sensor.
 Line pressure monitoring is required. A650E: selector A = L, B = 2, C = D, D = R; adds S3 and S4; needs GEN2 RACE
 or PRO [help: wirings-auto_transmission-toyota_a340e_a341e, wirings-auto_transmission-toyota_a650e].
-If the common terminal is +12 V (stock), use a DIN with pull-ups off or a 0 to 5 V AIN.
+Gear selector switch inputs on both (A340E, A341E, A650E): with the switch common terminal on GND any DIN works; with it on
++12 V (stock), use a DIN with pull-ups disabled or a 0 to 5 V AIN.
 
 General settings [help: settings-transmission_control-general_settings]:
 - Shift mode (`TransCtrl ShiftMode`, 0 or 1): manual (selector or buttons) or automatic. The system never

@@ -58,7 +58,7 @@ Page: E-Throttle, Throttle control [help: settings-ethrottle-throttle_control].
 ### Enable and test
 
 - Throttle 1/2 enable: Disabled (not driven), Enable (PID drives it), Test mode constant duty (user duty only) [help: settings-ethrottle-throttle_control].
-- Motor activation: Always on, Engine running (quieter), Pedal above 0 (only for normally closed bodies such as BMW S54; uses target position or idle will not work) [help: settings-ethrottle-throttle_control].
+- Motor activation: Always on, Engine running (quieter), Pedal > 0 (only for normally closed bodies such as BMW S54; the help adds "Uses target position, otherwise idle control wont work", read as activation follows target position so idle works at 0% pedal (inferred)) [help: settings-ethrottle-throttle_control].
 - Test duty sign: positive duty opens, negative closes, 0 is the rest position. If a positive duty closes the throttle, swap motor + and motor - in output config. Return to 0 after every test [help: settings-ethrottle].
 - Test mode can break a throttle body. Do not leave a duty on [help: settings-ethrottle].
 

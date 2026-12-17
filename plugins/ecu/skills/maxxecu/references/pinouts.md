@@ -313,7 +313,7 @@ Pedals: AIC 52522: 1 +5V, 2 GND, 3 +5V, 4 T1, 5 GND, 6 T2. Corvette C6: A GND, B
 
 ## Flaws to look for
 
-- A harness built from a MINI drawing of 2019 with CAN H and CAN L swapped. If the bus is dead on a MINI of that age, swap E3 and E4 before blaming the bus.
+- A MINI from the first batch (early 2019), or a harness built from its wrong drawing, with CAN H and CAN L swapped. If the bus is dead on a MINI of that age, swap E3 and E4 before blaming the bus.
 - Sensor ground tied to engine ground or chassis. Pin 14 on MX1, B3/B4/D4 on MINI, H1 on the 48-pin: these are sensor ground and are not a power return.
 - A load wired to a pin that exists on one model only (GPO 4 to 7, IGN 7 and 8, INJ 7 and 8 on STREET). The pin position is a different function on SPORT. A tune or harness copied between the two models drives the wrong thing.
 - GEN2 MX3 pins 21 to 28 are pulse and CAN 2 on TRACK but AIN 17 to 24 on RACE. A TRACK harness plugged into a RACE does not give CAN 2 on pins 24 and 25; there it is on MX4 pins 29 and 30.

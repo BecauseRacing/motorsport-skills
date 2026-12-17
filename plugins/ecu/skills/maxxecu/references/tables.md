@@ -273,7 +273,7 @@ agrees with the order; "order" means only the list order supports it [maps] [mtu
 | --- | --- | --- |
 | `Engine Type` | 0 4-stroke, 1 2-stroke, 2 Wankel | strong for 0 and 2 (RX7); 1 by order only |
 | `Ign Method` | 0 distributor, 1 wasted spark, 2 coil on plug, 3 dual distributor, 4 manual distribution, 6 Wankel leading wasted / trailing sequential | strong: Volvo/SBC distributor maps 0; maps named wasted spark 1; RB26/2JZ/LS 2; M119 V8 (two distributors) 3; both Viper maps 4 with an edited event-to-output map; RX7 6. Help order differs; 5 (COP 2-stroke) unseen |
-| `Trigger Wheeltype` | 0 distributor, 1 missing tooth, 2 multitooth + home; engine IDs in [trigger.md](trigger.md) | strong for 1 (91 maps with 60-2/36-1) and 2 (2JZ, 1JZ, M104, RX7); 0 one Volvo map |
+| `Trigger Wheeltype` | 0 distributor, 1 missing tooth, 2 multitooth + home; engine IDs in [trigger.md](trigger.md) | strong for 1 (91 maps with 60-2/36-1) and 2 (2JZ, 1JZ, 1UZ, M104, RX7); 0 one Volvo map |
 | `Trigger Input Type` | 0 digital, 1 VR zero crossing | strong: hall M54/LS/Nissan CAS 0, VR 2JZ/M50 1; 10 in two maps unknown |
 | `Lambdareg Type` | 0 off, 2 wide band | strong: 137 maps with 2 let the loop correct at boost with targets below 0.9; 1 (narrow band) by elimination |
 | `Revlimit Cut Type` | 0 random, 1 sequential | order; sequential added in 1.113 |
@@ -282,7 +282,7 @@ agrees with the order; "order" means only the list order supports it [maps] [mtu
 | `BoostCut Enable` | 0 disabled, 1 fuel cut, (2 ignition cut) | order; 2 not in any map |
 | `DBW Enable` | 0 disabled, 1 enabled, (2 test mode) | strong for 1 (every e-throttle map); 2 by order |
 | `Primepulse Enable` | 0 off, 1 on first trigger signal, 2 on sync | order; default 1 |
-| `Trigger MissingTooth StartWithoutCam` | 0 off, 1 stop if no cam in 3 s, 2 keep running | order; see [trigger.md](trigger.md) |
+| `Trigger MissingTooth StartWithoutCam` | 0 off, 1 stop if no cam in 6 s (3 s before 1.144), 2 keep running | order; see [trigger.md](trigger.md) |
 | `Overrun TableMode` | 0 fixed list, 1 table, 255 unwritten | strong: 6 of 7 maps with 1 have a shaped table |
 | `GPO PinFunc AUX {n}` | 10 not used; 31 VVT 1, 35 VVT 2, 33 VVT 3, 37 VVT 4; 91 internal lambda heater 1; 158 E-throttle motor 1 +, 159 motor 1 - | strong: see below |
 | `GPO PinFunc INJ {n}`, `GPO PinFunc IGN {n}` | 0 injector / ignition output, 10 not used | default tunes; 10 sits past the cylinder count |

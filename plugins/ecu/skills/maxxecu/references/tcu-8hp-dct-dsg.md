@@ -185,7 +185,7 @@ Shifting [help: advanced-bmw_dct-shift_options]:
   or the TCU opens the clutches. A last shift time over 1500 ms is a fault. Watch clutch slip.
 - Different cut for up and down: add a 4D axis with DCT Shift Status (1 up, 2 down) on the shiftcut time, retard and drop tables.
 - GEN2 2025 downshift strategy (1.157): a user PID commands the throttle target from the DCT blip target RPM (process value RPM FAST, feed-forward table, throttle target following PID duty 0 to 70 %); internal outputs
-  enable blip and the PID when shift status is 2. Needs an accurate e-throttle. Cool the PID when RPM oscillates.
+  enable blip and the PID when shift status is 2. Needs an accurate e-throttle. If engine RPM oscillates, make the PID parameters less aggressive (help: "PID parameters needs to be cooled down") [help: advanced-bmw_dct-shift_options].
 
 Hardware limits [help: advanced-bmw_dct-hardware_upgrade, advanced-bmw_dct-clutch_relearn]: the E9x M3 TCU limits clutch pressure to about 15.5 bar; stock clutches hold about 880 Nm at 15.5 bar, 1000 Nm at 17.5 bar and 1100 Nm at 20 bar; GTS firmware adds 0.2 to 0.5 bar. Seconds of slip burn the pack. Signs: relearn fails, reverse or first is hard but starting in second works.
 Clutch relearn after a clutch change: set idle control open loop (any ECU idle correction ruins it), hold the brake, 600 to 900 rpm, warm box, via INPA (Steuern, Kupplung, Werkstatt). Hard clutches may fail it.

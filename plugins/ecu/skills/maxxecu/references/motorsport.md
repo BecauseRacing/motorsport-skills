@@ -270,7 +270,7 @@ gear and a min time to the next shift against double counts in wheelspin. Delaye
 for a set time for table axes; it ends a shiftcut only on electric or pneumatic transmissions without analog
 feedback [help: settings-wheel_transmission_speed-speed_gear].
 
-Distance counters (undriven source preferred; wheelies spoil it); reset: never (rolls over at 50 km), stationary
+Distance counters (undriven wheel speed source preferred; a source wheel in the air, e.g. in a wheelie, spoils the distance); reset: never (rolls over at 50 km), stationary
 over 2 s, launch input, clutch input, or with the current or both tripmeters
 [help: settings-wheel_transmission_speed-distance_counters].
 

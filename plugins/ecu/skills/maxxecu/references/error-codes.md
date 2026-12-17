@@ -51,7 +51,7 @@ Sensors (11, 12, 13, 17, 28, 29) [help: information-error_codes-11]:
 1. Unplug the sensor and read the raw input in Analog inputs: IAT and CLT should read about 5 V, TPS about 0 V.
 2. The sensor ground goes to Sensor GND, never engine ground. This is the first check on pages 11, 12, 13 and 19.
 3. Then the wiring to the right input (CLT page: Sensor GND and the CLT input, two wires; TPS three wires).
-4. Code 12 switches the engine fan on. Without any input updating coolant the ECU assumes 125 C (since 1.161; it was 70 C), so a dead CLT looks like a hot engine.
+4. Code 12 switches the engine fan on. With no input channel updating coolant the ECU assumes 125 C (since 1.161; it was 70 C), which looks like a hot engine. A failed CLT with the fail-safe on reads 30 C ([protection.md](protection.md) section 8).
 5. CLT, IAT and TPS errors are delayed at startup since 1.136. Custom fail-safe voltage thresholds for IAT and CLT exist (`IAT Custom Failsafe Min Volt` and the CLT/Max variants) [mtune: helpDef.eng.xml].
 6. 17 (5 V output): unplug all 5 V sensors, clear, see if it returns; then read the 5 V reference.
 7. 29 is checked once at power on: MAP 40 kPa or lower with the engine off. About 100 kPa is normal. A frozen reading means a clogged or stuck sensor; also check that no AIN is set as external MAP.
@@ -86,8 +86,8 @@ Sensors (11, 12, 13, 17, 28, 29) [help: information-error_codes-11]:
 | 37 | Trigger/CAM pattern not found | Expected pattern not seen, or pattern not supported | Not stated | Decoder settings; capture the trigger signal | [help: information-error_codes-37, settings-inputs-triggers] |
 | 38 | Trigger/CAM pattern expected | Same page text as 37 | Not stated | As 37 | [help: information-error_codes-38] |
 | 39 | No cam signal or wrong pattern | Unsynchronised start on and no cam signal within the window. Page and settings help say 3 s; release 1.144 says 6 s | Runs 360-degree fuelling (and wasted spark) until the cam is seen. Then it stops or keeps running, depending on the unsync option ("stops if cam is missing" or "keeps running") | Cam sensor and pattern. VVT and knock do not work without cam sync. Stopping the engine from a digital input gave a false 39 before 1.143 | [help: information-error_codes-39, settings-inputs-triggers, software_releases-1_144, software_releases-1_143] |
-| 41 | Boost limit activated | Boost above the boost limiter setting | Limiter active. Cut action is on the boost cut page (not read) | Log the boost; wastegate hoses; boost pipe leak test | [help: information-error_codes-41, settings-limits-boost_cut] |
-| 42 | Lean power cut | Lean protection threshold reached | Engine runs lean by the settings. Power cut per lean power cut settings. False activations fixed in 1.114, 1.115 and 1.146 (during a shiftcut); an unspecified fix in 1.149 | Lambda sensor (help lists it first). Then fuel pump, filters and injectors: the help calls a mechanical lean fault the most common cause. Then boost outside the tuned area | [help: information-error_codes-42, settings-limits-lean_power_cut, software_releases-1_149] |
+| 41 | Boost limit activated | Boost above the boost limiter setting | Fuel or ignition cut, as set in `BoostCut Enable`; reactivates below a TPS setting or a TPS change | Log the boost; wastegate hoses; boost pipe leak test | [help: information-error_codes-41, settings-limits-boost_cut] |
+| 42 | Lean power cut | Engine ran leaner than the lean power cut settings allow | Power cut per lean power cut settings. False activations fixed in 1.114, 1.115 and 1.146 (during a shiftcut); an unspecified fix in 1.149 | Lambda sensor (help lists it first). Then fuel pump, filters and injectors: the help calls a mechanical lean fault the most common cause. Then boost outside the tuned area | [help: information-error_codes-42, settings-limits-lean_power_cut, software_releases-1_149] |
 | 43 | EGT power cut | EGT above the EGT power-cut setting | Power cut per EGT power-cut settings | EGT probe and thresholds | [help: information-error_codes-43, settings-limits-egt_power_cut] |
 | 44 | Warning system level 1 | Level 1 of the advanced warning system reached | Per advanced warning outputs | Which channel fired (see logs) | [help: information-error_codes-44, settings-limits-advanced_warning_outputs] |
 | 45 | Warning system level 2 | Level 2 reached | Per advanced warning outputs | As 44 | [help: information-error_codes-45] |
@@ -129,7 +129,7 @@ Sensors (11, 12, 13, 17, 28, 29) [help: information-error_codes-11]:
 | 114 | Hardware verification required (GEN2, firmware 1.160 or newer) | One-time key check not done | Not stated | Get Key Online, then Set Key. Needs internet | [help: information-error_codes-114, software_releases-1_160] |
 | 115 | Wrong hardware ID | Tune is locked to a different ECU HWID | Constant 100 % fuel and ignition cut. Engine does not run | ECU lock page. Use the tune on the ECU it was locked to | [help: information-error_codes-115, settings-configuration-ecu_lock] |
 | 121-175 | Analog input error | Analog input outside its user threshold | Fail-safe if set on that input. CEL code if set | Input fail-safe min and max voltage thresholds and the raw voltage. Failsafe and error detection exist for all analog inputs since 1.122 | [help: information-error_codes-121] |
-| 181-188 | Wideband CAN module X error | No communication with the CAN wideband module | Not stated | CAN lambda module wiring and setup | [help: information-error_codes-181, wirings-wbo_can_module, settings-can_lambda_module_setup] |
+| 181-188 | Wideband CAN module X error | No communication with the CAN wideband module (MTune names: W/Lambda 1-8 Err) | Not stated | CAN lambda module wiring and setup | [help: information-error_codes-181, wirings-wbo_can_module, settings-can_lambda_module_setup], [mtune: ecuRealtimeDataDefinitions.xml] |
 | 189 | SENT protocol error | SENT device on a digital input has a fault | Not stated | SENT wiring and the input settings | [help: information-error_codes-189, input_functions-sent_protocol_input] |
 | 191 | Lambda module, invalid reference voltage | Reference fault in the wideband driver | Not stated | As 23 | [help: information-error_codes-191] |
 | 192 | Lambda module, invalid pump signal | Pump signal fault | Not stated | As 23 | [help: information-error_codes-192] |
@@ -159,7 +159,6 @@ The MTune definitions give 164 codes for "Last error code" (channel 71). The hel
 | 135-139, 141-147 | Traction module AIN 1-12 error | Traction module is discontinued (section 3 of firmware-versions) | [mtune: ecuRealtimeDataDefinitions.xml] |
 | 168 | TPS AIN error | Analog TPS input fault | [mtune: ecuRealtimeDataDefinitions.xml] |
 | 169, 171-173 | E-throttle AIN 1-4 error | E-throttle analog input fault. Failsafe per code 61 applies (assumed) | [mtune: ecuRealtimeDataDefinitions.xml] |
-| 181-188 | Wideband lambda 1-8 error | Page 181 covers the group | [help: information-error_codes-181], [mtune: ecuRealtimeDataDefinitions.xml] |
 | 238 | DCT cool down | DCT cool-down state. Meaning and action not stated | [mtune: ecuRealtimeDataDefinitions.xml] |
 | 239 | DCT stored TCU errors | TCU has stored error codes. Read the TCU, not the ECU | [mtune: ecuRealtimeDataDefinitions.xml] |
 

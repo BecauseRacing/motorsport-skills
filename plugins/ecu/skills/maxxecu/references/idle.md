@@ -130,8 +130,9 @@ Assign "Idle PWM solenoid" to a GPO; a new Idle category then appears [help: out
 - Min = the position needed for the lowest idle speed, with a hot engine. Put it just under the normal idle opening. If idle opening is
   8%, a min of 2% wastes range [help: settings-idle_control-settings, settings-ethrottle-throttle_control].
 - E-Throttle --> Throttle targets --> "Apply idle control" (`DBW Target Apply Idle`) must be on [help: settings-ethrottle-throttle_targets].
-- Throttle motor mode "Pedal > 0": motor control active only above 0% pedal; this uses target position, otherwise idle
-  control will not work. Used with some normally closed throttles such as BMW S54 [help: settings-ethrottle-throttle_control].
+- Throttle motor mode "Pedal > 0": motor control active only above 0% pedal. The help adds "Uses target position, otherwise
+  idle control wont work": read as the activation check uses throttle target position, not pedal, so idle can still open the
+  throttle at 0% pedal (inferred). Used with some normally closed throttles such as BMW S54 [help: settings-ethrottle-throttle_control].
 - Calibrate and make the throttle PID accurate before trying idle [help: settings-ethrottle].
 - Idle control disable input: when active, closed loop idle is off. Used on an Audi throttle body where the idle solenoid affects
   TPS [help: input_functions-idle_control_disable].
@@ -142,7 +143,7 @@ Menu: Idle control --> Idle control target RPM [help: settings-idle_control_targ
 - Idle RPM target table (`Idle ClosedloopTargetTable`, X coolant temp channel 18, 0 to 10000 rpm). Used wherever the
   system needs a target. Base map example: 1200 at -30 to 0 C, 1100 at 15 to 30, 1050 at 50, 1000 at 70, 950 hot [maps].
 - A/C idle up RPM (`Idle closedloop AC RPM`, 0 to 500) and Clutch idle up RPM (`Idle closedloop Clutch RPM`, 0 to 600): rpm added to the
-  target when the A/C clutch output is active or the clutch input is active. Base maps: 220 in 87 maps, 100 in 48.
+  target when the A/C clutch output is active or the clutch input is active. Base maps: A/C 220 in 87 maps, 100 in 48; Clutch 0 in 155 [maps].
 - A/C idle up and Clutch idle up in %, for open loop: `Idle AC Duty Up`, `Idle Clutch Duty Up` (0 to 100% duty added).
 - Radiator fan idle up (`Idle RadFan Duty Up`, 0 to 100%, 1.116): duty added before the engine fan output switches on, so idle does not
   sag when the fan loads the alternator. A 1.137 bug added the duty even when the fan condition was not met.
@@ -239,8 +240,8 @@ fights air, check that the ignition range is wide enough to work ("allowed big c
 
 [help: solutions_and_faq-lumpy_idle]
 - The aim is the "idle chop" sound by swinging timing fast between advance and retard at idle.
-- The ECU can move about 20 degrees per ignition event; its default response is fixed and slow, so the idle sways instead of
-  chopping. Fuel cut, ignition cut and timers do not give the sound.
+- The ECU can step timing about 20 degrees per ignition event, but the default timing response rate is fixed and slow, so the
+  idle sways instead of chopping. Fuel cut, ignition cut and timers do not give the sound.
 - Method shown: an extra ignition table 1, function "Add +/- degrees to main ignition table", Y axis throttle position (%),
   X axis RPM FAST (channel "RPM fast", reacts to each crank tooth; normal RPM is averaged and too slow).
   Screenshot, throttle 0% row: +1 at 0 and 250, +10 at 500 and 900, then -33 at 950, 1250, 1500 and 1750; rows above 0.5% throttle are 0.

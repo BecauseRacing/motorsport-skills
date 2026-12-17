@@ -105,7 +105,7 @@ The RealTime value "Boost stage" shows 0 to 3 [help: settings-boost_control-cont
 - Target tables: single, dual (switch), triple (switch), triple (MDash) [help: settings-boost_control-closed_loop_targets]. Base maps use a single table in 160 maps.
 - Target table axes in the base maps: X RPM [61], Y TPS [19] [maps: ClosedBoost Target1 Table].
 - Extra tables adjust the target in kPa (add or remove). Up to two per level; the second one for level 1 arrived in 1.157 [help: settings-boost_control-closed_loop_targets, software_releases-1_157].
-- Ramp: Disabled (see the next point), Fixed, Gear based, Table. Rate in kPa per second (shown in the MTune unit, 0 to 20000), 0 = instant [help: settings-boost_control-closed_loop_targets]. Direction "up only, instant down" snaps down on lift-off; if grip is lost at full boost the target falls at the ramp rate, which is slow if the ramp is slow.
+- Ramp: Disabled (see the next point), Fixed, Gear based, Table. Rate in kPa per second (shown in the MTune unit, 0 to 20000), 0 = instant [help: settings-boost_control-closed_loop_targets]. Ramp direction: "ramp both up and down" or "ramp only up, instant down". The second snaps the target back on deceleration or lift-off, but if grip is lost at full boost with the pedal still down, the target only falls at the ramp rate [help: settings-boost_control-closed_loop_targets].
 - Surprise: both the Targets page and the older page say ramp "Disabled" means closed loop is not running [help: settings-boost_control-closed_loop_targets, advanced-boost_control_closed_loop]. The 1.151 release note fixed "ramping used even when set to disabled", which reads as Disabled = no ramp only [help: software_releases-1_151]. Which is true is open: check Boost Stage [281] reaches 3 with ramp Disabled. The tune value `ClosedBoost GearRampEnable` is 0 in 142 maps and 255 in 24 and in the default tune, although the definition caps it at 1; the number to option mapping is unknown [maps: ClosedBoost GearRampEnable] [mtune: ecuSettingsDefinitions.xml].
 
 ### Solenoid
@@ -206,7 +206,7 @@ Output "Alternator control", PI regulator on battery voltage [help: output_funct
 - Target table in the wrong reference (absolute vs above baro) after copying from another tune: a 200 target is 1 bar boost in one and 2 bar in the other.
 - Spool threshold larger than the target minus activation MAP: stage 3 never reached, boost sits on table duty.
 - PID with D = 0 and big I and no I limiter: overshoot after stage 2 to 3. Check the limiter state and `ClosedBoost PID On Delay`.
-- Ramp "only up, instant down" with a very slow ramp rate: boost falls slowly after traction loss.
+- Ramp "ramp only up, instant down" with a very slow ramp rate: after traction loss at full pedal the target falls only at the ramp rate.
 - Gear adjustment cells above 100% on firmware older than 1.129.
 - Back pressure mode with non-zero cells in `ClosedBoost Duty Table`, or a non-gauge top-can sensor.
 - Predefined solenoid selected and dead time expected to work.

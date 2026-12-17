@@ -75,7 +75,7 @@ Menu: Configuration, ECU Logging settings [help: settings-configuration-ecu_logg
 
 The stored frequency does not equal Hz above 100: the vendor quotes up to 1000 Hz [pdf: quickstart p3], the logging page
 screenshot shows "1000 Hz" chosen in the drop-down (clip1256), while the setting is defined 1 to 100. Three base maps store
-101, 102 or 103 (Toyota 1NZ-FE, BMW N52), so values above 100 code the faster rates; which code is which rate is not documented
+101, 102 or 103 (two Toyota 1NZ-FE maps, BMW N52), so values above 100 code the faster rates; which code is which rate is not documented
 [help: settings-configuration-ecu_logging_settings] [mtune: ecuSettingsDefinitions.xml] [maps: Logging Frequency]. Do not infer the
 rate from the setting: sum the timestamp channel [498] in the file ([log-channels.md](log-channels.md) section 2).
 
@@ -112,7 +112,7 @@ rate from the setting: sum the timestamp channel [498] in the file ([log-channel
   - GEN2 SPORT: 4 GB internal log capacity, 1000 Hz, "all 2000+ channels" [pdf: sport-gen2 p3]. The help says the
     all-values option exists only on TRACK and RACE. The two disagree.
   - The quick start table says 1000 Hz and "max 144 channels" for MINI to PRO [pdf: quickstart p3]. The
-    sources give 44, 118, 144 and 170; the tune stores 118 slots (`Logging CH Count`) and 170 V2 slots.
+    sources give 44, 118, 144 and 170; the tune stores 44 slots, a `Logging CH Count` of up to 118, and 170 V2 slots.
     Count the channels in the downloaded file.
   - The memory size of the other GEN2 models is not stated in the sources.
 - A per-channel speed limit ("Full", "Limit to 10Hz", "Limit to 100Hz") keeps a slow channel from using

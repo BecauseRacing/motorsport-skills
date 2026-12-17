@@ -202,7 +202,7 @@ pedal stays cut.
 
 ## 6. Advanced warning system
 
-MTune Limits -> Advanced warning outputs (`WarnSys ...`; 1.107 onward needs no output set to show) [help: settings-limits-advanced_warning_outputs].
+MTune Limits -> Advanced warning outputs (`WarnSys ...`; from 1.107 the page shows with no warning light output set) [help: settings-limits-advanced_warning_outputs].
 - Up to 16 channels (`WarnSys CH1 Index` ... `CH16`). Any real-time value can be a channel [help: settings-limits-advanced_warning_outputs].
 - Per channel: condition, level 1, level 2, delay for each. Conditions: too low, too high, each also "on load"
   and "not during launch control". "On load" uses the load conditions (min RPM, TPS, MAP). The tune stores
@@ -297,14 +297,14 @@ inferred from list order.
 | --- | --- | --- | --- |
 | Rev limit | `Revlimit RPM` | 166 | 3,500-14,500 rpm; 7000 in 31, 6000 in 30. Type value 0 in 97, 2 in 41, 1 in 15, 3 in 13 |
 | Control range | `Revlimit Ctrlrange` | 166 | 200 rpm in 115; under 200 in 29 (100: 19, 50: 8, 150: 1, 0: 1) |
-| Sequential cut pattern | `Revlimit Cut Type` | 22 | random in 143 |
+| Sequential cut pattern | `Revlimit Cut Type` | 22 | random in 143; absent in TOYOTA 2ZZGE VVTli |
 | Dual mode / predictive | `Revlimit DualMode Enable`, `Revlimit Pred Enable` | 1 / 4 | |
 | GP limiter 1 / 2 / 3 | `GP RPM Limit n Enable` | 4 / 2 / 1 | non-zero values |
 | User cut 1 / 2 | `User Cut n Enable` | 2 / 0 | value 255 in 36 / 40; those tables are all zero |
 | Boost cut | `BoostCut Enable` | 127 | all value 1 (fuel); level 200 in 95, 300 in 20; delay 0.4 s in 137; table limit in 4. The 39 off are NA engines |
 | Lean power cut | `LeanPowerCut Enable` | 140 | off in 26; soft cut on in 159 |
 | EGT power cut | `EGT Cut Enable` | 24 | off in 142; limit 1000 deg C in 148; delay 1 s in 157 |
-| Oil pressure cut | `OilPressureCut Enable` | 4 | off in 161; all 4 use "cut until OK" (latch 0) |
+| Oil pressure cut | `OilPressureCut Enable` | 4 | off in 161; absent in the same map; all 4 use "cut until OK" (latch 0) |
 | Warning system | `WarnSys Enable` | 39 | global cut `WarnSys Cut Enable` on in 7 of those 39 (and in 7 maps with the system off) |
 | Over-voltage cut | `Voltage Cut Enable` | 164 | 18 V; off in 1; absent in 1 |
 | Speed limiter | `SpeedLimiter Enable` | 1 | |

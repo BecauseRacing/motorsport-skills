@@ -88,7 +88,7 @@ For the tuner: the password is shared with the customer. MaxxECU HQ cannot unloc
 - Tag 1.160 is the largest group, about 1,480 entries. It includes the expansion module settings (for example `Expmod 1 Output Func 1`), so it is not only a GEN2 group.
 - About 410 entries have no version tag.
 - The `gen="2"` attribute is on 1,436 entries, not all. The attribute is not a complete GEN2 flag.
-- An older copy, `ecuSettingsDefinitions_v108.xml`, has 3,552 entries with older tags. Not used for the rows in section 5.
+- An older copy, `ecuSettingsDefinitions_v108.xml`, has 3,552 entries with older tags. The counts and tags above are from the current file only.
 
 ## 6. Changes that alter an existing tune, newest first
 
@@ -126,7 +126,7 @@ Each group heading names the release page for every line under it (`software_rel
 ### 1.161.1 [help: software_releases-1_161_1]
 - RT "Inj Drv Temp" removed. Log channel gone
 ### 1.161 [help: software_releases-1_161]
-- Default coolant temperature when no input updates: 70 to 125 C. Dead CLT now reads 125 C
+- Default coolant temperature when no input updates: 70 to 125 C. A CLT with no input now reads 125 C
 - VVTi: minimum oil temperature to activate (new); 3 C hysteresis on coolant and oil thresholds
 - User and internal outputs: disabled output counts as condition false, so an inverted output stays on
 - RT renamed: BSD Oil Level to Engine Oil Level; External MAP to MAP. Log names and scripts change
@@ -377,8 +377,8 @@ Changes most likely to alter how an existing tune runs or protects, by when the 
 - Closed-loop boost: activation MAP is a setting since 1.145 (default 120 kPa on the help page, 110 kPa in the 1.162 default tune; before 1.145 the output pulsed only above 120 kPa) [help: advanced-boost_control_closed_loop] [mtune: default.MaxxECU-save]. A tune carried from before 1.145 gets whatever value the update writes: check it. 1.159 removed the target-boost check. 1.161 fixed an I-limiter table mode that defaulted to fixed value. Review boost on any tune carried across these.
 - Lambda correction: 1.161 held correction through throttle changes by mistake; 1.161.2 added keep or disable options for throttle changes and cuts; 1.162.1 deactivates correction instead of HOLD when firmware-update settings are invalid. Check those options on a tune written before 1.161.2.
 - Cranking fuel: 1.160 ramps the hold down to normal fuelling instead of adding on top. Cranking fuel is lower than before; retune cranking and flood clear (a fuel cut since 1.157).
-- Protection that misbehaved: lean power cut activated falsely (rolling launch 1.114, 1.115, during a shiftcut 1.146; 1.149 fixed an unspecified issue); oil pressure cut did not work with a 0.0 s delay (fixed 1.161) and never fired on negative readings (fixed 1.161.2); knock control did not function properly before 1.118 and not in Reverse before 1.161.
-- Defaults that moved: dead coolant reads 125 C since 1.161 (was 70 C); BARO floor 30 kPa since 1.157; battery voltage calibration 1.152; wheel speed from a single driven sensor is the highest, not the sum, since 1.162.1.
+- Protection that misbehaved: lean power cut activated falsely (during rolling launch 1.114, cause not stated 1.115, during a shiftcut 1.146; 1.149 fixed an unspecified issue); oil pressure cut did not work with a 0.0 s delay (fixed 1.161) and never fired on negative readings (fixed 1.161.2); knock control did not function properly before 1.118 and not in Reverse before 1.161.
+- Defaults that moved: coolant with no input reads 125 C since 1.161 (was 70 C); BARO floor 30 kPa since 1.157; battery voltage calibration 1.152; wheel speed from a single driven sensor is the highest, not the sum, since 1.162.1.
 - PDM: invert and latch on internal outputs acted the wrong way round before 1.154 (a tune that worked around it now acts opposite [assumed]). Custom low-power timeouts set before 1.162 run 10 times longer.
 - Trigger phase: Honda K20A2 (360 degrees off in 1.149-1.150, fixed 1.151), Mazda MX5 NB (new trigger in 1.160; reset first tooth angle), Vortec 4200 (cam reference moved 1.160.2), Ford PIP (1.162.1), the CAM patterns fixed in 1.150. Re-check phase with a timing light.
 - Lock fields in the tune (section 4). A tune with `ECU Lock HWID` set will not run on another ECU (error 115).

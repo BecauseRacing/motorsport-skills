@@ -268,7 +268,7 @@ Formula: `Output = FF + P*error + I*sum(error) - D*delta_error +- deadtime`, cla
 Full detail in [lua.md](lua.md). Short form:
 - GEN2 hardware only. MTune 1.160 (2026-04-21) first; later builds add features (section 15) [help: advanced-lua_user_scripts, software_releases-1_160].
 - Lua 5.5. Four script slots, each its own thread, below the engine control in priority [help: advanced-lua_user_scripts].
-- Ten script outputs, twelve virtual digital inputs, twelve virtual analog inputs, 4 script slots, up to 96 script RT-values [help: advanced-lua_user_scripts-api_reference-io, software_releases-1_161].
+- Ten script outputs, twelve virtual digital inputs, twelve virtual analog inputs, up to 96 script RT-values [help: advanced-lua_user_scripts-api_reference-io, software_releases-1_161].
 - No `io`, `os`, `debug`, `package` libraries. `io` is the ECU API [help: advanced-lua_user_scripts-api_reference].
 - Choose Lua over mini scripts when you need CAN frames, state machines, 32-bit integers, persistent storage or loops [help: advanced-mini_scripts].
 

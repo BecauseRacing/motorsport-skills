@@ -172,8 +172,8 @@ of stage 2.
 ### 5. Warm idle
 - Enter: stage 4 done. Warm up while watching CLT [18] and the fans.
 - Idle open loop first: the vendor says the open loop table must be tuned first whatever control is
-  used later [help: settings-idle_control-settings]. Then lambda at idle, then idle timing, once more,
-  then closed loop.
+  used later [help: settings-idle_control-settings]. Then lambda at idle, then idle timing, then the
+  open loop table again [assumed], then closed loop.
 - Log Idle Target RPM [818], Idle RPM error [562], Idle ctrl duty Air [563] and Ign [72].
 - Exit: warm, 60 s with Idle RPM error [562] within ±75 rpm (`log track idle` default) and lambda
   within 0.02 of target [assumed]; Idle ctrl duty Air [563] away from its limits.

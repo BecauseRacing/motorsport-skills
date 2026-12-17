@@ -391,7 +391,7 @@ MTune. Declared maxima of option settings (Wheeltype 2, input types 1) are below
 | `Ign Delay` | Ignition system delay, 0-250, unit not stated (1.23) | default 40 |
 
 **`Trigger Wheeltype`, inferred** [maps: Trigger Wheeltype]. The numbers are fixed IDs, not positions in the
-alphabetical list. Strong: 1 Missingtooth (91 maps), 2 Multitooth + Home (2JZ, 1JZ, 1UZ, RX7), 17 Audi 5-cylinder (Audi
+alphabetical list. Strong: 1 Missingtooth (91 maps), 2 Multitooth + Home (2JZ, 1JZ, 1UZ, M104, RX7), 17 Audi 5-cylinder (Audi
 S2), 43 Mercury Marine BBC. One map each: 0 Distributor, 27 Mitsubishi EVO X, 35 Chrysler Hemi SRT-8, 38 Mazda 1.6 MX5,
 41 Nissan VQ35DE (VQ35 and R35 maps), 65 Mitsubishi 6G72, 73 Rover 620, 86 KTM 450, 106 Mitsubishi Pajero 4A30T, 107 Mercedes M119, 110
 Volvo D-jet 123. Groups: 18 and 34 are both on Nissan CAS maps (probably two of the CAS V1-V3 decoders; V3 is the one
