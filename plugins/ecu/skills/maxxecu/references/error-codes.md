@@ -9,7 +9,7 @@ Contents (read only the section you need):
 - 5. Where the help disagrees with itself
 - 6. Flaws to look for
 
-Read this when a code shows in MTune, MDash or the PDM page. Start with section 2 for trigger, lambda, e-throttle and sensor codes. Each row in section 3 gives the meaning in short, what sets the code, what the ECU does when the help says so, and the first thing to check. "Not stated" means the help page says nothing about the ECU action. Do not infer one from the code name. Version history of the code behaviour is in [firmware-versions.md](firmware-versions.md).
+Read this when a code shows in MTune, MDash or the PDM page. The red "configuration problem detected" label is not a code: see [tune-problems.md](tune-problems.md). Start with section 2 for trigger, lambda, e-throttle and sensor codes. Each row in section 3 gives the meaning in short, what sets the code, what the ECU does when the help says so, and the first thing to check. "Not stated" means the help page says nothing about the ECU action. Do not infer one from the code name. Version history of the code behaviour is in [firmware-versions.md](firmware-versions.md).
 
 ## 1. Reading and clearing codes
 

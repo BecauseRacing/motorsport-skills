@@ -215,8 +215,8 @@ of stage 2.
 - Exit: every enabled cut has a log that shows it working. No test, no load.
 
 ### 10. Knock detection
-- Enter: stage 9 done; built-in knock on RACE, PRO REV10+, GEN2 RACE; others need an external unit
-  ([knock.md](knock.md)).
+- Enter: stage 9 done; built-in knock on RACE, PRO REV10+, GEN2 RACE (GEN2 SPORT and TRACK have knock inputs
+  in their PDFs); the rest need an external unit ([knock.md](knock.md)).
 - `KnockCtrl Diameter` set to the real bore; sensor to cylinder assignment checked; sensitivity table
   from logged noise per RPM and load, not copied.
 - Exit: a log shows the knock level rise on a known event, clear of the noise; retard acts.
