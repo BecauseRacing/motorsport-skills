@@ -68,7 +68,7 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 | The user wants | Do this |
 | --- | --- |
 | A base map or a new engine set up | [engines.md](references/engines.md) (makes A to M) or [engines-n-z.md](references/engines-n-z.md), then [base-map.md](references/base-map.md) and `maxxecu_basemap.py`, `apply`, `check`, first-start checklist |
-| A tune reviewed | `info`, `check`, `defaults`, then the tables with `show`; then "Red flags in a tune" in [tuning-workflow.md](references/tuning-workflow.md) and "Flaws to look for" at the end of each subject file that applies |
+| A tune reviewed | Ask for engine, fuel, boost, coils and sensors. `info`, `check`, then `origin` to find the base map it was made from and `diff` against it: that shows what the last tuner did. Then the tables with `show`, judged for the fuel in the tank (an E85 base map has too much spark for petrol in every loaded cell); then "Red flags in a tune" in [tuning-workflow.md](references/tuning-workflow.md) and "Flaws to look for" at the end of each subject file that applies |
 | A log explained, or a fault found | `maxxecu_log.py info`, `match`, `events`, then [log-diagnosis.md](references/log-diagnosis.md), or [log-diagnosis-start.md](references/log-diagnosis-start.md) for no start, no sync, stalls after start and resets |
 | VE corrected from a log | [lambda.md](references/lambda.md) section 5, then `maxxecu_log.py ve` with the matching tune |
 | An error code explained | `maxxecu_log.py decode 71 CODE`, then search `| CODE |` in [error-codes.md](references/error-codes.md) |
@@ -93,7 +93,7 @@ source. They only read files and never overwrite an input.
 
 | Script | Subcommands |
 | --- | --- |
-| `scripts/maxxecu_tune.py` | `info`, `show`, `explain`, `diff`, `defaults`, `check`, `apply`, `presets` |
+| `scripts/maxxecu_tune.py` | `info`, `show`, `explain`, `diff`, `defaults`, `origin`, `check`, `apply`, `presets` |
 | `scripts/maxxecu_log.py` | `info`, `channels`, `extract-tune`, `match`, `stats`, `show`, `events`, `ve`, `track`, `tipin`, `decode` |
 | `scripts/maxxecu_basemap.py` | engine facts in; ranked base maps, calculations and a changes file out |
 | `scripts/maxxecu_can.py` | `protocol`, `decode`, `summary`, `tune`, `conflicts` |
@@ -101,6 +101,7 @@ source. They only read files and never overwrite an input.
 ```shell
 python scripts/maxxecu_tune.py info car.MaxxECU-save
 python scripts/maxxecu_tune.py check car.MaxxECU-save --mtune DIR
+python scripts/maxxecu_tune.py origin car.MaxxECU-save --mtune DIR
 python scripts/maxxecu_tune.py explain "Launchctrl RPM Range" --mtune DIR
 python scripts/maxxecu_tune.py show car.MaxxECU-save "VE Table 1" "Revlimit*"
 python scripts/maxxecu_tune.py presets "BMW M54" --mtune DIR
@@ -187,7 +188,7 @@ Each file starts with a contents list. Read that first, then only the section yo
 | [engines.md](references/engines.md), [engines-n-z.md](references/engines-n-z.md) | Trigger page, base map and wiring page of a named engine |
 | [tables.md](references/tables.md) | File layout, main tables and settings, option numbers |
 | [control-logic.md](references/control-logic.md) | Order, precedence, start, live writes, partial loads |
-| [protection.md](references/protection.md), [error-codes.md](references/error-codes.md) | Limits, cuts, reason bits, fail-safes, codes |
+| [protection.md](references/protection.md), [error-codes.md](references/error-codes.md), [tune-problems.md](references/tune-problems.md) | Limits, cuts, reason bits, fail-safes, codes; MTune's own tune problems |
 | [trigger.md](references/trigger.md) | Decoders, sensors, sync, timing light, scope and logger |
 | [fuel.md](references/fuel.md), [fuel-extra.md](references/fuel-extra.md) | Fuel model, injectors, start, transients; staged, aux and water/methanol injection, ethanol sensor |
 | [lambda.md](references/lambda.md) | Sensors, closed loop, adaptation, autotune, correcting VE |

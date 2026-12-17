@@ -92,16 +92,20 @@ def _number(text: str | None) -> float | None:
         return None
 
 
-def _root(path: Path) -> ET.Element:
+def read_xml(path: Path) -> ET.Element:
+    """An MTune data file. They declare Windows-1252, but the injector files are UTF-8 with a BOM."""
     try:
         raw = path.read_bytes()
     except OSError as error:
         raise DefsError(f"{path}: {error}") from error
     if len(raw) > MAX_BYTES or b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
-        raise DefsError(f"{path}: not an MTune definition file")
-    raw = re.sub(rb"^(\xef\xbb\xbf)?\s*<\?xml.*?\?>", b"", raw, count=1, flags=re.DOTALL)
+        raise DefsError(f"{path}: not an MTune data file")
     try:
-        return ET.fromstring(raw.decode("cp1252", "replace"))
+        text = raw[3:].decode("utf-8", "replace") if raw.startswith(b"\xef\xbb\xbf") else raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252", "replace")
+    try:
+        return ET.fromstring(re.sub(r"^\s*<\?xml.*?\?>", "", text, count=1, flags=re.DOTALL))
     except ET.ParseError as error:
         raise DefsError(f"{path}: not valid XML ({error})") from error
 
@@ -118,12 +122,12 @@ def load(folder: str | Path) -> Defs:
     texts = {}
     if (folder / "helpDef.eng.xml").is_file():
         texts = {e.get("name", ""): " ".join("".join(e.itertext()).split())
-                 for e in _root(folder / "helpDef.eng.xml").iter("HelpDef")}
+                 for e in read_xml(folder / "helpDef.eng.xml").iter("HelpDef")}
     settings: dict[str, Setting] = {}
     for file in ("ecuSettingsDefinitions.xml", "pdmSettingsDefinitions.xml"):
         if not (folder / file).is_file():
             continue
-        for e in _root(folder / file).iter("ECUSetting"):
+        for e in read_xml(folder / file).iter("ECUSetting"):
             name = e.get("name", "")
             settings.setdefault(name, Setting(
                 name, e.get("type", ""), _number(e.get("minValue")), _number(e.get("maxValue")),
@@ -132,7 +136,7 @@ def load(folder: str | Path) -> Defs:
                 texts.get(name, ""), "noscalesave" in e.get("spec", ""), e.get("scaleLink", "")))
     channels: dict[int, Channel] = {}
     if (folder / "ecuRealtimeDataDefinitions.xml").is_file():
-        root = _root(folder / "ecuRealtimeDataDefinitions.xml")
+        root = read_xml(folder / "ecuRealtimeDataDefinitions.xml")
         groups = {e.get("groupID"): e.get("name", "") for e in root.iter("ECURealtimeGroupDesc")}
         owner = {id(item): groups.get(g.get("groupID"), "") for g in root.iter("ECURealtimeGroup") for item in g}
         for e in root.iter("ECURealtimeDataItem"):

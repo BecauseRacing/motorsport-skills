@@ -53,19 +53,25 @@ Open icon; GEN2 manuals say this works from inside MTune with no download [pdf: 
 [pdf: race-gen2 p7]. A base map is one car's tune, saved on one ECU model and MTune version
 (148 of 172 with 1.157) [maps: Fileinfo Softwareversion]. Engine pages: [engines.md](engines.md).
 
-**Ranking.** `maxxecu_basemap.py --mtune DIR` reads every full base map and scores it from what the
-file holds, not from its name alone:
+**Ranking.** `maxxecu_basemap.py --mtune DIR` reads every full base map and scores it as a donor of
+VE, spark and lambda tables, from what the file holds [assumed weights]. Each candidate line shows what
+fits and what differs:
 
 | Fact | Read from | Weight |
 | --- | --- | --- |
-| Words of `--engine` in the file name | file name | up to 30 |
+| Words of `--engine` in the file name | file name; `K20A2` half-matches `K20`, `K20Z4` | up to 30 |
 | Cylinder count | `Engine Cylcount` | 40, minus 10 per cylinder off |
 | Displacement | `Engine Volume` | up to 20 (0 beyond 1.5x) |
-| Trigger decoder | `Trigger Wheeltype`; teeth only when it is 1 | 20 same decoder, +10 same missing-tooth wheel, -10 other decoder |
-| Injector flow | `Fuel Injflow` | up to 10 (0 beyond 2x) |
-| E-throttle, ITB | `DBW Enable`, VE Y axis source 19/204 | 10 each |
-| Boosted | VE MAP axis top above 125 kPa, or boost cut on | 10 |
-| Fuel, ECU model | `Fuel StoichAFR`, `EcuHWType` | 5 each |
+| Boosted engine: load axis | VE Y axis: MAP above 125 kPa or boost cut on / MAP NA only / TPS (19, 204) | +25 / -15 / -30 |
+| NA engine: load axis | TPS axis wanted for ITBs, MAP otherwise | +15 or +10; -5 for the other |
+| Ignition mode | `Ign Method` vs `--ignition` | +10, -5 |
+| E-throttle | `DBW Enable` vs `--throttle` (set up from its own pages either way) | +5, -5 |
+| Trigger decoder (with `--trigger-id` or a missing-tooth `--trigger`) | `Trigger Wheeltype`; teeth only when it is 1 | +15, +5 same wheel, -5 other |
+| Injector flow | `Fuel Injflow` | up to 5 |
+| Fuel | `Fuel StoichAFR` | +5; -10 for an alcohol map on a petrol engine |
+| ECU model | `EcuHWType` | +5 |
+
+The decoder weighs little because the trigger can come from another map (`--trigger-from`, below).
 
 Rank the trigger by the decoder, not by the tooth fields. `Trigger Toothcount` and
 `Trigger Missingtoothcount` describe the wheel only when `Trigger Wheeltype` is 1 (missing tooth,
@@ -78,6 +84,31 @@ the right block but cable throttle, or the right decoder but another fuel, can s
 start. A same-engine map is the best shape reference for VE, spark and VVT. The script warns when the
 base map is boosted and the engine NA (or the reverse), and cuts spark when the base map is not petrol
 and the engine is (section 5).
+
+**Trigger from another map.** Tables and trigger often have different best donors: the K20 maps hold
+decoders 21 (K20 NA), 22 (K20Z4 Turbo) and 30 (K20_24 NA), and only the turbo map has boost tables
+[maps: Trigger Wheeltype]. `--trigger-from MAP` (a path, or words of a base map name) copies every
+setting of Inputs > Trigger/Home inputs and of the cam position inputs: names starting with
+`Trigger ` (decoder, teeth, first tooth angle, cam window, advanced tolerances, filters, arming
+levels), `Home ` (HOME/cam input type, pull-up, polarity, pulse filter), `Trig voltage ` (arming
+voltage curves) and `CamPos n ` (cam position sensors: source, teeth, offset, filter) [maps]
+[mtune: ecuSettingsDefinitions.xml]. Fields the source's decoder ignores and never-written values are
+skipped. Not copied: `Cylinder TDC n` (engine block) and VVT control (targets, PID, outputs), which
+stay the base map's. The copied first tooth angle is a different car's sensor and wheel position:
+the changes file marks it CHECK WITH A TIMING LIGHT (section 6 step 6). The script warns when the
+decoder of the base (or of `--trigger-from`) differs from `--trigger-id`, or from the best name match,
+and when maps of the same engine disagree. Decoder numbers are not documented: confirm the wheel with
+the trigger logger ([trigger.md](trigger.md)).
+
+**Base map leftovers the script reports.** Z axes on VE, spark or lambda: blocks switched by a user
+output, internal output or input. The K20Z4 Turbo VE table has two blocks on channel GPO out 3 [411] (Z 0
+and 10), while its user output 3 has no conditions and output 1 is the one named "Vtec" [maps: VE
+Table 1, GPO 1 Textname]. A user output reads 0 % when off, so the first block runs [inferred]
+[mtune: ecuRealtimeDataDefinitions.xml]; between Z values blocks blend [help: mtune-true_4d]. Also
+reported: dual VE (`Fuel Inj Type` not 0), active extra fuel and ignition tables (function numbers
+111, 113, 121 not resolved), user outputs the base tuner named or changed from the default tune,
+`VVT1 Enable Testmode` on (27 maps; VVT2 16) [maps: VVT1 Enable Testmode], and `Inhibit Fuel`/`Inhibit Ignition`
+(0 in all 165 vendor maps that hold them: the tune fires coils and injectors as written).
 
 **The default tune.** `--base default` uses `default.MaxxECU-save` (GEN1) or `default2.MaxxECU-save`
 (GEN2) from the MTune folder [mtune: default.MaxxECU-save]. Its values are placeholders for a 2.0 L
@@ -112,13 +143,29 @@ Work top to bottom; the script writes the items marked W and lists the rest as "
 4. **Ignition** (Ignition > Ignition settings): W `Ign Method` 0/1/2 = distributor/wasted/COP
    [inferred: maps], W `Ign Dwelltime` in ms at 14 V, 0.2-10 [mtune: helpDef.eng.xml,
    ecuSettingsDefinitions.xml]. Dwell table, polarity and system delay: [ignition.md](ignition.md).
-5. **Injectors and fuel** (Fuel > Fuel Inj General): W `Fuel InjectorPredef` 0 (user defined) when
+5. **Injectors and fuel** (Fuel > Fuel Inj General): `--injector-preset` reads a preset (below).
+   W `Fuel InjectorPredef` 0 (user defined) when
    the injector differs from the base, W `Fuel Injflow` in cc/min **at 3 bar**, W `Fuel pressureadj`
    (bar, 2.0-7.0; returnless: the gauge rail pressure, section 4), W `Fuel Injdeadtime TimePt` on the base list's volts, W `Fuel Injdrv Use PHDriver`
    (on below 8 ohm), W `Fuel StoichAFR` (AFR x 10) [help: settings-fuel-fuel_inj_general]
    [mtune: ecuSettingsDefinitions.xml]. By hand: injection method (`Fuel Injmethod` numbers are not
    resolved, [fuel.md](fuel.md) section 6), flow tracking, pressure tracking (returnless: "Fixed
    value, fixed pressure" or a fuel pressure sensor), flex fuel.
+   **Presets.** The MTune program folder holds `predef/NNNNN - name.xml`: 98 injector files (index
+   10101-10199), plus e-throttle PID and PWM solenoid files [mtune: predef]. An injector file holds
+   `Fuel Injflow` (at 3 bar), peak and hold current (mA), the P&H flag and dead time: a list on
+   battery volts, or in 4 files (10196-10199) a table of battery volts by fuel pressure, with a pulse
+   width adder table by pressure. `--injector-preset 10196` or `--injector-preset ID1050X` writes
+   flow, currents and the dead-time list; a volts x pressure table gives its row at the pressure
+   across the injector at idle (the row axis read as that pressure [assumed]). A preset table of the
+   same size as the base's is written whole and switched on (`Primary Injectors Deadtime Type` 1,
+   `Fuel PW Adder Enable` 1); a one-row base table gets the row; otherwise the script says so.
+   `Fuel InjectorPredef` stays 0: the tune holds the values. Flags given explicitly win.
+   **Nearly listed.** Match by part number, not by the size in the name: `10192 ID 1050` holds
+   928 cc/min, `10196 ID1050XDS` (the ID1050X) 1077 [mtune: predef]. Same part at another
+   pressure (`Bosch 440cc@5.0bar`): use the 3-bar file or convert. Same family, other size: take flow
+   and the dead-time curve from the data sheet (`--injector-flow`, `--deadtime`), not from the
+   neighbour. Vendor flows are E85-bench figures [help: settings-fuel-fuel_inj_general].
 6. **Sensors** (Inputs > Sensors): CLT and IAT types (`CLTSensor Predef`, `IATSensor Predef` name
    the base car's sensors) [maps]. TPS closed and open with "Get current voltage"; W `TPS Voltage
    Closed/Open` only when measured values are given [mtune: helpDef.eng.xml]. With e-throttle the
@@ -202,11 +249,13 @@ Table sizes cannot change outside MTune: the file stores memory addresses, so `a
 values and cells, never counts [maps: VE Table 1] (see `maxxecu_save.py`). The script rescales
 `VE Table 1`, `IgnAdv Table 1` and `Lambda Table 1` on their own axes (each table has its own):
 
-- **RPM (X, channel 61).** Bins up to idle + 500 rpm stay; the rest are spread evenly up to rev
-  limit + 200 rpm, rounded to 50 [assumed]. Only when a rev limit is given.
+- **RPM (X, channel 61).** Left alone when it already ends between the rev limit and 1000 rpm above.
+  Else bins up to idle + 500 rpm stay; the rest are spread evenly up to rev limit + 200 rpm, rounded
+  to 50 [assumed]. Only when a rev limit is given.
 - **MAP (Y, channel 20).** NA: left alone when the top is 95-130 kPa, else ends at 105. Boosted:
-  bins up to 100 kPa stay (thinned evenly if needed), about one bin per 40 kPa of boost up to peak
-  MAP + 10 %, never below the boost cut [assumed]. A TPS axis (19, 204) is left as it is.
+  left alone when the top covers peak MAP + 10 % (and the boost cut) with less than 35 % to spare;
+  else bins up to 100 kPa stay (thinned evenly if needed), about one bin per 40 kPa of boost up to
+  peak MAP + 10 %, never below the boost cut [assumed]. A TPS axis (19, 204) is left as it is.
 - **Cells.** A stretched axis is not just relabelled: every Z block is re-interpolated from the old
   cells at the new breakpoints, holding the edges (past the old top RPM the last column repeats). Above the base map's last MAP row, spark drops 0.15 deg per kPa (about 1 deg per psi) and
   lambda 0.001 per kPa, down to a fuel floor (0.76 gasoline, 0.78 ethanol, 0.72 methanol) [assumed].
@@ -232,17 +281,22 @@ Lambda targets: MaxxECU stores lambda only, range 0.2-2.4 [help: settings-tuning
 
 ## 6. First-start checklist
 
-Fuel stays disabled until step 7, ignition until step 6. "Disable fuel" stops injectors and pump, "Disable
-ignition" stops coils; both are under Inputs > Trigger/Home inputs, Trigger angle options
+Coils and injectors stay disconnected (connectors off, or their supply fuse or relay out) until fuel
+and ignition are disabled and the output functions are checked: a vendor tune holds `Inhibit Fuel` and
+`Inhibit Ignition` 0 (all 165 maps that hold them), so writing it with them connected and the key on can fire coils and inject fuel
+[maps: Inhibit Fuel]. Fuel stays disabled until step 7, ignition until step 6. "Disable fuel" stops
+injectors and pump, "Disable ignition" stops coils; both are under Inputs > Trigger/Home inputs, Trigger angle options
 (`Inhibit Fuel`, `Inhibit Ignition`) [help: settings-inputs-triggers] [pdf: quickstart p11].
 The engine settings page now only points there [help: settings-configuration-engine_settings]; the
 screenshot on the engine start page still shows the old place [help: solutions_and_faq-engine_start].
 The script does not write these switches: the number MTune stores for "on" is not established.
 Tick them in MTune.
 
-1. **Load and power.** Open the new tune in MTune and write it. ECU on, laptop on USB. Battery
-   voltage [21] matches a meter. Error code 29 at power-on means MAP read 40 kPa or less with the
-   engine off [help: information-error_codes-29].
+1. **Write with coils and injectors disconnected.** Open the new tune in MTune, key on, laptop on
+   USB, write it. Tick Disable fuel and Disable ignition at once. In Outputs > Output config check
+   every injector and coil output, and the user outputs the base car left (section 2), against your
+   wiring. Key off, then reconnect coils and injectors. Battery voltage [21] matches a meter. Error
+   code 29 at power-on means MAP read 40 kPa or less with the engine off [help: information-error_codes-29].
 2. **Sensors at key-on** (RealTime Data): CLT [18] and IAT [17] near ambient on a cold engine, MAP
    [20] near local baro, TPS [19] 0 % closed and 100 % open (pedal with e-throttle) [pdf: quickstart p10].
    A lambda reading of 0.001 or 0.002 is a sensor state (warm-up, error), not a mixture
@@ -305,8 +359,11 @@ Output, run against MTune 1.162.1:
   `Revlimit RPM` 7000, `BoostCut MAP level` 241, `Ign Dwelltime` 2.2, and the three tables on RPM to
   7200 and MAP to 250 kPa. Cylinders, firing order, `Ign Method` and boost cut on already matched.
 
-`maxxecu_tune.py apply` wrote the new tune and `check` gave 0 errors and one informational
-finding: knock, oil and EGT cuts off. The script was also run on all 172 base map files with two
+- Leftovers reported: user output 1 "Termostat", the VVT1 and VVT2 solenoid tests enabled, and
+  `Inhibit Fuel`/`Inhibit Ignition` 0, so the tune is written with coils and injectors disconnected.
+
+`maxxecu_tune.py apply` wrote the new tune and `check` gave 0 errors and two informational
+findings: E85 stoich (tables made for that fuel) and knock, oil and EGT cuts off. The script was also run on all 172 base map files with two
 fact sets (petrol NA four; petrol returnless six at 1.8 bar), and `apply` accepted every resulting
 file; the 6 partial files are refused as a base.
 
@@ -324,7 +381,9 @@ python scripts/maxxecu_basemap.py --engine-file engine.json --mtune "<MTune fold
 python scripts/maxxecu_tune.py apply base.MaxxECU-save changes.json -o new.MaxxECU-save --mtune "<MTune folder>"
 # 4. Lint and compare.
 python scripts/maxxecu_tune.py check new.MaxxECU-save --mtune "<MTune folder>"
-python scripts/maxxecu_tune.py diff base.MaxxECU-save new.MaxxECU-save
+python scripts/maxxecu_tune.py diff base.MaxxECU-save new.MaxxECU-save --only "Trigger,VE Table*"
+# Someone else's tune: which vendor file it started from, then what changed since.
+python scripts/maxxecu_tune.py origin their.MaxxECU-save --mtune "<MTune folder>"
 # 5. Open new.MaxxECU-save in MTune, set the "by hand" list, then section 6.
 ```
 
@@ -350,5 +409,9 @@ absolute. Exit codes: 0 ok, 1 a check found an error, 2 bad input.
 - Returnless rail with pressure tracking left on "Fixed value": the ECU assumes constant pressure
   across the nozzle, so it runs rich in vacuum and lean in boost.
 - Disable fuel or Disable ignition still ticked, or the lock angle still on, after the first start.
+- A tune written with coils and injectors connected before fuel and ignition were disabled.
+- A VE or spark table with a Z axis on a user output (VTEC) whose output has no conditions or drives
+  no pin: one block is never used, or the wrong one always is.
+- First tooth angle taken from another map and never checked with a light.
 - A GEN1 map on GEN2 hardware (or the reverse): outputs the ECU lacks stay assigned.
 - 2-3 cylinder tune refused by the limits check: the limit is stale, not the value.

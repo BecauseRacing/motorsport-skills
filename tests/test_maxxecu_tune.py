@@ -283,7 +283,40 @@ class DiffTest(Base):
     def test_defaults_lists_changes_from_default_tune(self):
         code, out, _ = run("defaults", self.tune, "--mtune", self.mtune())
         self.assertEqual(code, 0)
+        self.assertIn("Revlimit 1", out)  # summary per group first
+        self.assertNotIn("6500 -> 7000", out)
+        code, out, _ = run("defaults", self.tune, "--mtune", self.mtune(), "--only", "Revlimit")
         self.assertIn("Revlimit RPM: 6500 -> 7000", out)
+
+    def test_diff_only_keeps_prefix_and_glob_matches(self):
+        b = self.write("b.MaxxECU-save", TUNE.replace(">7000<", ">7200<").replace("70,80,90", "70,85,90")
+                       .replace('Volume">2000<', 'Volume">1998<'))
+        code, out, _ = run("diff", self.tune, b, "--only", "revlimit,VE*")
+        self.assertIn("Revlimit RPM: 7000 -> 7200", out)
+        self.assertIn("[table] VE Table 1", out)
+        self.assertNotIn("Engine Volume", out)
+        code, out, _ = run("diff", self.tune, b, "--only", "Engine")
+        self.assertIn("Engine Volume", out)
+        self.assertNotIn("Revlimit", out)
+
+    def test_origin_finds_the_closest_vendor_file(self):
+        mt = self.mtune()
+        self.write("MTune/BaseMaps/Engine/Far away.MaxxECU-save",
+                   with_items(TUNE, Engine_Volume=3000, Fuel_Injflow=1000, Revlimit_Ctrlrange=200).replace("70,80,90", "1,2,3"))
+        mine = self.write("mine.MaxxECU-save", TUNE.replace(">7000<", ">7100<"))
+        code, out, _ = run("origin", mine, "--mtune", mt)
+        self.assertEqual(code, 0)
+        lines = [ln for ln in out.splitlines() if "settings" in ln and "cells" in ln and "BaseMaps" in ln or
+                 "default" in ln and "cells" in ln]
+        self.assertIn("Acme 2.0 turbo", lines[0])
+        self.assertIn("     1 settings      0 cells", lines[0])
+        self.assertIn("Next: maxxecu_tune.py diff", out)
+
+    def test_origin_skips_unused_and_never_written_fields(self):
+        a = save.parse(with_items(TUNE, Trigger_Wheeltype=22, Trigger_Toothcount=60).encode("latin-1"))
+        b = save.parse(with_items(TUNE, Trigger_Wheeltype=22, Trigger_Toothcount=12,
+                                  Trigger_Adv_Crank_Tolerance=90).encode("latin-1"))
+        self.assertEqual(tool.distance(a, b), (0, 0))  # unused teeth; 6553.5 = never written
 
 
 class CheckTest(Base):
@@ -411,6 +444,40 @@ class CheckTest(Base):
         self.assertIn("lambda-corr-limit", self.ids(self.write("a3.MaxxECU-save", lam)))
         lam = with_items(lam, Lambdareg_Type=0)
         self.assertNotIn("lambda-corr-limit", self.ids(self.write("a4.MaxxECU-save", lam)))
+
+    def test_lambda_leaner_with_boost_and_high_lambda_in_boost(self):
+        good = with_table(TUNE.replace("Lambda Table 1", "Old Lambda"), "Lambda Table 1", "1000,4000,7000",
+                          "100,180,220", [[0.86] * 3, [0.8] * 3, [0.78] * 3])
+        found = self.ids(self.write("g.MaxxECU-save", good))
+        self.assertFalse({"lambda-leaner-with-boost", "lambda-high-boost"} & found)
+        bad = with_table(TUNE.replace("Lambda Table 1", "Old Lambda"), "Lambda Table 1", "1000,4000,7000",
+                         "120,180,220", [[0.86] * 3, [0.95] * 3, [0.95] * 3])
+        found = self.ids(self.write("b.MaxxECU-save", bad))
+        self.assertTrue({"lambda-leaner-with-boost", "lambda-high-boost"} <= found)
+
+    def test_cop_on_missing_tooth_without_home_is_error_21(self):
+        t = with_items(TUNE, Trigger_Wheeltype=1, Ign_Method=2, **{"Trigger_Missing_tooth_Camsync": 0})
+        self.assertIn("sequential-no-home", self.ids(self.write("s.MaxxECU-save", t)))
+        t = with_items(t, **{"Trigger_Missing_tooth_Camsync": 1})
+        self.assertNotIn("sequential-no-home", self.ids(self.write("s2.MaxxECU-save", t)))
+
+    def test_alcohol_stoich_is_named_in_check_and_info(self):
+        t = self.write("e.MaxxECU-save", with_items(TUNE, Fuel_StoichAFR=97))
+        self.assertIn("alcohol-tables", self.ids(t))
+        self.assertNotIn("alcohol-tables", self.ids(self.tune))
+        self.assertIn("AFR 9.7, E85", run("info", t)[1])
+
+    def test_boost_target_unit_follows_the_pressure_mode(self):
+        t = with_table(with_items(TUNE, ClosedBoost_BoostTablePressureMode=0), "ClosedBoost Target1 Table",
+                       "0,50,100", "1000,4000,7000", [[100] * 3] * 3, xs=19, ys=61)
+        code, out, _ = run("show", self.write("t.MaxxECU-save", t), "ClosedBoost Target1 Table")
+        self.assertIn("kPa abs (target MAP", out)
+        t = with_items(t, ClosedBoost_BoostTablePressureMode=2)
+        self.assertIn("above current baro", run("show", self.write("t2.MaxxECU-save", t), "ClosedBoost Target1 Table")[1])
+
+    def test_show_says_how_to_narrow(self):
+        code, out, _ = run("show", self.tune, "e", "--limit", "2")
+        self.assertIn("Narrow it", out)
 
     def test_rules_that_need_mtune(self):
         mt = self.mtune()
@@ -566,6 +633,38 @@ class LatinTest(Base):
         self.assertEqual(t.encoding, "cp1252")
         code, out, _ = run("info", path)
         self.assertIn("cp1252", out)
+
+
+class ReviewFixesTest(Base):
+    def test_default_protocol_ids_are_the_can_tool_ids(self):
+        # v1.3 ends at 0x542 with a hole at 0x529..0x52F and none at 0x53A..0x53F [dbc: 0x520]
+        for proto, cid, hit in (("2", 0x53A, False), ("2", 0x540, True), ("1", 0x525, False), ("1", 0x524, True)):
+            t = save.parse(with_items(TUNE, CAN_Protocol_MaxxECU=proto, CAN_MaxxecuProt_Bus=0,
+                                      CANOutVal_1_Enable=1, CANOutVal_1_MsgID=cid, CANOutVal_1_Bus=0).encode("latin-1"))
+            self.assertEqual("can-default-overlap" in [f.id for f in tool.can_checks(t)], hit, (proto, hex(cid)))
+
+    def test_write_into_a_missing_folder_is_one_line_exit_2(self):
+        ch = self.write("c.json", json.dumps({"changes": [{"name": "Revlimit RPM", "value": 7100}]}))
+        code, _, err = run("apply", self.tune, ch, "-o", str(self.dir / "no" / "o.MaxxECU-save"))
+        self.assertEqual(code, 2)
+        self.assertEqual(len(err.strip().splitlines()), 1, err)
+
+    def test_missing_or_broken_definitions(self):
+        root = Path(self.mtune())
+        ch = self.write("c.json", json.dumps({"changes": [{"name": "Revlimit RPM", "value": 7100}]}))
+        for broken in ("<ECUSettingsDefinitions>", None):
+            defs = root / "ecuSettingsDefinitions.xml"
+            if broken is None:
+                defs.unlink()
+            else:
+                defs.write_text(broken)
+            code, _, err = run("check", self.tune, "--limits", "--mtune", str(root))
+            self.assertEqual(code, 2, err)
+            self.assertIn("--limits", err)
+            code, out, err = run("apply", self.tune, ch, "-o", str(self.dir / "x.MaxxECU-save"), "--dry-run",
+                                 "--mtune", str(root))
+            self.assertEqual(code, 0, err)
+            self.assertIn("limits not checked", out)
 
 
 if __name__ == "__main__":

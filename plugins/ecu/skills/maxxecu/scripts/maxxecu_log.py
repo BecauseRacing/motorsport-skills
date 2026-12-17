@@ -33,12 +33,17 @@ cam 999.9 (invalid) are states, never measurements.
 Reads text only: tab (.MaxxECU-Log/.maxxlog), comma or semicolon CSV, a decimal comma in tab or
 semicolon files, and those inside a zip log. A binary log (the compressed format of MTune 1.154 and
 newer is not documented) stops with how to save it again as text from MTune's log viewer.
+
+Exit codes: 0 ok; 1 findings (match: the log does not fit the tune, events: a problem event, tipin:
+a lean or rich response); 2 bad input (one line on stderr).
 """
 
 from __future__ import annotations
 
 import argparse
 import bisect
+from array import array
+from collections import Counter
 import json
 import math
 import re
@@ -173,7 +178,7 @@ def meaning(cid: int, v: float) -> Optional[str]:
         return {0: "Off", 1: "Active", 2: "Hold"}.get(int(v))
     if cid in LAMBDA_IDS:
         return LAMBDA_STATUS.get(round(v, 3))
-    if cid in CAM_IDS and abs(v - 999.9) < 0.05:
+    if cid in CAM_IDS and cam_invalid(v):
         return "Invalid"
     return None
 
@@ -199,6 +204,10 @@ def ch_info(cid: int) -> Tuple[str, Optional[float], Optional[float]]:
     return "", None, None
 
 
+def cam_invalid(v: float) -> bool:
+    return abs(v - 999.9) < 0.05
+
+
 def bits(value: float, names: List[str]) -> str:
     v = int(value) if math.isfinite(value) else 0
     if v == 0:
@@ -214,7 +223,7 @@ class Log:
         self.fmt = ""
         self.names: List[str] = []           # header label without the [ID]
         self.ids: List[Optional[int]] = []
-        self.cols: List[List[float]] = []
+        self.cols: List[array] = []           # one array('d') per header cell
         self.time: List[float] = []
         self.issues: List[str] = []
         self.time_source = ""
@@ -292,7 +301,9 @@ def read_log(path: str, rate_hz: Optional[float] = None) -> Log:
             raw = p.read_bytes()
     except (OSError, zipfile.BadZipFile, RuntimeError, NotImplementedError) as error:
         raise LogError(f"{path}: {error}") from error
-    _parse_text(log, raw)
+    lines = _lines(log, raw)
+    del raw  # the bytes are not needed past this point; a log can be hundreds of MB
+    _parse_lines(log, lines)
     _build_time(log, rate_hz)
     return log
 
@@ -312,7 +323,8 @@ def _cells(line: str, sep: str, width: int) -> List[str]:
     return parts
 
 
-def _parse_text(log: Log, raw: bytes) -> None:
+def _lines(log: Log, raw: bytes) -> List[str]:
+    """The non-empty text lines of a text log; LogError for a binary file."""
     if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
         raw = raw.decode("utf-16").encode("utf-8")  # a CSV re-saved as "Unicode text"
         raw = b"\xef\xbb\xbf" + raw
@@ -323,7 +335,16 @@ def _parse_text(log: Log, raw: bytes) -> None:
                        f"format that is not documented [help: software_releases-1_154, software_releases-1_158]: "
                        + EXPORT_HINT)
     text = raw.decode("utf-8-sig", "replace") if raw[:3] == b"\xef\xbb\xbf" else raw.decode("latin-1")
-    lines = [ln for ln in text.splitlines() if ln.strip()]
+    return [ln for ln in text.splitlines() if ln.strip()]
+
+
+def _number(x: str, sep: str) -> float:
+    """A cell: empty = missing (NaN); tab or ; files may use a decimal comma. ValueError when not a number."""
+    x = x.strip()
+    return float(x if sep == "," else x.replace(",", ".")) if x else math.nan
+
+
+def _parse_lines(log: Log, lines: List[str]) -> None:
     if len(lines) < 2:
         raise LogError(f"{log.path}: no data rows")
     head = lines[0]
@@ -331,10 +352,7 @@ def _parse_text(log: Log, raw: bytes) -> None:
     cells = _cells(head, sep, 0)
     if not any(HEADER.match(c.strip()) for c in cells):
         raise LogError(f"{log.path}: header has no 'Name [ID]' columns; not a MaxxECU log")
-    widths: Dict[int, int] = {}
-    for ln in lines[1:50]:
-        k = len(_cells(ln, sep, 0))  # without trailing empty cells
-        widths[k] = widths.get(k, 0) + 1
+    widths = Counter(len(_cells(ln, sep, 0)) for ln in lines[1:50])  # without trailing empty cells
     usual = max(widths, key=widths.get)
     if sep == "," and usual != len(cells):
         merged, part = [], ""  # a user label with a comma in it splits a CSV header cell
@@ -365,7 +383,7 @@ def _parse_text(log: Log, raw: bytes) -> None:
             else:
                 log.by_id[cid] = k
     width = len(cells)
-    cols: List[List[float]] = [[] for _ in range(width)]
+    rows: List[List[float]] = []
     bad_rows = bad_cells = 0
     for ln in lines[1:]:
         parts = _cells(ln, sep, width)
@@ -373,19 +391,24 @@ def _parse_text(log: Log, raw: bytes) -> None:
             bad_rows += 1
             continue
         if HEADER.match(parts[0].strip()) and parts[0].strip() == cells[0]:
-            log.restarts.append(len(cols[0]))  # a second header: two logs joined
+            log.restarts.append(len(rows))  # a second header: two logs joined
             continue
-        for k, x in enumerate(parts):
-            x = x.strip()
-            if not x:
-                cols[k].append(math.nan)  # an empty cell is a missing value, not a bad one
-                continue
+        try:  # fast path: every cell a number
+            rows.append(list(map(float, parts)) if sep == "," or "," not in ln else [_number(x, sep) for x in parts])
+            continue
+        except ValueError:
+            pass
+        row = []
+        for x in parts:
             try:
-                v = float(x if sep == "," else x.replace(",", "."))  # tab or ; files may use a decimal comma
+                row.append(_number(x, sep))
             except ValueError:
-                v = math.nan
+                row.append(math.nan)
                 bad_cells += 1
-            cols[k].append(v)
+        rows.append(row)
+    del lines[:]
+    cols = [array("d", c) for c in zip(*rows)] if rows else [array("d") for _ in range(width)]
+    del rows
     if bad_rows:
         log.issues.append(f"{bad_rows} rows with the wrong number of cells skipped")
     if bad_cells:
@@ -459,7 +482,7 @@ def valid(cid: int, v: float) -> bool:
         return False
     if cid in LAMBDA_IDS:
         return v > 0.0025
-    return not (cid in CAM_IDS and abs(v - 999.9) < 0.05)
+    return not (cid in CAM_IDS and cam_invalid(v))
 
 
 CLIP_IDS = (20, 214, 499, 804, 1230)  # pressures whose sensor or calibration can saturate
@@ -542,7 +565,7 @@ def rate(log: Log, col: Sequence[float], window: float = 0.1) -> List[float]:
     """Per-second derivative over about +/- window s; logged values are step-held, so not finer."""
     t, n = log.time, len(col)
     out = [0.0] * n
-    window = max(window, 1.01 * (pct([b - a for a, b in zip(t, t[1:])], 50) if n > 1 else 0.0))
+    window = max(window, 1.01 * median_step(t, 0.0))
     j0 = j1 = 0
     for i in range(n):
         while j0 < i and t[i] - t[j0] > window:
@@ -554,6 +577,11 @@ def rate(log: Log, col: Sequence[float], window: float = 0.1) -> List[float]:
         if dt > 0 and finite(col[j1]) and finite(col[j0]):
             out[i] = (col[j1] - col[j0]) / dt
     return out
+
+
+def median_step(t: List[float], default: float) -> float:
+    """Median time between rows, s; `default` for a log of one row."""
+    return pct([b - a for a, b in zip(t, t[1:])], 50) if len(t) > 1 else default
 
 
 def pct(vals: List[float], p: float) -> float:
@@ -811,17 +839,14 @@ def channel_flags(log: Log, cid: int, col: List[float], run: List[bool]) -> List
     flags = []
     if not vals:
         return ["no numbers"]
-    if cid in CAM_IDS and all(abs(v - 999.9) < 0.05 for v in vals):
+    bad = sum(map(cam_invalid, vals)) if cid in CAM_IDS else 0
+    if bad == len(vals):
         return ["always 999.9 = invalid (no cam signal or not set up)"]
-    if cid in CAM_IDS and any(abs(v - 999.9) < 0.05 for v in vals):
-        flags.append(f"{sum(abs(v - 999.9) < 0.05 for v in vals)} rows invalid (999.9)")
-        vals = [v for v in vals if abs(v - 999.9) >= 0.05]
+    if bad:
+        flags.append(f"{bad} rows invalid (999.9)")
+        vals = [v for v in vals if not cam_invalid(v)]
     if cid in LAMBDA_IDS:
-        codes = {}
-        for v in vals:
-            for code, what in LAMBDA_STATUS.items():
-                if abs(v - code) < 1e-6:
-                    codes[what] = codes.get(what, 0) + 1
+        codes = Counter(what for v in vals for code, what in LAMBDA_STATUS.items() if abs(v - code) < 1e-6)
         flags += [f"{n} rows {what}" for what, n in codes.items()]
         vals = [v for v in vals if valid(cid, v)]
     if 675 <= cid <= 700 and any(abs(v + 0.1) < 1e-6 for v in vals):
@@ -851,7 +876,7 @@ def cmd_info(args) -> int:
     log = read_log(args.log, args.rate)
     t = log.time
     steps = [b - a for a, b in zip(t, t[1:])]
-    med = pct(steps, 50) if steps else math.nan
+    med = median_step(t, math.nan)
     gaps = [(t[i], s) for i, s in enumerate(steps) if s > args.gap]
     run = running(log, args.min_rpm)
     cuts = {i + 1 for i, s in enumerate(steps) if s > args.gap} | set(log.restarts)  # a segment ends at a gap or join
@@ -909,19 +934,18 @@ def cmd_channels(args) -> int:
         return 0
     run = running(log, args.min_rpm)
     mask = select(log, args)
-    rows, out = [], []
+    rows, out, every = [], [], all(mask)
     pat = re.compile(args.pattern, re.I) if args.pattern else None
     for k, (name, cid) in enumerate(zip(log.names, log.ids)):
         if cid is None or (pat and not pat.search(f"{name} {cid} {CH.get(cid, ('',))[0]}")):
             continue
-        col = [v for v, m in zip(log.cols[k], mask) if m]
-        vals = [v for v in col if finite(v)]
         flags = channel_flags(log, cid, log.cols[k], run)
         if args.changing and "constant" in flags:
             continue
-        vals = [v for v in vals if valid(cid, v)]  # lambda states and cam 999.9 are not measurements
+        # lambda states and cam 999.9 are not measurements
+        vals = [v for v, m in zip(log.cols[k], mask) if (every or m) and valid(cid, v)]
         unit = ch_info(cid)[0]
-        codes = sorted({v for v in vals if meaning(cid, v)})
+        codes = sorted(v for v in set(vals) if meaning(cid, v))
         if codes and len(codes) <= 8:
             flags = flags + ["values: " + ", ".join(f"{fmt(v)}={meaning(cid, v)}" for v in codes)]
         mean = sum(vals) / len(vals) if vals else math.nan
@@ -1003,6 +1027,17 @@ def cmd_show(args) -> int:
     return 0
 
 
+def write_out(path: Path, data: bytes, force: bool, hint: str) -> None:
+    """Create the file, or replace it with --force; created exclusively, so no other writer is overwritten."""
+    try:
+        with open(path, "wb" if force else "xb") as fh:
+            fh.write(data)
+    except FileExistsError:
+        raise LogError(f"{path} exists ({hint})") from None
+    except OSError as error:
+        raise LogError(f"{path}: {error.strerror or error}") from None
+
+
 def cmd_extract_tune(args) -> int:
     log = read_log(args.log)
     if not log.tune_bytes:
@@ -1010,10 +1045,8 @@ def cmd_extract_tune(args) -> int:
     out = Path(args.out) if args.out else Path(args.log).with_suffix(".MaxxECU-save")
     if out.resolve() == Path(args.log).resolve():
         raise LogError("the output would replace the input")
-    if out.exists() and not args.force:
-        raise LogError(f"{out} exists (use --force or --out)")
     ms.parse(log.tune_bytes, log.tune_name)  # refuse to write something that is not a tune
-    out.write_bytes(log.tune_bytes)
+    write_out(out, log.tune_bytes, args.force, "use --force or --out")
     print(f"wrote {out} ({len(log.tune_bytes)} bytes) from {Path(log.tune_name).name}")
     return 0
 
@@ -1044,10 +1077,6 @@ def table_track(log: Log, tbl: "ms.Table", why: str) -> Tuple[Optional[Callable[
 
 def lambda_table(tune) -> Optional["ms.Table"]:
     return tune.table("Lambda Table 1") or tune.table("Lambda Table")
-
-
-def ign_table(tune) -> Optional["ms.Table"]:
-    return tune.table("IgnAdv Table 1")
 
 
 def _compare(rows: List[int], logged: List[float], expect: Callable[[int], float], tol: float) -> Optional[dict]:
@@ -1094,7 +1123,7 @@ def cmd_match(args) -> int:
                 f"{c['n']} rows within {args.lambda_tol:g}, median diff {c['median']:+.3f} (log - tune). "
                 "Extra fuel tables set to modify the lambda target and target limits also move [81]", True)
     # 2 ignition
-    it, ign = ign_table(tune), log.col(60)
+    it, ign = tune.table("IgnAdv Table 1"), log.col(60)
     if it is None or ign is None:
         add("ignition", "unknown", "no IgnAdv Table 1 in the tune" if it is None else "Ignition angle [60] not logged")
     else:
@@ -1140,11 +1169,11 @@ def cmd_match(args) -> int:
     # 5 VVT
     cam = log.col(188)
     if cam is not None and any(map(finite, cam)) and tune.number("VVT1 Enable") is not None:
-        valid = [v for v in cam if finite(v) and abs(v - 999.9) > 0.05]
-        if tune.number("VVT1 Enable") and not valid:
+        seen = [v for v in cam if finite(v) and not cam_invalid(v)]
+        if tune.number("VVT1 Enable") and not seen:
             add("VVT", "differs", "VVT1 Enable is on but Intake cam 1 position [188] is invalid (999.9) in every row: "
                 "different tune, or no cam signal")
-        elif not tune.number("VVT1 Enable") and valid and max(valid) - min(valid) > 3:
+        elif not tune.number("VVT1 Enable") and seen and max(seen) - min(seen) > 3:
             add("VVT", "differs", "VVT1 Enable is off but the intake cam position moves")
         else:
             add("VVT", "fits", "VVT1 Enable and cam position [188] agree")
@@ -1365,10 +1394,10 @@ def cmd_events(args) -> int:
     if args.kind:
         kinds = set(args.kind.split(","))
         ev = [e for e in ev if e.kind in kinds]
-    counts: Dict[str, int] = {}
+    counts: Counter = Counter()
     shown = []
     for e in ev:
-        counts[e.kind] = counts.get(e.kind, 0) + 1
+        counts[e.kind] += 1
         if args.all or counts[e.kind] <= args.per_kind:
             shown.append(e)
     shown = shown if args.all else shown[: args.limit]
@@ -1396,33 +1425,31 @@ def cmd_events(args) -> int:
 
 # ============================================================================ ve
 
-def cmd_ve(args) -> int:
-    log = read_log(args.log, args.rate)
-    tune, tsrc = tune_for(args, log)
-    tbl = tune.table(args.table)
-    if tbl is None:
-        raise LogError(f"tune has no table {args.table!r}")
-    nz, ny, nx = tbl.shape
+VE_LIMITS = (("max_tps_rate", "Lambdareg Max TPSRate New", 25.0), ("max_map_rate", "Lambdareg Max MAPRate New", 40.0),
+             ("settle", "Lambdareg ReactTimer", 0.5))
+
+
+def ve_inputs(log: Log, tune, tbl: "ms.Table", tsrc: str, args, run: List[bool]):
+    """(axis columns, lambda, target, correction, transient limits, notes); LogError when a needed input is missing."""
     notes = [f"tune: {tsrc}"]
     doubts = unit_doubts(log, args.min_rpm)
     if doubts and not args.ignore_units:
         raise LogError("units in doubt, the axes would not line up: " + "; ".join(doubts) + " (--ignore-units)")
     f_axes = []
-    for label, ax, size in (("X", tbl.x, nx), ("Y", tbl.y, ny), ("Z", tbl.z, nz)):
-        if size <= 1:
+    for label, ax in zip("XYZ", (tbl.x, tbl.y, tbl.z)):
+        if len(ax.values) <= 1:
             f_axes.append(None)
             continue
         if ax.source not in log.by_id:
             raise LogError(f"{args.table} axis {label} uses channel [{ax.source}], which is not in the log")
-        f_axes.append(log.col(ax.source))
-    run = running(log, args.min_rpm)
-    for label, ax, col in zip("XYZ", (tbl.x, tbl.y, tbl.z), f_axes):
-        live = [v for v, r in zip(col or [], run) if r and finite(v)]
-        if col is not None and live and max(live) - min(live) < 1e-9:
+        col = log.col(ax.source)
+        f_axes.append(col)
+        live = [v for v, r in zip(col, run) if r and finite(v)]
+        if live and max(live) - min(live) < 1e-9:
             notes.insert(0, f"WARNING: axis {label} channel {log.label(ax.source)} is constant at {fmt(live[0])} while "
                             "running: every row lands on one line of the table (e-throttle engines often log TPS [19] "
                             "as 0; the table may want another channel)")
-        top = flat_top(log, ax.source, run) if col is not None and ax.source in CLIP_IDS else None
+        top = flat_top(log, ax.source, run) if ax.source in CLIP_IDS else None
         if top:
             notes.insert(0, f"WARNING: axis {label} channel {log.label(ax.source)} sits at its maximum {fmt(top[0])} for "
                             f"{top[1]:.1f} s: rows above that pressure are booked to the {fmt(top[0])} column")
@@ -1431,14 +1458,13 @@ def cmd_ve(args) -> int:
         notes.insert(0, f"WARNING: fuel pressure across the injector [499] falls {-fitted[0]:.2f} kPa per kPa MAP. Unless "
                         "the tune tracks it, the engine goes lean with boost and a VE change only hides that: settle "
                         "the regulator and the pressure tracking setting first")
-    if nz > 1:
+    if len(tbl.z.values) > 1:
         notes.append(f"4D table: Z axis is {log.label(tbl.z.source)}; cells are split by Z weight. "
                      "MTune's own autotune ignores the 4D axis [help: mtune-autotune_local]")
     if tune.number("Multiply Lambda") == 0:
         notes.append("Multiply Lambda is off: the lambda table is not in the fuel equation and MTune autotune "
                      "does not work [help: mtune-autotune_local]; the ratio below still aims at the logged target")
-    lam_id = {0: 5, 1: 110, 2: 111}[args.bank]
-    lam = must(log, lam_id, "ve")
+    lam = must(log, {0: 5, 1: 110, 2: 111}[args.bank], "ve")
     tgt = log.col(81)
     if tgt is None:
         lt = lambda_table(tune)
@@ -1467,32 +1493,29 @@ def cmd_ve(args) -> int:
     else:
         notes.append(f"Lambda corr [{corr_id}] logged: measured lambda already includes it, so the factor is "
                      "(lambda / target) x (1 + corr/100) [help: mtune-autotune_local, advanced-realtime_data]")
-    for attr, setting, fallback in (("max_tps_rate", "Lambdareg Max TPSRate New", 25.0),
-                                    ("max_map_rate", "Lambdareg Max MAPRate New", 40.0),
-                                    ("settle", "Lambdareg ReactTimer", 0.5)):
-        if getattr(args, attr) is None:  # by default the closed-loop controller's own transient limits
+    lim = {}
+    for attr, setting, fallback in VE_LIMITS:
+        lim[attr] = getattr(args, attr)
+        if lim[attr] is None:  # by default the closed-loop controller's own transient limits
             value = tune.number(setting)
-            setattr(args, attr, value if value else fallback)
-            notes.append(f"--{attr.replace('_', '-')} {getattr(args, attr):g} from "
+            lim[attr] = value if value else fallback
+            notes.append(f"--{attr.replace('_', '-')} {lim[attr]:g} from "
                          + (f"the tune's {setting}" if value else "the built-in default [assumed]"))
     notes.append(f"assumed: lambda delay {args.delay:g} s, CLT >= {args.min_clt:g}, lambda {args.lambda_min:g}.."
                  f"{args.lambda_max:g}, >= {args.min_seconds:g} s per cell, change capped at {args.max_change:g}% "
                  "(all options)")
-    vech = log.col(70)
-    rpm = must(log, 61, "ve")
-    tps_id, tps = first(log, 19, 204, 206)
-    mp = log.col(20)
+    return f_axes, lam, tgt, corr, lim, notes
+
+
+def ve_skip(log: Log, args, lim: dict) -> Tuple[List[bool], List[bool], Counter]:
+    """(disturbed, settling, reasons): rows in a transient, a cut or overrun, and rows settling after one."""
+    rpm, acc, duty = log.col(61), log.col(106), log.col(64)
+    tps, mp = first(log, 19, 204, 206)[1], log.col(20)
     r_tps = rate(log, tps) if tps else None
     r_map = rate(log, mp) if mp else None
-    acc = log.col(106)
     cut = cut_mask(log)
-    duty = log.col(64)
-    clt = log.col(18)
-    sel = select(log, args)
     t, n = log.time, log.n
-    disturb = [False] * n
-    reasons: Dict[str, int] = {}
-    restarts = set(log.restarts)
+    disturb, reasons, restarts = [False] * n, Counter(), set(log.restarts)
     for i in range(n):
         why = None
         if i in restarts or (i and t[i] - t[i - 1] > args.delay + 0.5):
@@ -1501,78 +1524,76 @@ def cmd_ve(args) -> int:
             why = "fuel/ignition cut"
         elif acc and finite(acc[i]) and acc[i] > 0:
             why = "acceleration enrichment"
-        elif r_tps and abs(r_tps[i]) > args.max_tps_rate:
+        elif r_tps and abs(r_tps[i]) > lim["max_tps_rate"]:
             why = "throttle moving"
-        elif r_map and abs(r_map[i]) > args.max_map_rate:
+        elif r_map and abs(r_map[i]) > lim["max_map_rate"]:
             why = "MAP moving"
         elif duty and finite(duty[i]) and duty[i] <= 0 and finite(rpm[i]) and rpm[i] > args.min_rpm:
             why = "overrun (no fuel)"
         if why:
             disturb[i] = True
-            reasons[why] = reasons.get(why, 0) + 1
+            reasons[why] += 1
     last_bad, settle = -1e18, [False] * n
     for i in range(n):
         if disturb[i]:
             last_bad = t[i]
-        elif t[i] - last_bad < args.settle:
+        elif t[i] - last_bad < lim["settle"]:
             settle[i] = True
-    step = pct([b - a for a, b in zip(t, t[1:])], 50) if n > 1 else 0.1  # weights count rows: x step = seconds
+    return disturb, settle, reasons
+
+
+def ve_collect(log: Log, tbl: "ms.Table", args, lim: dict, f_axes, lam, tgt, corr, disturb, settle):
+    """Weight of every cell and weighted sum of the fuel factors: (weights, sums, rejected, used, VE mismatches)."""
+    nz, ny, nx = tbl.shape
+    rpm, clt, vech, sel = log.col(61), log.col(18), log.col(70), select(log, args)
+    t, n = log.time, log.n
     acc_w = [[[0.0] * nx for _ in range(ny)] for _ in range(nz)]
     acc_f = [[[0.0] * nx for _ in range(ny)] for _ in range(nz)]
-    rej: Dict[str, int] = {}
+    rej: Counter = Counter()
     mism = used = 0
-
-    def reject(k):
-        rej[k] = rej.get(k, 0) + 1
     for i in range(n):
-        if not sel[i]:
-            reject("--where/--from/--to")
-            continue
-        if not finite(rpm[i]) or rpm[i] < args.min_rpm:
-            reject("engine not running")
-            continue
-        if clt and finite(clt[i]) and clt[i] < args.min_clt:
-            reject(f"cold (CLT < {args.min_clt:g})")
-            continue
-        if disturb[i]:
-            reject("transient, cut or overrun")
-            continue
-        if settle[i]:
-            reject(f"settling (< {args.settle:g} s after a transient)")
+        why = ("--where/--from/--to" if not sel[i] else
+               "engine not running" if not finite(rpm[i]) or rpm[i] < args.min_rpm else
+               f"cold (CLT < {args.min_clt:g})" if clt and finite(clt[i]) and clt[i] < args.min_clt else
+               "transient, cut or overrun" if disturb[i] else
+               f"settling (< {lim['settle']:g} s after a transient)" if settle[i] else None)
+        if why:
+            rej[why] += 1
             continue
         k = bisect.bisect_left(t, t[i] + args.delay)  # exhaust transport and sensor delay
         if k >= n or t[k] - t[i] > args.delay + 0.5:
-            reject("no lambda after the delay")
+            rej["no lambda after the delay"] += 1
             continue
         lm, tg = lam[k], tgt[i]
         if not (finite(lm) and finite(tg)) or not (args.lambda_min <= lm <= args.lambda_max) or tg <= 0:
-            reject("lambda missing, status code or out of range")
+            rej["lambda missing, status code or out of range"] += 1
             continue
         c = corr[i] if corr is not None and finite(corr[i]) else 0.0
         factor = lm / tg * (1 + c / 100.0)
         axes = [ax[i] if ax is not None else 0.0 for ax in f_axes]
         if not all(finite(a) for a in axes):
-            reject("axis value missing")
+            rej["axis value missing"] += 1
             continue
-        if any(ax.source in CAM_IDS and abs(v - 999.9) < 0.05 for ax, v in zip((tbl.x, tbl.y, tbl.z), axes)):
-            reject("cam position invalid (999.9)")
+        if any(ax.source in CAM_IDS and cam_invalid(v) for ax, v in zip((tbl.x, tbl.y, tbl.z), axes)):
+            rej["cam position invalid (999.9)"] += 1
             continue
         if vech is not None:
             exp = tbl.lookup(*axes)
             if finite(vech[i]) and abs(exp - vech[i]) > max(1.0, 0.03 * exp):
                 mism += 1
         used += 1
-        for zi, zw in ms._weights(tbl.z.values, axes[2]):
-            for yi, yw in ms._weights(tbl.y.values, axes[1]):
-                for xi, xw in ms._weights(tbl.x.values, axes[0]):
+        for zi, zw in ms.weights(tbl.z.values, axes[2]):
+            for yi, yw in ms.weights(tbl.y.values, axes[1]):
+                for xi, xw in ms.weights(tbl.x.values, axes[0]):
                     w = zw * yw * xw
                     acc_w[zi][yi][xi] += w
                     acc_f[zi][yi][xi] += w * factor
-    if used == 0:
-        raise LogError("no usable rows: " + ", ".join(f"{k} {v}" for k, v in rej.items()))
-    if vech is not None and mism > 0.2 * used:
-        notes.insert(0, f"WARNING: VE table 1 [70] differs from the tune's table in {mism} of {used} rows: "
-                        "this is probably not the tune that ran. Run `match` first")
+    return acc_w, acc_f, rej, used, mism
+
+
+def ve_cells(tbl: "ms.Table", args, acc_w, acc_f, step: float):
+    """(changed cells for the changes file, grid of (factor, seconds, old, new) or None, cells capped)."""
+    nz, ny, nx = tbl.shape
     cells, grid, capped = [], [], 0
     for zi in range(nz):
         block = []
@@ -1597,6 +1618,28 @@ def cmd_ve(args) -> int:
                     cells.append(cell)
             block.append(line)
         grid.append(block)
+    return cells, grid, capped
+
+
+def cmd_ve(args) -> int:
+    log = read_log(args.log, args.rate)
+    tune, tsrc = tune_for(args, log)
+    tbl = tune.table(args.table)
+    if tbl is None:
+        raise LogError(f"tune has no table {args.table!r}")
+    nz, ny, nx = tbl.shape
+    run = running(log, args.min_rpm)
+    f_axes, lam, tgt, corr, lim, notes = ve_inputs(log, tune, tbl, tsrc, args, run)
+    must(log, 61, "ve")
+    disturb, settle, reasons = ve_skip(log, args, lim)
+    acc_w, acc_f, rej, used, mism = ve_collect(log, tbl, args, lim, f_axes, lam, tgt, corr, disturb, settle)
+    if used == 0:
+        raise LogError("no usable rows: " + ", ".join(f"{k} {v}" for k, v in rej.items()))
+    if log.col(70) is not None and mism > 0.2 * used:
+        notes.insert(0, f"WARNING: VE table 1 [70] differs from the tune's table in {mism} of {used} rows: "
+                        "this is probably not the tune that ran. Run `match` first")
+    # weights count rows: x step = seconds
+    cells, grid, capped = ve_cells(tbl, args, acc_w, acc_f, median_step(log.time, 0.1))
     if capped:
         notes.insert(0, f"WARNING: {capped} cell(s) hit the {args.max_change:g}% cap (--max-change). The real error is "
                         "larger: look for its cause before changing VE")
@@ -1604,14 +1647,12 @@ def cmd_ve(args) -> int:
         out = Path(args.out)
         if out.resolve() in (Path(args.log).resolve(), Path(args.tune).resolve() if args.tune else None):
             raise LogError("--out would replace an input")
-        if out.exists() and not args.force:
-            raise LogError(f"{out} exists (use --force)")
         data = {"title": f"VE proposal from {Path(args.log).name}",
                 "changes": [{"name": tbl.name, "cells": cells,
                              "reason": f"measured/target lambda over {used} filtered rows, at least "
                                        f"{args.min_seconds:g} weighted s per cell, change capped at "
                                        f"{args.max_change:g}%"}]}
-        out.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+        write_out(out, (json.dumps(data, indent=1) + "\n").encode("utf-8"), args.force, "use --force")
         notes.append(f"wrote {out} ({len(cells)} cells) for maxxecu_tune.py apply")
     if args.json:
         emit({"table": tbl.name, "used_rows": used, "rejected": rej, "transients": reasons, "notes": notes,
@@ -1655,8 +1696,8 @@ def cmd_track(args) -> int:
     cut = cut_mask(log)
     t, n = log.time, log.n
     delay = args.delay if args.what == "lambda" else 0.0
-    step = pct([b - a for a, b in zip(t, t[1:])], 50) if n > 1 else 0.1
-    tps_id, tps = first(log, 19, 204, 206)
+    step = median_step(t, 0.1)
+    tps = first(log, 19, 204, 206)[1]
     pair: Dict[int, int] = {}  # target row -> row of the actual value (later by the sensor delay for lambda)
     for i in range(n):
         j = bisect.bisect_left(t, t[i] + delay - 1e-9)

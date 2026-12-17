@@ -150,10 +150,152 @@ class Ranking(Base):
         part.write_text('<MaxxECUSettingsFile><Fileinfo/><ECUSettingsItem name="A">1</ECUSettingsItem>'
                         "</MaxxECUSettingsFile>", encoding="latin-1")
         e = mb.Engine({"cylinders": 4, "displacement": "2l", "trigger": "60-2"})
-        ranked = mb.rank(e, root, 5)
+        ranked = mb.rank(e, mb.mtu.MTune(root))
         self.assertEqual([Path(r["file"]).stem for r in ranked], ["Good 60-2", "Other decoder"])
         self.assertGreater(ranked[0]["score"], ranked[1]["score"] + 20)
-        self.assertIn("decoder 34", ranked[1]["why"])
+        self.assertIn("decoder 34", ranked[1]["differs"])
+
+
+PRESET = """<?xml version="1.0" encoding="Windows-1252" ?>
+<PredefFile version="1"><PredefFileIndex>{idx}</PredefFileIndex><PredefFileClass>Injector</PredefFileClass>
+<PredefFileName>{name}</PredefFileName>
+<ECUSettingsItem name="Fuel Injflow">{flow}</ECUSettingsItem>
+<ECUSettingsItem name="Fuel Injdrv Peakcurrent">4000</ECUSettingsItem>
+<ECUSettingsItem name="Fuel Injdrv Holdcurrent">1000</ECUSettingsItem>
+<ECUSettingsItem name="Fuel Injdrv Use PHDriver">0</ECUSettingsItem>
+{body}</PredefFile>
+"""
+LIST_BODY = """<ECUSettingsItem name="Fuel Injdeadtime TimePt">2.0,1.5,1.2,1.0</ECUSettingsItem>
+<ECUSettingsItem name="Fuel Injdeadtime BattVPt">8,10,12,14</ECUSettingsItem>
+<ECUSettingsItem name="Primary Injectors Deadtime Type">0</ECUSettingsItem>"""
+TABLE_BODY = """<ECUSettingsItem name="Primary Injectors Deadtime Type">1</ECUSettingsItem>
+<DynamicTable name="InjDeadTime Primary Table data">
+<DynamicTableAxis name="X" AxisCellCount="2" AxisDataSource="21">8,14</DynamicTableAxis>
+<DynamicTableAxis name="Y" AxisCellCount="2" AxisDataSource="499">300,500</DynamicTableAxis>
+<DynamicTableAxis name="Z" AxisCellCount="1" AxisDataSource="61">0</DynamicTableAxis>
+<DynamicTableData XSize="2" YSize="2">2.0,1.0
+3.0,1.4</DynamicTableData></DynamicTable>"""
+
+
+class Ranking2(Base):
+    def folder(self) -> Path:
+        root = self.dir / "mtune"
+        self.tune_file("mtune/BaseMaps/Engine/Acme K20 NA.MaxxECU-save", ysrc=19)  # TPS load, wasted spark
+        self.tune_file("mtune/BaseMaps/Engine/Acme K20 Turbo.MaxxECU-save", wheel=22,
+                       items={"BoostCut Enable": 1, "Ign Method": 2})
+        return root
+
+    def test_boost_engine_prefers_the_boost_map_and_says_why(self):
+        e = mb.Engine({"engine": "Acme K20A2", "cylinders": 4, "displacement": "2l", "aspiration": "turbo",
+                       "max_boost": "1bar", "ignition": "cop", "trigger_id": 21})
+        ranked = mb.rank(e, mb.mtu.MTune(self.folder()))
+        self.assertEqual(Path(ranked[0]["file"]).stem, "Acme K20 Turbo")
+        self.assertIn("TPS load axis: no boost range", ranked[1]["differs"])
+        self.assertIn("wasted", ranked[1]["differs"])
+        self.assertIn("cop", ranked[0]["fits"])
+        self.assertIn("decoder 22", ranked[0]["differs"])  # the decoder can come from elsewhere
+
+    def test_trigger_from_copies_trigger_settings_and_flags_the_angle(self):
+        root = self.folder()
+        self.tune_file("mtune/BaseMaps/Engine/Acme K20 NA.MaxxECU-save", ysrc=19, wheel=21,
+                       items={"Trigger Firsttoothangle": 312, "CamPos 1 Offset": -225, "Home Polarity": 1})
+        self.tune_file("mtune/BaseMaps/Engine/Acme K20 Turbo.MaxxECU-save", wheel=22,
+                       items={"BoostCut Enable": 1, "Ign Method": 2, "Trigger Firsttoothangle": 310,
+                              "CamPos 1 Offset": 137, "Home Polarity": 0, "Engine Crank RPM": 300})
+        out = self.dir / "c.json"
+        code, text = run("--engine", "Acme K20A2", "--cylinders", "4", "--displacement", "2l", "--aspiration",
+                         "turbo", "--max-boost", "1bar", "--mtune", str(root), "--trigger-from", "K20 NA",
+                         "--out", str(out))
+        doc = {c["name"]: c for c in json.loads(out.read_text())["changes"]}
+        self.assertEqual(doc["Trigger Wheeltype"]["value"], 21)
+        self.assertEqual(doc["CamPos 1 Offset"]["value"], -225)
+        self.assertEqual(doc["Home Polarity"]["value"], 1)
+        self.assertIn("TIMING LIGHT", doc["Trigger Firsttoothangle"]["reason"])
+        self.assertNotIn("Trigger Toothcount", doc)  # same in both maps
+        self.assertIn("timing light", text)
+
+    def test_base_decoder_other_than_trigger_id_warns(self):
+        code, text = run("--cylinders", "4", "--displacement", "2l", "--aspiration", "turbo", "--max-boost", "1bar",
+                         "--trigger-id", "21", "--mtune", str(self.folder()))
+        self.assertIn("uses decoder 22, --trigger-id is 21", text)
+
+
+class Presets(Base):
+    def folder(self, body: str) -> Path:
+        root = self.dir / "mtune"
+        self.tune_file("mtune/BaseMaps/Engine/Acme.MaxxECU-save",
+                       items={"Fuel Injdrv Peakcurrent": 3000, "Fuel Injdrv Holdcurrent": 1000})
+        (root / "predef").mkdir(parents=True, exist_ok=True)
+        (root / "predef/10196 - Acme X.xml").write_text(
+            PRESET.format(idx=10196, name="Acme 1050X", flow=1077, body=body), encoding="cp1252")
+        (root / "predef/10192 - Acme.xml").write_text(
+            PRESET.format(idx=10192, name="Acme 1050", flow=928, body=LIST_BODY), encoding="cp1252")
+        return root
+
+    def go(self, body: str, spec: str, *extra) -> tuple:
+        out = self.dir / "c.json"
+        code, text = run("--mtune", str(self.folder(body)), "--injector-preset", spec, "--fuel-pressure", "3bar",
+                         "--out", str(out), *extra)
+        return code, text, {c["name"]: c for c in json.loads(out.read_text())["changes"]} if out.exists() else {}
+
+    def test_preset_list_gives_flow_dead_time_and_currents(self):
+        code, text, doc = self.go(LIST_BODY, "10192")
+        self.assertEqual(doc["Fuel Injflow"]["value"], 928)
+        self.assertEqual(doc["Fuel Injdrv Peakcurrent"]["value"], 4000)
+        self.assertEqual(doc["Fuel Injdeadtime TimePt"]["value"][:4], [2.0, 1.5, 1.2, 1.0])
+
+    def test_volts_by_pressure_table_gives_the_row_at_running_pressure(self):
+        code, text, doc = self.go(TABLE_BODY, "1050X", "--fuel-pressure", "4bar")
+        # 400 kPa is half way between the 300 and 500 rows: 2.5 ms at 8 V, 1.2 ms at 14 V
+        self.assertEqual(doc["Fuel Injdeadtime TimePt"]["value"][0], 2.5)
+        self.assertEqual(doc["Fuel Injdeadtime TimePt"]["value"][3], 1.2)
+        self.assertNotIn("InjDeadTime Primary Table", doc)  # the base has no table of that size
+
+    def test_same_size_table_is_written_whole_and_switched_on(self):
+        root = self.folder(TABLE_BODY)
+        t = make_tune(items={"Primary Injectors Deadtime Type": 0}).replace(
+            "</MaxxECUSettingsFile>", table("InjDeadTime Primary Table", [8, 14], [300, 400], [[1, 1], [1, 1]], 499)
+            + "</MaxxECUSettingsFile>")
+        (root / "BaseMaps/Engine/Acme.MaxxECU-save").write_bytes(t.encode("latin-1"))
+        out = self.dir / "c.json"
+        run("--mtune", str(root), "--injector-preset", "10196", "--out", str(out))
+        doc = {c["name"]: c for c in json.loads(out.read_text())["changes"]}
+        self.assertEqual(doc["InjDeadTime Primary Table"]["axis"]["y"], [300, 500])
+        self.assertEqual(doc["InjDeadTime Primary Table"]["table"], [[2.0, 1.0], [3.0, 1.4]])
+        self.assertEqual(doc["Primary Injectors Deadtime Type"]["value"], 1)
+
+    def test_ambiguous_word_is_bad_input(self):
+        code, text, _ = self.go(LIST_BODY, "acme")
+        self.assertEqual(code, 2)
+        self.assertIn("10196", text)
+
+
+class Leftovers(Base):
+    def test_switched_z_axis_and_unconfigured_output_warn(self):
+        t = make_tune(items={"GPO 3 In A ID": 0, "GPO 3 In A Op": 0, "GPO 1 Textname": "Vtec",
+                             "GPO 1 In A ID": 61, "VVT1 Enable Testmode": 1, "Inhibit Fuel": 0,
+                             "Inhibit Ignition": 0})
+        t = t.replace('AxisDataSource="246" StepMode="False">0</DynamicTableAxis><DynamicTableData XSize="4" YSize="3" '
+                      'DynamicMemoryAddress="1">40', 'AxisDataSource="411" StepMode="False">0,10</DynamicTableAxis>'
+                      '<DynamicTableData XSize="4" YSize="3" DynamicMemoryAddress="1">40', 1)
+        blocks = "\r\n".join(",".join(map(str, r)) for r in [[40, 45, 50, 50], [60, 70, 80, 78], [80, 90, 95, 92]])
+        t = t.replace(f"{blocks}</DynamicTableData>", f"{blocks}</DynamicTableData><DynamicTableData>{blocks}"
+                      "</DynamicTableData>", 1)
+        base = self.dir / "z.MaxxECU-save"
+        base.write_bytes(t.encode("latin-1"))
+        self.assertEqual(len(save.load(base).table("VE Table 1").data), 2)
+        code, text = run("--base", str(base), "--rev-limit", "6000")
+        self.assertIn("GPO out 3 [411]", text)
+        self.assertIn("NO conditions", text)
+        self.assertIn("1 'Vtec'", text)
+        self.assertIn("VVT1 Enable Testmode=1", text)
+        self.assertIn("Inhibit Fuel=0", text)
+
+    def test_ve_figure_on_a_tps_base_is_called_an_estimate(self):
+        base = self.tune_file(ysrc=19)
+        code, text = run("--base", str(base))
+        self.assertIn("estimate [assumed]: base VE is on a throttle axis", text)
+        self.assertNotIn("generated", text.split("Checks:")[0])
 
 
 class Changes(Base):
@@ -265,6 +407,7 @@ class Changes(Base):
     def test_report_points_at_the_checklist_section(self):
         _, text, _, _ = self.changes()
         self.assertIn("timing light before any load", text)
+        self.assertLess(text.index("coils and injectors disconnected"), text.index("before reconnecting"))
         self.assertIn("section 6", text)
 
 
@@ -314,6 +457,36 @@ class HandCalcs(unittest.TestCase):
         self.assertEqual([o - 1 for o in e.order], [0, 7, 3, 2, 5, 4, 6, 1])
         with self.assertRaises(mb.InputError):
             mb.Engine({"cylinders": 16})
+
+
+class ReviewFixes(Base):
+    def peak_rpm(self, text: str) -> str:
+        return next(ln for ln in text.splitlines() if ln.startswith("Peak:")).split(" rpm")[0]
+
+    def test_rev_limit_of_the_base_follows_table_mode_and_never_written(self):
+        p = self.tune_file("unset.MaxxECU-save", items={"Revlimit RPM": 65535})
+        self.assertEqual(self.peak_rpm(run("--base", str(p))[1]), "Peak: 6500")
+        text = make_tune(items={"Revlimit Rpm Type": 2}).replace(
+            "</MaxxECUSettingsFile>", table("RevLimit Table", [0, 50], [0, 1], [[7100, 7300], [7000, 7000]], 21)
+            + "</MaxxECUSettingsFile>")
+        p = self.dir / "table.MaxxECU-save"
+        p.write_bytes(text.encode("latin-1"))
+        self.assertEqual(self.peak_rpm(run("--base", str(p))[1]), "Peak: 7300")
+
+    def test_internal_map_sensor_is_unknown_for_gen2_track(self):
+        base = str(self.tune_file())
+        boost = ("--aspiration", "turbo", "--max-boost", "5bar")
+        _, text = run("--base", base, "--ecu", "GEN2 RACE", *boost)
+        self.assertIn("usable top 550", text)
+        _, text = run("--base", base, "--ecu", "GEN2 TRACK", *boost)
+        self.assertNotIn("usable top", text)
+        self.assertIn("top unknown", text)
+        self.assertIn("not documented", text)
+
+    def test_write_into_a_missing_folder_is_one_line_exit_2(self):
+        code, text = run("--base", str(self.tune_file()), "--out", str(self.dir / "no" / "c.json"))
+        self.assertEqual(code, 2)
+        self.assertEqual(len(text.strip().splitlines()), 1, text)
 
 
 if __name__ == "__main__":

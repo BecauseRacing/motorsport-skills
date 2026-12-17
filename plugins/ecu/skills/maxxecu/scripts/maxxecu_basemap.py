@@ -2,9 +2,14 @@
 """First-start base map helper for MaxxECU: pick a base map, size injectors, write a changes file.
 
 Takes engine facts (flags or a JSON file) and:
-  * ranks the vendor base maps in the user's MTune folder (--mtune DIR) by what the files
-    themselves hold: cylinders, displacement, trigger, injector flow, e-throttle, ITB load
-    axis, boost range, fuel and ECU model; words of --engine match the file name
+  * ranks the vendor base maps in the user's MTune folder (--mtune DIR) as table donors, by what
+    the files hold: cylinders, displacement, load axis and boost range, ignition mode, throttle,
+    fuel, ECU model, injector flow, decoder; words of --engine match the file name. Each candidate
+    shows what fits and what differs
+  * --trigger-from MAP copies the trigger, HOME and cam position settings of another base map
+  * --injector-preset reads an injector file from MTune's predef folder (flow, dead time, currents)
+  * reports what the base car's tuner left: switched Z axes (VTEC), extra tables, user outputs,
+    VVT test mode, fuel/ignition inhibit state
   * computes pulse width and injector duty with MaxxECU's own fuel model: fuel load % =
     VE x MAP x corrections / lambda target, turned into a pulse by displacement, fuel and
     injector flow, plus dead time [help: information-fuel_calc_model]
@@ -27,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -34,6 +40,7 @@ from typing import Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import maxxecu_save as ms  # noqa: E402
+import maxxecu_tune as mtu  # noqa: E402
 
 # --------------------------------------------------------------------------- constants
 R_AIR = 287.05          # J/(kg K)
@@ -56,22 +63,27 @@ FUELS = {
     "methanol": dict(stored=64, afr=6.4, rho=0.79, wot=0.80, floor=0.72),
     "flex": dict(stored=None, afr=9.7, rho=0.785, wot=0.86, floor=0.78),  # sized for E85
 }
-GASOLINE_STOICH = 147  # `Fuel StoichAFR` of a petrol tune; 90/97/102 are E100/E85/E75, 1 in 4 flex maps [maps: Fuel StoichAFR]
+GASOLINE_STOICH = FUELS["gasoline"]["stored"]  # `Fuel StoichAFR` of a petrol tune; 90/97/102 are E100/E85/E75, 1 in 4 flex maps [maps: Fuel StoichAFR]
 BSFC = {"na": 0.50, "boost": 0.60}  # lb/hp/h on gasoline [assumed]
 
 # Sequential cylinders per model [pdf: quickstart p3] [pdf: sport-gen2 p3]; GEN2 RACE from its
 # 12 injector outputs [pdf: race-gen2 p12]. Low-impedance injectors need resistors on MINI/STREET [pdf: quickstart p9].
 MAX_SEQ = {"MINI": 4, "STREET": 6, "SPORT": 6, "RACE": 8, "PRO": 12, "GEN2 SPORT": 6, "GEN2 RACE": 12}
 HIGH_Z_ONLY = ("MINI", "STREET")
-# Internal MAP top, kPa absolute: GEN1 "3 bar boost" [pdf: quickstart p3], V1 400 kPa [pdf: v1 p28], GEN2 550 [pdf: race-gen2 p3]
-def internal_map_top(ecu: str) -> float:
-    return 550.0 if ecu.upper().startswith("GEN2") else 400.0
-
 # Option numbers, all [inferred] from base maps (see references/tables.md section 8)
 IGN_METHOD = {"distributor": 0, "wasted": 1, "cop": 2}
 ENGINE_TYPE = {"piston4": 0, "piston2": 1, "rotary": 2}
-MAIN_TABLES = ("VE Table 1", "IgnAdv Table 1", "Lambda Table 1")
-RPM_ID, MAP_ID, TPS_IDS = 61, 20, (19, 204)
+MAIN_TABLES, RPM_ID, MAP_ID, TPS_IDS = mtu.MAIN_TABLES, mtu.RPM_CH, mtu.MAP_CH, (19, 204)
+# Settings of the user outputs that a tuner sets up [mtune: ecuSettingsDefinitions.xml]
+GPO_SETUP = re.compile(r"^GPO (\d+) (In [A-E] (ID|Op|Compare)|Final Op|Expression)$")
+
+# Settings --trigger-from copies: crank and HOME/cam decoding, arming voltages and cam position
+# inputs; everything under Inputs > Trigger/Home inputs plus VVT > Cam position inputs [maps]
+# [mtune: ecuSettingsDefinitions.xml]. Cylinder TDC angles belong to the engine block, VVT control to the base.
+TRIGGER_COPY = re.compile(r"^(Trigger |Home |Trig voltage |CamPos \d+ )")
+# Channels that switch a Z axis on and off [mtune: ecuRealtimeDataDefinitions.xml]
+GPO_OUT = {**{409 + i: i + 1 for i in range(8)}, 433: 9, **{446 + i: i + 10 for i in range(21)}}
+SWITCH_NAME = re.compile(r"GPO out|Internal out|DIN|switch|Active", re.IGNORECASE)
 
 BY_HAND = [
     ("Inputs > Trigger/Home inputs", "decoder, HOME/cam, polarity, first tooth angle (timing light)"),
@@ -136,7 +148,7 @@ class Engine:
             "aspiration", "max_boost", "baro", "fuel", "injector_flow", "injector_pressure", "fuel_pressure",
             "regulator", "injector_impedance", "injectors_per_cyl", "deadtime", "target_power", "trigger",
             "cam", "ignition", "dwell", "throttle", "map_sensor", "tps_closed", "tps_open", "ecu",
-            "compression", "idle_map", "trigger_id"]
+            "compression", "idle_map", "trigger_id", "injector_preset", "trigger_from"]
 
     def __init__(self, d: Dict):
         g = d.get
@@ -210,6 +222,9 @@ class Engine:
         self.ecu = str(g("ecu") or "").upper()
         self.cr = need_range("compression", float(g("compression")), 6, 16, ":1") if g("compression") else None
         self.idle_map = need_range("idle_map", quantity(g("idle_map") or "40kpa", "pressure", "idle_map"), 15, 100, "kPa")
+        self.preset_spec = str(g("injector_preset") or "")
+        self.trigger_from = str(g("trigger_from") or "")
+        self.preset: Optional[Dict] = None
 
     def _order(self, raw) -> Optional[List[int]]:
         if not raw:
@@ -322,7 +337,7 @@ def load_of(y: float, ysrc: int) -> float:
 
 
 # --------------------------------------------------------------------------- base maps
-def is_full(t: ms.Tune) -> bool:
+def has_main_tables(t: ms.Tune) -> bool:
     return all(t.table(n) for n in MAIN_TABLES) and "Engine Cylcount" in t.items
 
 
@@ -331,79 +346,113 @@ def facts_of(t: ms.Tune) -> Dict:
     return {"cyl": t.number("Engine Cylcount"), "cc": t.number("Engine Volume"),
             "wheel": t.number("Trigger Wheeltype"), "teeth": (t.number("Trigger Toothcount"),
                                                               t.number("Trigger Missingtoothcount")),
-            "flow": t.number("Fuel Injflow"), "dbw": t.number("DBW Enable", 0) == 1,
+            "flow": t.number("Fuel Injflow"), "dbw": t.number("DBW Enable", 0) == 1, "ign": t.number("Ign Method"),
             "itb": bool(ve and ve.y.source in TPS_IDS), "map_top": max(ve.y.values) if ve and ve.y.source == MAP_ID else None,
             "boost_cut": t.number("BoostCut Enable", 0) != 0, "stoich": t.number("Fuel StoichAFR"),
-            "ecu": t.info.get("EcuHWType", "").upper(), "rev": t.number("Revlimit RPM")}
+            "ecu": t.info.get("EcuHWType", "").upper()}
 
 
-def score(e: Engine, path: Path, f: Dict) -> Tuple[float, List[str]]:
-    s, why = 0.0, []
-    if e.name:
-        words = [w for w in re.split(r"\W+", e.name.lower()) if w]
-        hit = sum(w in path.stem.lower() for w in words)
-        if hit:
-            s += 30 * hit / len(words)
-            why.append(f"name {hit}/{len(words)} words")
+def name_hits(e: Engine, path: Path) -> float:
+    """Words of --engine found in the file name; 'k20a2' half-matches a 'K20' or 'K20Z4' file [assumed]."""
+    words = [w for w in re.split(r"\W+", e.name.lower()) if w]
+    stem = path.stem.lower()
+    tokens = [t for t in re.split(r"[^a-z0-9]+", stem) if len(t) >= 3]
+
+    def part(w: str) -> bool:
+        return any(re.search(r"\d", w[:k]) and w[:k] == t[:k] for t in tokens
+                   for k in [len(os.path.commonprefix([w, t]))] if k >= 3)
+    return sum(1.0 if w in stem else 0.5 if part(w) else 0.0 for w in words) / len(words) if words else 0.0
+
+
+def score(e: Engine, path: Path, f: Dict) -> Tuple[float, List[str], List[str]]:
+    """Score a base map as a TABLE donor (VE, spark, lambda shape, load axis); the trigger can come from
+    another map (--trigger-from), so the decoder weighs less than aspiration and load axis [assumed]."""
+    s, fit, miss = 0.0, [], []
+
+    def mark(ok: bool, text: str, plus: float, minus: float = 0.0):
+        nonlocal s
+        s += plus if ok else minus
+        (fit if ok else miss).append(text)
+    hits = name_hits(e, path)
+    if hits:
+        s += 30 * hits
+        fit.append(f"name {hits:.0%}")
     if e.cyl and f["cyl"]:
-        s += 40 if f["cyl"] == e.cyl else -10 * abs(f["cyl"] - e.cyl)
-        why.append(f"{int(f['cyl'])} cyl")
+        mark(f["cyl"] == e.cyl, f"{int(f['cyl'])} cyl", 40, 10 * abs(f["cyl"] - e.cyl) * -1)
     if e.cc and f["cc"]:
         s += 20 * max(0.0, 1 - abs(math.log(f["cc"] / e.cc)) / math.log(1.5))
-        why.append(f"{f['cc']:.0f} cc")
-    # Decoder first: the tooth fields mean the wheel only with Missingtooth (1); beside other
-    # decoders 64 maps keep the idle default 60-2 [maps: Trigger Wheeltype, Trigger Toothcount]
-    if f["wheel"] == 1:
-        why.append(f"missing tooth {f['teeth'][0]:.0f}-{f['teeth'][1]:.0f}")
-    elif f["wheel"] is not None:
-        why.append(f"decoder {f['wheel']:.0f}")
+        (fit if abs(f["cc"] / e.cc - 1) <= 0.1 else miss).append(f"{f['cc']:.0f} cc")
+    # Decoder: the tooth fields mean the wheel only with missing tooth (1); beside other decoders
+    # 64 maps keep the idle default 60-2 [maps: Trigger Wheeltype, Trigger Toothcount]
+    dec = (f"missing tooth {f['teeth'][0]:.0f}-{f['teeth'][1]:.0f}" if f["wheel"] == 1
+           else f"decoder {f['wheel']:.0f}" if f["wheel"] is not None else "")
     if e.wheel is not None and f["wheel"] is not None:
-        if f["wheel"] == e.wheel:
-            s += 20
-            if e.wheel == 1 and e.teeth and f["teeth"] == e.teeth:
-                s += 10
+        mark(f["wheel"] == e.wheel, dec, 15 + (5 if e.wheel == 1 and e.teeth and f["teeth"] == e.teeth else 0), -5)
+    elif dec:
+        fit.append(dec + " (trigger not ranked)")
+    # Aspiration and load axis: a boosted engine needs a VE table on MAP that reaches into boost
+    boost_map = bool(f["map_top"]) and (f["map_top"] > 125 or f["boost_cut"])
+    if e.boosted:
+        if f["itb"]:
+            mark(False, "TPS load axis: no boost range", 0, -30)
+        elif f["map_top"]:
+            mark(boost_map, f"MAP axis to {f['map_top']:.0f} kPa", 25, -15)
+    elif f["map_top"] or f["itb"]:
+        want_tps = e.throttle == "itb"
+        if f["itb"]:
+            mark(want_tps, "TPS load axis", 15, -5)
         else:
-            s -= 10
-    if e.flow and f["flow"]:
-        s += 10 * max(0.0, 1 - abs(math.log(f["flow"] / to_3bar(e.flow, e.rated))) / math.log(2))
-        why.append(f"{f['flow']:.0f} cc/min")
+            mark(not boost_map and not want_tps, f"MAP axis to {f['map_top']:.0f} kPa", 10, 0)
+    if e.ign and f["ign"] is not None:
+        names = {v: k for k, v in IGN_METHOD.items()}
+        mark(f["ign"] == IGN_METHOD[e.ign], names.get(int(f["ign"]), f"Ign Method {f['ign']:.0f}"), 10, -5)
     if e.throttle:
-        if (e.throttle == "ethrottle") == f["dbw"]:
-            s += 10
-        if (e.throttle == "itb") == f["itb"]:
-            s += 10
-        why.append("e-throttle" if f["dbw"] else "TPS load" if f["itb"] else "cable/MAP")
-    if f["map_top"]:
-        boosted_map = f["map_top"] > 125 or f["boost_cut"]
-        s += 10 if boosted_map == e.boosted else 0
-        why.append(f"MAP axis to {f['map_top']:.0f}")
-    if f["stoich"] and FUELS[e.fuel]["stored"] and f["stoich"] == FUELS[e.fuel]["stored"]:
-        s += 5
-    if e.ecu and f["ecu"] == e.ecu:
-        s += 5
-        why.append(f["ecu"])
-    return s, why
+        mark((e.throttle == "ethrottle") == f["dbw"], "e-throttle" if f["dbw"] else "no e-throttle", 5, -5)
+    if e.flow and f["flow"]:
+        s += 5 * max(0.0, 1 - abs(math.log(f["flow"] / to_3bar(e.flow, e.rated))) / math.log(2))
+        (fit if abs(f["flow"] / to_3bar(e.flow, e.rated) - 1) <= 0.25 else miss).append(f"{f['flow']:.0f} cc/min")
+    if f["stoich"] and FUELS[e.fuel]["stored"]:
+        alcohol_on_petrol = f["stoich"] != GASOLINE_STOICH and e.fuel == "gasoline"
+        mark(f["stoich"] == FUELS[e.fuel]["stored"], f"stoich {f['stoich'] / 10:g}", 5, -10 if alcohol_on_petrol else 0)
+    if e.ecu and f["ecu"]:
+        mark(f["ecu"] == e.ecu, f["ecu"], 5, 0)
+    return s, fit, miss
 
 
-def rank(e: Engine, folder: Path, top: int) -> List[Dict]:
+def rank(e: Engine, mt: "mtu.MTune") -> List[Dict]:
+    """Every full base map, best first."""
     out = []
-    for p in sorted((folder / "BaseMaps").rglob("*.MaxxECU-save")):
+    for p in mt.basemaps():
         try:
             t = ms.load(p)
         except ms.SaveError:
             continue
-        if not is_full(t):
+        if not has_main_tables(t):
             continue  # partial "Load in tunes" files
         f = facts_of(t)
-        s, why = score(e, p, f)
-        out.append({"score": round(s, 1), "file": str(p.relative_to(folder)), "path": str(p), "why": why})
+        s, fit, miss = score(e, p, f)
+        out.append({"score": round(s, 1), "file": str(p.relative_to(mt.root)), "path": str(p), "fits": fit,
+                    "differs": miss, "wheel": f["wheel"], "names": name_hits(e, p), "cyl": f["cyl"]})
     out.sort(key=lambda r: (-r["score"], r["file"]))
-    return out[:top]
+    return out
+
+
+def trigger_matches(e: Engine, ranked: List[Dict]) -> List[Dict]:
+    """Maps whose decoder is the best guess for this engine: --trigger-id, else the best name match
+    with the same cylinder count (several when such maps disagree)."""
+    if e.wheel is not None:
+        return [r for r in ranked if r["wheel"] == e.wheel][:1]
+    pool = [r for r in ranked if r["names"] > 0 and (not e.cyl or r["cyl"] == e.cyl)]
+    best = max((r["names"] for r in pool), default=0)
+    return [r for r in pool if r["names"] == best]
 
 
 # --------------------------------------------------------------------------- axes and tables
 def rpm_axis(old: List[float], rev: float, idle: float) -> List[float]:
-    """Same count; bins up to idle + 500 kept, the rest spread evenly to rev limit + 200 [assumed]."""
+    """Same count; bins up to idle + 500 kept, the rest spread evenly to rev limit + 200 [assumed].
+    An axis that already reaches the rev limit without wasting more than 1000 rpm is kept."""
+    if rev <= old[-1] <= rev + 1000:
+        return old
     top = math.ceil((rev + 200) / 100) * 100
     keep = [v for v in old if v <= idle + 500][: len(old) - 2]
     n = len(old) - len(keep)
@@ -422,6 +471,8 @@ def map_axis(old: List[float], peak: float, boosted: bool) -> List[float]:
         top = 105.0
     else:
         top = math.ceil(max(peak * 1.1, peak + BOOST_CUT_MARGIN) / 10) * 10
+        if top <= old[-1] <= top * 1.35 and sum(v <= 100.5 for v in old) >= 3:
+            return old  # the base already covers this boost with room to spare
     n = len(old)
     if n < 3:
         return old
@@ -487,6 +538,180 @@ def generated(kind: str, e: Engine, nx: List[float], ny: List[float], ysrc: int)
     return rows
 
 
+# --------------------------------------------------------------------------- injector presets
+def find_preset(mt: "mtu.MTune", spec: str) -> Dict:
+    """An injector file in MTune's predef folder by its index (10196) or by words ('ID1050X')."""
+    pre = [x for x in mt.injectors() if x["class"].lower() == "injector"]
+    words = spec.lower().split()
+    hits = [x for x in pre if x["index"] == spec] if spec.isdigit() else \
+        [x for x in pre if all(w in (x["name"] + " " + x["file"]).lower() for w in words)]
+    if len(hits) != 1:
+        some = "; ".join(f"{x['index']} {x['name']}" for x in hits[:8]) or "none"
+        raise InputError(f"--injector-preset '{spec}': {len(hits)} presets match ({some}); give the number")
+    return hits[0]
+
+
+def pressure_row(tb: ms.Table, kpa: float) -> List[float]:
+    """The table's row at a fuel pressure (Y), interpolated; X stays the table's own."""
+    return [round(tb.lookup(x, kpa), 3) for x in tb.x.values]
+
+
+def preset_facts(e: Engine, pre: Dict):
+    """Flow, impedance and dead time from the preset unless given as flags. A volts x pressure dead-time
+    table gives its row at the pressure across the injector at idle [assumed: Y = that pressure]."""
+    it, tb = pre["items"], pre["tables"].get("InjDeadTime Primary Table")
+    e.preset = pre
+    if e.flow is None and it.get("Fuel Injflow"):
+        e.flow, e.rated = float(it["Fuel Injflow"]), FLOW_REF_BAR * 100  # presets are at 3 bar [mtune: predef]
+    if e.imp is None and it.get("Fuel Injdrv Use PHDriver") in ("0", "1"):
+        e.imp = "low" if it["Fuel Injdrv Use PHDriver"] == "1" else "high"
+    if e.dead is None:
+        if it.get("Primary Injectors Deadtime Type") == "1" and tb:
+            e.dead = list(zip(tb.x.values, pressure_row(tb, across_injector(e, e.idle_map))))
+        elif it.get("Fuel Injdeadtime TimePt"):
+            e.dead = sorted(zip([float(v) for v in it["Fuel Injdeadtime BattVPt"].split(",")],
+                                [float(v) for v in it["Fuel Injdeadtime TimePt"].split(",")]))
+
+
+def preset_changes(p: "Plan", e: Engine, base: ms.Tune):
+    pre, it = e.preset, e.preset["items"]
+    kpa = across_injector(e, e.idle_map)
+    src = f"preset {pre['index']} {pre['name']} [mtune: predef]"
+    p.say(f"Injector {src}: {it.get('Fuel Injflow')} cc/min at 3 bar, peak/hold {it.get('Fuel Injdrv Peakcurrent')}/"
+          f"{it.get('Fuel Injdrv Holdcurrent')} mA, dead time used: "
+          + ", ".join(f"{v:g} V {t:.2f} ms" for v, t in e.dead or []))
+    for n in ("Fuel Injdrv Peakcurrent", "Fuel Injdrv Holdcurrent"):
+        if it.get(n):
+            p.set(base, n, float(it[n]), f"mA, from {src}")
+    flow_tb = pre["tables"].get("Primary Injector Flow Flow Table")
+    if flow_tb and it.get("Fuel Injflow"):
+        meas = flow_tb.lookup(across_injector(e, e.peak_map))
+        p.say(f"  measured flow at {across_injector(e, e.peak_map):.0f} kPa: {meas:.0f} cc/min; square-root law from "
+              f"{it['Fuel Injflow']}: {flow_at(float(it['Fuel Injflow']), across_injector(e, e.peak_map)):.0f}. Flow "
+              "tracking stays as in the base (fixed value) [assumed]")
+    written = set()
+    for name, gate, on in (("InjDeadTime Primary Table", "Primary Injectors Deadtime Type", "1"),
+                           ("Fuel PW Adder Table", "Fuel PW Adder Enable", "1"),
+                           ("Fuel PW Min Table", "Fuel PW Min Table Enable", "1")):
+        tb, btb = pre["tables"].get(name), base.table(name)
+        if not tb or it.get(gate) != on:
+            continue
+        if btb and btb.shape == tb.shape:
+            p.changes.append({"name": name, "axis": {"x": tb.x.values, "y": tb.y.values}, "table": tb.data[0],
+                              "reason": f"from {src}, same size as the base table"})
+        elif btb and btb.shape[1] == 1 and btb.shape[2] == len(tb.x.values) and len(tb.y.values) > 1:
+            p.changes.append({"name": name, "axis": {"x": tb.x.values}, "table": [pressure_row(tb, kpa)],
+                              "reason": f"row at {kpa:.0f} kPa of {src} (base table has one row) [assumed]"})
+        elif name == "InjDeadTime Primary Table":
+            continue  # the row went into Fuel Injdeadtime TimePt
+        else:
+            p.find("NOTE", f"{name}: preset {'x'.join(map(str, tb.shape[1:]))} does not fit the base "
+                           f"{'x'.join(map(str, btb.shape[1:])) if btb else 'table'}; enter it in MTune")
+            continue
+        written.add(name)
+        p.set(base, gate, int(on), f"switch on what {src} uses")
+    if "InjDeadTime Primary Table" not in written and base.number("Primary Injectors Deadtime Type", 0) != 0:
+        p.set(base, "Primary Injectors Deadtime Type", 0, "dead time from the list just written, not the base's table")
+
+
+# --------------------------------------------------------------------------- trigger from another map
+def item_value(text: str):
+    """A setting's text as a changes-file value: list for a curve, number, or text."""
+    parts = text.split(",")
+    try:
+        nums = [float(v) for v in parts]
+    except ValueError:
+        return text
+    nums = [int(v) if v == int(v) else v for v in nums]
+    return nums if len(parts) > 1 else nums[0]
+
+
+def trigger_plan(p: "Plan", e: Engine, base: ms.Tune, src: Optional[ms.Tune], src_name: str, matches: List[Dict]):
+    if src is not None:
+        n0 = len(p.changes)
+        for n, v in src.items.items():
+            if not TRIGGER_COPY.match(n) or n not in base.items or mtu.same(base.items[n], v) or mtu.not_set(v) \
+                    or mtu.unused(src, n):
+                continue
+            why = f"trigger from {Path(src_name).name} [maps]"
+            if n == "Trigger Firsttoothangle":
+                why += ": CHECK WITH A TIMING LIGHT before any load (section 6 step 6)"
+            p.changes.append({"name": n, "value": item_value(v), "reason": why})
+        p.say(f"Trigger: {len(p.changes) - n0} trigger, HOME and cam position settings copied from "
+              f"{Path(src_name).name} (Trigger*, Home*, Trig voltage*, CamPos*)")
+        if "Trigger Firsttoothangle" in src.items:
+            p.find("WARN", f"First tooth angle {src.items['Trigger Firsttoothangle']} copied from another map: check with "
+                           "a timing light (lock angle) before any load; base-map.md section 6")
+        p.find("NOTE", "cam position inputs copied, VVT control (targets, PID, outputs) stays the base map's: "
+                       "check both describe the same cams")
+    dec = (src or base).number("Trigger Wheeltype")
+    who = Path(src_name).name if src is not None else "the base"
+    if e.wheel is not None and dec is not None and dec != e.wheel:
+        p.find("WARN", f"{who} uses decoder {dec:.0f}, --trigger-id is {e.wheel}: copy the trigger from a map with "
+                       "that decoder (--trigger-from) or set it by hand")
+    elif matches and dec is not None and all(r["wheel"] != dec for r in matches):
+        best = matches[0]
+        p.find("WARN", f"{who} uses decoder {dec:.0f}; the best trigger match {Path(best['file']).name} uses "
+                       f"{best['wheel']:.0f}: use --trigger-from, or confirm with the trigger logger")
+    decs = {r["wheel"] for r in matches}
+    if len(decs) > 1:
+        p.find("WARN", "maps of this engine disagree on the decoder: " + "; ".join(
+            f"{r['wheel']:.0f} in {Path(r['file']).stem}" for r in matches[:6])
+            + ". Decoder numbers are not documented: confirm the wheel with the trigger logger (trigger.md)")
+
+
+# --------------------------------------------------------------------------- base map leftovers
+def review_base(p: "Plan", base: ms.Tune, mt: Optional["mtu.MTune"]):
+    """Things the base car's tuner left that a new engine does not want."""
+    it = base.items
+    chans = mt.defs.channels if mt and mt.defs else {}
+    for name in MAIN_TABLES + ("VE Table 2", "IgnAdv Table 2"):
+        tb = base.table(name)
+        if not tb or len(tb.z.values) < 2:
+            continue
+        cid = tb.z.source
+        cname = chans[cid].name.replace(" {x}", "") if cid in chans else f"GPO out {GPO_OUT[cid]}" if cid in GPO_OUT else f"channel {cid}"
+        z = ", ".join(f"{v:g}" for v in tb.z.values)
+        text = (f"{name} has {len(tb.z.values)} blocks on a Z axis, {cname} [{cid}] at {z}: at 0 the first block "
+                "is used, past the last value the last block; between them they blend [help: mtune-true_4d]. "
+                "Any rescaling treats every block alike")
+        gpo = GPO_OUT.get(cid)
+        if gpo:
+            live = any(it.get(f"GPO {gpo} In {k} Op", "0") != "0" for k in "ABCDE") or it.get(f"GPO {gpo} Expression")
+            text += (f". User output {gpo} has {'conditions' if live else 'NO conditions, so it stays off and only the '
+                     'first block is ever used'}; output off means the first block [inferred]")
+        p.find("WARN" if gpo or SWITCH_NAME.search(cname) else "NOTE", text)
+    if it.get("Fuel Inj Type", "0") != "0":
+        p.find("WARN", f"Fuel Inj Type={it['Fuel Inj Type']}: VE Table 2 is in use (dual VE) and was not rescaled")
+    extra = [f"{n} = {v}" for n, v in it.items()
+             if re.match(r"^(Fuel extra table \d+ func|Ign Extra table func|Ign extra table \d+ func)$", n) and v != "0"]
+    if extra:
+        p.find("NOTE", "extra tables active in the base: " + ", ".join(extra) + ". Function numbers are not "
+                       "resolved: open each to see what it adds and which input or user output switches it")
+    default = mt.default_tune(base.info.get("EcuHWType", ""))[0] if mt else None
+    changed = {int(m.group(1)) for n, v in (default.items.items() if default else ()) for m in [GPO_SETUP.match(n)]
+               if m and n in it and not mtu.same(it[n], v)}
+    outs = []
+    for k in range(1, 41):
+        if f"GPO {k} In A ID" not in it:
+            continue
+        label = it.get(f"GPO {k} Textname", "")
+        if label or k in changed:
+            outs.append(f"{k}" + (f" '{label}'" if label else ""))
+    if outs:
+        p.find("NOTE", "user outputs set up by the base car's tuner: " + ", ".join(outs) + ". Check which pin each "
+                       "drives (Outputs > Output config) and disable those your wiring does not have")
+    for k in range(1, 5):
+        if it.get(f"VVT{k} Enable Testmode", "0") != "0":
+            p.find("NOTE", f"VVT{k} Enable Testmode={it[f'VVT{k} Enable Testmode']}: the solenoid test is enabled "
+                           f"(test duty {it.get(f'VVT{k} Test duty', '?')} %); switch it off once the cam is set up "
+                           "[help: settings-vvt-control_intake_or_exhaust_cam]")
+    inh = {n: it.get(n) for n in ("Inhibit Fuel", "Inhibit Ignition")}
+    if all(v == "0" for v in inh.values()):
+        p.find("NOTE", "base has Inhibit Fuel=0 and Inhibit Ignition=0 (fuel and spark live, as in all vendor maps that hold them): "
+                       "write it with coils and injectors disconnected, then tick Disable fuel/ignition (section 6)")
+
+
 # --------------------------------------------------------------------------- the plan
 class Plan:
     def __init__(self):
@@ -512,7 +737,8 @@ class Plan:
         self.lines.append(text)
 
 
-def build(e: Engine, base: Optional[ms.Tune], base_name: str, gen_tables: bool) -> Plan:
+def build(e: Engine, base: Optional[ms.Tune], gen_tables: bool, mt: Optional["mtu.MTune"] = None,
+          trig: Tuple = (None, "", [])) -> Plan:
     p = Plan()
     ecu = e.ecu or (base.info.get("EcuHWType", "").upper() if base else "")
     f = FUELS[e.fuel]
@@ -557,7 +783,8 @@ def build(e: Engine, base: Optional[ms.Tune], base_name: str, gen_tables: bool) 
             p.say("  VE stays: injector flow enters only after the fuel load %, when the load becomes a pulse "
                   "[help: information-fuel_calc_model]. Dead time and flow must be right for that to hold.")
             if not e.dead:
-                p.find("WARN", "injectors change but no --deadtime: the base list belongs to the old injector")
+                p.find("WARN", "injectors change but no --deadtime or --injector-preset: the base list belongs to "
+                               "the old injector")
     if e.dead and base is not None and base.numbers("Fuel Injdeadtime BattVPt"):
         volts = base.numbers("Fuel Injdeadtime BattVPt")
         if len(e.dead) >= 2:
@@ -571,6 +798,10 @@ def build(e: Engine, base: Optional[ms.Tune], base_name: str, gen_tables: bool) 
             p.find("WARN" if new_injector else "NOTE",
                    f"one dead time ({e.dead[0][1]} ms at 14 V) given; the list vs volts stays the base map's: enter the "
                    "full curve from the injector data in Fuel Injdeadtime")
+    if e.preset and base is not None:
+        preset_changes(p, e, base)
+    elif e.dead and base is not None and base.number("Primary Injectors Deadtime Type", 0) != 0:
+        p.set(base, "Primary Injectors Deadtime Type", 0, "dead time from the list just written, not the base's table")
     if e.imp:
         p.set(base, "Fuel Injdrv Use PHDriver", 1 if e.imp == "low" else 0,
               "peak-hold on below 8 ohm, off for high impedance [help: settings-fuel-fuel_inj_general]")
@@ -597,14 +828,18 @@ def build(e: Engine, base: Optional[ms.Tune], base_name: str, gen_tables: bool) 
     if e.rev:
         p.set(base, "Revlimit RPM", round(e.rev), "cut starts here; full cut at RPM + control range "
               "[mtune: helpDef.eng.xml]")
-    sensor_top = e.map_top or internal_map_top(ecu)
-    p.say(f"MAP sensor: {'external' if e.map_top else 'internal'} top {sensor_top:.0f} kPa abs; peak MAP "
-          f"{e.peak_map:.0f} kPa abs")
-    if e.peak_map > sensor_top - SENSOR_MARGIN:
+    sensor_top = e.map_top or (mtu.INTERNAL_MAP.get(ecu) or (None,))[0]
+    p.say(f"MAP sensor: {'external' if e.map_top else 'internal'} top "
+          + (f"{sensor_top:.0f} kPa abs" if sensor_top else f"unknown for ECU '{ecu or '?'}' (give --ecu or --map-sensor)")
+          + f"; peak MAP {e.peak_map:.0f} kPa abs")
+    if sensor_top and e.peak_map > sensor_top - SENSOR_MARGIN:
         p.find("ERROR", f"peak MAP {e.peak_map:.0f} kPa is at or above the MAP sensor's usable top {sensor_top:.0f}; "
                         "fit an external sensor on an AIN [pdf: quickstart p7]")
+    elif not sensor_top and e.boosted:
+        p.find("WARN", f"the range of the built-in MAP sensor of ECU '{ecu or '?'}' is not documented here: check it "
+                       "covers the peak MAP; the boost cut is not limited by it")
     if e.boosted:
-        cut = min(e.peak_map + BOOST_CUT_MARGIN, sensor_top - SENSOR_MARGIN)
+        cut = min(e.peak_map + BOOST_CUT_MARGIN, sensor_top - SENSOR_MARGIN) if sensor_top else e.peak_map + BOOST_CUT_MARGIN
         if base is not None and base.number("BoostCut Enable", 0) == 0:
             p.set(base, "BoostCut Enable", 1, "boost cut on; 1 is the fuel cut held by 127 base maps [inferred: maps]")
         p.set(base, "BoostCut MAP level", round(cut), f"kPa ABSOLUTE: peak {e.peak_map:.0f} + "
@@ -634,6 +869,8 @@ def build(e: Engine, base: Optional[ms.Tune], base_name: str, gen_tables: bool) 
         for n in ("Inhibit Fuel", "Inhibit Ignition", "Ign Enable Lock Angle"):
             if base.number(n, 0) not in (0, None):
                 p.find("WARN", f"{n} is on in the base tune")
+        review_base(p, base, mt)
+        trigger_plan(p, e, base, *trig)
         if base.number("Multiply Lambda", 1) == 0:
             p.find("WARN", "Multiply Lambda is off: VE holds the enrichment, so a richer lambda target adds no fuel; "
                            "richen the WOT and boost VE cells by hand. The numbers below are not real VE "
@@ -645,7 +882,7 @@ def build(e: Engine, base: Optional[ms.Tune], base_name: str, gen_tables: bool) 
 
     # ---- numbers
     if e.cc and e.cyl and flow3:
-        numbers(p, e, None if gen_tables else base, flow3, dead, dead_src)
+        numbers(p, e, base, flow3, dead, dead_src, gen_tables)
     return p
 
 
@@ -704,16 +941,20 @@ def tables(p: Plan, e: Engine, base: ms.Tune, gen: bool):
         p.say(f"{name}: X {nx[0]:g}..{nx[-1]:g} ({len(nx)}), Y {ny[0]:g}..{ny[-1]:g} ({len(ny)}): {how}")
 
 
-def numbers(p: Plan, e: Engine, base: Optional[ms.Tune], flow3: float, dead: float, dead_src: str):
+def numbers(p: Plan, e: Engine, base: Optional[ms.Tune], flow3: float, dead: float, dead_src: str, gen: bool = False):
     f = FUELS[e.fuel]
-    ve_tb = base.table("VE Table 1") if base else None
-    lam_tb = base.table("Lambda Table 1") if base else None
-    rev = e.rev or (base.number("Revlimit RPM") if base else None) or 6500
+    ve_tb = base.table("VE Table 1") if base and not gen else None
+    lam_tb = base.table("Lambda Table 1") if base and not gen else None
+    rev = e.rev or (mtu.rev_limit(base) if base else None) or 6500
+    # Where the VE figure comes from when not from the base table: say why, not "generated"
+    why = ("the generated table [assumed]" if gen else "no base tune" if base is None else
+           "estimate [assumed]: base VE is not real VE (Multiply Lambda off)" if base.number("Multiply Lambda", 1) != 1
+           else "estimate [assumed]: base VE is on a throttle axis")
 
     def ve_at(rpm, kpa):
         if ve_tb and ve_tb.y.source == MAP_ID and (base.number("Multiply Lambda", 1) == 1):
-            return ve_tb.lookup(rpm, kpa, ve_tb.z.values[0]), "base VE"
-        return generated("ve", e, [rpm], [kpa], MAP_ID)[0][0], "generated [assumed]"
+            return ve_tb.lookup(rpm, kpa, ve_tb.z.values[0]), "base VE" + (", first Z block" if len(ve_tb.z.values) > 1 else "")
+        return generated("ve", e, [rpm], [kpa], MAP_ID)[0][0], why
 
     p.say(f"Dead time at 14 V: {dead:.2f} ms ({dead_src})")
     ve_i, src_i = ve_at(e.idle, e.idle_map)
@@ -769,31 +1010,24 @@ def load_facts(a) -> Dict:
     return d
 
 
-def get_base(a, e: Engine, ranked: List[Dict]) -> Tuple[Optional[ms.Tune], str]:
+def get_base(a, e: Engine, ranked: List[Dict], mt: Optional["mtu.MTune"]) -> Tuple[Optional[ms.Tune], str]:
     spec = a.base
     if spec == "default":
-        if not a.mtune:
+        if not mt:
             raise InputError("--base default needs --mtune DIR")
-        name = "default2.MaxxECU-save" if e.ecu.startswith("GEN2") else "default.MaxxECU-save"
-        spec = str(Path(a.mtune) / name)
-    elif not spec and ranked:
-        spec = ranked[0]["path"]
-    if not spec:
-        return None, ""
-    try:
-        t = ms.load(spec)
-    except ms.SaveError as err:
-        raise InputError(str(err))
-    if not is_full(t):
-        raise InputError(f"{spec}: a partial file; give a full tune as --base")
-    return t, spec
+        t, name = mt.default_tune(e.ecu)
+        if t is None:
+            raise InputError(f"{mt.root / name}: missing or unreadable")
+        return t, str(mt.root / name)
+    return load_map(spec or ranked[0]["path"], mt, "--base") if spec or ranked else (None, "")
 
 
-def report(e: Engine, p: Plan, base_name: str, ranked: List[Dict], out: Optional[str]) -> None:
+def report(p: Plan, base_name: str, ranked: List[Dict], out: Optional[str]) -> None:
     if ranked:
-        print("Candidate base maps (score, file, what matched):")
+        print("Candidate base maps as table donors (score, file; what fits / what differs):")
         for r in ranked:
-            print(f"  {r['score']:6.1f}  {r['file']}  [{', '.join(r['why'])}]")
+            print(f"  {r['score']:6.1f}  {r['file']}\n          fits: {', '.join(r['fits']) or '-'}"
+                  f"{'; differs: ' + ', '.join(r['differs']) if r['differs'] else ''}")
         print()
     print(f"Base: {base_name or 'none (numbers only; give --base or --mtune for a changes file)'}")
     for line in p.lines:
@@ -810,8 +1044,9 @@ def report(e: Engine, p: Plan, base_name: str, ranked: List[Dict], out: Optional
     print("\nSet by hand in MTune:")
     for where, what in BY_HAND:
         print(f"  {where}: {what}")
-    print("\nFirst start: tick Disable fuel and Disable ignition (Inputs > Trigger/Home inputs) before cranking; "
-          "timing light before any load; see references/base-map.md section 6.")
+    print("\nFirst start: write the tune with coils and injectors disconnected (or their supply off), tick Disable "
+          "fuel and Disable ignition (Inputs > Trigger/Home inputs) and check Outputs > Output config before "
+          "reconnecting them; timing light before any load; see references/base-map.md section 6.")
     if out:
         print(f"\nWrote {out}. Next: maxxecu_tune.py apply BASE {out} -o NEW.MaxxECU-save, then check.")
 
@@ -845,10 +1080,16 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--injector-impedance", dest="injector_impedance", help="high, low or ohms")
     ap.add_argument("--injectors-per-cyl", dest="injectors_per_cyl", type=int)
     ap.add_argument("--deadtime", help="ms at 14 V, or volts:ms pairs '8:2.6,10:1.8,14:1.0'")
+    ap.add_argument("--injector-preset", dest="injector_preset", metavar="NUMBER|WORDS",
+                    help="injector file in the --mtune predef folder (10196 or 'ID1050X'): flow, dead time, drive "
+                         "currents; flags given explicitly win")
     ap.add_argument("--target-power", dest="target_power", help="'300hp' or '220kw' at the crank")
     ap.add_argument("--trigger", help="crank wheel as teeth-missing, e.g. 60-2, or a word for ranking")
     ap.add_argument("--trigger-id", dest="trigger_id", type=int,
                     help="`Trigger Wheeltype` number of the decoder (1 = missing tooth [inferred]); see trigger.md")
+    ap.add_argument("--trigger-from", dest="trigger_from", metavar="MAP",
+                    help="copy the trigger, HOME and cam position settings (Trigger*, Home*, Trig voltage*, CamPos*) "
+                         "from this base map: a path, or words of a file name in --mtune BaseMaps")
     ap.add_argument("--cam", help="cam/HOME sensor fitted: yes or no")
     ap.add_argument("--ignition", help="cop, wasted or distributor")
     ap.add_argument("--dwell", type=float, help="ms at 14 V")
@@ -857,7 +1098,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--tps-closed", dest="tps_closed", type=float, help="V")
     ap.add_argument("--tps-open", dest="tps_open", type=float, help="V")
     ap.add_argument("--ecu", help="MINI, STREET, SPORT, RACE, PRO, 'GEN2 RACE', ... (default: from the base tune)")
-    ap.add_argument("--base", help="the tune to start from: a base map, the user's tune, or 'default' (needs --mtune)")
+    ap.add_argument("--base", help="the tune to start from: a path (a base map or the user's tune), words of a file "
+                                   "name in --mtune BaseMaps, or 'default' (needs --mtune)")
     ap.add_argument("--mtune", help="MTune program folder: ranks its BaseMaps; the best one is the base if --base is absent")
     ap.add_argument("--top", type=int, default=5, help="candidates to list, default 5")
     ap.add_argument("--generate-tables", action="store_true",
@@ -867,41 +1109,70 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+def load_map(spec: str, mt: Optional["mtu.MTune"], what: str) -> Tuple[ms.Tune, str]:
+    """A tune by path, or by words of a base map file name in the MTune folder."""
+    path = Path(spec)
+    if not path.is_file():
+        words = spec.lower().split()
+        hits = [m for m in mt.basemaps() if all(w in m.stem.lower() for w in words)] if mt else []
+        if len(hits) != 1:
+            raise InputError(f"{what} '{spec}': not a file, and {len(hits)} base map names match"
+                             + (f" ({'; '.join(m.stem for m in hits[:6])})" if hits else "")
+                             + ("" if mt else " (give --mtune to search by name)"))
+        path = hits[0]
+    try:
+        t = ms.load(path)
+    except ms.SaveError as err:
+        raise InputError(str(err))
+    if not has_main_tables(t):
+        raise InputError(f"{path}: a partial file; give a full tune as {what}")
+    return t, str(path)
+
+
 def main(argv=None) -> int:
     a = build_parser().parse_args(argv)
     try:
         e = Engine(load_facts(a))
-        ranked = []
+        ranked, mt = [], None
         if a.mtune:
             if not (Path(a.mtune) / "BaseMaps").is_dir() and a.base != "default":
                 raise InputError(f"--mtune {a.mtune}: no BaseMaps folder; give the MTune program folder")
+            mt = mtu.MTune(Path(a.mtune))
             if (Path(a.mtune) / "BaseMaps").is_dir():
-                ranked = rank(e, Path(a.mtune), a.top)
-        base, base_name = get_base(a, e, ranked)
+                ranked = rank(e, mt)
+        if e.preset_spec:
+            if mt is None:
+                raise InputError("--injector-preset needs --mtune DIR (the presets are in its predef folder)")
+            preset_facts(e, find_preset(mt, e.preset_spec))
+        src, src_name = load_map(e.trigger_from, mt, "--trigger-from") if e.trigger_from else (None, "")
+        base, base_name = get_base(a, e, ranked, mt)
         if a.out and base is None:
             raise InputError("--out needs a base tune (--base or --mtune)")
-        if a.out and Path(a.out).exists():
-            raise InputError(f"{a.out}: exists; give a new file name")
         if (e.rev is None or e.cc is None or e.cyl is None) and base is None:
             raise InputError("give --cylinders, --displacement and --rev-limit, or a --base tune")
         if base is not None:
             e.cyl = e.cyl or int(base.number("Engine Cylcount") or 4)
             e.cc = e.cc or base.number("Engine Volume")
-        p = build(e, base, base_name, a.generate_tables)
+        p = build(e, base, a.generate_tables, mt, (src, src_name, trigger_matches(e, ranked)))
+        if a.out:
+            doc = {"title": f"base map for {e.name or 'engine'} from {Path(base_name).name}", "changes": p.changes}
+            with open(a.out, "x", encoding="utf-8") as fh:
+                json.dump(doc, fh, indent=1)
     except InputError as err:
         print(f"error: {err}", file=sys.stderr)
         return 2
-    doc = {"title": f"base map for {e.name or 'engine'} from {Path(base_name).name if base_name else '-'}",
-           "changes": p.changes}
-    if a.out:
-        with open(a.out, "x", encoding="utf-8") as fh:
-            json.dump(doc, fh, indent=1)
+    except FileExistsError:
+        print(f"error: {a.out}: exists; give a new file name", file=sys.stderr)
+        return 2
+    except OSError as err:
+        print(f"error: {a.out}: {err.strerror or err}", file=sys.stderr)
+        return 2
     if a.json:
-        print(json.dumps({"base": base_name, "candidates": ranked, "lines": p.lines,
+        print(json.dumps({"base": base_name, "candidates": ranked[:a.top], "lines": p.lines,
                           "findings": [{"severity": s, "text": t} for s, t in p.findings],
                           "changes": p.changes}, indent=1))
     else:
-        report(e, p, base_name, ranked, a.out)
+        report(p, base_name, ranked[:a.top], a.out)
     return 1 if any(s == "ERROR" for s, _ in p.findings) else 0
 
 

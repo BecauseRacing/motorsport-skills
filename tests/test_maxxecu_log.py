@@ -592,5 +592,14 @@ class HostileZip(Zip):
         self.assertIn("export CSV", err)
 
 
+class WriteErrors(Base):
+    def test_write_into_a_missing_folder_is_one_line_exit_2(self):
+        path = Zip.make_zip(self, [("log.maxxlog", Path(self.log()).read_bytes()), ("t.MaxxECU-save", tune_xml())])
+        for args in (("extract-tune", path), ("ve", self.log(lean=1.05), "--tune", self.tune())):
+            code, _, err = self.run_cli(*args, "--out", self.dir / "no" / "o.json")
+            self.assertEqual(code, 2, err)
+            self.assertEqual(len(err.strip().splitlines()), 1, err)
+
+
 if __name__ == "__main__":
     unittest.main()

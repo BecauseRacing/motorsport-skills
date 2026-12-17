@@ -316,5 +316,20 @@ class Conflicts(Files):
         self.assertEqual(can.idhex(0x520 + 1000), "0x00000908")
 
 
+class ReviewFixes(unittest.TestCase):
+    def test_fmtn_takes_nan_and_inf(self):
+        self.assertEqual(can.fmtn(float("nan")), "nan")
+        self.assertEqual(can.fmtn(float("-inf")), "-inf")
+        self.assertEqual(can.fmtn(0.25), "0.25")
+
+    def test_a_bug_is_not_reported_as_bad_input(self):
+        def broken(args):
+            raise KeyError("bug")
+        old, can.cmd_protocol = can.cmd_protocol, broken
+        self.addCleanup(setattr, can, "cmd_protocol", old)
+        with self.assertRaises(KeyError):
+            run("protocol")
+
+
 if __name__ == "__main__":
     unittest.main()

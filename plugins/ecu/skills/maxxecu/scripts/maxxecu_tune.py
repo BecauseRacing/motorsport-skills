@@ -7,8 +7,12 @@ Subcommands
   show     TUNE NAME...             settings and tables with axis values and channel names
   explain  NAME... [--tune T]       what a setting means: label, help page, unit, limits, options,
                                     MTune tooltip, default
-  diff     A B                      changed settings and table cells only
-  defaults TUNE --mtune DIR         what differs from MTune's own default tune
+  diff     A B [--only PATTERN]     changed settings and table cells only; PATTERN is a prefix
+                                    ('Trigger') or a glob ('VE Table*'), comma separated
+  defaults TUNE --mtune DIR         what differs from MTune's own default tune: count per group,
+           [--only PATTERN]         details for the names given
+  origin   TUNE --mtune DIR         the vendor base map (or default tune) closest to TUNE: diff
+                                    against it to see what the last tuner changed
   check    TUNE                     configuration lint with severity, evidence and citation
   apply    TUNE CHANGES -o OUT      write a NEW tune from a changes file and print the diff;
            [--partial OUT2]         also write a partial file holding only the changed items
@@ -76,12 +80,14 @@ import math
 import re
 import sys
 import xml.etree.ElementTree as ET
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import maxxecu_can as mcan  # noqa: E402
 import maxxecu_defs as md  # noqa: E402
 import maxxecu_save as ms  # noqa: E402
 
@@ -103,7 +109,8 @@ LOG_CHANNELS = {
     804: "Oil pressure", 805: "Oil temp", 815: "Knock sensitivity",
 }
 
-# Built-in MAP sensor, absolute kPa, by <EcuHWType>. GEN2 TRACK: its guide gives no figure.
+# Built-in MAP sensor, absolute kPa, by <EcuHWType>; also used by maxxecu_basemap.py. GEN2 TRACK: its
+# guide gives no figure, so it stays unknown, as does any type not listed.
 INTERNAL_MAP = {
     "MINI": (400, "pdf: quickstart p3, v1 p28"), "STREET": (400, "pdf: quickstart p3, v1 p28"),
     "SPORT": (400, "pdf: quickstart p3, v1 p28"), "RACE": (400, "pdf: quickstart p3, v1 p28"),
@@ -111,11 +118,9 @@ INTERNAL_MAP = {
     "GEN2 RACE": (550, "pdf: race-gen2 p3"), "GEN2 SPORT": (550, "pdf: sport-gen2 p3"),
 }
 
-# MaxxECU default CAN protocol IDs before the ID offset [help: can-default_maxxecu_protocol]
-CAN_V12 = list(range(0x520, 0x525)) + list(range(0x530, 0x537))
-CAN_V13 = CAN_V12 + list(range(0x525, 0x529)) + list(range(0x537, 0x543))
-
 MAP_CH, RPM_CH, VBAT_CH = 20, 61, 21
+MAIN_TABLES = ("VE Table 1", "IgnAdv Table 1", "Lambda Table 1")
+SEVERITY = {"error": 0, "warn": 1, "info": 2}
 
 # Memory never written by that firmware: 65535 or -1 times the scale [maps: Trigger Adv Crank Tolerance].
 NOT_SET = (6553.5, 65.535, 65535.0, -0.1)
@@ -131,6 +136,16 @@ RAW_FAMILIES = re.compile(r"^(GPO \d+ In [A-E]|PDM\d+ GPO \d+ In [A-E]|WarnSys C
 AIN_EXT_MAP, AIN_OIL_PRESSURE = "100", "150"  # USERAIN n Class: user names "MAP"/"External MAP", "Oil Pressure"
 DIN_ETHANOL = "112"                            # DIN/Pulse PinFunc on all 4 flex-fuel maps (StoichAFR 1)
 STOICH_FLEX = 1.0                              # Fuel StoichAFR 1, outside the 20..220 range: flex fuel
+# Fuel StoichAFR (AFR x 10) -> fuel: 147/97/102/90 by map names, 64 [assumed] [maps: Fuel StoichAFR]
+STOICH_FUEL = {147: "petrol", 97: "E85", 102: "E75", 90: "E100", 64: "methanol", 1: "flex fuel [inferred]"}
+
+
+def stoich_fuel(v: Optional[float]) -> str:
+    if v is None:
+        return ""
+    if v in STOICH_FUEL:
+        return STOICH_FUEL[v]
+    return "petrol-like" if v >= 140 else "alcohol blend" if v >= 20 else "unknown code"
 # Built-in knock inputs: RACE, GEN2 RACE, PRO REV10+; none on MINI, STREET, SPORT, V1
 # [help: advanced-built_in_knock_control]. GEN2 SPORT/TRACK sheets show knock inputs, so they are not listed.
 NO_KNOCK_HW = ("MINI", "STREET", "SPORT", "V1")
@@ -203,10 +218,14 @@ def to_float(text) -> Optional[float]:
     return v if math.isfinite(v) else None
 
 
+def unwritten(v: float) -> bool:
+    return any(math.isclose(v, n) for n in NOT_SET)
+
+
 def not_set(text: str) -> bool:
     """True for a value MTune never wrote (all values of a curve)."""
     vals = [to_float(x) for x in str(text).split(",")]
-    return bool(vals) and all(v is not None and any(math.isclose(v, n) for n in NOT_SET) for v in vals)
+    return bool(vals) and all(v is not None and unwritten(v) for v in vals)
 
 
 def short(name: str) -> str:
@@ -300,36 +319,33 @@ class Names:
 # --------------------------------------------------------------------------- MTune program folder
 
 
-def read_xml(path: Path) -> ET.Element:
-    """Vendor data files declare Windows-1252 but the injector files are UTF-8 with a BOM."""
-    raw = path.read_bytes()
-    if len(raw) > ms.MAX_BYTES or b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
-        raise ET.ParseError("not an MTune data file")
-    if raw.startswith(b"\xef\xbb\xbf"):
-        text = raw[3:].decode("utf-8", "replace")
-    else:
+def preset_tables(root: ET.Element, path: str) -> Dict[str, ms.Table]:
+    out = {}
+    for e in root.iter("DynamicTable"):
         try:
-            text = raw.decode("utf-8")
-        except UnicodeDecodeError:
-            text = raw.decode("cp1252", "replace")
-    return ET.fromstring(re.sub(r"^\s*<\?xml.*?\?>", "", text, count=1, flags=re.DOTALL))
+            out[short(e.get("name", ""))] = ms.parse_table(e, e.get("name", ""), path)
+        except ms.SaveError:
+            continue
+    return out
 
 
 class MTune:
     def __init__(self, root: Path):
         self.root = root
         self._defs: Optional[md.Defs] = None
+        self.defs_error = ""
         self._defaults: Dict[str, Optional[ms.Tune]] = {}
         self._inj: Optional[List[dict]] = None
         self._sens: Optional[List[dict]] = None
 
     @property
     def defs(self) -> Optional[md.Defs]:
-        if self._defs is None:
+        """None when the definition files are missing or broken; defs_error says why."""
+        if self._defs is None and not self.defs_error:
             try:
                 self._defs = md.load(self.root)
-            except md.DefsError:
-                self._defs = md.Defs(self.root, {}, {})
+            except md.DefsError as e:
+                self.defs_error = str(e)
         return self._defs
 
     def default_tune(self, ecu: str = "") -> Tuple[Optional[ms.Tune], str]:
@@ -346,16 +362,19 @@ class MTune:
         out = []
         for p in sorted((self.root / folder).glob("*.xml")):
             try:
-                out.append((p, read_xml(p)))
-            except (OSError, ET.ParseError):
+                out.append((p, md.read_xml(p)))
+            except md.DefsError:
                 continue
         return out
 
     def injectors(self) -> List[dict]:
+        """Injector presets: items, and tables that carry data (some vendor files hold axes only)."""
         if self._inj is None:
             self._inj = [{"index": (r.findtext("PredefFileIndex") or "").strip(),
                           "name": (r.findtext("PredefFileName") or p.stem).strip(), "file": p.name,
-                          "items": {e.get("name", ""): (e.text or "").strip() for e in r.iter("ECUSettingsItem")}}
+                          "class": (r.findtext("PredefFileClass") or "").strip(),
+                          "items": {e.get("name", ""): (e.text or "").strip() for e in r.iter("ECUSettingsItem")},
+                          "tables": preset_tables(r, p.name)}
                          for p, r in self._scan("predef")]
         return self._inj
 
@@ -406,7 +425,16 @@ class Ctx:
                 return c.name
         return self.names.channel(cid) or LOG_CHANNELS.get(cid, "")
 
-    def unit(self, name: str) -> str:
+    def unit(self, name: str, t: Optional[ms.Tune] = None) -> str:
+        if re.match(r"^ClosedBoost Target\d Table$", short(name)):
+            # Tagged relpressure, but the meaning follows the mode: 0 target MAP (absolute), 1 above sea-level
+            # ambient, 2 above current baro; order of the tooltip [mtune: helpDef.eng.xml] [inferred]
+            mode = t.items.get("ClosedBoost BoostTablePressureMode") if t else None
+            return {"0": "kPa abs (target MAP, BoostTablePressureMode 0)",
+                    "1": "kPa above sea-level ambient (BoostTablePressureMode 1)",
+                    "2": "kPa above current baro (BoostTablePressureMode 2)"}.get(
+                mode, "kPa: absolute or above ambient, see ClosedBoost BoostTablePressureMode"
+                + (f" (={mode}, not a known option)" if mode else ""))
         s = self.setting(name)
         if s and s.unit:
             return s.unit
@@ -502,19 +530,19 @@ def fact_value(t: ms.Tune, ctx: Ctx, name: str) -> str:
     note = ctx.value_note(t, name, v)
     if note:
         extra.append(note)
-    if name.endswith("StoichAFR") and (to_float(v) or 0) >= 20:  # 1 occurs in a few maps, meaning unknown
-        extra.append(f"AFR {to_float(v) / 10:g}")
+    if name.endswith("StoichAFR") and to_float(v) is not None:
+        extra.append((f"AFR {to_float(v) / 10:g}, " if to_float(v) >= 20 else "") + stoich_fuel(to_float(v)))
     u = ctx.unit(name)
     return (v + (f" {u}" if u else "") + (f"  ({'; '.join(extra)})" if extra else "")).strip()
 
 
 def enabled_functions(t: ms.Tune) -> Tuple[List[str], Dict[str, int]]:
-    plain, indexed = [], {}
+    plain, indexed = [], Counter()
     for n, v in t.items.items():
         if not re.search(r"\bEnable$", n) or to_float(v) in (None, 0.0):
             continue
         if re.search(r"\d", n):
-            indexed[template_of(n)] = indexed.get(template_of(n), 0) + 1
+            indexed[template_of(n)] += 1
         else:
             plain.append(n if v == "1" else f"{n}={v}")
     return plain, indexed
@@ -536,9 +564,7 @@ def cmd_info(a) -> int:
     full = is_full(t)
     plain, indexed = enabled_functions(t)
     facts = {title: {n: t.items[n] for n in names if n in t.items} for title, names in KEY_FACTS}
-    groups: Dict[str, int] = {}
-    for n in t.items:
-        groups[group_of(n)] = groups.get(group_of(n), 0) + 1
+    groups = Counter(map(group_of, t.items))
     if a.json:
         print(json.dumps({"file": a.tune, "fileinfo": t.info, "full": full, "settings": len(t.items),
                           "tables": len(t.tables), "scripts": sorted(t.scripts), "encoding": t.encoding,
@@ -555,8 +581,7 @@ def cmd_info(a) -> int:
     if t.encoding != "utf-8":
         print(f"text        non-ASCII names read as {t.encoding} (Windows code page)")
     if not full:
-        top = sorted(groups.items(), key=lambda kv: -kv[1])[:12]
-        print("groups      " + ", ".join(f"{g} {c}" for g, c in top))
+        print("groups      " + ", ".join(f"{g} {c}" for g, c in groups.most_common(12)))
     if not ctx.names.ok:
         print("note        no maxxecu_names.json: option numbers are shown without labels")
     for title, names in KEY_FACTS:
@@ -568,7 +593,7 @@ def cmd_info(a) -> int:
             print(f"  {'firing order (1-based)':<34} {fireorder(t)}")
         for n in rows:
             print(f"  {n:<34} {fact_value(t, ctx, n)}")
-    for tn in ("VE Table 1", "IgnAdv Table 1", "Lambda Table 1"):
+    for tn in MAIN_TABLES:
         tb = t.table(tn)
         if tb:
             print(f"  {tn:<34} {axis_text(tb.x, ctx)} x {axis_text(tb.y, ctx)}"
@@ -612,9 +637,9 @@ def fixed_axis(table: str, label: str) -> str:
     return ""
 
 
-def render_table(tb: ms.Table, ctx: Ctx, max_cols: int = 32) -> List[str]:
+def render_table(tb: ms.Table, ctx: Ctx, max_cols: int = 32, t: Optional[ms.Tune] = None) -> List[str]:
     nz, ny, nx = tb.shape
-    u = ctx.unit(tb.name)
+    u = ctx.unit(tb.name, t)
     lines = [f"{short(tb.name)}  [Z{nz} x Y{ny} x X{nx}]{' ' + u if u else ''} {limits_text(ctx, tb.name)}".rstrip()]
     entry, _ = ctx.names.entry(tb.name)
     for label, ax in (("X", tb.x), ("Y", tb.y), ("Z", tb.z)):
@@ -642,11 +667,11 @@ def render_table(tb: ms.Table, ctx: Ctx, max_cols: int = 32) -> List[str]:
     return lines
 
 
-def table_json(tb: ms.Table, ctx: Ctx) -> dict:
+def table_json(tb: ms.Table, ctx: Ctx, t: Optional[ms.Tune] = None) -> dict:
     def ax(a):
         return {"source": a.source, "channel": ctx.channel(a.source), "values": a.values}
     return {"shape": list(tb.shape), "x": ax(tb.x), "y": ax(tb.y), "z": ax(tb.z), "data": tb.data,
-            "unit": ctx.unit(tb.name)}
+            "unit": ctx.unit(tb.name, t)}
 
 
 def cmd_show(a) -> int:
@@ -659,19 +684,22 @@ def cmd_show(a) -> int:
         out = {}
         for n in names[:a.limit]:
             tb = t.table(n) if n not in t.items else None
-            out[n] = table_json(tb, ctx) if tb else {"value": t.items[n], "meaning": ctx.value_note(t, n, t.items[n]),
+            out[n] = table_json(tb, ctx, t) if tb else {"value": t.items[n], "meaning": ctx.value_note(t, n, t.items[n]),
                                                      "unit": ctx.unit(n)}
             out[n]["unused"] = unused(t, n)
         print(json.dumps(out, indent=1))
         return 0
     if len(names) > a.limit:
-        print(f"{len(names)} matches; showing first {a.limit} (use --limit):")
+        top = ", ".join(f"'{g}' {c}" for g, c in Counter(map(group_of, names)).most_common(6))
+        print(f"{len(names)} matches; showing first {a.limit}. Narrow it: an exact name, a glob anchored at the "
+              f"start ('VE Table*' instead of 've'), or more words; matches by group: {top}. "
+              "Or raise --limit.")
     shown = 0
     for n in names[:a.limit]:
         tb = t.table(n) if n not in t.items else None
         if tb and (len(names) == 1 or a.tables or shown < 3):
             shown += 1
-            print("\n".join(render_table(tb, ctx)))
+            print("\n".join(render_table(tb, ctx, t=t)))
             if unused(t, n):
                 print(f"  UNUSED: {unused(t, n)}")
         elif tb:
@@ -792,24 +820,35 @@ def diff_tables(ta: ms.Table, tb: ms.Table) -> dict:
     return d
 
 
-def diff_tunes(a: ms.Tune, b: ms.Tune) -> dict:
+def name_filter(spec: Optional[str]):
+    """--only 'Trigger,VE Table*': a pattern with * ? [ is a glob, else a prefix; any case."""
+    pats = [p.strip().lower() for p in (spec or "").split(",") if p.strip()]
+    if not pats:
+        return lambda n: True
+    return lambda n: any(fnmatch.fnmatchcase(short(n).lower(), p) if any(c in p for c in "*?[")
+                         else short(n).lower().startswith(p) for p in pats)
+
+
+def diff_tunes(a: ms.Tune, b: ms.Tune, keep=lambda n: True) -> dict:
     info = {k: [a.info.get(k), b.info.get(k)] for k in sorted(set(a.info) | set(b.info))
             if k not in NOISE_INFO and a.info.get(k) != b.info.get(k)}
     changed: Dict[str, list] = {}
     for n, va in a.items.items():
-        if n in b.items and not same(va, b.items[n]):
+        if n in b.items and keep(n) and not same(va, b.items[n]):
             changed.setdefault(group_of(n), []).append([n, va, b.items[n]])
     tables = []
     for n, tab in a.tables.items():
-        if n in b.tables:
+        if n in b.tables and keep(n):
             d = diff_tables(tab, b.tables[n])
             if d["axes"] or d["cells"] or d["shape_a"] != d["shape_b"]:
                 tables.append(d)
     scripts = sorted(n for n in set(a.scripts) | set(b.scripts) if a.scripts.get(n) != b.scripts.get(n))
-    return {"info": info, "settings": changed,
-            "only_a": sorted(set(a.items) - set(b.items)) + [short(n) for n in sorted(set(a.tables) - set(b.tables))],
-            "only_b": sorted(set(b.items) - set(a.items)) + [short(n) for n in sorted(set(b.tables) - set(a.tables))],
-            "tables": tables, "scripts": scripts}
+
+    def only(x: ms.Tune, y: ms.Tune) -> List[str]:
+        return [n for n in sorted(set(x.items) - set(y.items)) + [short(n) for n in sorted(set(x.tables) - set(y.tables))]
+                if keep(n)]
+    return {"info": info, "settings": changed, "only_a": only(a, b), "only_b": only(b, a), "tables": tables,
+            "scripts": scripts}
 
 
 def print_diff(d: dict, ctx: Ctx, max_cells: int, la: str = "A", lb: str = "B",
@@ -860,13 +899,72 @@ def print_diff(d: dict, ctx: Ctx, max_cells: int, la: str = "A", lb: str = "B",
 def cmd_diff(a) -> int:
     ta, tb = ms.load(a.a), ms.load(a.b)
     ctx = context(a)
-    d = diff_tunes(ta, tb)
+    d = diff_tunes(ta, tb, name_filter(a.only))
     if a.json:
         print(json.dumps(d, indent=1))
         return 0
     print(f"A {a.a}  (MTune {ta.info.get('Softwareversion', '?')}, {ta.info.get('EcuHWType', '?')})")
     print(f"B {a.b}  (MTune {tb.info.get('Softwareversion', '?')}, {tb.info.get('EcuHWType', '?')})")
     print_diff(d, ctx, a.max_cells, tune_a=ta, tune_b=tb)
+    return 0
+
+
+def idle_names(t: ms.Tune) -> set:
+    """Settings and tables the mode ignores, and settings never written."""
+    return {n for n, v in t.items.items() if unused(t, n) or not_set(v)} | {n for n in t.tables if unused(t, n)}
+
+
+def distance(a: ms.Tune, b: ms.Tune, idle_b: Optional[set] = None) -> Tuple[int, int]:
+    """(settings, table cells and axis points) that differ. Fields that the mode ignores or that
+    were never written, on either side, are skipped: they say nothing about who tuned what.
+    idle_b = idle_names(b), passed in when b is compared with many tunes."""
+    idle_b = idle_names(b) if idle_b is None else idle_b
+    ns = sum(1 for n, vb in b.items.items() if n in a.items and n not in idle_b and not same(a.items[n], vb)
+             and not unused(a, n) and not not_set(a.items[n]))
+    nc = 0
+    for n, tb in b.tables.items():
+        ta = a.tables.get(n)
+        if ta is None or n in idle_b:
+            continue
+        if ta.shape != tb.shape:
+            nc += tb.shape[0] * tb.shape[1] * tb.shape[2]
+            continue
+        nc += sum(1 for k in "xyz" for u, v in zip(getattr(ta, k).values, getattr(tb, k).values) if u != v)
+        nc += sum(1 for ba, bb in zip(ta.data, tb.data) if ba != bb for ra, rb in zip(ba, bb) if ra != rb
+                  for u, v in zip(ra, rb) if not math.isclose(u, v, abs_tol=1e-9))
+    return ns, nc
+
+
+def cmd_origin(a) -> int:
+    t = ms.load(a.tune)
+    mt = find_mtune(a.mtune, True)
+    files = mt.basemaps() + [mt.root / n for n in ("default.MaxxECU-save", "default2.MaxxECU-save")]
+    rows, idle_t = [], idle_names(t)
+    for p in files:
+        try:
+            c = ms.load(p)
+        except ms.SaveError:
+            continue
+        if not is_full(c) or p.resolve() == Path(a.tune).resolve():
+            continue
+        ns, nc = distance(c, t, idle_t)
+        rows.append((ns + nc, ns, nc, str(p.relative_to(mt.root))))
+    if not rows:
+        die(f"{mt.root}: no full base map or default tune to compare with")
+    rows.sort()
+    top = rows[:a.top]
+    if a.json:
+        print(json.dumps([{"file": f, "settings": ns, "cells": nc} for _, ns, nc, f in top], indent=1))
+        return 0
+    print(f"Closest vendor files to {a.tune} (settings, table cells/axis points that differ; unused and "
+          "never-written fields skipped):")
+    for _, ns, nc, f in top:
+        print(f"  {ns:6d} settings {nc:6d} cells  {f}")
+    _, ns, nc, f = top[0]
+    if ns > 300:
+        print("No close match: the tune was not started from a base map of this MTune version, or was reworked.")
+    print(f'Next: maxxecu_tune.py diff "{mt.root / f}" "{a.tune}" --mtune "{mt.root}"  '
+          "(what changed since that file; add --only PATTERN to narrow)")
     return 0
 
 
@@ -877,14 +975,31 @@ def cmd_defaults(a) -> int:
     default, dname = mt.default_tune(t.info.get("EcuHWType", ""))
     if default is None:
         die(f"{mt.root / dname}: missing or unreadable")
-    d = diff_tunes(default, t)
+    d = diff_tunes(default, t, name_filter(a.only))
     d["only_a"] = []  # settings the tune lacks: older MTune or a partial file, not a choice
     if a.json:
         print(json.dumps(d, indent=1))
         return 0
     print(f"default {dname} (MTune {default.info.get('Softwareversion', '?')}) -> {a.tune} "
           f"(MTune {t.info.get('Softwareversion', '?')}, {t.info.get('EcuHWType', '?')})")
-    print_diff(d, ctx, a.max_cells, "default", "tune", default, t)
+    if a.only:
+        print_diff(d, ctx, a.max_cells, "default", "tune", default, t)
+        return 0
+    # Summary first: a full list runs to hundreds of lines on a real tune.
+    groups = sorted(((len(v), g) for g, v in d["settings"].items()), reverse=True)
+    tabs = Counter(group_of(td["name"]) for td in d["tables"])
+    print(f"{sum(c for c, _ in groups)} setting(s) in {len(groups)} group(s), {len(d['tables'])} table(s) differ "
+          "from the default. Settings per group:")
+    for line in wrap([f"{g} {c}" for c, g in groups]):
+        print("  " + line)
+    if tabs:
+        print("Tables per group:")
+        for line in wrap([f"{g} {c}" for g, c in tabs.most_common()]):
+            print("  " + line)
+    if d["only_b"]:
+        print(f"{len(d['only_b'])} name(s) only in the tune, not in the default file "
+              "(another MTune version or ECU generation)")
+    print("Details: add --only GROUP[,GROUP] (a prefix like 'Trigger' or a glob like 'VE Table*').")
     return 0
 
 
@@ -905,7 +1020,7 @@ class Finding:
                 "why": self.why, "cite": self.cite}
 
 
-CORE_TABLES = ("VE Table 1 data", "IgnAdv Table 1 data", "Lambda Table 1 data")
+CORE_TABLES = tuple(f"{n} data" for n in MAIN_TABLES)
 NOT_CHECKED = [
     "output set on an output this ECU type does not have (needs the I/O list per ECU)",
     "staged injection without secondary injector outputs (output function numbers unknown)",
@@ -922,7 +1037,7 @@ def descending(vals: List[float]) -> Optional[int]:
 
 
 def map_axis_max(t: ms.Tune) -> Optional[float]:
-    vals = [max(tb.y.values) for n in ("VE Table 1", "IgnAdv Table 1", "Lambda Table 1")
+    vals = [max(tb.y.values) for n in MAIN_TABLES
             for tb in [t.table(n)] if tb and tb.y.source == MAP_CH and len(tb.y.values) > 1]
     return max(vals) if vals else None
 
@@ -939,7 +1054,7 @@ def dup_values(t: ms.Tune, pattern: str, ignore: Iterable[str]) -> Dict[str, Lis
 def rises(xs: List[float], ys: List[float]) -> Optional[int]:
     """First index where ys rises while xs ascends; None if xs is not a usable axis."""
     if len(xs) != len(ys) or len(xs) < 2 or descending(xs) is not None or \
-            any(any(math.isclose(v, n) for n in NOT_SET) for v in xs + ys):
+            any(map(unwritten, xs + ys)):
         return None
     return next((i for i in range(len(ys) - 1) if ys[i + 1] > ys[i]), None)
 
@@ -966,38 +1081,39 @@ def rev_limit(t: ms.Tune) -> Optional[float]:
     return v if v and not not_set(t.items["Revlimit RPM"]) else None
 
 
-def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
-    F: List[Finding] = []
+def num(t: ms.Tune, name: str) -> Optional[float]:
+    """A number check rules may reason from: not never-written, not ignored by the current mode."""
+    return None if not_set(t.items.get(name, "")) or unused(t, name) else t.number(name)
 
-    def add(*x):
-        F.append(Finding(*x))
+
+def on(t: ms.Tune, name: str) -> bool:
+    return t.items.get(name) not in (None, "0")
+
+
+def values_of(t: ms.Tune, pattern: str) -> set:
+    return {v for n, v in t.items.items() if re.match(pattern, n)}
+
+
+def boost_cut(t: ms.Tune) -> Optional[float]:
+    return num(t, "BoostCut MAP level") if on(t, "BoostCut Enable") else None
+
+
+def check_engine(t: ms.Tune, ctx: Ctx, add) -> None:
+    """Firing order and TDC angles."""
     it = t.items
-
-    def num(name: str) -> Optional[float]:
-        return None if not_set(it.get(name, "")) or unused(t, name) else t.number(name)
-
-    def on(name: str) -> bool:
-        return it.get(name) not in (None, "0")
-    ver = to_float(t.info.get("Softwareversion", "")) or 0.0
-    ecu = t.info.get("EcuHWType", "")
-    if not is_full(t):
-        add("info", "partial-file", "partial file: only rules whose settings are present were run",
-            f"{len(it)} settings, {len(t.tables)} tables", "A page file holds only some settings.", "assumed")
-
-    # --- firing order and TDC angles
-    ncyl = num("Engine Cylcount")
+    ncyl = num(t, "Engine Cylcount")
     if ncyl and "Engine Fireorder 1" in it:
         n = int(ncyl)
-        fo = [num(f"Engine Fireorder {i}") for i in range(1, n + 1)]
+        fo = [num(t, f"Engine Fireorder {i}") for i in range(1, n + 1)]
         if None in fo or sorted(fo) != list(range(n)):
             add("error", "firing-order", "firing order does not name every cylinder exactly once",
                 f"Engine Cylcount={n}, Engine Fireorder 1..{n} = {','.join(fmt(v) for v in fo)} "
                 "(stored zero-based, 255 = unused [maps])",
                 "MTune reports 'Invalid engine firing order'; fuel and spark go to the wrong cylinders.",
                 "help: settings-diagnostics-tune_problems-invalid_engine_firing_order")
-        mode = num("Cylinder TDC Mode")
+        mode = num(t, "Cylinder TDC Mode")
         if mode:
-            tdc = [num(f"Cylinder TDC {i}") for i in range(1, n + 1)]
+            tdc = [num(t, f"Cylinder TDC {i}") for i in range(1, n + 1)]
             if None not in tdc and (tdc[0] != 0 or len(set(tdc)) < n or descending(tdc) is not None or max(tdc) >= 720):
                 add("error", "tdc-angles", "manual TDC angles: cylinder 1 must be 0, then unique and ascending below 720",
                     f"Cylinder TDC Mode={fmt(mode)} (not 0, read as manual [maps: inferred]), "
@@ -1012,16 +1128,31 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
                     "Not supported: set 2 cylinders and use ignition output 1 only.",
                     "help: settings-diagnostics-tune_problem-1cyl_wastedspark")
 
-    # --- trigger wheel
+
+def check_trigger(t: ms.Tune, ctx: Ctx, add) -> None:
+    it = t.items
     if it.get("Trigger Wheeltype") == "1":
-        teeth, gap = num("Trigger Toothcount"), num("Trigger Missingtoothcount")
+        teeth, gap = num(t, "Trigger Toothcount"), num(t, "Trigger Missingtoothcount")
         if teeth is not None and gap is not None and not 1 <= gap <= teeth - 2:
             add("error", "trigger-teeth", f"missing tooth wheel {fmt(teeth)}-{fmt(gap)} is impossible",
                 f"Trigger Wheeltype=1 (missing tooth), Trigger Toothcount={fmt(teeth)}, Trigger Missingtoothcount={fmt(gap)}",
                 "The decoder needs 1-6 missing teeth (definition range) and real teeth to count.",
                 "mtune: ecuSettingsDefinitions.xml")
 
-    # --- outputs and inputs used more than allowed
+    # Error 21: sequential (COP) on a missing tooth wheel with no home input. Ign Method 2 = COP and
+    # Camsync 0 = none are inferred; Fuel Injmethod numbers are not resolved, so fuel is not checked.
+    if it.get("Trigger Wheeltype") == "1" and it.get("Trigger Missing tooth Camsync") == "0" \
+            and it.get("Ign Method") == "2":
+        add("error", "sequential-no-home", "coil on plug (sequential) on a missing tooth wheel without a home/cam input",
+            "Trigger Wheeltype=1 (missing tooth), Trigger Missing tooth Camsync=0 (none), Ign Method=2 (COP) "
+            "[maps: inferred; no vendor map has this]",
+            "Error 21 stops the misconfigured function: no spark, no start. Sequential fuel has the same rule; "
+            "check Fuel > Fuel Inj General by hand.", "help: information-error_codes-21")
+
+
+def check_io(t: ms.Tune, ctx: Ctx, add) -> None:
+    """Outputs and inputs used more than allowed."""
+    it, ecu = t.items, t.info.get("EcuHWType", "")
     for v, names in dup_values(t, r"^GPO PinFunc (AUX|IGN|INJ) \d+$", {"0", "10"}).items():
         if len(names) > 4:
             add("error", "output-over-4", f"output function {v} set on {len(names)} outputs (max 4)",
@@ -1050,10 +1181,10 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
             add("warn", "din-on-gen2", "digital input functions set on a GEN2 ECU, which has Pulse inputs instead",
                 ", ".join(used[:6]), "A GEN1 tune loaded into GEN2 keeps functions on inputs that do not exist.",
                 "help: settings-diagnostics-tune_problems-input_function_assigned_to_an_unavailable_input")
-    ain = {v for n, v in it.items() if re.match(r"^USERAIN \d+ Class$", n)}
-    din = {v for n, v in it.items() if re.match(r"^(DIN PinFunc \d+|Pulse \d+ PinFunc)$", n)}
 
-    # --- injectors
+
+def check_injectors(t: ms.Tune, ctx: Ctx, add) -> None:
+    it = t.items
     for side, src in (("primary", "Primary Injectors Flow Source"), ("secondary", "Secondary Injectors Flow Source")):
         if it.get(src) == "2" and not unused(t, src):
             add("error", "flow-tracking-invalid", f"{side} injector flow tracking is the INVALID option",
@@ -1063,9 +1194,9 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
     for pre, label in (("MainFuel", "Fuel"), ("SecFuel", "SecFuel")):
         if pre == "SecFuel" and it.get("SecFuel Enable") != "1":
             continue
-        per_out = num(f"{pre} Injectors Per Output")
+        per_out = num(t, f"{pre} Injectors Per Output")
         ph = it.get(f"{label} Injdrv Use PHDriver")
-        peak = num(f"{label} Injdrv Peakcurrent")
+        peak = num(t, f"{label} Injdrv Peakcurrent")
         if per_out and per_out > 3:
             add("error", "inj-per-output", f"{fmt(per_out)} injectors per output ({pre})",
                 f"{pre} Injectors Per Output={fmt(per_out)}",
@@ -1079,7 +1210,7 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
                 f"{label} Injdrv Peakcurrent={fmt(peak)}, {pre} Injectors Per Output={fmt(per_out or 1)}",
                 "Above 5 A per output is allowed only with 2 injectors per output.", "help: settings-fuel-fuel_inj_general")
         dv, dt = t.numbers(f"{label} Injdeadtime BattVPt"), t.numbers(f"{label} Injdeadtime TimePt")
-        big = [v for v in dt if v > DEADTIME_MAX and not any(math.isclose(v, n) for n in NOT_SET)]
+        big = [v for v in dt if v > DEADTIME_MAX and not unwritten(v)]
         if big:
             add("error", "deadtime-range", f"{label} dead time {fmt(max(big))} ms is above {fmt(DEADTIME_MAX)} ms",
                 f"{label} Injdeadtime TimePt={it[f'{label} Injdeadtime TimePt']}",
@@ -1093,7 +1224,7 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
         pre_idx = it.get(f"{label} InjectorPredef")
         preset = next((p for p in ctx.mt.injectors() if p["index"] == pre_idx), None) \
             if ctx.mt and pre_idx not in (None, "0") else None
-        flow, pflow = num(f"{label} Injflow"), to_float((preset or {}).get("items", {}).get("Fuel Injflow"))
+        flow, pflow = num(t, f"{label} Injflow"), to_float((preset or {}).get("items", {}).get("Fuel Injflow"))
         if flow and pflow and abs(flow - pflow) > 0.05 * pflow:
             bar = 3 * (flow / pflow) ** 2  # flow ~ sqrt(pressure); presets are rated at 3 bar [mtune: predef]
             add("warn" if not 2 <= bar <= 7 else "info", "inj-flow-preset",
@@ -1103,8 +1234,10 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
                 "Fuel scales with 1/flow. Between 2 and 7 bar this is likely a pressure correction; outside it, "
                 "a flow from another injector.", "mtune: predef")
 
-    # --- ignition
-    m = num("Ign Minsparktime")
+
+def check_ignition(t: ms.Tune, ctx: Ctx, add) -> None:
+    it, ncyl = t.items, num(t, "Engine Cylcount")
+    m = num(t, "Ign Minsparktime")
     if m is not None and 0 < m < 0.5:
         add("warn", "min-discharge", f"minimum discharge time {fmt(m)} ms", f"Ign Minsparktime={fmt(m)}",
             "Below 0.5 ms raises the chance of spark overlap and misfire.", "help: settings-ignition-ignition_settings")
@@ -1128,17 +1261,17 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
                 what == "dwell-rises" and tb.x.source != VBAT_CH:
             continue
         bad = [(yi, xi) for yi, row in enumerate(tb.data[0]) for xi in range(len(row) - 1)
-               if row[xi + 1] > row[xi] and not any(math.isclose(row[xi + 1], n) for n in NOT_SET)]
+               if row[xi + 1] > row[xi] and not unwritten(row[xi + 1])]
         if bad:
             yi, xi = bad[0]
             row = tb.data[0][yi]
             add("warn", what, f"{short(tb.name)} rises with battery voltage in {len(bad)} place(s)",
                 f"r{yi}: {fmt(xs[xi])} V {fmt(row[xi])} ms -> {fmt(xs[xi + 1])} V {fmt(row[xi + 1])} ms",
                 "Coils charge and injectors open faster at higher voltage.", "assumed")
-    dwell, rl, method = num("Ign Dwelltime"), rev_limit(t), ctx.names.label("Ign Method", it.get("Ign Method", ""))
+    dwell, rl, method = num(t, "Ign Dwelltime"), rev_limit(t), ctx.names.label("Ign Method", it.get("Ign Method", ""))
     deg = {"distributor": 720 / ncyl if ncyl else None, "wasted spark": 360, "coil on plug (sequential)": 720}.get(method)
     if dwell and rl and deg:
-        top = rl + (num("Revlimit Ctrlrange") or 0)
+        top = rl + (num(t, "Revlimit Ctrlrange") or 0)
         window = deg / (top * 0.006)  # ms between two sparks of one coil
         if dwell + (m or 0) > window:
             add("info", "dwell-window", f"dwell {fmt(dwell)} ms + discharge {fmt(m or 0)} ms do not fit "
@@ -1156,7 +1289,8 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
                 f"{fmt(ign.data[zi][yi][xi])} deg, at least {fmt(d)} deg from each neighbour",
                 "A lone cell that far from all four neighbours is a typing error, not a timing strategy.", "assumed")
 
-    # --- axes
+
+def check_axes(t: ms.Tune, ctx: Ctx, add) -> None:
     defs = ctx.mt.defs if ctx.mt else None
     for name, tb in t.tables.items():
         for label in "XYZ":
@@ -1178,9 +1312,10 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
                         "The axis is read from that channel: a wrong source puts every lookup in one edge cell.",
                         "mtune: ecuRealtimeDataDefinitions.xml")
 
-    # --- lambda
+
+def check_lambda(t: ms.Tune, ctx: Ctx, add) -> None:
     lam = t.table("Lambda Table 1")
-    cut = num("BoostCut MAP level") if on("BoostCut Enable") else None
+    cut = boost_cut(t)
     if lam and lam.y.source == MAP_CH:
         lean = [(lam.y.values[yi], lam.x.values[xi], v) for blk in lam.data for yi, row in enumerate(blk)
                 for xi, v in enumerate(row)
@@ -1190,8 +1325,39 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
             add("warn", "lambda-lean-boost", f"Lambda Table 1: {len(lean)} cell(s) at lambda 1.0 or leaner above 120 kPa",
                 f"e.g. MAP {fmt(y)} kPa, {ctx.channel(lam.x.source) or 'X'} {fmt(x)}: lambda {fmt(v)}",
                 "The help gives lambda below 1.00 at high load for power and safety.", "help: settings-tuning-lambda_table")
+        # Leaner with more boost, or near stoich high in boost: thresholds chosen so that no vendor map of
+        # 1.162.1 is hit [assumed] [maps: Lambda Table 1]
+        ys, rise, high = lam.y.values, [], []
+        for blk in lam.data:
+            for r in range(len(ys)):
+                if cut is not None and ys[r] > cut + 20:
+                    break
+                for c, v in enumerate(blk[r]):
+                    if ys[r] >= 180 and v >= 0.92:
+                        high.append((ys[r], lam.x.values[c], v))
+                    if ys[r] >= 120 and r + 1 < len(ys) and (cut is None or ys[r + 1] <= cut + 20) \
+                            and blk[r + 1][c] > v + 0.02:
+                        rise.append((ys[r], ys[r + 1], lam.x.values[c], v, blk[r + 1][c]))
+        if rise:
+            y0, y1, x, v0, v1 = rise[0]
+            add("warn", "lambda-leaner-with-boost", f"Lambda Table 1: target gets leaner as MAP rises in {len(rise)} place(s)",
+                f"e.g. {ctx.channel(lam.x.source) or 'X'} {fmt(x)}: {fmt(v0)} at {fmt(y0)} kPa -> {fmt(v1)} at {fmt(y1)} kPa "
+                "(more than 0.02 leaner, from 120 kPa up) [assumed]",
+                "More boost needs the same or a richer target; a leaner step is usually a typing or copy error.", "assumed")
+        if high:
+            y, x, v = max(high)
+            add("warn", "lambda-high-boost", f"Lambda Table 1: {len(high)} cell(s) at lambda 0.92 or leaner from 180 kPa",
+                f"e.g. MAP {fmt(y)} kPa, {ctx.channel(lam.x.source) or 'X'} {fmt(x)}: lambda {fmt(v)} [assumed]",
+                "Near stoich at high boost is far leaner than any vendor map; EGT and knock rise.", "assumed")
+    sto = num(t, "Fuel StoichAFR")
+    if sto is not None and sto < 140:
+        add("info", "alcohol-tables", f"Fuel StoichAFR {fmt(sto)} = {stoich_fuel(sto)}: the tables were probably made "
+            "for that fuel", f"Fuel StoichAFR={fmt(sto)}",
+            "On petrol not only stoich is wrong: the whole spark table has too much advance under load (knock), "
+            "and VE was settled against this stoich. A petrol tune moved to ethanol is the reverse: its spark is "
+            "conservative.", "assumed")
     corr = t.table("Lambda max corr Table")
-    if corr and on("Lambdareg Type"):
+    if corr and on(t, "Lambdareg Type"):
         high = [(v, corr.y.values[yi]) for b in corr.data for yi, row in enumerate(b) for v in row
                 if v > 50 and (corr.y.source != MAP_CH or corr.y.values[yi] > 100)]
         if high:
@@ -1199,14 +1365,17 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
                 f"Lambda max corr Table: {len(high)} cell(s) above 50 % (default 30 %, vendor maps 40 % at most)",
                 "The help warns against large limits at high load: a failed sensor gets that authority.",
                 "help: settings-fuel-lambda_control")
-    if num("Fuel StoichAFR") == STOICH_FLEX and DIN_ETHANOL not in din:
+    if num(t, "Fuel StoichAFR") == STOICH_FLEX and DIN_ETHANOL not in values_of(t, r"^(DIN PinFunc \d+|Pulse \d+ PinFunc)$"):
         add("warn", "flex-no-sensor", "flex fuel stoich without an ethanol sensor input",
             f"Fuel StoichAFR=1 (flex fuel [maps: inferred]); no DIN/Pulse PinFunc {DIN_ETHANOL} "
             "(ethanol sensor on all 4 flex maps [maps: inferred])",
             "Flex fuel needs the ethanol sensor as a digital input; without it stoich falls back to E85 (9.7).",
             "help: advanced-flexfuel, input_functions-ethanol_sensor")
 
-    # --- boost cut and MAP range
+
+def check_boost_cut(t: ms.Tune, ctx: Ctx, add) -> None:
+    """Boost cut and MAP range."""
+    it, ecu, cut = t.items, t.info.get("EcuHWType", ""), boost_cut(t)
     mapmax = map_axis_max(t)
     if "BoostCut Enable" in it:
         if it["BoostCut Enable"] == "0" and (mapmax or 0) > 120:
@@ -1215,7 +1384,7 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
                 "Nothing cuts power if the boost control fails (wastegate hose, solenoid).", "help: settings-limits-boost_cut")
         if cut is not None:
             imap = INTERNAL_MAP.get(ecu)
-            if imap and cut > imap[0] and AIN_EXT_MAP not in ain:
+            if imap and cut > imap[0] and AIN_EXT_MAP not in values_of(t, r"^USERAIN \d+ Class$"):
                 add("warn", "boost-cut-above-sensor",
                     f"boost cut {fmt(cut)} kPa is above the built-in MAP sensor ({imap[0]} kPa)",
                     f"BoostCut MAP level={fmt(cut)}, EcuHWType={ecu}, no USERAIN Class {AIN_EXT_MAP} "
@@ -1227,9 +1396,12 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
                     "BoostCut MAP level vs Y axis of VE/IgnAdv/Lambda Table 1",
                     "Between those pressures the tables only repeat their top row.", "assumed")
 
-    # --- rev limits and launch
+
+def check_rev_limits(t: ms.Tune, ctx: Ctx, add) -> None:
+    """Rev limits and launch."""
+    it, rl = t.items, rev_limit(t)
     if rl:
-        cr = num("Revlimit Ctrlrange")
+        cr = num(t, "Revlimit Ctrlrange")
         if cr is not None and not 200 <= cr <= 400:
             add("info", "revlimit-range", f"rev limit control range {fmt(cr)} rpm (help recommends 200-400)",
                 f"Revlimit Ctrlrange={fmt(cr)}", "Too small a range gives a hard limiter that loads the driveline.",
@@ -1240,10 +1412,10 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
             add("info", "revlimit-above-table", f"rev limit {fmt(rl)} rpm is above the last RPM breakpoint {fmt(min(top))}",
                 "Revlimit RPM (or the top of RevLimit Table) vs X axis of VE Table 1 / IgnAdv Table 1",
                 "Above the last breakpoint the tables repeat their last column.", "assumed")
-        if on("Launchctrl Enable"):
-            ll = num("Launchctrl RPM Limit") or 0
-            r1, r2 = num("Launchctrl RPM Range") or 0, num("Launchctrl RPM Limit Range") or 0
-            sec = num("Revlimit Secondary RPM")
+        if on(t, "Launchctrl Enable"):
+            ll = num(t, "Launchctrl RPM Limit") or 0
+            r1, r2 = num(t, "Launchctrl RPM Range") or 0, num(t, "Launchctrl RPM Limit Range") or 0
+            sec = num(t, "Revlimit Secondary RPM")
             if ll >= rl:
                 add("warn", "launch-above-revlimit", f"launch start RPM {fmt(ll)} is at or above the rev limit {fmt(rl)}",
                     f"Launchctrl RPM Limit={fmt(ll)}, rev limit {fmt(rl)}",
@@ -1261,27 +1433,31 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
                     f"Launchctrl RPM Limit={fmt(ll)}",
                     "While the secondary-limit input is on, the rev limiter acts before launch control.",
                     "help: settings-limits-rev_limit, settings-motorsport-launch_control")
-    if on("Launchctrl Enable") and it.get("Launchctrl Retard Mode") in ("0", "1"):
+    if on(t, "Launchctrl Enable") and it.get("Launchctrl Retard Mode") in ("0", "1"):
         pos = [f"{n}={it[n]}" for n in ("Launchctrl Ign Trim", "Launchctrl Ign Trim 2", "Launchctrl Ign Trim 3")
-               if (num(n) or 0) > 0]
+               if (num(t, n) or 0) > 0]
         if pos:
             add("warn", "launch-retard-sign", "launch ignition retard is positive (advance)", ", ".join(pos)
                 + "; Launchctrl Retard Mode 0/1 = direct/linear [inferred]",
                 "The setting is a retard angle stored negative (-70..0; all vendor maps negative): positive advances "
                 "timing on the line.", "mtune: ecuSettingsDefinitions.xml")
 
-    # --- protections, sensors, knock, actuators
-    if on("KnockCtrl Enable") and num("KnockCtrl Diameter") in (0, None):
+
+def check_protections(t: ms.Tune, ctx: Ctx, add) -> None:
+    """Protections, sensors, knock, actuators."""
+    it, ecu, ain = t.items, t.info.get("EcuHWType", ""), values_of(t, r"^USERAIN \d+ Class$")
+    ver = to_float(t.info.get("Softwareversion", "")) or 0.0
+    if on(t, "KnockCtrl Enable") and num(t, "KnockCtrl Diameter") in (0, None):
         add("error", "knock-diameter", "knock control enabled with cylinder diameter 0", "KnockCtrl Diameter=0",
             "The knock frequency window comes from the bore; the help calls it extremely important.",
             "help: advanced-built_in_knock_control")
     hw_rev = to_float(t.info.get("ECUHWVersion", ""))
-    if on("KnockCtrl Enable") and (ecu in NO_KNOCK_HW or ecu == "PRO" and hw_rev is not None and hw_rev < 10):
+    if on(t, "KnockCtrl Enable") and (ecu in NO_KNOCK_HW or ecu == "PRO" and hw_rev is not None and hw_rev < 10):
         add("warn", "knock-no-input", f"built-in knock control on, but a {ecu} rev {t.info.get('ECUHWVersion', '?')} "
             "has no knock inputs", f"KnockCtrl Enable={it['KnockCtrl Enable']}, EcuHWType={ecu}",
             "Only RACE, GEN2 RACE and PRO REV10+ have built-in knock; the others need external knock control. "
             "The function then guards nothing.", "help: advanced-built_in_knock_control, advanced-external_knock_control")
-    if on("OilPressureCut Enable") and AIN_OIL_PRESSURE not in ain:
+    if on(t, "OilPressureCut Enable") and AIN_OIL_PRESSURE not in ain:
         add("warn", "oil-cut-no-sensor", "oil pressure cut on, but no analog input is set to oil pressure",
             f"OilPressureCut Enable=1; USERAIN classes {', '.join(sorted(ain - {'0'})) or 'none'}, "
             f"oil pressure = {AIN_OIL_PRESSURE} [maps: inferred]. A CAN source is not checked.",
@@ -1296,13 +1472,13 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
     if fs:
         add("info", "failsafe-off", f"{len(fs)} sensor fail-safe(s) off", ", ".join(fs) + " (28 vendor maps too)",
             "A broken sensor is then used as read instead of a fixed safe value.", "help: settings-inputs-sensors")
-    if on("DBW Enable") and it.get("DBW DualPID Mode", "0") == "0" and all(num(f"DBW {g} Gain") == 0 for g in "PID"):
+    if on(t, "DBW Enable") and it.get("DBW DualPID Mode", "0") == "0" and all(num(t, f"DBW {g} Gain") == 0 for g in "PID"):
         add("error", "dbw-pid-zero", "e-throttle enabled with P, I and D gains all 0",
             "DBW P Gain=DBW I Gain=DBW D Gain=0, DBW DualPID Mode=0 (static gains, not PID tables [inferred])",
             "Only feed-forward and spring compensation move the throttle; it cannot follow the target.",
             "help: settings-ethrottle-throttle_control")
     for k in range(1, 5):
-        if on(f"VVT{k} Enable") and it.get(f"CamPos {k} Enable") == "0":
+        if on(t, f"VVT{k} Enable") and it.get(f"CamPos {k} Enable") == "0":
             add("warn", "vvt-no-cam", f"VVT{k} control on, but cam position input {k} is off",
                 f"VVT{k} Enable={it[f'VVT{k} Enable']}, CamPos {k} Enable=0",
                 "The position sensor is needed for the RealTime values and for control.",
@@ -1311,11 +1487,26 @@ def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
         add("warn", "tracmod", "old traction CAN module enabled", f"HaveCAN TracMod=1, MTune {fmt(ver)}",
             "MTune 1.154 dropped support for that module; 1.153 is the last with it.",
             "help: settings-diagnostics-tune_problems-discontinued_tracmod_support")
-    tc, to = num("TPS Voltage Closed"), num("TPS Voltage Open")
+    tc, to = num(t, "TPS Voltage Closed"), num(t, "TPS Voltage Open")
     if tc is not None and to is not None and tc == to and tc >= 0.1:
         add("warn", "tps-cal", "TPS closed and open voltages are equal", f"TPS Voltage Closed=Open={fmt(tc)}",
             "TPS % cannot be computed from a zero span.", "assumed")
 
+
+CHECKS = (check_engine, check_trigger, check_io, check_injectors, check_ignition, check_axes, check_lambda,
+          check_boost_cut, check_rev_limits, check_protections)
+
+
+def run_checks(t: ms.Tune, ctx: Ctx, limits: bool = False) -> List[Finding]:
+    F: List[Finding] = []
+
+    def add(*x):
+        F.append(Finding(*x))
+    if not is_full(t):
+        add("info", "partial-file", "partial file: only rules whose settings are present were run",
+            f"{len(t.items)} settings, {len(t.tables)} tables", "A page file holds only some settings.", "assumed")
+    for check in CHECKS:
+        check(t, ctx, add)
     F += can_checks(t)
     if limits:
         F += limit_checks(t, ctx)
@@ -1349,7 +1540,7 @@ def can_checks(t: ms.Tune) -> List[Finding]:
     if proto in ("1", "2"):
         off = int(to_float(it.get("DefaultCANProtocol ID Offset", "0")) or 0)
         bus = it.get("CAN MaxxecuProt Bus", "0")
-        ids = {i + off for i in (CAN_V12 if proto == "1" else CAN_V13)}
+        ids = set(mcan.protocol_ids("1.2" if proto == "1" else "1.3", off))
         for (b, cid), names in list(outs.items()) + list(ins.items()):
             if b == bus and cid in ids:
                 F.append(Finding("warn", "can-default-overlap",
@@ -1364,7 +1555,7 @@ def can_checks(t: ms.Tune) -> List[Finding]:
 def limit_checks(t: ms.Tune, ctx: Ctx) -> List[Finding]:
     """Values outside the definition's min..max. MTune stores 0 in many unused settings whose
     minimum is above 0, so 0 is never reported."""
-    if not ctx.mt or not ctx.mt.defs or not ctx.mt.defs.settings:
+    if not ctx.mt or not ctx.mt.defs:
         return []
     F = []
     for n, v in t.items.items():
@@ -1374,7 +1565,7 @@ def limit_checks(t: ms.Tune, ctx: Ctx) -> List[Finding]:
         vals = [to_float(x) for x in v.split(",")] if v else []
         if s.raw or not_set(v):
             continue
-        bad = [x for x in vals if x is not None and x != 0 and not any(math.isclose(x, k) for k in NOT_SET) and
+        bad = [x for x in vals if x is not None and x != 0 and not unwritten(x) and
                ((s.minimum is not None and x < s.minimum - 1e-9) or (s.maximum is not None and x > s.maximum + 1e-9))]
         if bad:
             F.append(Finding("info", "outside-definition", f"{n} = {fmt(bad[0])} is outside {fmt(s.minimum)}..{fmt(s.maximum)}",
@@ -1388,7 +1579,6 @@ COLLAPSE_OVER = 5
 
 
 def collapse(F: List[Finding]) -> List[Finding]:
-    order = {"error": 0, "warn": 1, "info": 2}
     groups: Dict[str, List[Finding]] = {}
     for f in F:
         groups.setdefault(f.id, []).append(f)
@@ -1399,7 +1589,7 @@ def collapse(F: List[Finding]) -> List[Finding]:
             out.append(f)
         elif f.id not in done:
             done.add(f.id)
-            sev = min((x.sev for x in g), key=order.get)
+            sev = min((x.sev for x in g), key=SEVERITY.get)
             out.append(Finding(sev, f.id, f"{len(g)} findings of this kind (use --all to list each)",
                                "e.g. " + "; ".join(x.title for x in g[:5]), g[0].why, g[0].cite))
     return out
@@ -1408,18 +1598,19 @@ def collapse(F: List[Finding]) -> List[Finding]:
 def cmd_check(a) -> int:
     t = ms.load(a.tune)
     ctx = context(a)
-    order = {"error": 0, "warn": 1, "info": 2}
     if a.limits and not ctx.mt:
         die("--limits needs --mtune DIR")
-    F = sorted(run_checks(t, ctx, a.limits), key=lambda f: order[f.sev])
+    if a.limits and not ctx.mt.defs:
+        die(f"--limits: {ctx.mt.defs_error}")
+    F = sorted(run_checks(t, ctx, a.limits), key=lambda f: SEVERITY[f.sev])
     if not a.all:
         F = collapse(F)
-    F = [f for f in F if order[f.sev] <= order[a.min_severity]]
+    F = [f for f in F if SEVERITY[f.sev] <= SEVERITY[a.min_severity]]
     if a.json:
         print(json.dumps({"file": a.tune, "fileinfo": t.info, "findings": [f.as_dict() for f in F],
                           "not_checked": NOT_CHECKED}, indent=1))
     else:
-        c = {s: sum(1 for f in F if f.sev == s) for s in order}
+        c = Counter(f.sev for f in F)
         print(f"{a.tune} (MTune {t.info.get('Softwareversion', '?')}, {t.info.get('EcuHWType', '?')}): "
               f"{c['error']} error, {c['warn']} warn, {c['info']} info")
         for f in F:
@@ -1654,6 +1845,8 @@ def cmd_apply(a) -> int:
             print(f"reason {c['name']}: {c['reason']}")
     if not ctx.mt:
         print("note: no --mtune: limits not checked against MTune's definitions")
+    elif not ctx.mt.defs:
+        print(f"note: limits not checked against MTune's definitions: {ctx.mt.defs_error}")
     if a.dry_run:
         print("dry run: nothing written")
         return 0
@@ -1711,14 +1904,20 @@ def presets_for_tune(t: ms.Tune, mt: MTune, path: str) -> dict:
     maps = []
     if ncyl and vol:
         for m in mt.basemaps():
+            try:  # the two numbers first: parsing every base map in full is slow
+                raw = m.read_bytes()
+            except OSError:
+                continue
+            bc, bv = (to_float(x[1]) if x else None for x in
+                      (re.search(rb'<ECUSettingsItem name="Engine ' + k + rb'">([^<]*)<', raw) for k in (b"Cylcount", b"Volume")))
+            if bc != ncyl or not bv or abs(bv - vol) > 0.1 * vol:
+                continue
             try:
                 bt = ms.load(m)
             except ms.SaveError:
                 continue
-            bv = bt.number("Engine Volume")
-            if bt.number("Engine Cylcount") == ncyl and bv and abs(bv - vol) <= 0.1 * vol:
-                maps.append({"file": str(m.relative_to(mt.root)), "volume": bv,
-                             "mtune": bt.info.get("Softwareversion"), "ecu": bt.info.get("EcuHWType")})
+            maps.append({"file": str(m.relative_to(mt.root)), "volume": bv,
+                         "mtune": bt.info.get("Softwareversion"), "ecu": bt.info.get("EcuHWType")})
         maps.sort(key=lambda m: abs(m["volume"] - vol))
     return {"tune": path, "cylinders": ncyl, "volume": vol, "injectors": inj, "sensors": sens, "basemaps": maps}
 
@@ -1817,12 +2016,22 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("a")
     s.add_argument("b")
     s.add_argument("--max-cells", type=int, default=40, help="list cells of a table up to this many (default 40)")
+    s.add_argument("--only", metavar="PATTERN[,PATTERN]",
+                   help="only names starting with a prefix ('Trigger,Fuel Inj') or matching a glob ('VE Table*')")
     common(s)
     s.set_defaults(func=cmd_diff)
 
-    s = sub.add_parser("defaults", help="what differs from MTune's default tune (default2 for GEN2); needs --mtune")
+    s = sub.add_parser("origin", help="which vendor base map or default tune a tune was started from; needs --mtune")
+    s.add_argument("tune")
+    s.add_argument("--top", type=int, default=3, help="candidates to list (default 3)")
+    common(s)
+    s.set_defaults(func=cmd_origin)
+
+    s = sub.add_parser("defaults", help="what differs from MTune's default tune (default2 for GEN2); needs --mtune. "
+                                        "Prints a count per group; --only PATTERN lists the details")
     s.add_argument("tune")
     s.add_argument("--max-cells", type=int, default=10)
+    s.add_argument("--only", metavar="PATTERN[,PATTERN]", help="list details of these names (prefix or glob)")
     common(s)
     s.set_defaults(func=cmd_defaults)
 
@@ -1831,8 +2040,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--min-severity", choices=["error", "warn", "info"], default="info")
     s.add_argument("--all", action="store_true", help=f"do not fold more than {COLLAPSE_OVER} findings of one kind")
     s.add_argument("--limits", action="store_true",
-                   help="also list values outside the --mtune min..max (noisy: vendor maps break ~300 of these "
-                        "limits; 0 in unused settings is never listed)")
+                   help="also list values outside the --mtune min..max; needs --mtune with readable definitions "
+                        "(noisy: 167 of the 172 vendor maps of 1.162.1 break limits of 539 settings; 0 is never listed)")
     common(s)
     s.set_defaults(func=cmd_check)
 
@@ -1867,6 +2076,9 @@ def main(argv=None) -> int:
         return 2
     except BrokenPipeError:
         return 0
+    except OSError as e:  # writing: a missing folder, no permission, a full disk
+        print(f"error: {e.filename or ''}: {e.strerror or e}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

@@ -31,18 +31,15 @@ import collections
 import csv
 import io
 import json
+import math
 import re
 import sys
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import maxxecu_defs as defs_mod  # noqa: E402
 import maxxecu_save as mx  # noqa: E402
-
-try:
-    import maxxecu_defs as defs_mod  # noqa: E402
-except ImportError:  # the tool works without it
-    defs_mod = None
 
 INF = "(inferred)"
 
@@ -148,8 +145,6 @@ class Names:
     def __init__(self, folder: Optional[str]):
         self.channels = {}
         if folder:
-            if defs_mod is None:
-                raise ToolError("maxxecu_defs.py is missing next to this script")
             try:
                 self.channels = defs_mod.load(folder).channels
             except (ValueError, OSError) as error:
@@ -660,6 +655,8 @@ def out_layout(o: CanOut) -> List[Tuple[int, CanOutVal]]:
 
 
 def fmtn(x: float) -> str:
+    if not math.isfinite(x):
+        return str(x)
     return ("%.4f" % x).rstrip("0").rstrip(".") if x != int(x) else str(int(x))
 
 
@@ -1174,7 +1171,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 2
     except BrokenPipeError:
         return 0
-    except (OSError, ValueError, KeyError, IndexError) as error:
+    except (OSError, ValueError) as error:
         print("maxxecu_can: error: could not process input (%s: %s)" % (type(error).__name__, error), file=sys.stderr)
         return 2
 

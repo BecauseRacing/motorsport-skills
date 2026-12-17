@@ -54,14 +54,14 @@ class Table:
     def lookup(self, x: float = 0.0, y: float = 0.0, z: float = 0.0) -> float:
         """Linear interpolation; outside an axis the edge value is held [assumed]."""
         total = 0.0
-        for zi, zw in _weights(self.z.values, z):
-            for yi, yw in _weights(self.y.values, y):
-                for xi, xw in _weights(self.x.values, x):
+        for zi, zw in weights(self.z.values, z):
+            for yi, yw in weights(self.y.values, y):
+                for xi, xw in weights(self.x.values, x):
                     total += zw * yw * xw * self.data[zi][yi][xi]
         return total
 
 
-def _weights(axis: list[float], value: float) -> list[tuple[int, float]]:
+def weights(axis: list[float], value: float) -> list[tuple[int, float]]:
     if len(axis) == 1 or value <= axis[0]:
         return [(0, 1.0)]
     if value >= axis[-1]:
@@ -127,7 +127,7 @@ def parse(raw: bytes, path: str = "") -> Tune:
         if element.tag == "ECUSettingsItem":
             items[name] = (element.text or "").strip()
         elif element.tag == "DynamicTable":
-            tables[name] = _table(element, name, path)
+            tables[name] = parse_table(element, name, path)
         elif element.tag != "Fileinfo":
             source = element.findtext("ScriptText")
             source = (source if source is not None else "".join(element.itertext())).strip()
@@ -154,7 +154,7 @@ def view_text(value: str, encoding: str) -> str:
     return value.encode(encoding).decode("latin-1")
 
 
-def _table(element: ET.Element, name: str, path: str) -> Table:
+def parse_table(element: ET.Element, name: str, path: str) -> Table:
     axes = {"X": Axis(0, [0.0]), "Y": Axis(0, [0.0]), "Z": Axis(0, [0.0])}
     try:
         for axis in element.findall("DynamicTableAxis"):
