@@ -264,6 +264,17 @@ class FilterTests(Case):
         self.assertIn("RPM", str(cm.exception))
 
 
+class RateTests(Case):
+    def test_rate_does_not_span_a_time_reset(self):
+        log = rl.Log.__new__(rl.Log)
+        log.time = [i * 0.05 for i in range(400)] * 2
+        tps = [0.0] * 400 + [5.0 if i < 200 else 80.0 for i in range(400)]
+        r = rl.rate(log, tps)
+        self.assertGreater(max(r[595:605]), 100)  # the step at t=10 s after the reset is seen
+        self.assertEqual(max(abs(v) for v in r[620:]), 0.0)  # and nothing after it while TPS is flat
+        self.assertEqual(max(abs(v) for v in r[400:590]), 0.0)
+
+
 class CommandTests(Case):
     def test_info_json(self):
         rows = [[k * 0.1, 0 if k < 5 else (300 if k < 8 else 900), 30, 1, 80, 1, 1, 0, 50, 30]
@@ -548,6 +559,24 @@ class VeTests(Case):
         f1 = [c for c in json.loads(txt)["cells"] if (c["row"], c["col"]) == (1, 1)][0]["factor"]
         self.assertAlmostEqual(f0, 1.0, places=3)
         self.assertGreater(f1, 1.005)
+
+    def test_bank0_without_bank1_lambda_is_a_clean_error(self):
+        fields = [("Lambda 2",) + f[1:] if f[0] == "Lambda" else f for f in VE_FIELDS]
+        code, _, err = self.run_cli("ve", self.mlg(ve_rows(100), fields=fields), "--bank", "0")
+        self.assertEqual(code, 2)
+        self.assertIn("no Lambda/AFR channel", err)
+
+    def test_transient_filter_survives_time_reset(self):
+        """A second file appended after the first (time restarts at 0) must still have
+        its RPM sweep rejected as transient."""
+        def run(reset):
+            rows = ve_rows(800)
+            for k, r in enumerate(rows[400:]):
+                r[0] = (k if reset else 400 + k) * 0.02
+                r[1] = 2000 + 60 * k  # 3000 rpm/s sweep
+            return json.loads(self.run_cli("ve", self.mlg(rows), "--json")[1])
+        for res in (run(False), run(True)):
+            self.assertGreaterEqual(res["rejected"].get("transient: RPM changing", 0), 395)
 
     def test_stuck_lambda_refused(self):
         rows = ve_rows(100, noise=0.0)

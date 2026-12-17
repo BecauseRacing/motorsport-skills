@@ -774,18 +774,23 @@ def suggest(log: Log, name: str) -> str:
 
 
 def rate(log: Log, col: List[float], window: float = 0.1) -> List[float]:
-    """Per-second derivative using samples about +/- window seconds apart."""
+    """Per-second derivative using samples about +/- window seconds apart.
+
+    The window never spans a time reset (ECU reboot or appended file): each run of
+    non-decreasing time is differentiated on its own."""
     t = log.time
     n = len(col)
     out = [0.0] * n
     window = max(window, 1.01 * median_dt(t))
     j0 = j1 = 0
     for i in range(n):
+        if i and t[i] < t[i - 1]:  # time went back: start a new segment
+            j0 = j1 = i
         while j0 < i and t[i] - t[j0] > window:
             j0 += 1
         if j1 < i:
             j1 = i
-        while j1 + 1 < n and t[j1 + 1] - t[i] <= window and t[j1 + 1] >= t[i]:
+        while j1 + 1 < n and t[j1 + 1] >= t[j1] and t[j1 + 1] - t[i] <= window:
             j1 += 1
         dt = t[j1] - t[j0]
         if dt > 0 and math.isfinite(col[j1]) and math.isfinite(col[j0]):
@@ -1824,12 +1829,12 @@ def cmd_ve(args) -> int:
         ycol, why = ve_axis(log, tune)
     rpm = must(log, "rpm")
     lam = lambda_col(log, 1 if args.bank != 2 else 2)
+    if lam is None:
+        raise LogError("log has no Lambda/AFR channel")
     if args.bank == 0:
         l2 = lambda_col(log, 2)
         if l2:
             lam = [(a + b) / 2 if 0.5 < b < 2 else a for a, b in zip(lam, l2)]
-    if lam is None:
-        raise LogError("log has no Lambda/AFR channel")
     live = [v for v, r in zip(lam, rpm) if math.isfinite(v) and math.isfinite(r) and r > args.min_rpm]
     if live and max(live) - min(live) < 0.005:
         raise LogError(f"lambda never moves while running (always {live[0]:.3f}): no wideband connected, "
