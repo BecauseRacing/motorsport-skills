@@ -1585,8 +1585,10 @@ def write_values(tune: Tune, newvals, notes, requested, ini: Optional[Ini]) -> T
         body = text[b0:b1]
         if isinstance(v, str):
             m = re.match(r"(\s*)", body)
-            # Option labels are quoted; TunerStudio writes text settings bare. Keep the file's style.
-            bare = n in TEXT_CONSTANTS and body.strip() and not body.strip().startswith('"')
+            # Option labels are quoted; TunerStudio writes text settings bare. Keep the file's style,
+            # unless reading it back bare would strip whitespace or take a leading quote as quoting.
+            bare = (n in TEXT_CONSTANTS and body.strip() and not body.strip().startswith('"')
+                    and v == v.strip() and not v.startswith('"'))
             # Characters the file encoding (usually ISO-8859-1) lacks become XML character references.
             quoted = xml_escape(v if bare else f'"{v}"').encode(tune.encoding, "xmlcharrefreplace").decode(tune.encoding)
             newbody = (m.group(1) if m else "") + quoted + body[len(body.rstrip()):]

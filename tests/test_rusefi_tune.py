@@ -343,6 +343,16 @@ class CliTests(Base):
         self.assertIn(b'<constant name="vehicleName">"&#352;koda &lt;1&gt;"</constant>', new_b)
         self.assertEqual(msq.load_msq(out).get("vehicleName"), "Škoda <1>")
 
+    def test_apply_text_setting_that_needs_quotes(self):
+        p = self.write("s.msq", MSQ.replace('<constant name="fanPin">"NONE"</constant>',
+                                            '<constant name="luaScript">x=0</constant>'), "latin-1")
+        for i, value in enumerate(["x=1\n", "  x=1", '"x" .. y']):
+            ch = self.changes({"changes": [{"name": "luaScript", "value": value}]}, f"s{i}.json")
+            out = self.dir / f"s{i}.msq"
+            code, _, err = self.run_cli("apply", p, ch, "-o", out)
+            self.assertEqual(code, 0, err)
+            self.assertEqual(msq.load_msq(out).get("luaScript"), value)
+
     def test_apply_whole_curve(self):
         ch = self.changes({"changes": [{"name": "veRpmBins", "table": [700, 3500, 7000]}]})
         out = self.dir / "n2.msq"
