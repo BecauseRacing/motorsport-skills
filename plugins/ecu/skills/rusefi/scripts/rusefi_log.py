@@ -1702,11 +1702,6 @@ def _on(tune, name: str) -> bool:
     return bool(rusefi_msq.parse_bool(tune.get(name)))
 
 
-def _map_axis_mode(override: str, algo: str) -> bool:
-    """True when a load axis reads MAP: the .ini shows such bins in psi on Imperial tunes."""
-    return override == "MAP" or (override == "None" and algo.startswith("Speed"))
-
-
 def _to_psi(col: List[float]) -> List[float]:
     return [v * rusefi_msq.KPA_TO_PSI if math.isfinite(v) else v for v in col]
 
@@ -1732,7 +1727,7 @@ def ve_axis(log: Log, tune, imperial_psi: bool = True) -> Tuple[List[float], str
             col, why = must(log, "map"), '"MAP" (Speed Density, no "Fuel: Load"; ignores useCompensatedMap)'
         else:
             raise LogError(f'fuelAlgorithm {algo}: the log needs the "Fuel: Load" channel')
-    if imperial_psi and _map_axis_mode(override, algo) and rusefi_msq.is_imperial(tune):
+    if imperial_psi and rusefi_msq.load_axis_is_map(tune, "ve") and rusefi_msq.is_imperial(tune):
         col = _to_psi(col)
         why += ", converted kPa -> psi (Imperial tune)"
     return col, why
@@ -1756,7 +1751,7 @@ def lambda_target_from_tune(log: Log, tune, rpm: List[float]) -> List[float]:
         load = get(log, "fuel_load") or must(log, "map" if algo.startswith("Speed") else "tps")
     else:
         raise LogError(f"afrOverrideMode {override}: the log needs a target lambda channel")
-    if _map_axis_mode(override, algo) and rusefi_msq.is_imperial(tune):
+    if rusefi_msq.load_axis_is_map(tune, "afr") and rusefi_msq.is_imperial(tune):
         load = _to_psi(load)
     tl = [lookup2d(lt, lyb, lxb, load[i], rpm[i]) for i in range(log.n)]
     if rusefi_msq.is_afr(tune):
@@ -2116,7 +2111,7 @@ def _axis_load(log: Log, tune, override_name: str, what: str) -> Tuple[Optional[
         col, why = get(log, key), f'"{name_of(log, key)}"'
     else:
         return None, f"{override_name} = {override} is not in the log"
-    if col is not None and _map_axis_mode(override, algo) and rusefi_msq.is_imperial(tune):
+    if col is not None and rusefi_msq.load_axis_is_map(tune, override_name[:-len("OverrideMode")]) and rusefi_msq.is_imperial(tune):
         col = _to_psi(col)
         why += " in psi"
     return col, why

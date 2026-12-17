@@ -51,7 +51,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from rusefi_msq import (  # noqa: E402
     LAMBDA_TABLE_STOICH, Constant, FileError, describe_kind, map_sensor_max, parse_bool, to_metric, Ini, Resolver, Tune, builtin_axes, format_number, is_afr,
-    is_imperial, load_ini, load_msq, parse_msq, signature_parts, xml_escape)
+    is_imperial, load_axis_is_map, load_ini, load_msq, parse_msq, signature_parts, xml_escape)
 
 FW = "fw: "  # citation prefix; paths are under firmware/ at commit 57e686f
 
@@ -1013,12 +1013,6 @@ def sort_findings(F: List[Finding]) -> List[Finding]:
                                     SEV_ORDER.get(f.sev, 3), f.id, f.title))
 
 
-def ign_load_is_map(t: Tune) -> bool:
-    mode = str(t.get("ignOverrideMode", "None"))
-    alg = str(t.get("fuelAlgorithm", ""))
-    return mode == "MAP" or (mode == "None" and alg.lower().startswith("speed density"))
-
-
 def default_advance(rpm: float, load: float, advance_max: float = 35.0) -> float:
     """The firmware's generated base spark map [fw: controllers/algo/defaults/default_ignition.cpp:58-78]."""
     load = min(load, 100.0)
@@ -1143,7 +1137,7 @@ def run_safety_checks(t: Tune, ini: Optional[Ini]) -> List[Finding]:
     load_b = [to_native(t, "ignitionLoadBins", v, ini) for v in axis_values(t, "ignitionLoadBins")]
     ok_shape = (ign is not None and isinstance(ign.value, list) and len(ign.value) == len(load_b)
                 and ign.value and len(ign.value[0]) == len(rpm_b))
-    if ok_shape and ign_load_is_map(t):
+    if ok_shape and load_axis_is_map(t, "ign"):
         tbl = ign.value
         diffs = [abs(tbl[r][c] - default_advance(rpm_b[c], load_b[r])) for r in range(len(load_b))
                  for c in range(len(rpm_b))]

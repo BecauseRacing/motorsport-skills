@@ -40,7 +40,7 @@ The fuel step runs in the fast callback (200 Hz) [fw: controllers/core/main_loop
 | 6 | x injection-mode split: sequential 1, batch 0.5 (1 on a single cylinder), simultaneous 1/cyl count [fw: controllers/algo/fuel_math.cpp:276-301] | |
 | 7 | + TPS/Lua AE mass per injection (MAP prediction already acted in step 1) [fw: controllers/algo/fuel_math.cpp:363-396] | "Fuel: TPS AE (ms or fraction)" `tpsAccelFuel` |
 | 8 | x Lua setFuelMult(), + Lua setFuelAdd() (grams) [fw: controllers/algo/engine2.cpp:88] | |
-| 9 | Per cylinder: x STFT(bank) x LTFT(bank) x cylinder trim x knock fuel trim [fw: controllers/algo/engine2.cpp:150] | "injectionMass 1".. `injectionMass1` |
+| 9 | Per cylinder: x STFT(bank) x LTFT(bank) x cylinder trim x (1 + knock fuel trim) [fw: controllers/algo/engine2.cpp:150] | "injectionMass 1".. `injectionMass1` |
 | 10 | At each injection event: wall-wetting adjust of the mass, staged split, mass to ms in the injector model [fw: controllers/engine_cycle/main_trigger_callback.cpp:69-90] | "Fuel Wall: correction" `wallFuelCorrection`, "Fuel: Last inj pulse width" `actualLastInjection` |
 | 11 | Pulses under 0.05 ms are dropped [fw: controllers/engine_cycle/main_trigger_callback.cpp:133] | |
 
