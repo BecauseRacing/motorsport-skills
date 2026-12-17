@@ -473,6 +473,12 @@ class ReviewFixes(Base):
         p.write_bytes(text.encode("latin-1"))
         self.assertEqual(self.peak_rpm(run("--base", str(p))[1]), "Peak: 7300")
 
+    def test_new_rev_limit_switches_off_the_base_table(self):
+        base = str(self.tune_file("mode.MaxxECU-save", items={"Revlimit Rpm Type": 2}))
+        _, text = run("--base", base, "--rev-limit", "7200")
+        self.assertIn("Revlimit Rpm Type", text)
+        self.assertIn("RevLimit Table; it is switched off", text)
+
     def test_internal_map_sensor_is_unknown_for_gen2_track(self):
         base = str(self.tune_file())
         boost = ("--aspiration", "turbo", "--max-boost", "5bar")

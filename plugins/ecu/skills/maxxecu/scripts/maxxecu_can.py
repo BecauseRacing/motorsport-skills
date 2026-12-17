@@ -790,6 +790,7 @@ def cmd_decode(args) -> int:
             raise ToolError("--id takes hex IDs separated by commas")
     series: Dict[Tuple[str, str], List[float]] = collections.OrderedDict()
     rows = []
+    dropped = 0
     for f in frames:
         if want and f.id not in want:
             continue
@@ -822,11 +823,16 @@ def cmd_decode(args) -> int:
                         vals.append((label + names.name(v.src), raw, "raw"))
         for label, v, unit in vals:
             series.setdefault((label, unit), []).append(v)
-            if args.frames and len(rows) < args.limit:
-                rows.append(["" if f.t is None else "%.3f" % f.t, label, fmtn(v), unit])
+            if args.frames:
+                if len(rows) < args.limit:
+                    rows.append(["" if f.t is None else "%.3f" % f.t, label, fmtn(v), unit])
+                else:
+                    dropped += 1
     if not series:
         raise ToolError("no frame matched the default protocol %s (offset %d)%s" % (
             version, offset, " or the tune's CAN items" if args.tune else ""))
+    if dropped:
+        notes.append("--frames: first %d of %d values shown (--limit)" % (len(rows), len(rows) + dropped))
     if args.frames:
         text = table(["time s", "signal", "value", "unit"], rows)
         data = [dict(zip(("t", "signal", "value", "unit"), r)) for r in rows]
@@ -1026,6 +1032,8 @@ def cmd_conflicts(args) -> int:
         if who not in users[(bus, cid)]:
             users[(bus, cid)].append(who)
     for (bus, cid), who in sorted(users.items()):
+        if cid == ALIVE_ID and all(w.startswith("PDM20") for w in who):
+            continue  # the ECU's own alive message, listed again under each PDM20
         if len({w.split(":")[0] for w in who}) > 1:  # one protocol listed under two names is not a conflict
             findings.append("CAN%d %s used by: %s" % (bus + 1, idhex(cid), "; ".join(who)))
     own_tx = {(b, i) for b, i, _ in tx}

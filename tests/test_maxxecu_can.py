@@ -274,6 +274,16 @@ class Conflicts(Files):
         self.assertIn("no conflict found", out)
         self.assertIn("0x540", out)  # DSG note for protocol 1.3
 
+    def test_two_pdm20_share_the_alive_id_without_conflict(self):
+        items = {**BASE, "HaveCAN PDM1": "1", "HaveCAN PDM2": "1"}
+        rc, out, _ = run("conflicts", self.write("t.MaxxECU-save", tune_xml(items)))
+        self.assertEqual(rc, 0, out)
+
+    def test_frames_past_the_limit_are_reported(self):
+        rc, out, _ = run("decode", self.write("a.log", CANDUMP), "--frames", "--limit", "1")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("--frames: first 1 of ", out)
+
     def test_oem_and_output_collisions(self):
         items = {**BASE, **OUT1, "CAN Protocol OEM": "3", "CAN OEM Bus": "0", "CANOutVal 1 MsgID": "1313"}
         rc, out, _ = run("conflicts", self.write("t.MaxxECU-save", tune_xml(items)))

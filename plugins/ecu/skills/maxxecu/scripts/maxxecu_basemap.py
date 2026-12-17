@@ -828,6 +828,13 @@ def build(e: Engine, base: Optional[ms.Tune], gen_tables: bool, mt: Optional["mt
     if e.rev:
         p.set(base, "Revlimit RPM", round(e.rev), "cut starts here; full cut at RPM + control range "
               "[mtune: helpDef.eng.xml]")
+        rtype = base.items.get("Revlimit Rpm Type") if base else None
+        if rtype == "2":
+            p.set(base, "Revlimit Rpm Type", 0, "single value, so Revlimit RPM applies [inferred: help order]")
+            p.find("WARN", "the base limited RPM by RevLimit Table; it is switched off (Revlimit Rpm Type 0 [inferred])")
+        elif rtype == "1" and (base.number("Revlimit Secondary RPM") or 0) > e.rev:
+            p.find("WARN", f"Revlimit Secondary RPM={base.number('Revlimit Secondary RPM'):.0f} from the base is above "
+                           f"the {e.rev:.0f} rpm limit and stays live on its input (Revlimit Rpm Type 1 [inferred])")
     sensor_top = e.map_top or (mtu.INTERNAL_MAP.get(ecu) or (None,))[0]
     p.say(f"MAP sensor: {'external' if e.map_top else 'internal'} top "
           + (f"{sensor_top:.0f} kPa abs" if sensor_top else f"unknown for ECU '{ecu or '?'}' (give --ecu or --map-sensor)")
