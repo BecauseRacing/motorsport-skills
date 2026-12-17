@@ -175,7 +175,7 @@ injection can then be 360 degrees off, decided at each start [help: settings-fue
 **Unsynchronized start** (missing tooth crank only) [help: settings-inputs-triggers]:
 - disabled: waits for cam sync before firing coils.
 - enabled, stops if cam is missing: starts in wasted spark and 360 fuel, switches to sequential when the cam is seen; no
-  cam within 3 s stops the engine and sets error 39.
+  cam within 6 s stops the engine and sets error 39.
 - enabled, keeps running if cam is missing: same, but keeps running in wasted spark and 360 fuel; under load a 720 tune
   can destroy the engine. No knock control or VVT without the cam [help: information-error_codes-39]. That page also
   says running on without a cam is not allowed: it contradicts this option.
@@ -353,7 +353,7 @@ whole pattern and a photo of the wheel (their example looked like 6-2 but was 18
 | 36 | Trigger signal too late | Help gives no text. Dropped tooth (arming too high) or heavy compression slowdown [assumed] |
 | 37 | Trigger/Cam Pattern Error | Expected pattern not seen: wrong decoder settings, damaged wheel, or unsupported pattern [help: information-error_codes-37] |
 | 38 | Trigger/CAM pattern expected error | Same text as 37 [help: information-error_codes-38] |
-| 39 | No cam signal / incorrect pattern | Unsynchronized start saw no cam within 3 s [help: information-error_codes-39] |
+| 39 | No cam signal / incorrect pattern | No cam in 6 s (3 s before 1.144) [help: software_releases-1_144, information-error_codes-39] |
 
 ## 14. How the tune stores it
 

@@ -366,7 +366,7 @@ inferred from list order.
 14. **Logging only keeps the last code.** Channels [71] and [108] hold one code and a count. To prove a
    cause, log the reason channels [584], [585], [590] at the full rate [log].
 15. **Cam loss.** With unsynchronised start set to "keeps running if cam is missing", the engine runs on 360-degree
-   fueling and wasted spark when no cam is seen within 3 s (error 39); VVT and knock control do not work. The help calls
+   fueling and wasted spark when no cam is seen within 6 s (3 s before 1.144; error 39); VVT and knock control do not work. The help calls
    it limp home and says load on an engine tuned for 720 can be catastrophic. The "stops if cam is missing" option
    stops the engine instead [help: settings-inputs-triggers, information-error_codes-39].
 
