@@ -9,7 +9,7 @@ numbers, a folder with the PDF manuals as text made by `pdftotext -layout`:
 
 Errors: citations of help pages, PDF keys, PDF pages or CAN IDs that do not exist,
 and MTune folders that do not exist.
-Warnings: names in backticks that look like tune settings but occur in no base map.
+Warnings: names in backticks that look like settings or channels but occur nowhere in the MTune files.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from repo import ROOT, ConfigError, report
 SKILL = ROOT / "plugins/ecu/skills/maxxecu"
 CITATION = re.compile(r"\[(help|pdf|dbc|maps|mtune):\s*([^\]]+)\]")
 PDF_KEY = re.compile(r"^\| `([a-z0-9-]+)` \|.*\((\S+\.pdf)\) \|", re.MULTILINE)
-NAME = re.compile(r'<(?:ECUSettingsItem|DynamicTable|MiniScript) name="([^"]+)"')
+NAME = re.compile(r'<(?:ECUSettingsItem|DynamicTable|MiniScript|ECUSetting|HelpDef|ECURealtimeDataItem) name="([^"]+)"')
 # Two or more words starting with a capital, as in `Revlimit RPM`.
 LIKE_NAME = re.compile(r"`([A-Z][A-Za-z0-9]*(?: [A-Za-z0-9{}]+)+)`")
 PROTOCOL_IDS = range(0x520, 0x543)
@@ -32,14 +32,16 @@ PROTOCOL_IDS = range(0x520, 0x543)
 
 def generic(name: str) -> str:
     """Numbers and {n} compare equal: `GPO {n} Function` matches 'GPO 4 Function'."""
-    name = re.sub(r"\{\w+\}|\d+", "#", name.strip().strip("`").rstrip("*").strip())
+    name = re.sub(r"\{\w+\}|\d+|\b[Nn]\b", "#", name.strip().strip("`").rstrip("*").strip())
     return re.sub(r" data$", "", name).lower()
 
 
 def tune_names(mtune: Path) -> set[str]:
     names: set[str] = set()
-    for path in (mtune / "BaseMaps").rglob("*.MaxxECU-save"):
-        names.update(generic(n) for n in NAME.findall(path.read_text("latin-1")))
+    for path in [*(mtune / "BaseMaps").rglob("*"), *mtune.glob("*Definitions.xml"), mtune / "helpDef.eng.xml"]:
+        names.add(generic(path.stem))
+        if path.is_file():
+            names.update(generic(n) for n in NAME.findall(path.read_text("latin-1")))
     return names
 
 
@@ -98,7 +100,7 @@ def check(mtune: Path, pdf: Path | None) -> tuple[list[str], int]:
             for number, line in enumerate(text.splitlines(), 1):
                 for name in LIKE_NAME.findall(line):
                     if generic(name) not in names:
-                        print(f"warning: {where}:{number}: `{name}` is in no base map", file=sys.stderr)
+                        print(f"warning: {where}:{number}: `{name}` is not in the MTune files", file=sys.stderr)
     return errors, count
 
 
