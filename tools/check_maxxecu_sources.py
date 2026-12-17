@@ -61,14 +61,13 @@ def check(mtune: Path, pdf: Path | None) -> tuple[list[str], int]:
     keys = dict(PDF_KEY.findall((SKILL / "references/sources.md").read_text(encoding="utf-8")))
     errors, count = [], 0
 
-    def pdf_error(value: str) -> str | None:
-        key, _, rest = value.partition(" ")
+    def pdf_error(key: str, rest: str) -> str | None:
         if key not in keys:
             return f"unknown PDF key '{key}'"
         total = next((n for stem, n in pages.items() if key_matches(key, stem)), 0)
         numbers = [int(n) for n in re.findall(r"\d+", rest)]
         if total and any(n < 1 or n > total for n in numbers):
-            return f"page out of range in '{value}' ({total} pages)"
+            return f"page out of range in '{key} {rest.strip()}' ({total} pages)"
         return None
 
     for path in sorted([*SKILL.rglob("*.md"), *SKILL.rglob("*.py"), *SKILL.rglob("*.json")]):
@@ -79,23 +78,32 @@ def check(mtune: Path, pdf: Path | None) -> tuple[list[str], int]:
         for match in CITATION.finditer(text):
             kind, value = match[1], re.sub(r"\s*\n\s*(?:#\s*)?", " ", match[2])
             line = text.count("\n", 0, match.start()) + 1
-            parts = [p.strip().strip("`") for p in re.split(r"[,;]", value) if p.strip()]
-            count += len(parts)
-            for part in parts:
+            key = ""
+            for part in re.split(r"[,;]", value):
+                # One marker may change its kind: [help: page; maps: Setting].
+                if prefix := re.match(r"\s*(help|pdf|dbc|maps|mtune|log):?\s*", part):
+                    kind, part = prefix[1], part[prefix.end():]
+                part = part.strip().strip("`")
+                if not part:
+                    continue
+                count += 1
                 error = None
                 if kind == "help":
                     page = part.split("#")[0].removesuffix(".html").strip()
                     if page != "page" and not (help_folder / f"{page}.html").exists():
                         error = f"no help page '{page}'"
                 elif kind == "mtune" and not (mtune / part).exists():
-                    error = f"no MTune folder '{part}'"
+                    error = f"no MTune file or folder '{part}'"
                 elif kind == "dbc" and (ids := re.findall(r"0x([0-9A-Fa-f]+)", part)):
                     if any(int(i, 16) not in PROTOCOL_IDS for i in ids):
                         error = f"'{part}' is not in the default protocol"
+                elif kind == "pdf":
+                    if not re.match(r"p?\d", part):  # 'race p3, p7' continues the same document
+                        key = part.split()[0]
+                        part = part[len(key):]
+                    error = pdf_error(key, part)
                 if error:
                     errors.append(f"{where}:{line}: {error}")
-            if kind == "pdf" and (error := pdf_error(value.strip())):
-                errors.append(f"{where}:{line}: {error}")
         if path.suffix == ".md":
             for number, line in enumerate(text.splitlines(), 1):
                 for name in LIKE_NAME.findall(line):
