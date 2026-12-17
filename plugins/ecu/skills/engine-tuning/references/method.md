@@ -48,7 +48,7 @@ injector data has to be tuned again.
 | 2 | Configuration | Injector data, sensors, trigger, firing order, coil dwell, load model, axes that reach the planned load | Numbers come from data sheets or measurement | [fuelling.md](fuelling.md), [ignition.md](ignition.md) |
 | 3 | Bench and cranking | Sensors believable at rest, outputs on the right cylinder, clean sync, **timing confirmed with a light** | A person saw the timing mark agree | ECU skill |
 | 4 | First start and idle | Oil pressure, timing again at higher rpm, warm idle with closed loops off | Steady when warm | [driveability.md](driveability.md) |
-| 5 | Light-load fuel | Steady cells, low load first, trims off or divided out | Error small and the surface smooth | [fuelling.md](fuelling.md) |
+| 5 | Light-load fuel | Minimum protection set from [limits.md](limits.md) in place. Steady cells, low load first, trims off or divided out | Error small and the surface smooth | [fuelling.md](fuelling.md) |
 | 6 | Cams, if variable | Find cam positions for torque, then repeat stage 5 | Cam targets fixed | [naturally-aspirated.md](naturally-aspirated.md) |
 | 7 | Light-load spark | Find best torque where knock is unlikely | Torque measured, not guessed | [ignition.md](ignition.md) |
 | 8 | Protection | Set each cut and alarm, then **see it work** in a log at a harmless threshold | Every item on the pre-load list done | [limits.md](limits.md) |

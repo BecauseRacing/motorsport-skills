@@ -203,7 +203,8 @@ Load compensation:
   switch arrives) gives a flatter idle than feedback alone [assumed].
 - Dip on load: add feed-forward air or reduce the retard so the controller has reserve.
 - Hunting: gain too high, actuator too slow, or lambda oscillation. Check lambda first.
-- Hanging idle after a blip: the air actuator closes too slowly; add a decay to the closed-throttle air.
+- Hanging idle after a blip: the closed-throttle air comes off too slowly; shorten its decay (dashpot) or
+  reduce the air it adds.
 - Idle target by temperature is higher cold. Example for a stock LS: 850 rpm cold, falling to 550 rpm hot
   [src: hpa-ls-idle-tuning].
 
