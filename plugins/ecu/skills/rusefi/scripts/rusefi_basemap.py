@@ -37,6 +37,7 @@ FW_FUEL_DENSITY = 0.72     # g/cc, cc/min -> g/s [fw: controllers/algo/fuel/fuel
 STD_ATM = 101.325          # kPa                 [fw: controllers/sensors/impl/map.h:23]
 STD_IAT = 20.0             # C                   [fw: controllers/algo/fuel_math.h:14]
 C_K = 273.15               # [fw: controllers/algo/fuel_math.h:13]
+ALPHAN_K = 273.0           # alpha-N adds 273, not 273.15 [fw: controllers/algo/airmass/alphan_airmass.cpp:23]
 LAMBDA_STEP = 1.0 / 147    # lambdaTable raw step (U08, scale 1/147) [ini: lambdaTable]
 FW_PRIME_MG = [755, 605, 265, 140, 75, 50, 45, 40]   # [fw: controllers/algo/defaults/default_fuel.cpp:353]
 FW_LAMBDA_LOAD = [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 150, 175, 200, 225, 250]
@@ -630,8 +631,12 @@ def build(eng: Engine, target: Target, sensor: Optional[Dict] = None, sensor_fro
     adv = wot_advance(eng)
     def ve_cell(r, l):
         m = eq_map(r, l)
-        # alpha-N VE is filling relative to 101.325 kPa [fw: controllers/algo/airmass/alphan_airmass.cpp:20-26]
-        return ve_value(eng, r, m) * (m / STD_ATM if eng.load == "tps" else 1.0)
+        if eng.load != "tps":
+            return ve_value(eng, r, m)
+        # alpha-N VE is filling relative to 101.325 kPa and a fixed 20 C (alphaNUseIat off), while the
+        # model's air sits at charge temperature [fw: controllers/algo/airmass/alphan_airmass.cpp:17-29]
+        t_ratio = (STD_IAT + ALPHAN_K) / (eng.tcharge(r, l) + C_K)
+        return ve_value(eng, r, m) * (m / STD_ATM) * t_ratio
 
     ve = [[fit("veTable", ve_cell(r, l)) for r in ve_rpm] for l in ve_load]
     lam = [[lambda_value(eng, r, eq_map(r, l)) for r in l_rpm] for l in l_load]

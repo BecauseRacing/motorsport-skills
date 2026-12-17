@@ -126,11 +126,22 @@ def _num(s: str) -> float:
     return float(s)
 
 
-def parse_value(body: str, rows: Optional[int], cols: Optional[int]) -> Value:
-    """Turn the text of a <constant> into a float, str or rows x cols list."""
+# Text (ini "string") settings. TunerStudio writes them unquoted, so "350" would otherwise read as a
+# number [ini: rusefi_uaefi.ini, Constants entries of type string].
+TEXT_CONSTANTS = frozenset(
+    ["luaScript", "engineMake", "engineCode", "vehicleName", "vinNumber"]
+    + [f"gpPwmNote{i}" for i in range(1, 5)] + [f"scriptCurveName{i}" for i in range(1, 7)]
+    + [f"scriptTableName{i}" for i in range(1, 5)] + [f"scriptSettingName{i}" for i in range(1, 9)])
+
+
+def parse_value(body: str, rows: Optional[int], cols: Optional[int], text: bool = False) -> Value:
+    """Turn the text of a <constant> into a float, str or rows x cols list. text=True keeps an
+    unquoted body as a string."""
     t = xml_unescape(body).strip()
     if t.startswith('"'):
         return t[1:-1] if t.endswith('"') and len(t) >= 2 else t[1:]
+    if text:
+        return t
     if rows is not None or cols is not None:
         parts = t.split()
         r = rows or 1
@@ -205,7 +216,7 @@ def parse_msq(data: bytes, path: Optional[str] = None) -> Tune:
         bstart = em.start(4) if em.group(4) is not None else em.end()
         bend = em.end(4) if em.group(4) is not None else em.end()
         c = Constant(name=name, units=attrs.get("units", ""), digits=_int_attr(attrs, "digits"),
-                     rows=rows, cols=cols, value=parse_value(body, rows, cols), tag=em.group(1),
+                     rows=rows, cols=cols, value=parse_value(body, rows, cols, name in TEXT_CONSTANTS), tag=em.group(1),
                      page=page, span=(em.start(), em.end()), body_span=(bstart, bend))
         # A real constant wins over a pcVariable of the same name.
         if name in tune.constants and tune.constants[name].tag == "constant" and c.tag != "constant":

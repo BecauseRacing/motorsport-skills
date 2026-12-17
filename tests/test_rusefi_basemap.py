@@ -322,6 +322,21 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("fuelAlgorithm", json.loads(out)["changes"])
 
+    def test_alpha_n_ve_gives_model_airmass_in_firmware(self):
+        """alpha-N airmass is VE at 101.325 kPa and a fixed 20 C; the written VE must still give the
+        model's charge [fw: controllers/algo/airmass/alphan_airmass.cpp:17-29]."""
+        e = engine(load="tps", intake="itb")
+        _, changes = bm.build(e, bm.Target(None, None, e))
+        by = {c["name"]: c for c in changes}
+        rpms = [r[0] for r in by["veRpmBins"]["table"]]
+        tpss = [r[0] for r in by["veLoadBins"]["table"]]
+        for li, ri in ((0, 0), (len(tpss) // 2, len(rpms) // 2), (-1, -1)):
+            rpm, tps, ve = rpms[ri], tpss[li], by["veTable"]["table"][li][ri]
+            fw = e.airmass_g(ve, bm.STD_ATM, bm.STD_IAT + bm.ALPHAN_K - bm.C_K)
+            m = bm.tps_to_map(e, rpm, tps)
+            model = e.airmass_g(bm.ve_value(e, rpm, m), m, e.tcharge(rpm, tps))
+            self.assertAlmostEqual(fw / model, 1.0, delta=0.01)
+
     def test_broken_pipe_exits_quietly(self):
         class Broken(io.StringIO):
             def write(self, s):

@@ -825,6 +825,24 @@ class TimeResetTests(Case):
         self.assertEqual(code, 0)
         self.assertIn("within ±0.02 lambda [assumed deadband]: 100%", out)
 
+    def idle_reset_csv(self):
+        rows = ["Time,RPM,TPS"] + [f"{100 + k * 0.1:.1f},900,0" for k in range(200)]
+        rows += [f"{k * 0.1:.1f},900,0" for k in range(100)]
+        return self.file("idle.csv", "\n".join(rows) + "\n")
+
+    def test_info_durations_are_per_segment(self):
+        code, out, err = self.run_cli("info", self.idle_reset_csv(), "--json")
+        self.assertEqual(code, 0, err)
+        res = json.loads(out)
+        self.assertAlmostEqual(res["duration_s"], 30.0, places=6)
+        self.assertAlmostEqual(res["state_seconds"]["idle"], 30.0, places=6)
+        self.assertEqual(sorted(round(s[2], 6) for s in res["segments"]), [10.0, 20.0])
+
+    def test_show_every_continues_after_reset(self):
+        code, out, err = self.run_cli("show", self.idle_reset_csv(), "-c", "rpm", "--every", "2")
+        self.assertEqual(code, 0, err)
+        self.assertIn("15 rows shown", out)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -31,7 +31,7 @@ INPUT FORMATS (auto-detected from content; force with --format NAME):
   snapshot  Per-ID tables without a frame stream: CSV with ID+Count columns
             (e.g. Bus;Dir;ID;Count;Time;Len;D0..D7;Period) and the tab table
             "CH Flags ID DLC Data Period Count". Rates come from the file.
-  busmaster BUSMASTER .log ("***DEC***" / "***HEX***" sets data number base, ID is hex)
+  busmaster BUSMASTER .log ("***DEC***" / "***HEX***" sets the number base of the ID and data)
   vector    Vector ASCII .asc ("base hex timestamps absolute"; ID with trailing x = ext)
   slcan     Raw Lawicel ASCII from the rusEFI SLCAN sniffer: t/T/r/R lines,
             optional bus prefix (& = can1, $ = can2), optional 4-hex-digit
@@ -381,7 +381,7 @@ def parse_snapshot(text, cap):
 def parse_busmaster(text, cap):
     cap.fmt = "busmaster log"
     base = 16
-    rx = re.compile(r"^(\d+):(\d+):(\d+):(\d+)\s+(Rx|Tx)\s+(\d+)\s+([0-9A-Fa-f]+)\s+(\w+)\s+(\d+)\s*(.*)$", re.I)
+    rx = re.compile(r"^(\d+):(\d+):(\d+):(\d+)\s+(Rx|Tx)\s+(\d+)\s+(?:0x)?([0-9A-Fa-f]+)\s+(\w+)\s+(\d+)\s*(.*)$", re.I)
     prev, day = None, 0
     for line in split_lines(text):
         s = line.strip()
@@ -406,7 +406,11 @@ def parse_busmaster(text, cap):
             day += 1
         prev = t
         typ = m.group(8).lower()
-        cid = int(m.group(7), 16)
+        try:
+            cid = int(m.group(7), base)  # HEX mode writes 0x316, DEC mode 0790
+        except ValueError:
+            cap.bad(line)
+            continue
         dlc = int(m.group(9))
         rtr = typ.endswith("r")
         cap.add(t + 86400 * day, m.group(6), cid, typ.startswith("x"), hexbytes(m.group(10), dlc, base),

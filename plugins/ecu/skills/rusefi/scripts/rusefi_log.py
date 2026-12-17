@@ -956,7 +956,6 @@ def add_segment_args(p) -> None:
 def cmd_info(args) -> int:
     log = read_log(args.log)
     t = log.time
-    dur = (t[-1] - t[0]) if log.n > 1 else 0.0
     mdt = median_dt(t)
     gap_thr = max(args.gap, 5 * mdt)
     gaps, resets = [], []
@@ -971,10 +970,15 @@ def cmd_info(args) -> int:
         for i in range(1, log.n):
             if uptime[i] + 1 < uptime[i - 1] and not any(r[0] == i for r in resets):
                 resets.append((i, t[i - 1], t[i]))
+    breaks = sorted({r[0] for r in resets})
+    # Time restarts at a reset, so measure each run between resets on its own. Each row stands for
+    # one median step, as in the per-state seconds below, so the shares add up to 100 %.
+    pieces = zip([0] + breaks, breaks + [log.n])
+    dur = sum(t[e - 1] - t[b] + mdt for b, e in pieces if e > b) if log.n > 1 else 0.0
     states = classify(log, args)
     totals: Dict[str, float] = {}
     segs = []
-    for s, e in _state_runs(states):
+    for s, e in _state_runs(states, breaks):
         st = states[s]
         d = (t[e] - t[s]) + mdt
         totals[st] = totals.get(st, 0.0) + d
@@ -1034,11 +1038,13 @@ def cmd_info(args) -> int:
     return 0
 
 
-def _state_runs(states: List[str]) -> List[Tuple[int, int]]:
+def _state_runs(states: List[str], breaks: Sequence[int] = ()) -> List[Tuple[int, int]]:
+    """Inclusive index ranges of equal state; a run also ends before each index in breaks."""
     out = []
     s = 0
+    brk = set(breaks)
     for i in range(1, len(states) + 1):
-        if i == len(states) or states[i] != states[s]:
+        if i == len(states) or states[i] != states[s] or i in brk:
             out.append((s, i - 1))
             s = i
     return out
@@ -1217,6 +1223,8 @@ def cmd_show(args) -> int:
     if args.every:
         keep, last = [], -1e18
         for i in sel:
+            if log.time[i] < last:
+                last = -1e18  # time reset: restart the spacing in the new run
             if log.time[i] - last >= args.every:
                 keep.append(i)
                 last = log.time[i]

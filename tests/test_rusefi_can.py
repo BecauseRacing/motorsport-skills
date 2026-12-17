@@ -55,7 +55,10 @@ SNAPSHOT = ("Bus;Dir;ID;Count;Time;Len;D0;D1;D2;D3;D4;D5;D6;D7;Period\n"
 BUSMASTER = ("***BUSMASTER Ver 3.2.2***\n***DEC***\n***START CHANNEL BAUD RATE***\n"
              "***CHANNEL 1 - Canary1 - 500000 bps***\n***END CHANNEL BAUD RATE***\n"
              "15:22:33:7520 Rx 1 0734 s 8 000 000 000 000 000 000 021 204\n"
-             "15:22:33:7620 Tx 1 18FEF100 x 2 255 016\n")
+             "15:22:33:7620 Tx 1 419361024 x 2 255 016\n")
+BUSMASTER_HEX = ("***BUSMASTER Ver 3.2.2***\n***HEX***\n"
+                 "21:27:52:3380 Rx 1 0x316 s 7 3F FF 3F FF 00 00 00\n"
+                 "21:27:52:3390 Rx 1 0x18FEF100 x 2 01 02\n")
 VECTOR = ("date Fri Aug 22 04:06:40.786 pm 2025\nbase hex  timestamps absolute\ninternal events logged\n"
           "Begin Triggerblock Fri Aug 22 04:06:40.786 pm 2025\n   0.000000 Start of measurement\n"
           "   0.011984 1  1fa             Rx   d 8 00 00 00 00 00 00 80 4F   Length = 0 BitCount = 0 ID = 506\n"
@@ -174,10 +177,19 @@ class ParserTest(Base):
         c = self.load(BUSMASTER)
         self.assertEqual(c.bitrate, 500000)
         self.assertEqual(c.frames[0].data, bytes([0, 0, 0, 0, 0, 0, 21, 204]))
-        self.assertEqual(c.frames[0].id, 0x734)
+        self.assertEqual(c.frames[0].id, 734)  # DEC mode writes the ID in decimal too
+        self.assertEqual(c.frames[1].id, 0x18FEF100)
         self.assertTrue(c.frames[1].ext)
         self.assertAlmostEqual(c.frames[1].t, 0.01, places=6)
         self.assertEqual(c.frames[1].dir, "tx")
+
+    def test_busmaster_hex(self):
+        c = self.load(BUSMASTER_HEX)
+        self.assertEqual(len(c.frames), 2)
+        self.assertEqual(c.frames[0].id, 0x316)
+        self.assertEqual(c.frames[0].data, bytes([0x3F, 0xFF, 0x3F, 0xFF, 0, 0, 0]))
+        self.assertEqual(c.frames[1].id, 0x18FEF100)
+        self.assertTrue(c.frames[1].ext)
 
     def test_vector_asc(self):
         c = self.load(VECTOR)

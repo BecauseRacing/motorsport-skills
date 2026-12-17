@@ -52,7 +52,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from rusefi_msq import (  # noqa: E402
     KPA_TO_PSI, LAMBDA_TABLE_STOICH, Constant, FileError, describe_kind, map_sensor_max, parse_bool, to_metric, Ini, Resolver, Tune, builtin_axes, format_number, is_afr,
-    is_imperial, load_axis_is_map, load_ini, load_msq, parse_msq, signature_parts, xml_escape)
+    is_imperial, load_axis_is_map, load_ini, load_msq, parse_msq, signature_parts, TEXT_CONSTANTS, xml_escape)
 
 FW = "fw: "  # citation prefix; paths are under firmware/ at commit 57e686f
 
@@ -1339,7 +1339,9 @@ def with_values(tune: Tune, values: Dict[str, object]) -> Tune:
 def _integer_only(name: str, ini: Optional[Ini], tune: Tune) -> bool:
     """Integer field whose scale has no fraction (cylindersCount, RPM in steps of 20...).
     Without an .ini: a field the .msq shows with 0 digits, not in psi, and whose stored values are all
-    whole. psi or fractional values mean a scaled field (kPa shown as psi on imperial tunes)."""
+    whole. psi or fractional values mean a scaled field (kPa shown as psi on imperial tunes). Newer
+    tunes store units as an .ini expression; one that depends on useMetricOnInterface (pressure,
+    temperature, speed) is scaled on imperial tunes, so steps of 0.145 psi or 1.8 F."""
     if ini and name in ini.constants:
         st = _step(name, ini, tune)
         return st is not None and abs(st - round(st)) < 1e-9
@@ -1347,7 +1349,10 @@ def _integer_only(name: str, ini: Optional[Ini], tune: Tune) -> bool:
     if prefix and is_imperial(tune) and load_axis_is_map(tune, prefix):
         return False  # psi on this tune, whatever units the stored copy shows
     c = tune.constants.get(name)
-    if c is None or c.digits != 0 or "psi" in (c.units or "").lower():
+    units = (c.units or "") if c else ""
+    if c is None or c.digits != 0 or "psi" in units.lower():
+        return False
+    if is_imperial(tune) and "useMetricOnInterface" in units:
         return False
     vals = c.flat() if c.is_table else [c.value]
     return all(abs(v - round(v)) < 1e-9 for v in vals if isinstance(v, (int, float)))
@@ -1477,7 +1482,7 @@ def validate_changes(tune: Tune, changes: dict, ini: Optional[Ini]):
             if isinstance(c.value, list):
                 errors.append(f"{where}: is a {c.rows}x{c.cols} array; use cells or table")
                 continue
-            if isinstance(c.value, str):
+            if isinstance(c.value, str) or (ic and ic.kind == "string"):
                 if not isinstance(v, str):
                     errors.append(f"{where}: expects a text/option label, got {v!r}")
                     continue
@@ -1580,8 +1585,10 @@ def write_values(tune: Tune, newvals, notes, requested, ini: Optional[Ini]) -> T
         body = text[b0:b1]
         if isinstance(v, str):
             m = re.match(r"(\s*)", body)
+            # Option labels are quoted; TunerStudio writes text settings bare. Keep the file's style.
+            bare = n in TEXT_CONSTANTS and body.strip() and not body.strip().startswith('"')
             # Characters the file encoding (usually ISO-8859-1) lacks become XML character references.
-            quoted = xml_escape(f'"{v}"').encode(tune.encoding, "xmlcharrefreplace").decode(tune.encoding)
+            quoted = xml_escape(v if bare else f'"{v}"').encode(tune.encoding, "xmlcharrefreplace").decode(tune.encoding)
             newbody = (m.group(1) if m else "") + quoted + body[len(body.rstrip()):]
         elif isinstance(v, float):
             lead = body[:len(body) - len(body.lstrip())]

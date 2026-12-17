@@ -257,6 +257,27 @@ class CliTests(Base):
         self.assertFalse(tune_cli._integer_only("rpmHardLimit", None, t))
         self.assertTrue(tune_cli._integer_only("cylindersCount", None, t))
 
+    def test_imperial_metric_dependent_units_are_not_integer_only(self):
+        # newer tunes store the units as the .ini expression, so "psi" never appears in them
+        expr = "{bitStringValue(pressureUnitsLabels, useMetricOnInterface)}"
+        text = MSQ.replace('units="kPa">250', f'units="{expr}">32')
+        metric = msq.parse_msq(text.encode("latin-1"))
+        imperial = msq.parse_msq(text.replace('"Metric"', '"Imperial"').encode("latin-1"))
+        self.assertTrue(tune_cli._integer_only("boostCutPressure", None, metric))
+        self.assertFalse(tune_cli._integer_only("boostCutPressure", None, imperial))
+
+    def test_all_digit_text_setting_stays_text(self):
+        text = MSQ.replace("    </page>", '        <constant name="engineMake">350</constant>\n    </page>')
+        t = msq.parse_msq(text.encode("latin-1"))
+        self.assertEqual(t.constants["engineMake"].value, "350")
+        self.assertEqual(t.constants["cylindersCount"].value, 4)
+        src = self.write("text.msq", text, "latin-1")
+        ch = self.write("text.json", json.dumps({"changes": [{"name": "engineMake", "value": "LS1"}]}))
+        out = self.dir / "text_out.msq"
+        code, _, err = self.run_cli("apply", src, ch, "-o", out)
+        self.assertEqual(code, 0, err)
+        self.assertIn('name="engineMake">LS1<', out.read_text("latin-1"))  # bare, as TunerStudio writes it
+
     def test_check_clean_and_findings(self):
         code, out, _ = self.run_cli("check", self.msq, "--ini", self.ini, "--json")
         ids = {f["id"] for f in json.loads(out)["findings"]}
