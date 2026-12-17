@@ -415,8 +415,7 @@ KF-VE. 120 is on three VAG V6/V8 maps, 148 on both Subaru EJ maps. 107, 116, 141
 - First tooth angle copied from another engine and never checked with a light. BMW 60-2 maps hold 84-86 (M20, M30, M50,
   S50, S54) but 324 (M54, M50 VANOS plugin): a value fits one sensor setup only.
 - Polarity changed after the angle was set (VR): timing off by a few degrees.
-- Arming table above the cranking peak at the low RPM points: teeth dropped while cranking, start fails. Arming so low
-  that noise passes: random errors at speed.
+- Arming table above the cranking peak: teeth dropped, start fails. Too low: noise passes, errors at speed.
 - Bipolar sensor type or decoder on a generic wheel, before polarity was checked.
 - `Trigger Adv Enable` = 1 without a logger showing why: loose cranking thresholds can accept a false gap.
 - Unsynchronized start "keeps running" on an engine with knock control or VVT, or on a tune with 720 fuel and ignition
