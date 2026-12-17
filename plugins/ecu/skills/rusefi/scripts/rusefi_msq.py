@@ -216,12 +216,57 @@ def parse_msq(data: bytes, path: Optional[str] = None) -> Tune:
     return tune
 
 
+KIND_MSQ, KIND_INI = "a TunerStudio tune (.msq)", "a TunerStudio .ini definition"
+
+
+def sniff_kind(data: bytes, name: str = "") -> str:
+    """Name what a file is from its first bytes: tune, .ini, log, changes file, or unknown."""
+    head = data[:16384]
+    if head.startswith(b"MLVLG"):
+        return "a binary TunerStudio log (.mlg)"
+    text = head.decode("latin-1", "replace").lstrip("\ufeff \t\r\n")
+    low = text.lower()
+    if text.startswith("<"):
+        if "<msq" in low:
+            return KIND_MSQ
+        return "an XML file that is not a TunerStudio tune"
+    if text.startswith("{") or text.startswith("["):
+        if re.match(r"\[\w+\]", text):
+            pass
+        elif '"changes"' in text:
+            return "a changes file (JSON)"
+        else:
+            return "a JSON file"
+    # .ini markers first: an .ini header comment can look like a log ("time", commas).
+    if re.search(r"^\s*\[(MegaTune|TunerStudio|Constants|SettingGroups|OutputChannels|Datalog|Menu)\]", text, re.M) \
+            or re.search(r"^\s*(#define\s+\w+\s*=|signature\s*=|queryCommand\s*=)", text, re.M) \
+            or name.lower().endswith(".ini"):
+        return KIND_INI
+    first = text.splitlines()[0] if text else ""
+    if name.lower().endswith((".csv", ".msl", ".log")) or ("time" in low[:400] and ("," in first or "\t" in first)):
+        return "a text log (.csv/.msl)"
+    if name.lower().endswith((".lua",)) or "function " in text[:2000] and "end" in text:
+        return "a Lua script"
+    return "unknown file"
+
+
+def describe_kind(path) -> str:
+    try:
+        with open(path, "rb") as f:
+            return sniff_kind(f.read(16384), str(path))
+    except OSError:
+        return "unknown file"
+
+
 def load_msq(path) -> Tune:
     p = Path(path)
     try:
         data = p.read_bytes()
     except OSError as e:
         raise FileError(f"{path}: cannot read ({e.strerror or e})")
+    kind = sniff_kind(data, str(path))
+    if kind not in (KIND_MSQ, "unknown file"):
+        raise FileError(f"{path}: this is {kind}, not a tune (.msq)")
     return parse_msq(data, str(path))
 
 
@@ -801,10 +846,13 @@ def load_ini(path, settings: Optional[Dict[str, bool]] = None) -> Ini:
         data = p.read_bytes()
     except OSError as e:
         raise FileError(f"{path}: cannot read ({e.strerror or e})")
+    kind = sniff_kind(data, str(path))
+    if kind not in (KIND_INI, "unknown file"):
+        raise FileError(f"{path}: this is {kind}, not a TunerStudio .ini")
     text = data.decode("utf-8", "replace") if not data.startswith(b"\xff") else data.decode("latin-1")
     ini = parse_ini_text(text, str(path), settings)
     if not ini.constants:
-        raise FileError(f"{path}: no [Constants] found; is this a TunerStudio .ini?")
+        raise FileError(f"{path}: no [Constants] found; not a TunerStudio .ini")
     return ini
 
 
@@ -1182,3 +1230,94 @@ def write_changes(path, title: str, changes: list, force: bool = False, inputs=(
         raise FileError(f"{path}: exists; refusing to overwrite (choose a new name or use --force)")
     except OSError as e:
         raise FileError(f"{path}: cannot write ({e.strerror or e})")
+
+
+# --------------------------------------------------------------------------- shared tune facts
+
+
+def parse_bool(v) -> Optional[bool]:
+    """Boolean setting from a .msq label ("yes"/"enabled"/"enable"/"true"/"on"/"1" and the negatives),
+    or a number. None when the label is not boolean."""
+    if v is None:
+        return None
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return v != 0
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, str):
+        low = v.strip().strip('"').lower()
+        if low in ("yes", "enabled", "enable", "true", "on", "1"):
+            return True
+        if low in ("no", "disabled", "disable", "false", "off", "0", ""):
+            return False
+    return None
+
+
+def to_metric(tune: "Tune", value: float, units: str) -> float:
+    """Display value -> firmware unit (kPa, deg C). Converts only on Imperial tunes, using the units
+    text: an evaluated label ("psi", "F", "°F") or the raw .ini expression it came from."""
+    if not is_imperial(tune) or value is None:
+        return value
+    u = (units or "").strip().strip('"').lower()
+    if "pressureunitslabels" in u or u == "psi" or "loadunitlabels" in u:
+        return value / KPA_TO_PSI
+    if "unitslabels" in u or u in ("f", "°f", "deg f", "degf"):
+        return (value - 32.0) / 1.8
+    return value
+
+
+# MAP sensor presets as TunerStudio names them: (v1, kPa1, v2, kPa2) [fw: init/sensor/init_map.cpp:47-79]
+MAP_SENSORS: Dict[str, Tuple[float, float, float, float]] = {
+    "DENSO183": (0, -6.64, 5, 182.78),
+    "MPX4100": (0.306, 20, 4.897, 105),
+    "MPX4250": (0.204, 20, 4.896, 250),
+    "MPX4250A": (0.204, 20, 4.896, 250),
+    "NEON_2003": (0.4, 15.34, 4.5, 100),
+    "22012AA090": (0, 0, 5, 200),
+    "GM 3 Bar": (0.631, 40, 4.914, 304),
+    "GM 2 Bar": (0, 8.8, 5, 208),
+    "GM 1 Bar": (0, 10, 5, 105),
+    "Toyota 89420-02010": (1.7, 33.32, 3.7, 100),
+    "Mazda1Bar": (0, 2.5, 5, 117),
+    "Bosch 2.5": (0.4, 20, 4.65, 250),
+    "MPXH6400": (0.2, 20, 4.8, 400),
+    "MPXH6300": (1.0, 60, 4.5, 270),
+    "Bosch 3 Bar": (0.39, 11, 4.65, 310),
+}
+# Presets whose firmware calibration cannot be trusted: treated as unknown.
+MAP_SENSOR_UNKNOWN = {
+    "HONDA3BAR": "the firmware's HONDA3BAR calibration (0.5 V = 91.4 kPa, 3.0 V = 0 kPa) falls with voltage "
+                 "and looks wrong [fw: init/sensor/init_map.cpp:54-55]; range treated as unknown, use Custom",
+}
+MAP_USABLE_V = (0.2, 4.8)  # [assumed] usable output range of a 5 V sensor
+
+
+def map_line_top(v1: float, p1: float, v2: float, p2: float) -> float:
+    """Highest pressure of a linear sensor over the usable voltage range (line extrapolated)."""
+    slope = (p2 - p1) / (v2 - v1)
+    return max(p1 + slope * (MAP_USABLE_V[1] - v1), p1 + slope * (MAP_USABLE_V[0] - v1))
+
+
+def map_sensor_max(tune: "Tune") -> Tuple[Optional[float], str]:
+    """(highest kPa the configured MAP sensor reports, how that was found). None when unknown."""
+    typ = tune.get("map_sensor_type")
+    typ = typ.strip().strip('"') if isinstance(typ, str) else ""
+    if typ in MAP_SENSOR_UNKNOWN:
+        return None, MAP_SENSOR_UNKNOWN[typ]
+    if typ == "Custom":
+        lo, hi = tune.num("map_sensor_lowValue"), tune.num("map_sensor_highValue")
+        v1, v2 = tune.num("mapLowValueVoltage"), tune.num("mapHighValueVoltage")
+        if hi is None:
+            return None, "Custom MAP sensor without map_sensor_highValue"
+        u = lambda n: tune.constants[n].units if n in tune.constants else "pressureUnitsLabels"
+        hi_k = to_metric(tune, hi, u("map_sensor_highValue"))
+        lo_k = to_metric(tune, lo, u("map_sensor_lowValue")) if lo is not None else None
+        if lo_k is not None and v1 is not None and v2 is not None and v1 != v2:
+            top = map_line_top(v1, lo_k, v2, hi_k)
+            return top, (f"Custom MAP {lo_k:g} kPa at {v1:g} V, {hi_k:g} kPa at {v2:g} V; "
+                         f"about {top:.0f} kPa at {MAP_USABLE_V[1]:g} V [assumed usable top]")
+        return hi_k, f"Custom MAP, map_sensor_highValue {hi_k:g} kPa (voltages unknown)"
+    if typ in MAP_SENSORS:
+        top = map_line_top(*MAP_SENSORS[typ])
+        return top, f"map_sensor_type {typ}, about {top:.0f} kPa at {MAP_USABLE_V[1]:g} V [assumed usable top]"
+    return None, f"MAP sensor type {typ or '?'} has no known range"

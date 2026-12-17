@@ -8,6 +8,7 @@ Subcommands
   info          duration, sample rate, gaps and resets, engine-run segments, embedded tune
   channels      channel list with unit, min/mean/max and suspicious values
   extract-tune  write the tune embedded in a v2 .mlg to an .msq
+  match         does this log belong to this tune? (VE, target lambda, timing, limits, signature)
   stats         min/mean/max/percentiles of chosen channels where a condition holds
   show          chosen channels as a downsampled table
   events        timestamped problems: sync loss, warnings, cuts, dips, lean, knock, duty...
@@ -396,6 +397,7 @@ ALIASES: Dict[str, List[str]] = {
                 "Fuel: TPS acceleration add fuel m", "Fuel: TPS AE add fuel ms"],
     "wall_corr": ["Fuel Wall: correction", "Fuel: wall correction", "wallFuelCorrection"],
     "dfco": ["dfcoActive", "DFCO: active"],
+    "baro": ["baroPressure", "Baro pressure", "Barometric pressure"],
     "engine": ["Engine", "engine"],
     "fuel_cut": ["Fuel: Cut Code", "fuelCutReason"],
     "spark_cut": ["Ign: Cut Code", "sparkCutReason"],
@@ -1091,7 +1093,7 @@ def cmd_extract_tune(args) -> int:
     else:
         sig = "?"
     out.write_bytes(log.tune_bytes)
-    print(f"wrote {out} ({len(log.tune_bytes)} bytes, signature {sig or '?'})")
+    print(f"wrote {out} ({len(log.tune_bytes)} bytes, signature {sig or '?'})", file=sys.stderr)
     return 0
 
 
@@ -1325,10 +1327,16 @@ def find_events(log: Log, args) -> List[Ev]:
             if dt > 0 and running[i - 1]:
                 r = (rpm[i] - rpm[i - 1]) / dt
                 if abs(r) > args.rpm_spike and abs(rpm[i] - rpm[i - 1]) >= args.rpm_jump:
+                    # does RPM come back (a spike) or stay at the new level (a single step)?
+                    k = min(n - 1, bisect.bisect_left(t, t[i] + 0.2))
+                    later = rpm[k]
+                    stays = abs(later - rpm[i]) < abs(rpm[i] - rpm[i - 1]) / 3
+                    what = ("single step: RPM stays at the new value, so it is a time discontinuity in the "
+                            "log (records dropped or files joined) or a real sudden change, not trigger noise"
+                            if stays else "spike that returns: trigger noise if no matching TPS/MAP change")
                     ev.append(Ev("rpm-spike", t[i], t[i],
                                  f"{fmt(rpm[i - 1])} -> {fmt(rpm[i])} rpm in {dt * 1000:.0f} ms "
-                                 f"({r:+.0f} rpm/s > {args.rpm_spike:g} [assumed]): trigger noise if no matching TPS/MAP change",
-                                 "warn"))
+                                 f"({r:+.0f} rpm/s > {args.rpm_spike:g} [assumed]); {what}", "warn"))
     # --- warnings
     wl = get(log, "warn_last")
     codes_seen: Dict[int, float] = {}
@@ -1456,6 +1464,8 @@ def find_events(log: Log, args) -> List[Ev]:
                            lambda s, e: "ETB status " + ", ".join(
                                f"{int(k)}={ETB_STATUS.get(int(k), '?')}" for k in sorted({v for v in ee[s:e + 1]})),
                            sev="error")
+    # --- sensor at its range limit
+    ev += _saturation_events(log, args, running)
     # --- tune changes
     tr = get(log, "transition")
     if tr:
@@ -1473,8 +1483,122 @@ def find_events(log: Log, args) -> List[Ev]:
     return ev
 
 
+def _pressure_kpa(tune, name: str) -> Optional[float]:
+    v = tune.num(name, None)
+    if v is None:
+        return None
+    return v / rusefi_msq.KPA_TO_PSI if rusefi_msq.is_imperial(tune) else v
+
+
+OVERRUN_TPS = 10.0  # throttle/pedal % below which the engine may be on overrun [assumed]
+BARO_MARGIN = 15.0  # kPa above baro for a MAP plateau to count as boost [assumed]
+
+
+def map_sensor_max(tune) -> Tuple[Optional[float], str]:
+    """Highest pressure the configured MAP sensor can report, kPa (shared table in rusefi_msq)."""
+    return rusefi_msq.map_sensor_max(tune)
+
+
+def _saturation_events(log: Log, args, running: List[bool]) -> List[Ev]:
+    """MAP flat at a ceiling while it should still rise; lambda pinned at a limit."""
+    out: List[Ev] = []
+    t, n = log.time, log.n
+    mp, rpm = get(log, "map"), get(log, "rpm")
+    intent = driver_intent(log)
+    fc, dfco = get(log, "fuel_cut"), get(log, "dfco")
+    tune = getattr(args, "tune_obj", None)
+    if mp and rpm and intent:
+        ceiling, src = map_sensor_max(tune) if tune is not None else (None, "")
+        from_tune = ceiling is not None
+        bt = get(log, "boost_target")
+        hot = [i for i in range(n) if running[i] and intent[i] >= args.sat_tps and math.isfinite(mp[i])]
+        if ceiling is None and hot:
+            # no tune: a plateau at the highest MAP in the log [assumed]
+            ceiling = max(mp[i] for i in hot)
+            src = f"plateau at the log maximum {ceiling:.1f} kPa (no --tune, so the sensor range is unknown) [assumed]"
+        if ceiling:
+            band = max(1.0, 0.02 * ceiling)
+            # The ceiling is an estimate (line to 4.8 V [assumed]); a real sensor flattens a little
+            # above or below it, so measure the plateau at the logged peak when it is near the ceiling.
+            peak_hot = max((mp[i] for i in hot), default=0.0)
+            level = peak_hot if ceiling - band <= peak_hot <= ceiling * 1.1 else ceiling
+            m = [False] * n
+            for i in hot:
+                m[i] = mp[i] >= level - band
+            lam = lambda_col(log)
+            for e in _cond_events(log, m, "map-saturated", lambda s, e: "", min_dur=args.sat_time, sev="error"):
+                d_rpm = rpm[e._e] - rpm[e._s]
+                spread = max(mp[e._s:e._e + 1]) - min(mp[e._s:e._e + 1])
+                if abs(d_rpm) < 300 or spread > 2 * band:
+                    continue
+                lean = ""
+                if lam:
+                    l0, l1 = lam[e._s], _peak(lam, e._s, e._e)
+                    if math.isfinite(l0) and l1 - l0 > 0.03:
+                        lean = f"; lambda leans {l0:.3f} -> {l1:.3f}"
+                # A healthy NA engine at WOT sits at about baro: only a plateau clearly above baro,
+                # or a lean trend at the sensor ceiling, counts. [assumed: 15 kPa margin]
+                baro_c = get(log, "baro")
+                bvals = [v for v in (baro_c or []) if math.isfinite(v) and 50 < v < 120]
+                baro = sorted(bvals)[len(bvals) // 2] if bvals else 101.3
+                plateau = _peak(mp, e._s, e._e)
+                if plateau > baro + BARO_MARGIN:
+                    why_sat = f"plateau {plateau - baro:.0f} kPa above baro ({baro:.0f} kPa"
+                    why_sat += ", logged)" if bvals else ", assumed 101.3)"
+                elif lean and from_tune:
+                    why_sat = "lean trend while MAP sits at the sensor ceiling"
+                else:
+                    continue
+                if not from_tune:
+                    # without the sensor range a flat MAP may be boost control holding its target,
+                    # or an NA engine at WOT: demand boost-level MAP, lean drift, and no target tracking
+                    tracking = bt is not None and abs(_peak(mp, e._s, e._e) - bt[e._e]) < 5
+                    if ceiling < 130 or not lean or tracking:
+                        continue
+                cut = ""
+                if tune is not None:
+                    bc = _pressure_kpa(tune, "boostCutPressure")
+                    if bc and bc > ceiling - band:
+                        cut = f"; boostCutPressure {bc:g} kPa is at or above the ceiling, so it can never trigger"
+                e.detail = (f"MAP flat at {fmt(_peak(mp, e._s, e._e))} kPa while RPM goes "
+                            f"{fmt(rpm[e._s])} -> {fmt(rpm[e._e])} at full throttle{lean}. Why: {why_sat}. "
+                            f"Ceiling: {src}. "
+                            "Real boost above this is unknown: fuel stops rising (lean) and a boostCutPressure "
+                            f"above the ceiling can never trigger{cut}")
+                out.append(e)
+    lam = lambda_col(log)
+    if lam and rpm:
+        live = [v for i, v in enumerate(lam) if running[i] and 0.3 < v < 3]
+        if live:
+            lo, hi = min(live), max(live)
+            m = [False] * n
+            for i in range(n):
+                v = lam[i]
+                if not running[i] or (fc and fc[i] > 0) or (dfco and dfco[i] >= 1):
+                    continue
+                if (abs(v - hi) < 0.002 and v > args.pin_lean) or (abs(v - lo) < 0.002 and v < args.pin_rich):
+                    m[i] = True
+            has_cut = fc is not None or dfco is not None
+            for e in _cond_events(log, m, "lambda-pinned", lambda s, e: "", min_dur=args.sat_time,
+                                  sev="error" if has_cut else "warn"):
+                if abs(rpm[e._e] - rpm[e._s]) < 200 and not (intent and abs(intent[e._e] - intent[e._s]) > 5):
+                    continue
+                if intent and max(intent[e._s:e._e + 1]) < OVERRUN_TPS:
+                    continue  # overrun: lean reading is fuel cut, not a stuck sensor
+                e.detail = (f"lambda stuck at {lam[e._s]:.3f} (the most extreme value in the log) while the engine "
+                            "changes state: the wideband is at the end of its range or not reporting; the real "
+                            "mixture is unknown [assumed]"
+                            + ("" if has_cut else ". No cut-code/DFCO channel in the log, so a fuel cut cannot be "
+                               "ruled out (warn only)"))
+                out.append(e)
+    return out
+
+
 def cmd_events(args) -> int:
     log = read_log(args.log)
+    args.tune_obj = None
+    if args.tune or log.tune_bytes is not None:
+        args.tune_obj, _ = load_tune(args, log)
     ev = find_events(log, args)
     if args.t_from is not None or args.t_to is not None:
         ev = [e for e in ev if (args.t_from is None or e.t1 >= args.t_from) and
@@ -1524,6 +1648,11 @@ def add_event_args(p) -> None:
     g.add_argument("--load-tps", type=float, default=60, help="TPS at or above = under load (default 60)")
     g.add_argument("--max-duty", type=float, default=85, help="injector duty limit %% (default 85)")
     g.add_argument("--boost-over", type=float, default=15, help="MAP over boost target kPa (default 15)")
+    g.add_argument("--sat-tps", type=float, default=80,
+                   help="throttle %% at or above which MAP should keep rising (default 80)")
+    g.add_argument("--sat-time", type=float, default=0.3, help="minimum flat time s for map-saturated (default 0.3)")
+    g.add_argument("--pin-lean", type=float, default=1.3, help="lambda-pinned: stuck value above this (default 1.3)")
+    g.add_argument("--pin-rich", type=float, default=0.7, help="lambda-pinned: stuck value below this (default 0.7)")
     g.add_argument("--warn-repeat", type=float, default=10, help="re-report a warning code after s (default 10)")
 
 
@@ -1565,11 +1694,8 @@ def _str(tune, name: str, default: str = "") -> str:
 
 
 def _on(tune, name: str) -> bool:
-    """Boolean setting: labels are "enabled"/"disabled"; older tunes may say "true"/"yes"."""
-    v = tune.get(name)
-    if isinstance(v, str):
-        return v.strip().strip('"').lower() in ("enabled", "true", "yes", "on", "1")
-    return isinstance(v, float) and v != 0
+    """Boolean setting via the shared label parser in rusefi_msq."""
+    return bool(rusefi_msq.parse_bool(tune.get(name)))
 
 
 def _map_axis_mode(override: str, algo: str) -> bool:
@@ -1961,6 +2087,275 @@ def add_ve_args(p) -> None:
     g.add_argument("--deadband", type=float, default=1.0, help="ignore changes smaller than %% (default 1)")
 
 
+# =============================================================================== match
+
+def _axis_load(log: Log, tune, override_name: str, what: str) -> Tuple[Optional[List[float]], str]:
+    """Load values for a table whose Y axis follows `override_name` (veOverrideMode style)."""
+    override = _str(tune, override_name, "None")
+    algo = _str(tune, "fuelAlgorithm", "Speed Density")
+    if override == "MAP":
+        col, why = get(log, "map"), '"MAP"'
+    elif override == "TPS":
+        col, why = get(log, "tps"), '"TPS"'
+    elif override == "Acc Pedal":
+        col, why = get(log, "pedal"), '"Throttle pedal position"'
+    elif override == "None":
+        key = "ign_load" if what == "ign" and get(log, "ign_load") is not None else "fuel_load"
+        col = get(log, key)
+        why = f'"{name_of(log, key)}"'
+    else:
+        return None, f"{override_name} = {override} is not in the log"
+    if col is not None and _map_axis_mode(override, algo) and rusefi_msq.is_imperial(tune):
+        col = _to_psi(col)
+        why += " in psi"
+    return col, why
+
+
+def _compare(rows: List[int], logged: List[float], expect: Callable[[int], float], tol: float,
+             relative: bool) -> Optional[dict]:
+    diffs = []
+    for i in rows:
+        a, b = logged[i], expect(i)
+        if not (math.isfinite(a) and math.isfinite(b)):
+            continue
+        diffs.append(abs(a / b - 1) if relative and b else abs(a - b))
+    if not diffs:
+        return None
+    diffs.sort()
+    within = sum(1 for d in diffs if d <= tol) / len(diffs)
+    return {"rows": len(diffs), "within": within, "median_diff": pct(diffs, .5), "p95_diff": pct(diffs, .95),
+            "tolerance": tol, "relative": relative}
+
+
+def _signature_core(sig: str) -> str:
+    m = re.search(r"rusEFI\s+([^:\s\"]+)", sig or "")
+    return m.group(1) if m else ""
+
+
+def cmd_match(args) -> int:
+    log = read_log(args.log)
+    if rusefi_msq is None:
+        raise LogError("rusefi_msq.py must sit next to this script")
+    try:
+        tune = rusefi_msq.load_msq(args.tune)
+    except rusefi_msq.FileError as e:
+        raise LogError(str(e))
+    rpm = must(log, "rpm")
+    running = [math.isfinite(r) and r > 400 for r in rpm]
+    idling = idling_col(log)
+    intent = driver_intent(log)
+    sep_idle = _on(tune, "useSeparateVeForIdle")
+    idle_thr = tune.num("idlePidDeactivationTpsThreshold", 2.0) or 2.0
+    fc = get(log, "fuel_cut")
+    evidence = []  # (check, verdict, detail) verdict in match / mismatch / unknown / info
+
+    def add(check, verdict, detail, strong=False):
+        evidence.append({"check": check, "verdict": verdict, "detail": detail, "strong": strong})
+
+    # 1. signatures
+    log_sig = _signature_core(log.info)
+    emb_sig = ""
+    if log.tune_bytes is not None:
+        try:
+            emb_sig = rusefi_msq.parse_msq(log.tune_bytes).signature
+        except rusefi_msq.FileError:
+            pass
+    tsig = _signature_core(tune.signature)
+    for label, other in (("log header firmware", log_sig), ("embedded tune signature", _signature_core(emb_sig))):
+        if not other or not tsig:
+            add(label, "unknown", f"not available (tune: {tune.signature or '-'})")
+        elif other == tsig:
+            add(label, "match", f"same build {tsig}")
+        else:
+            add(label, "mismatch", f"log {other} vs tune {tsig}: different firmware build (the tune may "
+                                   "still be right if it was carried over)")
+    if log.tune_bytes is not None:
+        try:
+            emb = rusefi_msq.parse_msq(log.tune_bytes)
+            a, b = emb.get("veTable"), tune.get("veTable")
+            if isinstance(a, list) and isinstance(b, list):
+                fa = [x for r in a for x in r]
+                fb = [x for r in b for x in r]
+                if len(fa) != len(fb):
+                    add("embedded tune veTable", "mismatch", "different table shape from the given tune")
+                else:
+                    diff = sum(1 for x, y in zip(fa, fb) if abs(x - y) > 1e-6)
+                    if diff == 0:
+                        add("embedded tune veTable", "match", "identical to the given tune")
+                    elif diff <= len(fa) // 2:
+                        add("embedded tune veTable", "changed",
+                            f"same car, tune changed since: {diff} of {len(fa)} cells differ")
+                    else:
+                        add("embedded tune veTable", "mismatch",
+                            f"{diff} of {len(fa)} cells differ: probably another tune")
+        except rusefi_msq.FileError:
+            pass
+
+    # rows usable for table comparisons: running, no cut, not in a pure-idle blend zone
+    base_rows = [i for i in range(log.n) if running[i] and not (fc and fc[i] > 0)]
+
+    # 2. VE
+    vech = get(log, "ve")
+    tbl = tune.get("veTable")
+    yb, xb = _flat(tune.get("veLoadBins")), _flat(tune.get("veRpmBins"))
+    if vech is None:
+        add("VE", "unknown", 'log has no "Fuel: VE" channel')
+    elif not (isinstance(tbl, list) and yb and xb):
+        add("VE", "unknown", "tune has no veTable/axes")
+    else:
+        try:
+            ycol, why = ve_axis(log, tune)
+        except LogError as e:
+            ycol, why = None, str(e)
+        if ycol is None:
+            add("VE", "unknown", why)
+        else:
+            rows = [i for i in base_rows if not (sep_idle and ((idling[i] >= 1) if idling is not None else
+                                                                (intent is not None and intent[i] < idle_thr)))]
+            c = _compare(rows, vech, lambda i: lookup2d(tbl, yb, xb, ycol[i], rpm[i]), args.ve_tol, True)
+            _verdict(add, "VE", c, f'"{name_of(log, "ve")}" vs veTable on {why}; VE blends or a second '
+                                   "VE table also change the logged value", strong=True)
+
+    # 3. target lambda
+    tlog = target_lambda_col(log)
+    if tlog is None:
+        add("target lambda", "unknown", "log has no target lambda/AFR channel")
+    elif not isinstance(tune.get("lambdaTable"), list):
+        add("target lambda", "unknown", "tune has no lambdaTable")
+    else:
+        try:
+            exp = lambda_target_from_tune(log, tune, rpm)
+            c = _compare(base_rows, tlog, lambda i: exp[i], args.lambda_tol, False)
+            _verdict(add, "target lambda", c, "logged target vs lambdaTable (AFR blends and WOT enrichment "
+                                              "also move it)", strong=True)
+        except LogError as e:
+            add("target lambda", "unknown", str(e))
+
+    # 4. ignition
+    tcol = get(log, "timing_base") or get(log, "timing")
+    itbl = tune.get("ignitionTable")
+    iyb, ixb = _flat(tune.get("ignitionLoadBins")), _flat(tune.get("ignitionRpmBins"))
+    if tcol is None or not (isinstance(itbl, list) and iyb and ixb):
+        add("ignition", "unknown", "no timing channel or no ignitionTable")
+    elif _str(tune, "timingMode", "dynamic").lower().startswith("fixed"):
+        add("ignition", "unknown", "timingMode is fixed")
+    else:
+        lcol, why = _axis_load(log, tune, "ignOverrideMode", "ign")
+        if lcol is None:
+            add("ignition", "unknown", why)
+        else:
+            rows = [i for i in base_rows if not (idling is not None and idling[i] >= 1)]
+            c = _compare(rows, tcol, lambda i: lookup2d(itbl, iyb, ixb, lcol[i], rpm[i]), args.timing_tol, False)
+            _verdict(add, "ignition", c, f'"{name_of(log, "timing_base") if get(log, "timing_base") else name_of(log, "timing")}" '
+                                         f"vs ignitionTable on {why}. The logged timing already includes CLT, IAT, idle "
+                                         f"and (final timing) knock and limiter corrections, so the tolerance is "
+                                         f"±{args.timing_tol:g} deg [assumed] and this check is weaker", strong=False)
+
+    # 5. constants visible through behaviour
+    fcut = get(log, "fuel_cut")
+    scut = get(log, "spark_cut")
+    lim = tune.num("rpmHardLimit", None)
+    clt_lim = _on(tune, "useCltBasedRpmLimit")
+    no_cut_ch = fcut is None and scut is None
+    if lim and no_cut_ch:
+        add("rpmHardLimit", "unknown", "log has no cut-code channel (\"Fuel: Cut Code\"/\"Ign: Cut Code\")")
+    elif lim:
+        cuts3 = [rpm[i] for i in range(log.n) if (fcut and fcut[i] == 3) or (scut and scut[i] == 3)]
+        top = max((r for r in rpm if math.isfinite(r)), default=0)
+        if cuts3 and not clt_lim:
+            first = min(cuts3)
+            ok = abs(max(cuts3) - lim) < 300 or first > lim - (tune.num("rpmHardLimitHyst", 0) or 0) - 300
+            add("rpmHardLimit", "match" if ok else "mismatch",
+                f"cut code 3 seen at {fmt(min(cuts3))}..{fmt(max(cuts3))} rpm, rpmHardLimit {lim:g}", strong=True)
+        elif top > lim + 200 and not clt_lim:
+            add("rpmHardLimit", "mismatch", f"RPM reached {fmt(top)} above rpmHardLimit {lim:g} with no cut code 3", strong=True)
+        else:
+            add("rpmHardLimit", "info", f"RPM max {fmt(top)}, limit {lim:g}"
+                + (" (useCltBasedRpmLimit on: not checked)" if clt_lim else ": limit not reached, no evidence"))
+    bc = _pressure_kpa(tune, "boostCutPressure")
+    mp = get(log, "map")
+    if bc and mp and fcut is None:
+        add("boostCutPressure", "unknown", "log has no \"Fuel: Cut Code\" channel")
+    elif bc and mp:
+        cuts5 = [mp[i] for i in range(log.n) if fcut and fcut[i] == 5]
+        over = max((v for v, r in zip(mp, running) if r and math.isfinite(v)), default=0)
+        if cuts5:
+            ok = max(cuts5) >= bc - 10
+            add("boostCutPressure", "match" if ok else "mismatch",
+                f"boost cut at MAP {fmt(max(cuts5))} kPa, setting {bc:g} kPa", strong=True)
+        elif over > bc + 5:
+            add("boostCutPressure", "mismatch", f"MAP reached {fmt(over)} kPa above boostCutPressure {bc:g} "
+                                                "with no boost cut (code 5)", strong=True)
+        else:
+            add("boostCutPressure", "info", f"MAP max {fmt(over)} kPa, setting {bc:g} kPa: not reached, no evidence")
+    stoich = get(log, "stoich")
+    sp = tune.num("stoichRatioPrimary", None)
+    if stoich and sp:
+        v = [x for x in stoich if math.isfinite(x) and x > 0]
+        if v:
+            med = sorted(v)[len(v) // 2]
+            add("stoichRatioPrimary", "match" if abs(med - sp) < 0.15 else "info",
+                f'"{name_of(log, "stoich")}" median {med:.2f}, tune {sp:g}'
+                + ("" if abs(med - sp) < 0.15 else " (differs: flex fuel blend, or another tune)"))
+
+    # Core checks (VE, target lambda) decide; limits, signatures, ignition and the embedded tune support.
+    core = [e for e in evidence if e["check"] in ("VE", "target lambda")]
+    core_mis = [e for e in core if e["verdict"] == "mismatch"]
+    core_part = [e for e in core if e["verdict"] == "partial"]
+    core_ok = [e for e in core if e["verdict"] == "match"]
+    weak_mis = [e for e in evidence if e not in core and e["verdict"] == "mismatch"]
+    changed = [e for e in evidence if e["verdict"] == "changed"]
+    if core_mis:
+        verdict = "mismatch"
+    elif core_part:
+        verdict = "cannot tell"
+    elif core_ok:
+        verdict = "match"
+    else:
+        verdict = "cannot tell"
+    notes = []
+    if changed:
+        notes.append(changed[0]["detail"])
+    if core_part:
+        notes.append("partial agreement on " + ", ".join(e["check"] for e in core_part))
+    if weak_mis:
+        notes.append(("supporting contrary evidence: " if verdict != "mismatch" else "also: ")
+                     + ", ".join(e["check"] for e in weak_mis))
+    note = "; ".join(notes)
+    res = {"log": log.path, "tune": args.tune, "verdict": verdict, "note": note, "evidence": evidence}
+    if args.json:
+        emit_json(_clean(res))
+        return 0
+    print(f"verdict: {verdict.upper()}  (log {Path(log.path).name} vs tune {Path(args.tune).name})"
+          + (f"; {note}" if note else ""))
+    print("deciding checks: VE, target lambda (MATCH needs one of them); supporting: embedded tune, limits "
+          "seen acting, signatures, ignition")
+    rows = [[e["check"], e["verdict"], e["detail"]] for e in evidence]
+    print(table(rows, ["check", "result", "evidence"], right=set()))
+    if verdict == "mismatch":
+        print("Do not tune from this log with this tune: ask for the tune that was running when the log was "
+              "recorded (or the log recorded with this tune).")
+    elif verdict == "cannot tell":
+        print("No strong evidence either way: log \"Fuel: VE\" and \"Fuel: target lambda\", or confirm the tune "
+              "by hand.")
+    return 0
+
+
+def _verdict(add, check: str, c: Optional[dict], what: str, strong: bool) -> None:
+    if c is None:
+        add(check, "unknown", "no comparable rows (engine not running, cuts, idle)")
+        return
+    tol = f"{c['tolerance'] * 100:g} %" if c["relative"] else f"{c['tolerance']:g}"
+    med = f"{c['median_diff'] * 100:.1f} %" if c["relative"] else f"{c['median_diff']:.3g}"
+    detail = (f"{c['within'] * 100:.0f}% of {c['rows']} rows within {tol}, median difference {med}. {what}")
+    if c["within"] >= 0.9:
+        add(check, "match", detail, strong)
+    elif c["within"] < 0.3:
+        add(check, "mismatch", detail, strong)
+    else:
+        add(check, "partial", detail, strong)
+
+
 # =============================================================================== track
 
 TRACKS = {
@@ -2225,6 +2620,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--kind", help="comma-separated kinds to keep (e.g. trigger-error,warning)")
     p.add_argument("--limit", type=int, default=60)
     p.add_argument("--per-kind", type=int, default=12)
+    p.add_argument("--tune", help=".msq: gives the MAP sensor range for map-saturated (default: embedded tune)")
     p.add_argument("--all", action="store_true")
     add_event_args(p)
     p.set_defaults(fn=cmd_events)
@@ -2243,6 +2639,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     common(p)
     add_ve_args(p)
     p.set_defaults(fn=cmd_ve)
+
+    p = sub.add_parser("match", help="does this log belong to this tune? evidence per channel")
+    p.add_argument("log")
+    p.add_argument("--tune", required=True, help=".msq to check against the log")
+    p.add_argument("--json", action="store_true")
+    g = p.add_argument_group("tolerances [assumed]")
+    g.add_argument("--ve-tol", type=float, default=0.02, help="relative VE difference (default 0.02)")
+    g.add_argument("--lambda-tol", type=float, default=0.01, help="target lambda difference (default 0.01)")
+    g.add_argument("--timing-tol", type=float, default=3.0, help="ignition degrees (default 3)")
+    p.set_defaults(fn=cmd_match)
 
     p = sub.add_parser("track", help="target vs actual: idle, boost, etb, lambda, vvt1..vvt4")
     p.add_argument("what", choices=list(TRACKS), help="controller (vvt1..4 = B1 intake, B1 exhaust, "

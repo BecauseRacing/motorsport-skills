@@ -50,7 +50,7 @@ from typing import Dict, List, Optional, Tuple
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from rusefi_msq import (  # noqa: E402
-    LAMBDA_TABLE_STOICH, FileError, Ini, Resolver, Tune, builtin_axes, format_number, is_afr,
+    LAMBDA_TABLE_STOICH, Constant, FileError, describe_kind, map_sensor_max, parse_bool, to_metric, Ini, Resolver, Tune, builtin_axes, format_number, is_afr,
     is_imperial, load_ini, load_msq, parse_msq, signature_parts, xml_escape)
 
 FW = "fw: "  # citation prefix; paths are under firmware/ at commit 57e686f
@@ -80,20 +80,8 @@ def fmt(v, digits: Optional[int] = None) -> str:
 
 
 def is_on(tune: Tune, name: str) -> Optional[bool]:
-    """Boolean bit settings are stored as labels such as "yes"/"enabled"/"enable"/"true"."""
-    v = tune.get(name)
-    if v is None:
-        return None
-    if isinstance(v, str):
-        low = v.strip().lower()
-        if low in ("yes", "enabled", "enable", "true", "on", "1"):
-            return True
-        if low in ("no", "disabled", "disable", "false", "off", "0", ""):
-            return False
-        return None
-    if isinstance(v, float):
-        return v != 0
-    return None
+    """Boolean bit setting from its .msq label; None when missing or not boolean."""
+    return parse_bool(tune.get(name))
 
 
 def pin_unset(v) -> bool:
@@ -110,20 +98,13 @@ def metric(tune: Tune) -> bool:
 
 
 def to_native(tune: Tune, name: str, value: float, ini: Optional[Ini] = None) -> float:
-    """Display value -> firmware native unit (kPa, deg C). Only differs when Imperial."""
-    if metric(tune):
-        return value
+    """Display value -> firmware native unit (kPa, deg C). Only differs when Imperial. Uses the .msq
+    units text (evaluated "psi"/"F" or the raw expression), else the .ini units expression."""
     c = tune.constants.get(name)
     units = (c.units if c else "") or ""
-    if ini and name in ini.constants:
-        units = ini.constants[name].units or units
-    if "pressureUnitsLabels" in units:
-        return value / 0.145038
-    if "unitsLabels" in units and "pressure" not in units:
-        return (value - 32.0) / 1.8
-    if "LoadUnitLabels" in units:
-        return value / 0.145038 if value else value
-    return value
+    if not units and ini and name in ini.constants:
+        units = ini.constants[name].units
+    return to_metric(tune, value, units)
 
 
 def axes_of(name: str, tune: Tune, ini: Optional[Ini]) -> Tuple[str, str, str]:
@@ -217,6 +198,9 @@ KEY_FACTS = [
     ("Air/sensors", ["map_sensor_type", "map_sensor_hwChannel", "isForcedInduction", "tps1_1AdcChannel",
                      "afr_hwChannel", "enableAemXSeries"]),
     ("Idle/ETB", ["idleMode", "etbFunctions1"]),
+    ("Protection/launch/boost", ["lambdaProtectionEnable", "launchControlEnabled", "launchActivationMode",
+                                 "launchRpm", "launchSparkCutEnable", "launchFuelCutEnable",
+                                 "isBoostControlEnabled", "boostType"]),
     ("Limits", ["rpmHardLimit", "cutFuelOnHardLimit", "cutSparkOnHardLimit", "useCltBasedRpmLimit",
                 "boostCutPressure", "enableOilPressureProtect"]),
     ("Comms/logging", ["canReadEnabled", "canWriteEnabled", "canNbcType", "isSdCardEnabled",
@@ -225,7 +209,29 @@ KEY_FACTS = [
 ]
 
 
+def cmd_info_ini(a) -> int:
+    ini = load_ini(a.tune)
+    sp = signature_parts(ini.signature)
+    out = {"file": a.tune, "kind": "ini", "signature": ini.signature, "parts": sp,
+           "constants": len(ini.constants), "tables": len(ini.tables), "curves": len(ini.curves),
+           "logFields": len(ini.datalog)}
+    if a.json:
+        print(json.dumps(out, indent=1))
+        return 0
+    print(f"file        {a.tune}  (TunerStudio .ini, no tune values)")
+    print(f"signature   {ini.signature or '(none)'}")
+    if sp["date"]:
+        print(f"  branch {sp['branch']}  build date {sp['date']}  board {sp['board']}  config hash {sp['hash']}")
+    print(f"defines     {len(ini.constants)} settings, {len(ini.tables)} tables, {len(ini.curves)} curves, "
+          f"{len(ini.datalog)} log fields, {len(ini.output_channels)} output channels")
+    print("use with   explain NAME --ini this; validate CHANGES --ini this; a tune (.msq) with the same "
+          "board and hash for show/check/apply")
+    return 0
+
+
 def cmd_info(a) -> int:
+    if describe_kind(a.tune) == "a TunerStudio .ini definition":
+        return cmd_info_ini(a)
     tune = load_msq(a.tune)
     ini = load_ini_arg(a.ini)
     sp = signature_parts(tune.signature)
@@ -581,16 +587,6 @@ USED_UNVALIDATED_AXES = {
 # whose firmware default sits outside the .ini range, e.g. MAF bins padded with 2016..2041).
 LIMIT_SKIP = {"byFirmwareVersion", "calibrationBirthday"}
 
-# MAP sensor presets: (low V, low kPa, high V, high kPa) [fw: init/sensor/init_map.cpp:47-79]
-MAP_PRESETS = {
-    "DENSO183": (0, -6.64, 5, 182.78), "MPX4100": (0.306, 20, 4.897, 105), "MPX4250": (0.204, 20, 4.896, 250),
-    "MPX4250A": (0.204, 20, 4.896, 250), "NEON_2003": (0.4, 15.34, 4.5, 100), "22012AA090": (0, 0, 5, 200),
-    "GM 3 Bar": (0.631, 40, 4.914, 304), "GM 2 Bar": (0, 8.8, 5, 208), "GM 1 Bar": (0, 10, 5, 105),
-    "Toyota 89420-02010": (1.7, 33.32, 3.7, 100), "Mazda1Bar": (0, 2.5, 5, 117),
-    "Bosch 2.5": (0.4, 20, 4.65, 250), "MPXH6400": (0.2, 20, 4.8, 400), "MPXH6300": (1.0, 60, 4.5, 270),
-    "Bosch 3 Bar": (0.39, 11, 4.65, 310),
-}
-
 # Pins: option lists these macros come from are physical pins.
 PIN_REFS = {"output_pin_e_list", "brain_input_pin_e_list", "switch_input_pin_e_list", "gpio_list"}
 PIN_NAME = re.compile(r"(Pin|Pins\d*|pin|Pins\d+|_pin|Inputs\d+)$|^triggerInputPins\d|^camInputs\d|^injectionPins\d|^ignitionPins\d")
@@ -606,6 +602,13 @@ JUMP_RULES = {
 class Finding:
     def __init__(self, sev: str, cid: str, title: str, evidence: str, why: str, cite: str):
         self.sev, self.id, self.title, self.evidence, self.why, self.cite = sev, cid, title, evidence, why, cite
+        self.damage: Optional[bool] = None  # overrides the DAMAGING id list when set
+
+    @property
+    def damaging(self) -> bool:
+        if self.sev == "info":
+            return False
+        return self.damage if self.damage is not None else self.id in DAMAGING
 
     def as_dict(self):
         return {"severity": self.sev, "id": self.id, "title": self.title, "evidence": self.evidence,
@@ -794,18 +797,12 @@ def run_checks(tune: Tune, ini: Optional[Ini]) -> List[Finding]:
                          FW + "controllers/limp_manager.cpp:70-75"))
 
     # 6. MAP sensor range
-    mtype = t.get("map_sensor_type")
-    smax = None
-    if isinstance(mtype, str) and not pin_unset(t.get("map_sensor_hwChannel")):
-        if mtype == "Custom":
-            hv, lv = num("map_sensor_highValue"), num("map_sensor_lowValue")
-            if hv is not None:
-                smax = max(to_native(t, "map_sensor_highValue", hv, ini),
-                           to_native(t, "map_sensor_lowValue", lv, ini) if lv is not None else -1e9)
-        elif mtype in MAP_PRESETS:
-            p = MAP_PRESETS[mtype]
-            smax = max(p[1], p[3])
+    smax, ssrc = map_sensor_max(t) if not pin_unset(t.get("map_sensor_hwChannel")) else (None, "")
+    if smax is None and ssrc and "looks wrong" in ssrc:
+        F.append(Finding("warn", "map-sensor-unknown", "MAP sensor range unknown", ssrc,
+                         "Range checks against the sensor are skipped.", FW + "init/sensor/init_map.cpp:54-55"))
     if smax is not None:
+        boosted, ev, _ = boost_evidence(t, ini)
         fuel_alg = t.get("fuelAlgorithm")
         sd = isinstance(fuel_alg, str) and fuel_alg.lower().startswith("speed density")
         targets = []
@@ -822,13 +819,19 @@ def run_checks(tune: Tune, ini: Optional[Ini]) -> List[Finding]:
                 targets.append(("boostTableClosedLoop (max target)", to_native(t, "boostTableClosedLoop", max(bt), ini)))
         for what, kpa in targets:
             if kpa > smax + 0.5:
-                sev = "error" if what == "boostCutPressure" else "warn"
-                F.append(Finding(sev, "map-range", f"{what} is above what the MAP sensor can read",
-                                 f"{what} = {kpa:.0f} kPa, sensor '{mtype}' reads at most about {smax:.0f} kPa",
-                                 "Above the sensor's top the reading saturates: fuel is computed for the clamped "
-                                 "pressure (lean), boost control cannot see overboost"
-                                 + (", and this boost cut can never trigger" if what == "boostCutPressure" else "") + ".",
-                                 FW + "init/sensor/init_map.cpp:44-91"))
+                cut = what == "boostCutPressure"
+                sev = "error" if (cut and boosted) else "warn"
+                f = Finding(sev, "map-range", f"{what} is above what the MAP sensor can read",
+                            f"{what} = {kpa:.0f} kPa; {ssrc}"
+                            + (f". Boost evidence: {', '.join(ev)}" if boosted else ". No boost evidence (NA tune)"),
+                            "Above the sensor's top the reading saturates: fuel is computed for the clamped "
+                            "pressure (lean), boost control cannot see overboost"
+                            + (", and this boost cut can never trigger" if cut else "") + "."
+                            + ("" if boosted else " On an NA engine MAP never gets there, so this only matters "
+                               "if boost is added."),
+                            FW + "init/sensor/init_map.cpp:44-91")
+                f.damage = boosted
+                F.append(f)
 
     # 7. protections that silently do nothing
     if is_on(t, "enableOilPressureProtect") and pin_unset(t.get("oilPressure_hwChannel")):
@@ -989,8 +992,217 @@ def run_checks(tune: Tune, ini: Optional[Ini]) -> List[Finding]:
                              "[assumed] Large steps between neighbouring cells usually mean an untuned or mistyped "
                              "cell; the engine sees a jump when crossing it. Threshold is a review heuristic.",
                              "assumed"))
-    order = {"error": 0, "warn": 1, "info": 2}
-    F.sort(key=lambda f: (order.get(f.sev, 3), f.id, f.title))
+    F += run_safety_checks(t, ini)
+    if any(f.id == "clt-rev-limit" for f in F):
+        F = [f for f in F if not (f.id == "axis-order-other" and "cltRevLimitRpmBins" in f.title)]
+    return sort_findings(F)
+
+
+# Findings that can damage the engine when ignored; printed first under a "read first" line.
+DAMAGING = {"spark-boost", "spark-default-table", "ve-range", "mixture-units", "map-range", "load-axis-short",
+            "rev-limit-off", "rev-limit-zero", "clt-rev-limit", "boost-cut-off", "lambda-protect-empty",
+            "oil-protect-no-sensor", "oil-protect-empty", "launch-no-cut", "knock-no-frequency"}
+SEV_ORDER = {"error": 0, "warn": 1, "info": 2}
+
+
+def sort_findings(F: List[Finding]) -> List[Finding]:
+    return sorted(F, key=lambda f: (0 if f.damaging else 1,
+                                    SEV_ORDER.get(f.sev, 3), f.id, f.title))
+
+
+def ign_load_is_map(t: Tune) -> bool:
+    mode = str(t.get("ignOverrideMode", "None"))
+    alg = str(t.get("fuelAlgorithm", ""))
+    return mode == "MAP" or (mode == "None" and alg.lower().startswith("speed density"))
+
+
+def default_advance(rpm: float, load: float, advance_max: float = 35.0) -> float:
+    """The firmware's generated base spark map [fw: controllers/algo/defaults/default_ignition.cpp:58-78]."""
+    load = min(load, 100.0)
+    if rpm >= 3000:
+        adv = advance_max
+    elif rpm < 600:
+        adv = 10.0
+    else:
+        adv = 10.0 + (advance_max - 10.0) * (rpm - 600.0) / 2400.0
+    v = adv + 0.1 * (100 - load) if rpm >= 3000 else adv + 0.1 * (100 - load) * rpm / 3000
+    return round(v * 10) / 10
+
+
+BOOST_KPA = 120.0  # [assumed] above this the engine is boosted (NA peaks near 100 kPa plus ram)
+VE_MIN, VE_MAX = 10.0, 200.0  # [assumed] plausible absolute VE range, %
+
+
+def boost_evidence(t: Tune, ini: Optional[Ini]):
+    """(boosted, evidence list, boost_top kPa or None). Firmware defaults (boostCutPressure 300 kPa,
+    VE load bins to 160 kPa, ignition load bins to 120 kPa) are on every tune and only support.
+    [fw: controllers/actuators/boost_control.cpp:388, controllers/algo/defaults/default_fuel.cpp:390,
+    controllers/algo/defaults/default_ignition.cpp:125]"""
+    num = t.num
+    smax = map_sensor_max(t)[0] if not pin_unset(t.get("map_sensor_hwChannel")) else None
+    ev, support = [], []
+    if is_on(t, "isForcedInduction"):
+        ev.append("isForcedInduction=yes")
+    if is_on(t, "isBoostControlEnabled"):
+        ev.append("boost control on")
+    bc = num("boostCutPressure")
+    bc_k = to_native(t, "boostCutPressure", bc, ini) if bc else None
+    if bc_k and bc_k > BOOST_KPA:
+        (support if abs(bc_k - 300) < 0.5 else ev).append(f"boostCutPressure {bc_k:.0f} kPa")
+    if smax and smax > BOOST_KPA:
+        support.append(f"MAP sensor to {smax:.0f} kPa")
+    sd = str(t.get("fuelAlgorithm", "")).lower().startswith("speed density")
+    for nm, dflt in (("veLoadBins", 160.0), ("ignitionLoadBins", 120.0)):
+        vals = axis_values(t, nm)
+        if vals and sd and to_native(t, nm, vals[-1], ini) > BOOST_KPA:
+            top_k = to_native(t, nm, vals[-1], ini)
+            (support if abs(top_k - dflt) < 0.5 else ev).append(f"{nm} to {top_k:.0f} kPa")
+    boosted = bool(ev)
+    boost_top = bc_k if bc_k and bc_k > BOOST_KPA else (smax if smax and smax > BOOST_KPA else None)
+    return boosted, ev + support, boost_top
+
+
+def run_safety_checks(t: Tune, ini: Optional[Ini]) -> List[Finding]:
+    F: List[Finding] = []
+    num = t.num
+    LIMP = FW + "controllers/limp_manager.cpp"
+
+    # Protections enabled with an empty table.
+    if is_on(t, "lambdaProtectionEnable"):
+        dev = axis_values(t, "lambdaMaxDeviationTable")
+        lb, rb = axis_values(t, "lambdaMaxDeviationLoadBins"), axis_values(t, "lambdaMaxDeviationRpmBins")
+        if dev and max(dev) <= 0:
+            F.append(Finding("error", "lambda-protect-empty", "lambda protection on with an all-zero deviation table",
+                             "lambdaMaxDeviationTable = 0 everywhere",
+                             "Allowed lambda = target + table value. With 0 the limit is the target itself, so any "
+                             "reading at or leaner than target cuts fuel after lambdaProtectionTimeout.",
+                             FW + "controllers/math/lambda_monitor.cpp:16-24, 91-96"))
+        for nm, vals in (("lambdaMaxDeviationLoadBins", lb), ("lambdaMaxDeviationRpmBins", rb)):
+            if vals and (max(vals) <= 0 or ascending_problem(vals) is not None):
+                F.append(Finding("error", "lambda-protect-empty", f"lambda protection on, {nm} empty or not ascending",
+                                 f"{nm}: " + " ".join(fmt(v) for v in vals),
+                                 "The deviation lookup uses this axis; zero-width bins make the allowed lambda "
+                                 "meaningless. Not validated at boot.", FW + "controllers/math/lambda_monitor.cpp:19-22"))
+    if is_on(t, "useCltBasedRpmLimit"):
+        lim = axis_values(t, "cltRevLimitRpm")
+        bins = axis_values(t, "cltRevLimitRpmBins")
+        low = [v for v in lim if v < 1500]
+        if low:
+            F.append(Finding("error", "clt-rev-limit", "CLT-based rev limit has zero or very low entries",
+                             "cltRevLimitRpm: " + " ".join(fmt(v) for v in lim)
+                             + "  vs CLT " + " ".join(fmt(v) for v in bins),
+                             "With useCltBasedRpmLimit the limit comes only from this curve: a 0 entry cuts the "
+                             "engine at any RPM in that temperature range (rpmHardLimit is ignored). "
+                             "[assumed: 1500 rpm as 'very low']", LIMP + ":70-72"))
+        if bins and ascending_problem(bins) is not None:
+            F.append(Finding("error", "clt-rev-limit", "CLT-based rev limit axis not ascending",
+                             "cltRevLimitRpmBins: " + " ".join(fmt(v) for v in bins),
+                             "The rev limit is interpolated over this axis; it is not validated at boot, so the "
+                             "limit near the bad pair is unpredictable.", LIMP + ":70-72"))
+    if is_on(t, "enableOilPressureProtect"):
+        vals = axis_values(t, "minimumOilPressureValues")
+        if vals and max(vals) <= 0:
+            F.append(Finding("warn", "oil-protect-empty", "oil pressure protection on with a zero minimum-pressure curve",
+                             "minimumOilPressureValues = 0 everywhere",
+                             "The cut needs pressure below the curve; with 0 it never cuts.", LIMP + ":230-244"))
+    if is_on(t, "launchControlEnabled"):
+        mode = str(t.get("launchActivationMode", ""))
+        if mode == "Launch Button" and pin_unset(t.get("launchActivatePin")):
+            F.append(Finding("warn", "launch-no-input", "launch control in button mode without an input pin",
+                             "launchActivationMode=Launch Button, launchActivatePin=NONE",
+                             "Without a valid pin the switch is never read and launch never arms.",
+                             FW + "controllers/algo/launch_control.cpp:23-31"))
+        if is_on(t, "launchFuelCutEnable") is False and is_on(t, "launchSparkCutEnable") is False:
+            F.append(Finding("warn", "launch-no-cut", "launch control cuts neither fuel nor spark",
+                             "launchFuelCutEnable=no, launchSparkCutEnable=no",
+                             "Launch then only applies timing retard / fuel adder; nothing holds RPM at launchRpm, "
+                             "the engine runs on to the hard limit.", FW + "controllers/algo/launch_control.cpp:175-186"))
+    if is_on(t, "enableSoftwareKnock") and not num("knockFrequency") and not num("cylinderBore"):
+        F.append(Finding("warn", "knock-no-frequency", "software knock on, but knockFrequency and cylinderBore are 0",
+                         "knockFrequency=0, cylinderBore=0",
+                         "With knockFrequency 0 the band is computed from cylinderBore. A 0 bore gives a band below what "
+                         "the filter can represent: the firmware raises a config error ('Invalid knock band "
+                         "frequency') and does not start software knock.",
+                         FW + "controllers/sensors/impl/software_knock.cpp:133-146"))
+    etb_used = any(str(t.get(f"etbFunctions{i}", "None")) not in ("None", "") for i in (1, 2))
+    if etb_used and (num("etbJamTimeout") == 0 or num("etbJamDetectThreshold") == 0):
+        F.append(Finding("info", "etb-jam-off", "ETB jam detection is off",
+                         f"etbJamTimeout={fmt(t.get('etbJamTimeout'))}, etbJamDetectThreshold={fmt(t.get('etbJamDetectThreshold'))}",
+                         "Either at 0 disables the stuck-throttle cut.",
+                         FW + "controllers/actuators/electronic_throttle.cpp:715-728"))
+
+    boosted, ev, boost_top = boost_evidence(t, ini)
+    bc_k = to_native(t, "boostCutPressure", num("boostCutPressure"), ini) if num("boostCutPressure") else None
+    smax = map_sensor_max(t)[0]
+
+    ign = t.constants.get("ignitionTable")
+    rpm_b = axis_values(t, "ignitionRpmBins")
+    load_b = [to_native(t, "ignitionLoadBins", v, ini) for v in axis_values(t, "ignitionLoadBins")]
+    ok_shape = (ign is not None and isinstance(ign.value, list) and len(ign.value) == len(load_b)
+                and ign.value and len(ign.value[0]) == len(rpm_b))
+    if ok_shape and ign_load_is_map(t):
+        tbl = ign.value
+        diffs = [abs(tbl[r][c] - default_advance(rpm_b[c], load_b[r])) for r in range(len(load_b))
+                 for c in range(len(rpm_b))]
+        if diffs and sum(1 for d in diffs if d <= 0.15) >= 0.9 * len(diffs):
+            F.append(Finding("error" if boosted else "warn", "spark-default-table",
+                             "ignition table is still the firmware's generated default",
+                             f"{sum(1 for d in diffs if d <= 0.15)} of {len(diffs)} cells match the default formula "
+                             f"(35 deg max, no reduction above 100 kPa)",
+                             "The generated map is a placeholder for a naturally aspirated engine and is not tuned "
+                             "for this one" + ("; in boost it keeps full advance, which invites knock." if boosted else "."),
+                             FW + "controllers/algo/defaults/default_ignition.cpp:58-78, 124-126"))
+        if boosted:
+            hi_cols = [c for c, r in enumerate(rpm_b) if r >= 2500] or list(range(len(rpm_b)))
+            top = len(load_b) - 1
+
+            def adv_range(r):
+                vals = [tbl[r][c] for c in hi_cols]
+                return f"{fmt(min(vals))}..{fmt(max(vals))} deg"
+            if boost_top and load_b[top] < 105:
+                F.append(Finding("error", "spark-boost", "ignition table ends before boost; boost uses the top row",
+                                 f"top ignitionLoadBins = {load_b[top]:.0f} kPa, boost to ~{boost_top:.0f} kPa; advance used in "
+                                 f"boost (row r{top}, >= 2500 rpm): {adv_range(top)}. Evidence: {', '.join(ev)}",
+                                 "Above the last load bin the edge row is held, so every boost pressure gets the "
+                                 "advance of the highest NA load.",
+                                 FW + "controllers/algo/defaults/default_ignition.cpp:72-78"))
+            else:
+                r100 = min(range(len(load_b)), key=lambda r: abs(load_b[r] - 100))
+                boost_rows = [r for r in range(len(load_b)) if load_b[r] > 105]
+                if boost_rows:
+                    rt = boost_rows[-1]
+                    not_less = sum(1 for c in hi_cols if tbl[rt][c] >= tbl[r100][c] - 0.5)
+                    if not_less >= max(1, len(hi_cols) // 2):
+                        F.append(Finding("error", "spark-boost", "no timing taken out in boost",
+                                         f"at {load_b[rt]:.0f} kPa (r{rt}): {adv_range(rt)}; at {load_b[r100]:.0f} kPa "
+                                         f"(r{r100}): {adv_range(r100)}; {not_less} of {len(hi_cols)} columns >= 2500 rpm "
+                                         f"not reduced. Evidence: {', '.join(ev)}",
+                                         "[assumed] A boosted engine needs less advance as manifold pressure rises; the "
+                                         "same advance as at 100 kPa is a knock risk. Confirm with knock data.",
+                                         "assumed"))
+    # Load axes that stop below the boost range.
+    if boosted and boost_top and str(t.get("fuelAlgorithm", "")).lower().startswith("speed density"):
+        for nm in ("veLoadBins", "ignitionLoadBins", "lambdaLoadBins"):
+            vals = axis_values(t, nm)
+            if vals:
+                last = to_native(t, nm, vals[-1], ini)
+                if last < boost_top - 5:
+                    F.append(Finding("warn", "load-axis-short", f"{nm} stops below the boost range",
+                                     f"last {nm} = {last:.0f} kPa, boost up to ~{boost_top:.0f} kPa "
+                                     f"({'boostCutPressure' if bc_k and bc_k > BOOST_KPA else 'MAP sensor range'})",
+                                     "Above the last bin the top row is reused, so fuel / spark / target cannot be "
+                                     "tuned for higher boost.",
+                                     "lib: util/include/rusefi/interpolation.h:43"))
+    # Absolute VE sanity.
+    ve = t.constants.get("veTable")
+    if ve is not None and isinstance(ve.value, list):
+        bad = [(r, c, v) for r, row in enumerate(ve.value) for c, v in enumerate(row) if v > VE_MAX or v < VE_MIN]
+        if bad:
+            F.append(Finding("error", "ve-range", f"veTable has {len(bad)} cell(s) outside {VE_MIN:g}..{VE_MAX:g} %",
+                             ", ".join(f"r{r}c{c}={fmt(v, ve.digits)}" for r, c, v in bad[:12])
+                             + (" ..." if len(bad) > 12 else ""),
+                             "[assumed] Real engines sit roughly 20..130 % VE; a cell this far out is a typo or an "
+                             "untuned placeholder and fuels that cell several times too rich or lean.", "assumed"))
     return F
 
 
@@ -1055,6 +1267,13 @@ def cmd_check(a) -> int:
             print("note: no --ini given; .ini limit/option checks skipped, pins found by name.")
         counts = {s: sum(1 for f in F if f.sev == s) for s in ("error", "warn", "info")}
         print(f"{tune.signature or a.tune}: {counts['error']} error, {counts['warn']} warn, {counts['info']} info")
+        dmg = [f for f in F if f.damaging]
+        if dmg:
+            ids = []
+            for f in dmg:
+                if f.id not in ids:
+                    ids.append(f.id)
+            print(f"READ FIRST: {len(dmg)} finding(s) that can damage the engine: {', '.join(ids)} (listed first)")
         for f in F:
             print(f"[{f.sev.upper()}] {f.id}: {f.title}")
             print(f"    evidence: {f.evidence}")
@@ -1169,6 +1388,15 @@ def _check_limit(name: str, v: float, ini: Optional[Ini], tune: Tune) -> Optiona
 
 def apply_changes(tune: Tune, changes: dict, ini: Optional[Ini]) -> Tuple[str, List[str]]:
     """Return (new text, notes). Raises FileError on any invalid change."""
+    newvals, notes, requested, _ = validate_changes(tune, changes, ini)
+    check_axes(newvals, set(newvals))
+    return write_values(tune, newvals, notes, requested, ini)
+
+
+def validate_changes(tune: Tune, changes: dict, ini: Optional[Ini]):
+    """Check every change against the tune (and .ini). Returns (new values by name, notes,
+    requested numbers, names replaced as a whole table). FileError listing all problems."""
+    whole: set = set()
     if not isinstance(changes, dict) or not isinstance(changes.get("changes"), list):
         raise FileError('changes file must be a JSON object with a "changes" list')
     # new values per constant
@@ -1242,6 +1470,7 @@ def apply_changes(tune: Tune, changes: dict, ini: Optional[Ini]) -> Tuple[str, L
                     errors.append(f"{where}: table must be {rows} rows x {cols} cols (file order)")
                     continue
                 cells = [(r, cc, tbl[r][cc]) for r in range(rows) for cc in range(cols)]
+                whole.add(n)
             else:
                 if not isinstance(ch["cells"], list):
                     errors.append(f"{where}: cells must be a list")
@@ -1275,9 +1504,14 @@ def apply_changes(tune: Tune, changes: dict, ini: Optional[Ini]) -> Tuple[str, L
                 newvals[n] = cur
     if errors:
         raise FileError("changes rejected:\n  " + "\n  ".join(errors))
+    return newvals, notes, requested, whole
 
-    # Axis order of edited axes (the firmware refuses a broken axis).
+
+def check_axes(newvals: Dict[str, object], names) -> None:
+    """Axis order of edited axes (the firmware refuses a broken axis)."""
     for n, v in newvals.items():
+        if n not in names:
+            continue
         if n in STRICT_AXES or n in DEFAULTABLE_AXES or (re.search(r"Bins$", n) and isinstance(v, list)):
             flat = [x for r in v for x in r] if isinstance(v, list) else []
             if len(flat) >= 2 and not (n in DEFAULTABLE_AXES and flat[1] == 0):
@@ -1286,7 +1520,10 @@ def apply_changes(tune: Tune, changes: dict, ini: Optional[Ini]) -> Tuple[str, L
                     raise FileError(f"changes rejected: {n} would not be strictly ascending at index {i} "
                                     f"({fmt(flat[i])} >= {fmt(flat[i + 1])}); the ECU refuses such a tune")
 
-    # Rewrite only the bodies of changed constants; everything else stays byte-identical.
+
+
+def write_values(tune: Tune, newvals, notes, requested, ini: Optional[Ini]) -> Tuple[str, List[str]]:
+    """Rewrite only the bodies of changed constants; everything else stays byte-identical."""
     text = tune.text
     edits = []
     for n, v in newvals.items():
@@ -1357,12 +1594,7 @@ def cmd_apply(a) -> int:
         die(f"{out}: {e}")
     tune = load_msq(a.tune)
     ini = load_ini_arg(a.ini)
-    try:
-        changes = json.loads(Path(a.changes).read_text(encoding="utf-8"))
-    except OSError as e:
-        die(f"{a.changes}: cannot read ({e.strerror or e})")
-    except json.JSONDecodeError as e:
-        die(f"{a.changes}: not valid JSON ({e.msg} at line {e.lineno})")
+    changes = read_changes(a.changes)
     text, notes = apply_changes(tune, changes, ini)
     data = text.encode(tune.encoding)
     new = parse_msq(data, str(out))  # proves the result parses
@@ -1389,6 +1621,61 @@ def cmd_apply(a) -> int:
     except OSError as e:
         die(f"{out}: cannot write ({e.strerror or e})")
     print(f"wrote {out} ({len(lines)} change line(s)); load it in TunerStudio, review, then burn yourself.")
+    return 0
+
+
+def tune_from_ini(ini: Ini, imperial: bool = False, lambda_ui: bool = False) -> Tune:
+    """A placeholder tune with every .ini setting (zeros / first option), for validating a changes
+    file when no tune exists yet. Unit flags come from the arguments."""
+    t = Tune(signature=ini.signature)
+    for n, ic in ini.constants.items():
+        try:
+            dg = int(float(ic.digits))
+        except ValueError:
+            dg = None
+        if ic.kind in ("bits", "string"):
+            v = ic.options[0][1] if ic.options else ""
+            rows = cols = None
+        elif ic.kind == "array":
+            rows, cols = ic.shape_rc()
+            v = [[0.0] * (cols or 1) for _ in range(rows or 1)]
+        else:
+            v, rows, cols = 0.0, None, None
+        t.constants[n] = Constant(name=n, digits=dg, rows=rows, cols=cols, value=v)
+    if "useMetricOnInterface" in t.constants:
+        t.constants["useMetricOnInterface"].value = "Imperial" if imperial else "Metric"
+    if "useLambdaOnInterface" in t.constants:
+        t.constants["useLambdaOnInterface"].value = "Lambda" if lambda_ui else "AFR"
+    return t
+
+
+def read_changes(path: str) -> dict:
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError as e:
+        raise ToolError(f"{path}: cannot read ({e.strerror or e})")
+    except UnicodeDecodeError:
+        raise ToolError(f"{path}: {describe_kind(path)}, not a changes file (JSON)")
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        kind = describe_kind(path)
+        if kind != "unknown file":
+            raise ToolError(f"{path}: {kind}, not a changes file (JSON)")
+        raise ToolError(f"{path}: not valid JSON ({e.msg} at line {e.lineno})")
+
+
+def cmd_validate(a) -> int:
+    ini = load_ini(a.ini)
+    tune = load_msq(a.tune) if a.tune else tune_from_ini(ini, a.imperial, a.lambda_ui)
+    changes = read_changes(a.changes)
+    newvals, notes, _, whole = validate_changes(tune, changes, ini)
+    check_axes(newvals, whole if not a.tune else set(newvals))
+    src = a.tune or f"{a.ini} alone (units: {'Imperial' if a.imperial else 'Metric'}, "\
+                    f"{'Lambda' if a.lambda_ui else 'AFR'}; partial axis edits not order-checked)"
+    print(f"changes OK: {len(changes.get('changes', []))} change(s), {len(newvals)} setting(s), checked against {src}")
+    for nn in notes:
+        print(f"note: {nn}")
     return 0
 
 
@@ -1442,6 +1729,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--all", action="store_true", help=f"do not fold more than {5} findings of one kind")
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_check)
+
+    s = sub.add_parser("validate", help="check a changes file against an .ini (no tune needed)")
+    s.add_argument("changes")
+    s.add_argument("--ini", required=True)
+    s.add_argument("--tune", help="also check against this tune (shapes, current unit flags)")
+    s.add_argument("--imperial", action="store_true", help="without --tune: values are psi / deg F")
+    s.add_argument("--lambda", dest="lambda_ui", action="store_true", help="without --tune: mixture in lambda, not AFR")
+    s.set_defaults(func=cmd_validate)
 
     s = sub.add_parser("apply", help="write a new .msq from a changes file")
     s.add_argument("tune")

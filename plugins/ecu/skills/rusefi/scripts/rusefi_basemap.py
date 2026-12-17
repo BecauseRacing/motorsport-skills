@@ -43,25 +43,8 @@ FW_LAMBDA_LOAD = [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 150, 175, 200,
 FW_LAMBDA_ROW = [1, 1, 1, 1, 1, .95, .92, .90, .89, .88, .86, .84, .80, .77, .75, .73]
 # ^ default lambda by load [fw: controllers/algo/engine_configuration_defaults.h:108-114]
 
-# MAP sensor presets as TunerStudio names them: (v1, kPa1, v2, kPa2) [fw: init/sensor/init_map.cpp:45-80]
-MAP_SENSORS: Dict[str, Tuple[float, float, float, float]] = {
-    "DENSO183": (0, -6.64, 5, 182.78),
-    "MPX4100": (0.306, 20, 4.897, 105),
-    "MPX4250": (0.204, 20, 4.896, 250),
-    "MPX4250A": (0.204, 20, 4.896, 250),
-    "HONDA3BAR": (0.5, 91.422, 3.0, 0),
-    "NEON_2003": (0.4, 15.34, 4.5, 100),
-    "22012AA090": (0, 0, 5, 200),
-    "GM 3 Bar": (0.631, 40, 4.914, 304),
-    "GM 2 Bar": (0, 8.8, 5, 208),
-    "GM 1 Bar": (0, 10, 5, 105),
-    "Toyota 89420-02010": (1.7, 33.32, 3.7, 100),
-    "Mazda1Bar": (0, 2.5, 5, 117),
-    "Bosch 2.5": (0.4, 20, 4.65, 250),
-    "MPXH6400": (0.2, 20, 4.8, 400),
-    "MPXH6300": (1.0, 60, 4.5, 270),
-    "Bosch 3 Bar": (0.39, 11, 4.65, 310),
-}
+# MAP sensor presets and the usable-top rule live in rusefi_msq (one table for all scripts).
+MAP_SENSORS = rusefi_msq.MAP_SENSORS
 MAP_ERROR_HIGH_DEFAULT = 410  # mapErrorDetectionTooHigh [fw: controllers/algo/engine_configuration.cpp:631]
 
 # Fuel facts. Only gasoline 14.7 and E100 9.0 are firmware defaults; the rest is [assumed].
@@ -103,7 +86,29 @@ SPEC = {
     "injector_flow": (None, None, 0, 99999, 2),
     "fuelReferencePressure": (None, None, 0, 700000, 1),
     "stoichRatioPrimary": (None, None, 5, 25, 1),
+    "mapLowValueVoltage": (None, None, 0, 10, 2),
+    "mapHighValueVoltage": (None, None, 0, 10, 2),
+    "map_sensor_lowValue": (None, None, -400, 800, 2),
+    "map_sensor_highValue": (None, None, -400, 800, 2),
+    "boostCutPressure": (None, None, 0, 650, 0),
 }
+BOOST_CUT_MARGIN = 20.0     # kPa above peak MAP [assumed]
+SENSOR_TOP_MARGIN = 10.0    # kPa below the usable sensor top [assumed]
+
+# Settings this script never writes, for the "set by hand" list (see references/base-map.md).
+BY_HAND = [
+    ("firingOrder", "firing order"),
+    ("trigger_type", "trigger wheel, cam input and vvtMode1; then globalTriggerAngleOffset with a timing light"),
+    ("injectionPins1..12, ignitionPins1..12", "output pins for this board"),
+    ("ignitionMode", "coil layout (default Single Coil)"),
+    ("sparkDwellValues", "coil dwell"),
+    ("injector_battLagCorrTable", "dead time vs battery voltage from the injector data sheet"),
+    ("clt_*, iat_*, tpsMin/tpsMax", "CLT, IAT and TPS calibration"),
+    ("enableAemXSeries / afr_type", "wideband input"),
+    ("idleMode, cltIdleCorrTable", "idle valve and open-loop position"),
+    ("minOilPressureAfterStart, enableOilPressureProtect", "oil pressure protection"),
+    ("enableSoftwareKnock, cylinderBore", "knock detection, before any load tuning"),
+]
 
 
 class InputError(Exception):
@@ -306,10 +311,14 @@ class Engine:
         """Share of the cylinder's fuel in one pulse [fw: controllers/algo/fuel_math.cpp:276-302]."""
         return {"sequential": 1.0, "batch": 0.5 if self.cyl > 1 else 1.0, "simultaneous": 1.0 / self.cyl}[self.injection]
 
+    def dp_kpa(self, map_kpa: float) -> float:
+        """Pressure drop across the injector."""
+        return self.fuel_p if self.regulator == "referenced" else self.fuel_p + self.baro - map_kpa
+
     def flow_gps(self, rho: float, map_kpa: float) -> float:
         """One injector in g/s. Referenced regulator: constant drop. Fixed rail: drop falls with MAP
         [fw: controllers/algo/fuel/injector_model.cpp:118-123,186-190]."""
-        dp = self.fuel_p if self.regulator == "referenced" else self.fuel_p + self.baro - map_kpa
+        dp = self.dp_kpa(map_kpa)
         return self.inj_flow * rho / 60.0 * math.sqrt(max(dp, 1.0) / self.fuel_p)
 
     def tcharge(self, rpm: float, tps: float, clt: float = 90.0) -> float:
@@ -515,7 +524,7 @@ def point_rows(eng: Engine, pts):
         rows.append(dict(point=label, rpm=rpm, map_kpa=round(kpa, 1), tps=tps, ve=round(ve, 1),
                          lambda_=round(lam, 3), tcharge_c=round(tc, 1), airmass_mg=round(air * 1000, 1),
                          fuel_mg=round(fuel_g * 1000, 2), pw_fw_ms=round(fw_ms, 2),
-                         pw_real_ms=round(real_ms, 2), duty_pct=round(duty, 1)))
+                         pw_real_ms=round(real_ms, 2), duty_pct=round(duty, 1), dp_kpa=round(eng.dp_kpa(kpa), 1)))
     return rows
 
 
@@ -531,26 +540,39 @@ def injector_sizing(eng: Engine):
                           needed_cc_min_at_run_pressure=round(need_cc), duty_at_target_pct=round(duty, 1))}
 
 
-def map_check(eng: Engine, label: Optional[str], error_high: Optional[float]) -> List[str]:
-    if not label:
-        return ["MAP sensor unknown: give --map-sensor (preset name or custom:V1:KPA1:V2:KPA2), or --msq"]
-    if label == "Custom":
-        return ["tune uses a Custom MAP sensor: check map_sensor_lowValue/highValue and the voltages by hand"]
-    if label.startswith("custom:"):
+def resolve_map_sensor(label: Optional[str]) -> Optional[Dict]:
+    """None when unknown or the tune's own Custom calibration; else the two points and usable top."""
+    if not label or label == "Custom":
+        return None
+    custom = label.startswith("custom:")
+    if custom:
         try:
             v1, p1, v2, p2 = (float(x) for x in label.split(":")[1:5])
         except ValueError:
             raise InputError("--map-sensor custom:V1:KPA1:V2:KPA2, e.g. custom:0.5:20:4.5:300")
         if v1 == v2:
             raise InputError("--map-sensor custom: the two voltages must differ")
+    elif label in rusefi_msq.MAP_SENSOR_UNKNOWN:
+        return None
     elif label in MAP_SENSORS:
         v1, p1, v2, p2 = MAP_SENSORS[label]
     else:
         raise InputError(f"unknown MAP sensor '{label}'. For any linear sensor give two points from its data "
                          f"sheet as custom:V1:KPA1:V2:KPA2 (absolute kPa), e.g. custom:0.4:20:4.65:250. "
                          f"Presets: {', '.join(MAP_SENSORS)}")
-    slope = (p2 - p1) / (v2 - v1)
-    top = max(p1 + slope * (4.8 - v1), p1 + slope * (0.2 - v1))   # [assumed] usable to about 4.8 V
+    top = rusefi_msq.map_line_top(v1, p1, v2, p2)   # [assumed] usable to about 4.8 V
+    return dict(label=label, custom=custom, v1=v1, p1=p1, v2=v2, p2=p2, top=top)
+
+
+def map_check(eng: Engine, label: Optional[str], error_high: Optional[float]) -> List[str]:
+    if not label:
+        return ["MAP sensor unknown: give --map-sensor (preset name or custom:V1:KPA1:V2:KPA2), or --msq"]
+    if label == "Custom":
+        return ["tune uses a Custom MAP sensor: check map_sensor_lowValue/highValue and the voltages by hand"]
+    if label in rusefi_msq.MAP_SENSOR_UNKNOWN:
+        return ["WARN: " + rusefi_msq.MAP_SENSOR_UNKNOWN[label]]
+    sensor = resolve_map_sensor(label)
+    v1, p1, v2, p2, top = (sensor[k] for k in ("v1", "p1", "v2", "p2", "top"))
     out = [f"sensor {label}: {p1:g} kPa at {v1:g} V, {p2:g} kPa at {v2:g} V; usable top about {top:.0f} kPa "
            "at 4.8 V [assumed]"]
     margin = (1.05, 1.15) if eng.boosted else (0.98, 1.03)   # [assumed]
@@ -568,7 +590,7 @@ def map_check(eng: Engine, label: Optional[str], error_high: Optional[float]) ->
 
 
 # --------------------------------------------------------------------------- changes file
-def build(eng: Engine, target: Target):
+def build(eng: Engine, target: Target, sensor: Optional[Dict] = None, sensor_from_user: bool = False):
     def fit(name, v):
         lo, hi = target.limits[name]
         return round(clamp(v, lo, hi), target.digits[name])
@@ -631,8 +653,11 @@ def build(eng: Engine, target: Target):
     add("displacement", "engine fact in litres; scales the airmass formula", value=fit("displacement", eng.disp))
     add("rpmHardLimit", "rev limit from the user", value=int(eng.rev))
     flow_val = round(eng.inj_flow, 1)
-    flow_reason = (f"flow at running pressure {eng.fuel_p:.0f} kPa: {eng.inj_rated:.0f} cc/min rated at "
-                   f"{eng.inj_p_rated:.0f} kPa x sqrt(pressure ratio) [assumed orifice law]")
+    if abs(eng.fuel_p - eng.inj_p_rated) < 0.5:
+        flow_reason = f"rated flow; running pressure equals the rating pressure ({eng.fuel_p:.0f} kPa), no conversion"
+    else:
+        flow_reason = (f"flow at running pressure {eng.fuel_p:.0f} kPa: {eng.inj_rated:.0f} cc/min rated at "
+                       f"{eng.inj_p_rated:.0f} kPa x sqrt(pressure ratio) [assumed orifice law]")
     if target.mass_flow:
         flow_val = round(eng.inj_flow * eng.f["rho"] / 60.0, 2)
         flow_reason += f"; tune uses g/s, converted with {eng.f['rho']} g/cc [assumed]"
@@ -652,6 +677,36 @@ def build(eng: Engine, target: Target):
             value=fit("stoichRatioPrimary", eng.f["stoich"]))
     if eng.engine == "rotary":
         add("twoStroke", "rotary: each rotor fires once per crank turn", value="Two Stroke")
+    report_extra: Dict = {"boost_cut": None}
+    if sensor and sensor_from_user:
+        if sensor["custom"]:
+            add("map_sensor_type", "custom linear sensor from --map-sensor", value="Custom")
+            add("mapLowValueVoltage", "custom MAP point 1 voltage", value=fit("mapLowValueVoltage", sensor["v1"]))
+            add("map_sensor_lowValue", "custom MAP point 1 pressure, absolute", value=kpa("map_sensor_lowValue", sensor["p1"]))
+            add("mapHighValueVoltage", "custom MAP point 2 voltage", value=fit("mapHighValueVoltage", sensor["v2"]))
+            add("map_sensor_highValue", "custom MAP point 2 pressure, absolute",
+                value=kpa("map_sensor_highValue", sensor["p2"]))
+        else:
+            add("map_sensor_type", "MAP preset from --map-sensor [fw: init/sensor/init_map.cpp:45-80]",
+                value=sensor["label"])
+    if eng.boosted:
+        cut = eng.max_map + BOOST_CUT_MARGIN
+        why = f"peak MAP {eng.max_map:.0f} kPa + {BOOST_CUT_MARGIN:.0f} kPa margin [assumed]"
+        if sensor and cut > sensor["top"] - SENSOR_TOP_MARGIN:
+            cut = sensor["top"] - SENSOR_TOP_MARGIN
+            why = (f"capped at sensor top {sensor['top']:.0f} kPa - {SENSOR_TOP_MARGIN:.0f} kPa [assumed]; "
+                   f"wanted peak MAP + {BOOST_CUT_MARGIN:.0f}")
+        report_extra["boost_cut"] = round(cut)
+        if not sensor:
+            report_extra["boost_cut_uncapped"] = (
+                f"boost cut {cut:.0f} kPa is NOT capped at the MAP sensor top: the sensor is Custom or unknown. "
+                "If the sensor cannot read that high the cut can never trigger; set it below the sensor top")
+        if cut < eng.max_map + 5:
+            where = "is BELOW" if cut < eng.max_map else "is under 5 kPa over"
+            report_extra["boost_cut_warning"] = (f"boost cut {cut:.0f} kPa {where} peak MAP {eng.max_map:.0f} kPa: "
+                                                 "fit a larger MAP sensor before running that boost")
+        add("boostCutPressure", f"ABSOLUTE kPa, compared with MAP [fw: controllers/limp_manager.cpp:181-186]; {why}",
+            value=kpa("boostCutPressure", cut))
     algo = "Alpha-N" if eng.load == "tps" else "Speed Density"
     add("fuelAlgorithm", "ITB: MAP signal too weak to be the load [assumed]" if eng.load == "tps"
         else "load axes below are MAP in kPa, which is the Speed Density load", value=algo)
@@ -681,7 +736,18 @@ def build(eng: Engine, target: Target):
             load_warnings.append(f"LOAD MISMATCH: the tune has {name} = \"{have}\"; the tables here are for "
                                  f"{algo} ({'TPS %' if eng.load == 'tps' else 'MAP kPa'}), so the changes set "
                                  f"{name} = \"{want[name]}\". Confirm with the user before applying.")
-    report = dict(load_warnings=load_warnings, axes=dict(rpm=ve_rpm, load=ve_load, load_kind="TPS %" if eng.load == "tps" else "kPa"),
+    written = {c["name"] for c in changes}
+    by_hand = [f"{n}: {d}" for n, d in BY_HAND]
+    if "map_sensor_type" not in written:
+        by_hand.insert(0, "map_sensor_type: MAP sensor model (give --map-sensor to have it written)"
+                       if not target.map_sensor_label else
+                       f"map_sensor_type: kept as in the tune ({target.map_sensor_label}); check it")
+    if "boostCutPressure" not in written:
+        by_hand.append("boostCutPressure: not written for NA; 0 disables it")
+    elif report_extra.get("boost_cut_uncapped"):
+        by_hand.insert(0, f"boostCutPressure: written as {report_extra['boost_cut']} kPa but uncapped (MAP sensor "
+                          "Custom/unknown); check it is below what the sensor reads")
+    report = dict(by_hand=by_hand, load_warnings=load_warnings, **report_extra, axes=dict(rpm=ve_rpm, load=ve_load, load_kind="TPS %" if eng.load == "tps" else "kPa"),
                   tables=dict(veTable=ve, lambdaTable=lam_disp, ignitionTable=ign,
                               lambda_units=target.mixture or "lambda"),
                   wot_advance_deg=adv,
@@ -700,8 +766,12 @@ def render(eng: Engine, target: Target, report, points, sizing, map_lines, wide:
     w(f"engine   {eng.cyl} {kind}, {eng.disp:g} L ({eng.vcyl * 1000:.0f} cc each), CR {eng.cr:g}, {eng.asp}"
       f"{f' +{eng.boost:.0f} kPa' if eng.boosted else ''}, fuel {eng.fuel}, cam {eng.cam}, intake {eng.intake}, "
       f"load {eng.load.upper()}, injection {eng.injection}")
-    w(f"injector {eng.n_inj} x {eng.inj_rated:.0f} cc/min @ {eng.inj_p_rated:.0f} kPa -> {eng.inj_flow:.0f} cc/min @ "
-      f"{eng.fuel_p:.0f} kPa ({eng.regulator} regulator); dead time {eng.deadtime:g} ms")
+    if abs(eng.fuel_p - eng.inj_p_rated) < 0.5:
+        w(f"injector {eng.n_inj} x {eng.inj_rated:.0f} cc/min @ {eng.fuel_p:.0f} kPa (rated = running pressure, "
+          f"no conversion; {eng.regulator} regulator); dead time {eng.deadtime:g} ms")
+    else:
+        w(f"injector {eng.n_inj} x {eng.inj_rated:.0f} cc/min @ {eng.inj_p_rated:.0f} kPa -> {eng.inj_flow:.0f} cc/min "
+          f"@ {eng.fuel_p:.0f} kPa running ({eng.regulator} regulator); dead time {eng.deadtime:g} ms")
     w(f"tune     {target.source}; mixture units {target.mixture or 'unknown'}; "
       f"{'metric' if target.metric else 'imperial (psi, F)'}")
     w("")
@@ -727,12 +797,16 @@ def render(eng: Engine, target: Target, report, points, sizing, map_lines, wide:
         w("  WARN: over 20 ms: injectors look small for this cylinder [assumed]")
     w("")
     w(f"Operating points (CLT 90 C, IAT {eng.iat:g} C; VE and lambda from the tables below)")
+    fixed = eng.regulator == "fixed"
     w(f"  {'point':<17}{'rpm':>6}{'MAP':>6}{'VE':>6}{'lam':>6}{'Tch':>6}{'air mg':>8}{'fuel mg':>8}"
-      f"{'pw fw':>7}{'pw real':>8}{'duty%':>7}")
+      f"{'pw fw':>7}{'pw real':>8}{'duty%':>7}" + (f"{'dP kPa':>8}" if fixed else ""))
     for r in points:
         w(f"  {r['point']:<17}{r['rpm']:>6.0f}{r['map_kpa']:>6.0f}{r['ve']:>6.1f}{r['lambda_']:>6.2f}"
           f"{r['tcharge_c']:>6.0f}{r['airmass_mg']:>8.1f}{r['fuel_mg']:>8.2f}{r['pw_fw_ms']:>7.2f}"
-          f"{r['pw_real_ms']:>8.2f}{r['duty_pct']:>7.1f}")
+          f"{r['pw_real_ms']:>8.2f}{r['duty_pct']:>7.1f}" + (f"{r['dp_kpa']:>8.0f}" if fixed else ""))
+    if fixed:
+        w("  dP = fuel pressure + baro - MAP across the injector (fixed rail); flow scales with sqrt(dP / reference) "
+          "[fw: controllers/algo/fuel/injector_model.cpp:118-123,186-190]")
     peak = max(points, key=lambda r: r["duty_pct"])
     if peak["duty_pct"] > 85:
         w(f"  FAIL: {peak['duty_pct']:.0f} % duty at {peak['point']}: injectors too small. The firmware cuts fuel above "
@@ -755,6 +829,12 @@ def render(eng: Engine, target: Target, report, points, sizing, map_lines, wide:
     w("MAP sensor")
     for line in map_lines:
         w("  " + line)
+    if report.get("boost_cut") is not None:
+        w(f"  boostCutPressure {report['boost_cut']} kPa ABSOLUTE (peak MAP {eng.max_map:.0f} kPa)")
+    if report.get("boost_cut_warning"):
+        w("  WARN: " + report["boost_cut_warning"])
+    if report.get("boost_cut_uncapped"):
+        w("  WARN: " + report["boost_cut_uncapped"])
     ax = report["axes"]
     if eng.load == "map" and ax["load"][-1] < eng.max_map:
         w("  FAIL: load axis top is below max MAP")
@@ -793,8 +873,9 @@ def render(eng: Engine, target: Target, report, points, sizing, map_lines, wide:
         for n in eng.notes:
             w("  " + n)
         w("")
-    w("Not covered here: firing order, trigger, pins, sensor calibration, dwell, idle, protections. "
-      "See references/base-map.md.")
+    w("You must still set by hand (not in the changes file; see references/base-map.md):")
+    for line in report["by_hand"]:
+        w("  - " + line)
     return "\n".join(L)
 
 
@@ -876,8 +957,9 @@ def main(argv=None) -> int:
             if extra[-1][0] <= 0 or extra[-1][1] <= 0:
                 raise InputError(f"--point '{p}' needs positive rpm and kPa")
         target = Target(args.msq, args.ini, eng)
-        map_lines = map_check(eng, eng.map_sensor or target.map_sensor_label, target.map_error_high)
-        report, changes = build(eng, target)
+        label = eng.map_sensor or target.map_sensor_label
+        map_lines = map_check(eng, label, target.map_error_high)
+        report, changes = build(eng, target, resolve_map_sensor(label), bool(eng.map_sensor))
         pts = point_rows(eng, operating_points(eng, extra))
         sizing = injector_sizing(eng)
         if args.out:
@@ -889,7 +971,8 @@ def main(argv=None) -> int:
                                      inputs=(args.msq, args.ini, args.engine_file))
         if args.json:
             print(json.dumps(dict(report=report, points=pts, sizing=sizing, map_check=map_lines, notes=eng.notes,
-                                  changes=[c["name"] for c in changes], out=args.out), indent=1))
+                                  changes=[c["name"] for c in changes], by_hand=report["by_hand"],
+                                  out=args.out), indent=1))
         else:
             print(render(eng, target, report, pts, sizing, map_lines, args.wide))
             if args.out:

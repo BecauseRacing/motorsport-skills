@@ -334,5 +334,93 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertEqual(run(BASE + ["--map-sensor", "custom:0.5:20:4.5:300"])[0], 0)
 
 
+class ColdStartGapTests(unittest.TestCase):
+    """Gaps found in a cold-start evaluation: MAP sensor, boost cut, by-hand list, pressure reporting."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+
+    def changes(self, extra, msq=None):
+        path = self.dir / "c.json"
+        if path.exists():
+            path.unlink()
+        args = BASE + extra + ["--out", str(path)]
+        args += ["--msq", str(msq)] if msq else ["--mixture-units", "lambda"]
+        code, out, err = run(args)
+        self.assertEqual(code, 0, err)
+        return {c["name"]: c for c in json.loads(path.read_text())["changes"]}, out
+
+    def test_preset_map_sensor_written_with_ini_label(self):
+        byname, _ = self.changes(["--map-sensor", "GM 3 Bar"])
+        self.assertEqual(byname["map_sensor_type"]["value"], "GM 3 Bar")
+        self.assertIn("rpmHardLimit", byname)
+
+    def test_custom_map_sensor_writes_calibration(self):
+        byname, _ = self.changes(["--map-sensor", "custom:0.5:20:4.5:300"])
+        self.assertEqual(byname["map_sensor_type"]["value"], "Custom")
+        self.assertEqual(byname["mapLowValueVoltage"]["value"], 0.5)
+        self.assertEqual(byname["map_sensor_lowValue"]["value"], 20)
+        self.assertEqual(byname["mapHighValueVoltage"]["value"], 4.5)
+        self.assertEqual(byname["map_sensor_highValue"]["value"], 300)
+
+    def test_no_map_sensor_goes_to_by_hand_list(self):
+        byname, out = self.changes([])
+        self.assertNotIn("map_sensor_type", byname)
+        self.assertNotIn("boostCutPressure", byname)
+        self.assertIn("You must still set by hand", out)
+        self.assertIn("map_sensor_type: MAP sensor model", out)
+        self.assertIn("firingOrder", out)
+
+    def test_boost_cut_is_absolute_peak_plus_margin(self):
+        byname, out = self.changes(["--aspiration", "turbo", "--max-boost", "1bar", "--map-sensor", "GM 3 Bar"])
+        expect = round(bm.STD_ATM + 100 + bm.BOOST_CUT_MARGIN)
+        self.assertEqual(byname["boostCutPressure"]["value"], expect)
+        self.assertIn("ABSOLUTE", byname["boostCutPressure"]["reason"])
+
+    def test_boost_cut_capped_by_sensor_top(self):
+        byname, out = self.changes(["--aspiration", "turbo", "--max-boost", "1.4bar", "--map-sensor", "MPX4250"])
+        top = bm.resolve_map_sensor("MPX4250")["top"]
+        self.assertEqual(byname["boostCutPressure"]["value"], round(top - bm.SENSOR_TOP_MARGIN))
+        self.assertIn("BELOW peak MAP", out)
+
+    def test_boost_cut_uncapped_with_unknown_sensor(self):
+        msq = self.dir / "c.msq"
+        ve = "\n".join(" ".join(["50.0"] * 8) for _ in range(6))
+        msq.write_text(MSQ.format(lam="Lambda", metric="Metric", ve=ve,
+                                  extra='<constant name="map_sensor_type">"Custom"</constant>\n'))
+        byname, out = self.changes(["--aspiration", "turbo", "--max-boost", "1bar"], msq=msq)
+        self.assertIn("NOT capped", out)
+        self.assertIn("boostCutPressure: written as", out)
+
+    def test_map_sensor_table_is_shared(self):
+        self.assertIs(bm.MAP_SENSORS, bm.rusefi_msq.MAP_SENSORS)
+        self.assertIsNone(bm.resolve_map_sensor("HONDA3BAR"))
+
+    def test_boost_cut_imperial(self):
+        msq = self.dir / "t.msq"
+        ve = "\n".join(" ".join(["50.0"] * 8) for _ in range(6))
+        msq.write_text(MSQ.format(lam="Lambda", metric="Imperial", ve=ve, extra=""))
+        byname, _ = self.changes(["--aspiration", "turbo", "--max-boost", "1bar"], msq=msq)
+        self.assertAlmostEqual(byname["boostCutPressure"]["value"],
+                               round((bm.STD_ATM + 100 + bm.BOOST_CUT_MARGIN) * bm.KPA_TO_PSI), places=0)
+
+    def test_no_conversion_is_not_described_as_one(self):
+        byname, out = self.changes([])
+        self.assertIn("no conversion", byname["injector_flow"]["reason"])
+        self.assertIn("no conversion", out)
+        byname, out = self.changes(["--fuel-pressure", "4bar"])
+        self.assertIn("sqrt", byname["injector_flow"]["reason"])
+
+    def test_fixed_rail_shows_pressure_drop(self):
+        code, out, _ = run(BASE + ["--regulator", "fixed", "--aspiration", "turbo", "--max-boost", "1bar"])
+        self.assertEqual(code, 0)
+        self.assertIn("dP kPa", out)
+        code, out, _ = run(BASE + ["--json", "--regulator", "fixed"])
+        pts = json.loads(out)["points"]
+        self.assertAlmostEqual(pts[0]["dp_kpa"], 300 + bm.STD_ATM - pts[0]["map_kpa"], places=0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -469,5 +469,205 @@ class ReviewFixTests(Base):
         self.assertEqual(code, 2)
 
 
+def safety_tune(**kw):
+    """A tune with selectable planted flaws for the safety checks."""
+    o = dict(boosted=True, default_spark=False, top_load=200, cut=180, lambda_dev=0.1, clt_lim=7000,
+             launch_cut="yes", ve_bad=False, oil_vals=1.0)
+    o.update(kw)
+    loads = [20 + i * (o["top_load"] - 20) / 3 for i in range(4)]
+    rpms = [1000, 2500, 4000, 6000]
+    if o["default_spark"]:
+        ign = [[tune_cli.default_advance(r, l) for r in rpms] for l in loads]
+    else:
+        ign = [[30 - (l - 20) * 0.1 for r in rpms] for l in loads]
+    ve = [[80.0] * 4 for _ in range(4)]
+    if o["ve_bad"]:
+        ve[2][1] = 999.0
+
+    def arr(name, vals, digits=1):
+        return (f'        <constant cols="1" digits="{digits}" name="{name}" rows="{len(vals)}">\n'
+                + "\n".join(f"         {v}" for v in vals) + "\n</constant>\n")
+
+    def tbl(name, rows):
+        return (f'        <constant cols="{len(rows[0])}" digits="1" name="{name}" rows="{len(rows)}">\n'
+                + "\n".join("         " + " ".join(f"{v:.1f}" for v in r) for r in rows) + "\n</constant>\n")
+
+    def c(name, v):
+        return f'        <constant name="{name}">{v}</constant>\n'
+    body = (c("isForcedInduction", '"yes"' if o["boosted"] else '"no"') + c("fuelAlgorithm", '"Speed Density"')
+            + c("ignOverrideMode", '"None"') + c("boostCutPressure", o["cut"] if o["boosted"] else 0)
+            + c("map_sensor_type", '"MPX4250"') + c("map_sensor_hwChannel", '"D9 MAP"')
+            + c("lambdaProtectionEnable", '"enabled"') + c("useCltBasedRpmLimit", '"yes"')
+            + c("launchControlEnabled", '"enabled"') + c("launchActivationMode", '"Launch Button"')
+            + c("launchActivatePin", '"NONE"') + c("launchFuelCutEnable", f'"{o["launch_cut"]}"')
+            + c("launchSparkCutEnable", f'"{o["launch_cut"]}"') + c("enableOilPressureProtect", '"yes"')
+            + c("oilPressure_hwChannel", '"C15"')
+            + arr("ignitionRpmBins", rpms) + arr("ignitionLoadBins", loads) + tbl("ignitionTable", ign)
+            + arr("veRpmBins", rpms) + arr("veLoadBins", loads) + tbl("veTable", ve)
+            + tbl("lambdaMaxDeviationTable", [[o["lambda_dev"]] * 4] * 4)
+            + arr("lambdaMaxDeviationLoadBins", [60, 100, 150, 200]) + arr("lambdaMaxDeviationRpmBins", [2000, 3000, 4000, 6000])
+            + arr("cltRevLimitRpmBins", [-20, 0, 40, 80]) + arr("cltRevLimitRpm", [o["clt_lim"]] * 4)
+            + arr("minimumOilPressureBins", [1000, 7000]) + arr("minimumOilPressureValues", [o["oil_vals"]] * 2))
+    return (f'<?xml version="1.0" encoding="UTF-8"?>\n<msq xmlns="http://www.msefi.com/:msq">\n'
+            f'    <versionInfo signature="{SIG}"/>\n    <page number="0">\n{body}    </page>\n</msq>\n')
+
+
+class SafetyTests(Base):
+    def ids(self, text, *args):
+        p = self.write("s.msq", text)
+        code, out, _ = self.run_cli("check", p, "--json", *args)
+        return {f["id"]: f for f in json.loads(out)["findings"]}, code
+
+    def test_clean_boosted_tune(self):
+        found, _ = self.ids(safety_tune())
+        for bad in ("spark-boost", "spark-default-table", "lambda-protect-empty", "clt-rev-limit",
+                    "launch-no-cut", "ve-range", "oil-protect-empty", "load-axis-short"):
+            self.assertNotIn(bad, found)
+        self.assertIn("launch-no-input", found)  # button mode with no pin
+
+    def test_planted_flaws(self):
+        found, code = self.ids(safety_tune(default_spark=True, top_load=100, cut=230, lambda_dev=0.0,
+                                           clt_lim=0, launch_cut="no", ve_bad=True, oil_vals=0))
+        self.assertEqual(code, 1)
+        for want, sev in (("spark-boost", "error"), ("spark-default-table", "error"),
+                          ("lambda-protect-empty", "error"), ("clt-rev-limit", "error"), ("ve-range", "error"),
+                          ("launch-no-cut", "warn"), ("oil-protect-empty", "warn"), ("load-axis-short", "warn")):
+            self.assertIn(want, found)
+            self.assertEqual(found[want]["severity"], sev, want)
+        self.assertIn("deg", found["spark-boost"]["evidence"])  # shows advance used in boost
+        self.assertIn("r2c1=999.0", found["ve-range"]["evidence"])
+
+    def test_no_reduction_in_boost(self):
+        text = safety_tune()
+        # flat 30 deg at every load: same advance above 100 kPa as at 100 kPa
+        import re as _re
+        text = _re.sub(r'(name="ignitionTable" rows="4">\n)(.*?)(\n</constant>)',
+                       lambda m: m.group(1) + "\n".join(["         30.0 30.0 30.0 30.0"] * 4) + m.group(3),
+                       text, flags=_re.S)
+        found, _ = self.ids(text)
+        self.assertIn("no timing taken out", found["spark-boost"]["title"])
+
+    def test_damaging_first_and_read_first(self):
+        p = self.write("s.msq", safety_tune(ve_bad=True, launch_cut="no"))
+        code, out, _ = self.run_cli("check", p)
+        lines = out.splitlines()
+        self.assertTrue(any(ln.startswith("READ FIRST:") for ln in lines[:3]))
+        first = [ln for ln in lines if ln.startswith("[")][0]
+        self.assertTrue("ve-range" in first or "launch-no-cut" in first)
+
+    def test_firmware_defaults_are_not_boost_evidence(self):
+        text = safety_tune(boosted=False, default_spark=True, top_load=120).replace(
+            '<constant name="boostCutPressure">0<', '<constant name="boostCutPressure">300<')
+        found, _ = self.ids(text)
+        self.assertNotIn("spark-boost", found)
+        self.assertEqual(found["spark-default-table"]["severity"], "warn")
+
+    def test_default_advance_formula(self):
+        self.assertEqual(tune_cli.default_advance(4000, 120), 35.0)  # load clamped to 100 kPa
+        self.assertEqual(tune_cli.default_advance(4000, 20), 43.0)
+        self.assertEqual(tune_cli.default_advance(500, 100), 10.0)
+
+
+class FileKindTests(Base):
+    def test_info_on_ini(self):
+        code, out, _ = self.run_cli("info", self.ini)
+        self.assertEqual(code, 0)
+        self.assertIn("board uaefi", out)
+        self.assertIn("build date 2026-12-16", out)
+
+    def test_wrong_kinds_named(self):
+        log = self.write("log.csv", "Time,RPM,MAP\n0.0,800,35\n")
+        code, _, err = self.run_cli("check", log)
+        self.assertEqual(code, 2)
+        self.assertIn("text log", err)
+        code, _, err = self.run_cli("show", self.ini, "veTable")
+        self.assertIn(".ini definition", err)
+        code, _, err = self.run_cli("explain", "x", "--ini", self.msq)
+        self.assertIn("tune (.msq)", err)
+        code, _, err = self.run_cli("apply", self.msq, self.msq, "-o", self.dir / "o.msq")
+        self.assertIn("not a changes file", err)
+
+    def test_validate_against_ini_only(self):
+        ok = self.write("ok.json", json.dumps({"changes": [
+            {"name": "injector_flow", "value": 550}, {"name": "firingOrder", "value": "1-2"},
+            {"name": "veRpmBins", "table": [700, 3500, 7000]},
+            {"name": "lambdaTable", "cells": [{"row": 0, "col": 0, "value": 12.5}]}]}))
+        code, out, err = self.run_cli("validate", ok, "--ini", self.ini)
+        self.assertEqual(code, 0, err)
+        self.assertIn("changes OK", out)
+        for bad in ({"name": "nope", "value": 1}, {"name": "firingOrder", "value": "9-9"},
+                    {"name": "veTable", "cells": [{"row": 9, "col": 0, "value": 1}]},
+                    {"name": "veRpmBins", "table": [900, 800, 7000]},
+                    {"name": "lambdaTable", "cells": [{"row": 0, "col": 0, "value": 0.85}]}):
+            p = self.write("bad.json", json.dumps({"changes": [bad]}))
+            code, _, err = self.run_cli("validate", p, "--ini", self.ini)
+            self.assertEqual(code, 2, bad)
+        p = self.write("lam.json", json.dumps({"changes": [
+            {"name": "lambdaTable", "cells": [{"row": 0, "col": 0, "value": 0.85}]}]}))
+        code, _, err = self.run_cli("validate", p, "--ini", self.ini, "--lambda")
+        self.assertEqual(code, 0, err)
+
+
+class SharedFactsTests(Base):
+    def test_map_ceiling_extrapolated_to_4_8_v(self):
+        t = msq.parse_msq(b'<msq><constant name="map_sensor_type">"MPX4250"</constant></msq>')
+        top, src = msq.map_sensor_max(t)
+        self.assertAlmostEqual(top, 20 + (250 - 20) / (4.896 - 0.204) * (4.8 - 0.204), places=3)
+        self.assertIn("4.8 V", src)
+        t = msq.parse_msq(b'<msq><constant name="map_sensor_type">"HONDA3BAR"</constant></msq>')
+        top, src = msq.map_sensor_max(t)
+        self.assertIsNone(top)
+        self.assertIn("looks wrong", src)
+        t = msq.parse_msq(b'<msq><constant name="map_sensor_type">"Custom"</constant>'
+                          b'<constant name="map_sensor_lowValue" units="kPa">20</constant>'
+                          b'<constant name="map_sensor_highValue" units="kPa">300</constant>'
+                          b'<constant name="mapLowValueVoltage">0.5</constant>'
+                          b'<constant name="mapHighValueVoltage">4.5</constant></msq>')
+        self.assertAlmostEqual(msq.map_sensor_max(t)[0], 20 + 70 * 4.3, places=3)
+
+    def test_parse_bool_and_to_metric(self):
+        for v, want in (('yes', True), ('"enabled"', True), ("enable", True), ("no", False),
+                        ("Disabled", False), (1.0, True), ("Speed Density", None)):
+            self.assertEqual(msq.parse_bool(v), want, v)
+        imp = msq.parse_msq(b'<msq><constant name="useMetricOnInterface">"Imperial"</constant></msq>')
+        self.assertAlmostEqual(msq.to_metric(imp, 29.0, "psi"), 29.0 / msq.KPA_TO_PSI)
+        self.assertAlmostEqual(msq.to_metric(imp, 212.0, "\u00b0F"), 100.0)
+        self.assertAlmostEqual(msq.to_metric(imp, 212.0, "F"), 100.0)
+        self.assertEqual(msq.to_metric(imp, 5.0, "V"), 5.0)
+
+    def test_sniff_ini_before_log(self):
+        text = b"; Time,RPM,MAP comment that looks like a log header\n[MegaTune]\n"
+        self.assertEqual(msq.sniff_kind(text, "x.txt"), msq.KIND_INI)
+
+    def test_imperial_psi_units_give_boost_evidence(self):
+        t = msq.parse_msq(b'<msq><constant name="useMetricOnInterface">"Imperial"</constant>'
+                          b'<constant name="boostCutPressure" units="psi">30.0</constant></msq>')
+        boosted, ev, top = tune_cli.boost_evidence(t, None)
+        self.assertTrue(boosted)
+        self.assertAlmostEqual(top, 30.0 / msq.KPA_TO_PSI, places=3)
+
+    def test_map_range_na_default_cut_is_warn_not_read_first(self):
+        text = safety_tune(boosted=False, top_load=120).replace(
+            '<constant name="boostCutPressure">0<', '<constant name="boostCutPressure">300<')
+        p = self.write("na.msq", text)
+        code, out, _ = self.run_cli("check", p, "--json")
+        f = [x for x in json.loads(out)["findings"] if x["id"] == "map-range"][0]
+        self.assertEqual(f["severity"], "warn")
+        code, out, _ = self.run_cli("check", p)
+        self.assertNotIn("map-range", out.split("READ FIRST:")[1].splitlines()[0] if "READ FIRST:" in out else "")
+        p = self.write("b.msq", safety_tune(cut=300))
+        code, out, _ = self.run_cli("check", p, "--json")
+        f = [x for x in json.loads(out)["findings"] if x["id"] == "map-range"][0]
+        self.assertEqual(f["severity"], "error")
+
+    def test_knock_text_names_config_error(self):
+        p = self.write("k.msq", MSQ.replace("</page>", '<constant name="enableSoftwareKnock">"enabled"</constant>'
+                                                       '<constant name="knockFrequency">0</constant>'
+                                                       '<constant name="cylinderBore">0</constant></page>'), "latin-1")
+        code, out, _ = self.run_cli("check", p, "--json")
+        f = [x for x in json.loads(out)["findings"] if x["id"] == "knock-no-frequency"][0]
+        self.assertIn("Invalid knock band frequency", f["why"])
+
+
 if __name__ == "__main__":
     unittest.main()

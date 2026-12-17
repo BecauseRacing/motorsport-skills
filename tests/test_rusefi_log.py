@@ -532,5 +532,171 @@ class TrackTipinTests(Case):
         self.assertTrue(ev[0]["verdict"].startswith("lean spike"))
 
 
+class MatchAndSaturationTests(Case):
+    def tune_file(self, extra=""):
+        msq = make_msq('<constant name="useLambdaOnInterface">"Lambda"</constant>\n'
+                       + lambda_table("1.0", "20.0", "100.0") + extra)
+        return self.file("t.msq", msq)
+
+    def test_match_and_mismatch(self):
+        p = self.file("m.mlg", make_mlg(VE_FIELDS, ve_rows(200, factor=1.0)))
+        code, out, err = self.run_cli("match", p, "--tune", self.tune_file(), "--json")
+        self.assertEqual(code, 0, err)
+        res = json.loads(out)
+        self.assertEqual(res["verdict"], "match")
+        checks = {e["check"]: e["verdict"] for e in res["evidence"]}
+        self.assertEqual(checks["VE"], "match")
+        self.assertEqual(checks["target lambda"], "match")
+        rows = ve_rows(200, factor=1.0)
+        for r in rows:
+            r[8] = 75.0  # VE from another tune
+        p = self.file("n.mlg", make_mlg(VE_FIELDS, rows))
+        code, out, _ = self.run_cli("match", p, "--tune", self.tune_file(), "--json")
+        res = json.loads(out)
+        self.assertEqual(res["verdict"], "mismatch")
+        # without a cut-code channel a limit cannot be judged
+        bc_tune = self.tune_file('<constant name="boostCutPressure" units="kPa">200.0</constant>\n')
+        p = self.file("o.mlg", make_mlg(VE_FIELDS, [r[:2] + [250.0] + r[3:] for r in ve_rows(200)]))
+        code, out, _ = self.run_cli("match", p, "--tune", bc_tune, "--json")
+        ev = {e["check"]: e["verdict"] for e in json.loads(out)["evidence"]}
+        self.assertEqual(ev["boostCutPressure"], "unknown")
+        # with the channel, a limit acting differently is supporting evidence only
+        fields = VE_FIELDS + [("Fuel: Cut Code", "", "U08", 1.0, 0.0)]
+        p = self.file("o2.mlg", make_mlg(fields, [r[:2] + [250.0] + r[3:] + [0] for r in ve_rows(200, factor=1.0)]))
+        code, out, _ = self.run_cli("match", p, "--tune", bc_tune, "--json")
+        res = json.loads(out)
+        ev = {e["check"]: e["verdict"] for e in res["evidence"]}
+        self.assertEqual(ev["boostCutPressure"], "mismatch")
+        self.assertNotEqual(res["verdict"], "mismatch")  # VE/target lambda decide
+        self.assertIn("boostCutPressure", res["note"])
+
+    def test_match_partial_and_changed(self):
+        rows = ve_rows(200, factor=1.0)
+        for k, r in enumerate(rows):
+            if k % 2:
+                r[8] = 75.0  # half the VE rows disagree
+        p = self.file("h.mlg", make_mlg(VE_FIELDS, rows))
+        code, out, _ = self.run_cli("match", p, "--tune", self.tune_file(), "--json")
+        res = json.loads(out)
+        self.assertEqual({e["check"]: e["verdict"] for e in res["evidence"]}["VE"], "partial")
+        self.assertEqual(res["verdict"], "cannot tell")
+        # embedded tune with one VE cell edited since: same car, tune changed
+        tune = self.tune_file()
+        emb = Path(tune).read_bytes().replace(b" 60.0 60.0 60.0", b" 60.0 61.0 60.0")
+        p = self.file("e.mlg", make_mlg(VE_FIELDS, ve_rows(200, factor=1.0), info_block(emb)))
+        code, out, _ = self.run_cli("match", p, "--tune", tune, "--json")
+        res = json.loads(out)
+        ev = {e["check"]: e for e in res["evidence"]}
+        self.assertEqual(ev["embedded tune veTable"]["verdict"], "changed")
+        self.assertIn("1 of 9 cells", ev["embedded tune veTable"]["detail"])
+        self.assertEqual(res["verdict"], "match")
+
+    def pull(self):
+        rows = []
+        for k in range(300):
+            t = k * 0.02
+            rpm = 3000 + 300 * t
+            mp = min(250.0, 100 + 60 * t)
+            lam = 0.80 if mp < 250 else 0.80 + 0.05 * (t - 2.5)
+            rows.append([t, rpm, mp, 100.0, 90.0, lam, 0.8, 0.0, 100.0, mp])
+        return rows
+
+    def test_map_saturated_with_and_without_tune(self):
+        p = self.file("s.mlg", make_mlg(VE_FIELDS, self.pull()))
+        code, out, err = self.run_cli("events", p, "--json", "--kind", "map-saturated")
+        self.assertEqual(code, 0, err)
+        ev = json.loads(out)
+        self.assertEqual(len(ev), 1)
+        self.assertIn("[assumed]", ev[0]["detail"])
+        tune = self.tune_file('<constant name="map_sensor_type">"MPX4250"</constant>\n'
+                              '<constant name="boostCutPressure" units="kPa">300.0</constant>\n')
+        code, out, err = self.run_cli("events", p, "--json", "--kind", "map-saturated", "--tune", tune)
+        ev = json.loads(out)
+        self.assertEqual(len(ev), 1)
+        self.assertIn("MPX4250", ev[0]["detail"])
+        self.assertIn("can never trigger", ev[0]["detail"])
+
+    def test_plateau_slightly_above_estimated_ceiling(self):
+        rows = []
+        for k in range(300):
+            t = k * 0.02
+            mp = min(251.0, 100 + 150 * t)  # sensor flattens a little above the 4.8 V estimate (245)
+            lam = 0.80 if mp < 251 else 0.80 + 0.05 * (t - 1.0)
+            rows.append([t, 3000 + 300 * t, mp, 100.0, 90.0, lam, 0.8, 0.0, 100.0, mp])
+        p = self.file("s2.mlg", make_mlg(VE_FIELDS, rows))
+        tune = self.tune_file('<constant name="map_sensor_type">"MPX4250"</constant>\n')
+        code, out, err = self.run_cli("events", p, "--json", "--kind", "map-saturated", "--tune", tune)
+        ev = json.loads(out)
+        self.assertEqual(len(ev), 1, err)
+        self.assertIn("above baro", ev[0]["detail"])
+
+    def test_na_wot_plateau_without_tune_is_not_saturation(self):
+        rows = []
+        for k in range(300):
+            t = k * 0.02
+            rows.append([t, 3000 + 300 * t, 98.0, 100.0, 90.0, 0.85, 0.85, 0.0, 100.0, 98.0])
+        p = self.file("na.mlg", make_mlg(VE_FIELDS, rows))
+        code, out, _ = self.run_cli("events", p, "--json", "--kind", "map-saturated")
+        self.assertEqual(json.loads(out), [])
+
+    def test_lambda_pinned(self):
+        rows = []
+        for k in range(300):
+            t = k * 0.02
+            lam = 0.95 + 0.01 * (k % 3) if t < 3 else 0.65  # pinned at the rich end
+            rows.append([t, 2000 + 400 * t, 60.0, 20.0, 90.0, lam, 1.0, 0.0, 60.0, 60.0])
+        p = self.file("lp.mlg", make_mlg(VE_FIELDS, rows))
+        code, out, _ = self.run_cli("events", p, "--json", "--kind", "lambda-pinned")
+        ev = json.loads(out)
+        self.assertEqual(len(ev), 1)
+        self.assertGreater(ev[0]["dur"], 2.5)
+
+    def test_lambda_pinned_not_on_overrun_and_warn_without_cut(self):
+        rows = []
+        for k in range(300):
+            t = k * 0.02
+            lam = 0.95 + 0.01 * (k % 3) if t < 3 else 1.6  # lean-pinned while closed throttle
+            rows.append([t, 4000 - 400 * t, 30.0, 2.0, 90.0, lam, 1.0, 0.0, 30.0, 30.0])
+        p = self.file("ov.mlg", make_mlg(VE_FIELDS, rows))
+        code, out, _ = self.run_cli("events", p, "--json", "--kind", "lambda-pinned")
+        self.assertEqual(json.loads(out), [])
+        rows = []
+        for k in range(300):
+            t = k * 0.02
+            lam = 0.95 + 0.01 * (k % 3) if t < 3 else 0.65
+            rows.append([t, 2000 + 400 * t, 60.0, 20.0, 90.0, lam, 1.0, 0.0, 60.0, 60.0])
+        p = self.file("lw.mlg", make_mlg(VE_FIELDS, rows))
+        code, out, _ = self.run_cli("events", p, "--json", "--kind", "lambda-pinned")
+        ev = json.loads(out)
+        self.assertEqual(ev[0]["sev"], "warn")
+
+    def test_na_wot_at_baro_with_tune_is_not_saturation(self):
+        rows = []
+        for k in range(300):
+            t = k * 0.02
+            rows.append([t, 3000 + 300 * t, 100.0, 100.0, 90.0, 0.88, 0.88, 0.0, 100.0, 100.0])
+        p = self.file("na2.mlg", make_mlg(VE_FIELDS, rows))
+        tune = self.tune_file('<constant name="map_sensor_type">"GM 1 Bar"</constant>\n')
+        code, out, _ = self.run_cli("events", p, "--json", "--kind", "map-saturated", "--tune", tune)
+        self.assertEqual(json.loads(out), [])
+
+    def test_extract_tune_message_on_stderr(self):
+        p = self.file("x.mlg", make_mlg(VE_FIELDS, ve_rows(3), info_block(MSQ.encode("latin-1"))))
+        code, txt, err = self.run_cli("extract-tune", p)
+        self.assertEqual(code, 0)
+        self.assertEqual(txt, "")
+        self.assertIn("wrote", err)
+
+    def test_rpm_single_step_is_named(self):
+        fields = [("Time", "sec", "U32", 0.001, 0.0), ("RPM", "RPM", "U16", 1.0, 0.0)]
+        rows = [[k * 0.01, 3600 if k < 50 else 2800] for k in range(100)]
+        rows += [[1.0 + k * 0.01, 3000 if k % 40 != 20 else 3600] for k in range(100)]
+        p = self.file("r.mlg", make_mlg(fields, rows))
+        code, out, _ = self.run_cli("events", p, "--json", "--kind", "rpm-spike")
+        det = [e["detail"] for e in json.loads(out)]
+        self.assertTrue(any("single step" in d for d in det))
+        self.assertTrue(any("spike that returns" in d for d in det))
+
+
 if __name__ == "__main__":
     unittest.main()
