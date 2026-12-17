@@ -172,7 +172,7 @@ Settings storage and logging are independent: burn the tune in TS, not by power 
 | `sd_active_wr`, `sd_active_rd` | block device busy now |
 | `hasFaultReportFile` | `*_fail_*.txt` crash reports exist on the card |
 
-Console (Messages tab): `sdinfo` (status, SPI clocks, current file name and size, field count, users), `sdmode pc|ecu|off|unmount|auto|format`, `sdsuppresslogging`, `sd_test_write1mb` (throughput), `del <file>`, `delreports`. Commands that change state are for the human, not the agent.
+Console (Messages tab): `sdinfo` (status, SPI clocks, current file name and size, field count, users), `sdmode pc|ecu|off|unmount|auto|format`, `sdsuppresslogging`, `sd_test_write1mb` (throughput), `del <file>`, `delreports`. The agent runs commands that change state only when the user asks for it.
 
 Other files on the card: `index.txt`, `past-codes.csv` (up to 8 unique DTC numbers with first-seen Unix time, empty time if the RTC is invalid), `*_fail_*.txt`, `test1mb.bin`.
 
@@ -206,15 +206,15 @@ Source: [repo: README-mcp.md], [repo: java_console/mcp_ecu/README.md], [repo: ja
 
 An `.ini` that matches the ECU signature hash is needed first. Search order: console cache `~/.rusEFI/ini_database/<hash>.ini`; download from rusefi.com; local `rusefi*.ini` in the current or parent directory; the JVM property `extra_local_ini_file_name`. Custom boards 404 online [repo: README-mcp.md].
 
-`:mcp_ecu` tools. The skill rule: the agent may use read tools only.
+`:mcp_ecu` tools. The skill rule: the agent uses write tools only when the user asks for it, and shows the diff first ([SKILL.md](../SKILL.md), section 2).
 
 | Class | Tools |
 |---|---|
 | Read only | `ecu_info`, `read_output_channel`, `read_messages`, `wait_for_message`, `get_lua`, `capture_engine_sniffer`, `data_logging_status`, `read_tune` (saves ECU tune to a host file, no ECU write), offline: `convert_log_to_csv`, `extract_tune_from_log` |
 | Host-side write only | `start_data_logging`, `stop_data_logging` (new `.mlg` on the PC, plus `.msq` beside it), `import_ini_to_cache`, `download_bundle` |
-| WRITES to the ECU or changes its state: forbidden to the agent | `set_lua`, `lua_reset`, `write_tune`, `update_firmware`, `reboot`, `reboot_to_blt`, `send_command` / `command` (any text command, including `set` and `burn`), `mount_to_ecu`, `mount_to_pc` |
+| WRITES to the ECU or changes its state: only when the user asks | `set_lua`, `lua_reset`, `write_tune`, `update_firmware`, `reboot`, `reboot_to_blt`, `send_command` / `command` (any text command, including `set` and `burn`), `mount_to_ecu`, `mount_to_pc` |
 
-Treat `send_command` as a write even for "harmless" commands, because the tool cannot tell. The human runs them.
+Treat `send_command` as a write even for "harmless" commands, because the tool cannot tell.
 
 Host logging from MCP or the console:
 - Fields: every recordable numeric and enum `.ini` channel, in `[Datalog]` order and label. Expression channels are not included.
