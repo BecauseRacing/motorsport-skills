@@ -175,10 +175,10 @@ injection can then be 360 degrees off, decided at each start [help: settings-fue
 **Unsynchronized start** (missing tooth crank only) [help: settings-inputs-triggers]:
 - disabled: waits for cam sync before firing coils.
 - enabled, stops if cam is missing: starts in wasted spark and 360 fuel, switches to sequential when the cam is seen; no
-  cam within 6 s stops the engine and sets error 39.
+  cam within 6 s (3 s before 1.144) stops the engine and sets error 39.
 - enabled, keeps running if cam is missing: same, but keeps running in wasted spark and 360 fuel; under load a 720 tune
-  can destroy the engine. No knock control or VVT without the cam [help: information-error_codes-39]. That page also
-  says running on without a cam is not allowed: it contradicts this option.
+  can destroy the engine. No knock control or VVT without the cam [help: information-error_codes-39]. That page
+  forbids running on without a cam, contradicting this option.
 - Requires: missing tooth crank, any cam pattern, even cylinder count, 720 fuel, COP. Prove a sequential start first.
   Not with MAP sync or crank deceleration [help: settings-inputs-triggers, trigger_system-crankshaft_deceleration].
 
@@ -249,7 +249,7 @@ cylinder count" looks at 720 degrees [help: settings-inputs-triggers].
 3. Clamp the light on the lead of the first cylinder in the firing order [pdf: v1 p23].
 4. Change First tooth angle until the mark reads the lock angle (direction: below).
 5. Raise RPM. If the mark drifts, adjust "Ignition system delay" (Ignition > Ignition settings, default 40) until it
-   holds [help: settings-ignition-ignition_settings]. The help gives no unit; µs is likely [assumed]. A longer delay
+   holds [help: settings-ignition-ignition_settings]. Unit µs (its screenshot). A longer delay
    should fire earlier, so raise it if the mark retards with RPM [assumed].
 6. Untick the lock.
 
@@ -377,7 +377,7 @@ MTune. Declared maxima of option settings (Wheeltype 2, input types 1) are below
 | `Trigger Firsttoothangle` | First tooth angle | 0-720 deg, 0.1 step, default 90 |
 | `Trigger Nissan SyncSize`, `Trigger Nissan Accept CAS Delay` | Sync window size (4-60, RB maps 24, SR20/CA18 16); accept some CAS errors at high RPM (1.40) | |
 | `Trigger Audi Special` | Audi cam handling; "Modified Cam-position" for non-stock cam or pulleys [mtune: helpDef.eng.xml] | 0 in all maps |
-| `Trigger MissingTooth StartWithoutCam` | unsynchronized start (1.142) | 0 disabled (default); 1 and 2 seen, list order unconfirmed |
+| `Trigger MissingTooth StartWithoutCam` | unsynchronized start (1.142) | 0 off (default); 1 stops, 2 keeps running (list order, inferred) |
 | `Trigger Adv Enable`, `Trigger Adv ExtraTolLowRPM` | Advanced trigger options, Trigger time tolerance (1.100) | ExtraTolLowRPM 0, 1, 3, 5, 6 seen, default 3, not mapped |
 | `Trigger Adv Crank Tolerance` | Missing tooth tolerance (1.107) | 0-100 %, default 90 |
 | `Trigger Adv Missing Tolerance`, `Trigger Adv Missing Tolerance Cranking` | missing tooth threshold running (1.129) / cranking (1.136) | 110-1000 % of the previous tooth; 0 = not set |

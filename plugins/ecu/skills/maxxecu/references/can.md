@@ -21,7 +21,7 @@ Contents (read only the section you need):
 
 Modules (PWM, WBO, expansion, PDM link, keypads, discontinued modules), OEM protocol details and
 peripherals are in [can-devices.md](can-devices.md). Lua CAN functions: [scripting.md](scripting.md).
-PDM: [pdm.md](pdm.md). DCT, DSG, 8HP: [transmission.md](transmission.md). Pins: [hardware.md](hardware.md).
+PDM: [pdm.md](pdm.md). DCT, DSG, 8HP: [tcu-8hp-dct-dsg.md](tcu-8hp-dct-dsg.md). Pins: [hardware.md](hardware.md).
 
 ## 1. Buses, pins, speeds, termination
 

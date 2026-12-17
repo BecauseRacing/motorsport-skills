@@ -366,25 +366,9 @@ lockout) [help: settings-motorsport-seq_gearbox, advanced-sequential_gearbox_con
   gear aborts shiftcut and blip when feedback is on. Shiftcut mode Timed pulse from sequential transmission
   control.
 
-Upshift control: solenoid time fixed or table (1.154); shift delay input to solenoid; shift cut delay from
-solenoid to cut, negative starts the cut before the solenoid; auto upshift at RPM per gear
-(`Dragtrans Autoshift RPMPt 1` to `7`, 1.154) with a min time before shift (`Dragtrans Autoshift TimePt 1`);
-neutral after final gear (enabled only with upshift lockout on, to prevent a shift to first without clutch or
-transbrake) [help: settings-motorsport-seq_gearbox-upshift_control]. Upshift lockout: min time between shifts
-(`UpShift Min Time Between`, 1.2 s), upshift limiter at max gear, input type edge or level (level repeats while
-held), clutch needed from N to 1 (clutch switch or transbrake bump/creep button)
-[help: settings-motorsport-seq_gearbox-upshift_lockout]. Downshift control: solenoid time, shift delay, blip
-delay (may be negative; needs throttle blip setup). Downshift lockout, from 2nd gear up: blocks the shift if the
-resulting RPM exceeds a table (`ShiftLockout Max RPM`, 5000 flat by default) or the current rev limiter, or TPS
-is above max TPS (`ShiftLockout Min TPS`, 20 % despite the name). Reverse and neutral lockout need clutch or
-transbrake and a speed under a limit (`ShiftLockout Reverse Speed`, `ShiftLockout Neutral Speed`, 20 km/h). With
-invalid gear settings (outside 3 to 8 gears) the lockout is off, so a bad gear count removes protection
-[help: settings-motorsport-seq_gearbox-downshift_lockout].
-
-Liberty gearboxes, driven directly [help: advanced-liberty_gearboxes]: inputs UP, DOWN, Transmission MANUAL
-switch, Transbrake hold or Clutch switch (neutral switch, bump/creep optional); outputs Liberty solenoid X (up
-to seven forward) and reverse, on while in gear. Without the clutch/transbrake interlock on neutral lockout, a
-button press at speed can select first or reverse.
+Upshift control, upshift lockout, downshift control, downshift lockout (RPM table, TPS limit, reverse and
+neutral interlocks, off when the gear count is outside 3 to 8) and Liberty boxes driven directly: settings,
+ranges and defaults are in [transmission.md](transmission.md) section 10.
 
 Transbrake [help: output_functions-transbrake_solenoid]. Hold from the Transbrake hold button (or output always
 on with an external switch), disable over speed, release delay (`Transbrake Max Speed` 20 km/h,

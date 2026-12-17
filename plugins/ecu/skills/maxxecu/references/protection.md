@@ -152,7 +152,8 @@ MTune: Limits -> Rev limit [help: settings-limits-rev_limit]. Tune names start `
 ## 5. Boost cut, lean power cut, EGT power cut, oil pressure cut
 
 Boost, lean and EGT cut share a reactivation rule (1.110): after a cut, power returns only when TPS falls below
-a set value (default 10%), or changes by a set percent (default 20%) from where the fault occurred (`BoostCut React Mode`,
+a set value (default 10%); only in mode "Below fixed TPS or throttle change %" also when TPS changes by a set percent
+(default 20%) from where the fault occurred (`BoostCut React Mode`,
 `LeanCut React TPS`, `EGTCut React TPS Delta` and so on) [help: settings-limits-boost_cut, settings-limits-lean_power_cut,
 settings-limits-egt_power_cut][mtune: default.MaxxECU-save]. Oil cut has none; it uses its own cut behaviour. With e-throttle,
 TPS here is the pedal position [help: settings-ethrottle-throttle_position]. A driver who stays flat on the
@@ -393,7 +394,7 @@ inferred from list order.
 | Injector output overload | 51 | Code | information-error_codes-51 |
 | E-throttle sensor, pedal or position fault | 61-65 | Motor off, spring position, no other limit | information-error_codes-61 |
 | EGT probe | 66-79 | Code; 79 with no probe means damaged circuit | information-error_codes-79 |
-| Water/methanol low | 81 | Code (1 s input delay) | information-error_codes-81 |
+| Water/methanol low | 81 | Code (1 s input delay); optionally boost table 0 and pump off | information-error_codes-81, output_functions-water_methanol_injection |
 | CAN module lost | 82-87 | Code | information-error_codes-82 |
 | Internal temp over 100 C (battery over 9 V) | 92 | Code | information-error_codes-92 |
 | Slave CPU | 94 | Connector 2 of RACE/PRO (e-throttle, EGT) dead | information-error_codes-94 |

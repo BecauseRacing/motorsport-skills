@@ -5,6 +5,7 @@ Contents (read only the section you need):
 - 1. Staged injection
 - 2. Aux injection
 - 3. Ethanol sensor input
+- 4. Water/methanol injection output
 
 Split from [fuel.md](fuel.md) (sections 4 and 7 there point here). The fuel model, injector data and extra fuel tables are in fuel.md. MTune 1.162.1 unless a version is named.
 
@@ -41,3 +42,12 @@ Inputs > Ethanol sensor [help: settings-inputs-ethanol_sensor]. Flex fuel, stoic
 - Averaging: SHORT 100 ms, MEDIUM 500 ms, LONG 2000 ms, then an exponential filter (alpha 0.95). `Flexfuel Avg Time` 0 in all maps [maps: Flexfuel Avg Time].
 - Hold value at load: above an RPM and a MAP the used value freezes for the reactivation delay (s), for return-line sensors that misread at high flow. RT: Ethanol concentration [246] (sensor), Ethanol concentration used [813]. Maps: 3000 rpm, 120 kPa, 120 s; enabled only on the N54 [maps: Flexfuel Hold RPM, Flexfuel Hold MAP, Flexfuel Hold Delay, Flexfuel Hold Enable].
 - Custom calibration (since 1.145): error-below and error-above frequency, frequency at 0 % and at 100 %, for methanol and other fuels [help: settings-inputs-ethanol_sensor, software_releases-1_145].
+
+## 4. Water/methanol injection output
+
+Output function Water/Methanol Injection drives an external water/methanol controller [help: output_functions-water_methanol_injection].
+- Enable (`MethInj Enable`, 1.154): disabled, always, or by the digital input "Water/Methanol injection, enable". The help prints the second option as "Disabled - System activated"; read it as enabled. Default 0, off in all maps [mtune: default.MaxxECU-save] [maps: MethInj Enable].
+- Output on above start MAP only (`MethInj StartMAP`, kPa abs, 10 to 800, default 150), whatever the RPM or other conditions [mtune: ecuSettingsDefinitions.xml, default.MaxxECU-save].
+- Low-level sensor (`MethInj FailMode`): off; error 81 only (output stays on); or error 81, active boost table forced to 0 and pump stopped. The default tune stores 7, outside the three listed options: set it explicitly [mtune: default.MaxxECU-save].
+- Fuel correction (`MethInj FuelCorr Enable`, default off): subtracts the pure-methanol flow from `MethInj FuelCorr Flow Table` (l/h, 0 to 300) from the primary pulse after a delay (`MethInj FuelDelay`, 0 to 3 s, default 0.2) for pump pressure build-up. Enter methanol flow only, not the water share [help: output_functions-water_methanol_injection] [mtune: ecuSettingsDefinitions.xml].
+- Flaw: fuel correction on with a mix ratio or nozzle change not reflected in the flow table leans the engine the moment the pump starts.

@@ -286,12 +286,12 @@ shifted with a shift counter) is in [motorsport.md](motorsport.md) section 9. Ra
   cuts before the solenoid fires). Auto upshift (`Dragtrans Autoshift Enable`, 1.154): off, always on, or always on but off while the Transmission MANUAL switch or Auto transmission manual mode switch is active; RPM
   per gear (`Dragtrans Autoshift RPMPt 1` to `7`, 2000 to 18000) and minimum time since the last shift in that gear (`Dragtrans Autoshift TimePt 1` to `7`, 0.1 to 10 s). Defaults are 0, below the minimum, so fill
   both before enabling. Neutral after final gear (`Dragtrans Autoshift Neutral Enable`, `Dragtrans Autoshift Neutral Time` 0.1 to 30 s): the solenoid drops out that long after throttle falls under 10 %. The help
-  says to keep the upshift lockout on so a later shift cannot go into first without clutch or transbrake.
+  says to keep the upshift lockout on so a later shift cannot go into first without clutch or transbrake [help: settings-motorsport-seq_gearbox-upshift_control].
 - Upshift lockout. `UpShift Min Time Between` (0.1 to 10 s, default 1.2): inputs are ignored during it. `UpShift Ignore GearLimit` (default 0) is the "upshift limiter at max gear" option; the setting
   name suggests 1 = ignore the limit [assumed]. `UpShift TriggerType` and `DownShift TriggerType` (1.145, default 0): edge, one shift per press, or level, repeated shifts while held, spaced by the
-  min time (upshift) or solenoid time (downshift); 0 is edge [assumed from the option order]. `UpShift Clutch From Neutral` (1.127, default 0): clutch switch or Transbrake bump/creep button required for N to 1.
+  min time (upshift) or solenoid time (downshift); 0 is edge [assumed from the option order]. `UpShift Clutch From Neutral` (1.127, default 0): clutch switch or Transbrake bump/creep button required for N to 1 [help: settings-motorsport-seq_gearbox-upshift_lockout].
 - Downshift control. `Downshift Solenoid Time` (default 0.3 s), `Downshift ShiftLag 1` to `7` (0 to 3 s), `Downshift BlipOffset 1` to `7` (-3 to 3 s, solenoid to blip start, negative blips first;
-  throttle blip must be set up). Downshift cut is a separate page ([motorsport.md](motorsport.md)); `DownShiftcut Enable` defaults to 1.
+  throttle blip must be set up). Downshift cut is a separate page ([motorsport.md](motorsport.md)); `DownShiftcut Enable` defaults to 1 [help: settings-motorsport-seq_gearbox-downshift_control].
 - Downshift lockout (1.99). `ShiftLockout GearCount` (2 to 8, default 6; the page says the lockout acts only with 3 to 8 gears, else downshifts are always allowed) and `ShiftLockout Ratio 1` to `8` (0.01 to 8, default
   ratio 1 is 2.2, so enter real ratios). Blocked when the resulting RPM exceeds the limit (`ShiftLockout RPM Method`: table `ShiftLockout Max RPM` 0 to 16000, or the current rev limiter) or when TPS is above
   `ShiftLockout Min TPS` (default 20 %; the page calls it the maximum TPS that permits a downshift, from gear 2 up). Reverse and neutral lockout: `ShiftLockout Reverse Clutch` and `ShiftLockout Neutral Clutch` (default

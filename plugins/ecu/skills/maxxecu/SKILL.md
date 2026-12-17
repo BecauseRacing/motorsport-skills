@@ -185,13 +185,13 @@ Each file starts with a contents list. Read that first, then only the section yo
 | [control-logic.md](references/control-logic.md) | Order, precedence, start, live writes, partial loads |
 | [protection.md](references/protection.md), [error-codes.md](references/error-codes.md) | Limits, cuts, reason bits, fail-safes, codes |
 | [trigger.md](references/trigger.md) | Decoders, sensors, sync, timing light, scope and logger |
-| [fuel.md](references/fuel.md), [fuel-extra.md](references/fuel-extra.md) | Fuel model, injectors, start, transients; staged and aux injection, ethanol sensor |
+| [fuel.md](references/fuel.md), [fuel-extra.md](references/fuel-extra.md) | Fuel model, injectors, start, transients; staged, aux and water/methanol injection, ethanol sensor |
 | [lambda.md](references/lambda.md) | Sensors, closed loop, adaptation, autotune, correcting VE |
 | [ignition.md](references/ignition.md), [knock.md](references/knock.md) | Coils, dwell, timing, corrections; knock |
 | [idle.md](references/idle.md) | Idle air, ignition and target |
 | [airpath.md](references/airpath.md), [ethrottle.md](references/ethrottle.md), [vvt.md](references/vvt.md) | Boost, fans, pumps, alternator; throttle; cams |
-| [motorsport.md](references/motorsport.md), [nitrous.md](references/nitrous.md) | Launch, anti-lag, power management, traction, shift cut, blip |
-| [transmission.md](references/transmission.md), [tcu-8hp-dct-dsg.md](references/tcu-8hp-dct-dsg.md) | Gearbox control |
+| [motorsport.md](references/motorsport.md), [nitrous.md](references/nitrous.md) | Launch, anti-lag, power management, traction, shift cut, blip; nitrous |
+| [transmission.md](references/transmission.md), [tcu-8hp-dct-dsg.md](references/tcu-8hp-dct-dsg.md) | Sequential and automatic gearboxes; 8HP, DCT, DSG |
 | [log-channels.md](references/log-channels.md) | What a channel means |
 | [logging.md](references/logging.md), [log-diagnosis.md](references/log-diagnosis.md), [log-diagnosis-start.md](references/log-diagnosis-start.md) | Recording logs; from symptom to cause, running and starting |
 | [can.md](references/can.md), [can-devices.md](references/can-devices.md) | Protocols, user CAN, conflicts; modules, keypads, OEM buses |

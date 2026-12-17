@@ -29,7 +29,7 @@ angle is tuned twice. What the ECU does in which order, and what needs a restart
 5. **Fix the cause, not the cell.** Leaks, fuel pressure, plugs, grounds and sensor scaling before tables.
 6. **Small steps** [assumed], for the human to tighten or relax: VE 10% per pass (15% at idle and
    cruise on a fresh map), spark +1 to 2 deg below peak-torque load and +1 deg at high load, boost
-   target 10 to 20 kPa, PID gains 20 to 30%. MTune autotune is capped at 30% per change
+   target 10 to 20 kPa, PID gains 20 to 30%. MTune autotune has an internal 30% correction limit (per pass or in total: unstated)
    [help: mtune-autotune_local].
 7. **The way back is ready.** MTune writes every edit to the ECU at once and the ECU keeps it through
    power loss; there is no "burn" ([control-logic.md](control-logic.md) section 12). So the ECU is always
@@ -188,7 +188,7 @@ of stage 2.
   MTune autotune (CTRL+T, or a log selection) writes straight to the ECU, ignores 4D pages and works on
   VE 1 only ([lambda.md](lambda.md)). A cell that wants more than 20% points to bad data or bad injector
   data, not to VE.
-- Exit: Lambda target error [589] within ±0.03 in the light-load cells used, with Lambda corr A [102]
+- Exit: Lambda [5] within ±0.03 of target [81] in the light-load cells used, with Lambda corr A [102]
   near 0 if closed loop ran [assumed], and a smooth surface. Repeat after any change
   to injector data, stoich, `Multiply Lambda` or VVT.
 
@@ -229,7 +229,7 @@ of stage 2.
   closed loop; the vendor says not to start in closed loop ([airpath.md](airpath.md)). Log 280, 20, 281,
   496, 119, 801. When boost rises, spark in the new cells starts retarded.
 - Back off spark at once on knock and find out why before the next pull.
-- Exit: Lambda target error [589] within ±0.02 at load; Fuel duty primary [64] under 85%; Knock count
+- Exit: Lambda [5] within ±0.02 of target [81] at load; Fuel duty primary [64] under 85%; Knock count
   [488] flat over repeated hot pulls; plugs inspected [assumed].
 
 ### 12. Cold and hot
@@ -302,7 +302,8 @@ Most come from the "Flaws to look for" sections of the subject files.
 2. Oil pressure [804] low or falling, or CLT [18] climbing. A CLT stuck at 125 C is the 1.161 default for
    no input; a CLT stuck at 30 C is the fail-safe value, not a reading.
 3. Knock count [488] or Knock detected [669] during a pull, or Knock correction [479] at its maximum.
-4. Lambda [5] lean of target at load (Lambda target error [589] negative is lean); Lambda corr [102] at
+4. Lambda [5] lean of target [81] at load (compare [5] with [81]: the sign of [589] is unclear,
+   [lambda.md](lambda.md) section 5); Lambda corr [102] at
    its limit. Exclude 0.001 and 0.002: sensor states.
 5. Fuel duty primary [64] above 85 to 90%, or Primary fuel pressure [499] falling more than MAP rises
    ([log-channels.md](log-channels.md)).

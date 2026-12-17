@@ -149,7 +149,7 @@ Each block: look, tell apart, setting, smallest change, wrong if.
   1:1 MAP-referenced: flat. Fixed (returnless or no reference): falls 1 kPa per kPa of MAP, so [499] + [20] (absolute rail) is flat.
 - Tell apart:
   - [64] at about 90% or more: injector capacity. The pulse cannot grow in the time available; VE, trims and target do nothing.
-    Bigger injectors, more pressure, or staging ([fuel.md](fuel.md) section 7).
+    Bigger injectors, more pressure, or staging ([fuel-extra.md](fuel-extra.md)).
   - [64] well below that, and the reference quantity (flat [499], or flat [499] + [20]) falls with RPM, with time into the pull, or
     with [21]: pump, filter, pump wiring or pump voltage. [557] goes negative when a target is set. VE changes only chase it.
   - Fixed regulator and the fuel model on "Fixed value" (it assumes a 1:1 regulator): the ECU uses the entered differential at
@@ -237,7 +237,7 @@ Each block: look, tell apart, setting, smallest change, wrong if.
   - Overshoot only on a target step (gear change, table switch): ramp (`ClosedBoost BoostRampRate`, kPa/s, 0 = instant) or gear ramp.
 - Tell apart undershoot:
   - [119] at max (100 or `ClosedBoost Max Duty`) and [496] positive: hardware (turbo, wastegate spring, leak) or a target above what the engine makes.
-  - [281] never reaches 2 or 3: target or MAP below `ClosedBoost Activation MAP` (default 110 kPa); there is no regulation below it.
+  - [281] never reaches 2 or 3: MAP (before 1.159 also the target) below `ClosedBoost Activation MAP` (default 110 kPa); no regulation below it.
   - [119] low with [496] positive in stage 3: P and I too small, a deadband (`ClosedBoost Deadband`), "off below duty" (`ClosedBoost Min Duty`), or a slow ramp.
 - Oscillation: fast swings with [385] and [387] large: P or D too high; slow swings with [386] large: I too high. Defaults P 20, I 30, D 40.
 - Different between runs by altitude or day: target reference (above sea-level pressure or above current baro) [help: settings-boost_control-closed_loop_targets].
@@ -360,6 +360,7 @@ Each block: look, tell apart, setting, smallest change, wrong if.
   [499] plus [20]. An absolute sensor set as a vented one reads about 1 bar high; error channel [557] is actual minus target ([fuel.md](fuel.md) section 14).
 - Held values: take rates from [103] and [1314], not from differences of a stepped channel.
 - Cam position 999.9 is "invalid", not an angle; throttle position [19] constant 0 on e-throttle engines: use [204] [log].
+- Finding a dead or weak cylinder: Diagnostics, Temporary cylinder shutoff cuts fuel, ignition or both on one cylinder while its button is held (`OutputTest TempShutoff Outputs`, 1.123) [help: settings-diagnostics-temporary_cylinder_shutoff] [mtune: ecuSettingsDefinitions.xml]. A cylinder whose cut barely drops RPM is the weak one [assumed].
 
 ## 5. Flaws to look for
 
