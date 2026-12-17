@@ -201,6 +201,8 @@ you need. Read a whole file only when the job covers all of it.
 
 ## 7. Known limitations
 
+- It covers this ECU, not engines in general. For the right approach to an engine,
+  fuel or boost system, use the `engine-tuning` skill too, if it is installed.
 - Nothing here has been tested on an engine or an ECU.
 - Best spark timing cannot be found from logs alone. It needs a dyno or torque
   measurement, and knock detection.
