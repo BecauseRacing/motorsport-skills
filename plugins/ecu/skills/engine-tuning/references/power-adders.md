@@ -33,7 +33,7 @@ Nitrous oxide (wet, dry, direct port) and water/methanol injection. Boost itself
 - It adds no parasitic load, unlike a supercharger or turbo [src: edelbrock-victor-jr], but the extra
   exhaust flow must still leave the engine (see boosted engines below).
 - Nitrous flow is roughly constant once the solenoid opens; it is set by jets and bottle pressure, not by
-  engine speed [src: hpa-nitrous-webinar]. That fixes the rpm window rules below.
+  engine speed [src: hpa-nitrous-webinar]. The rpm window rules below follow from this.
 
 ## Nitrous fuel needs
 
@@ -63,7 +63,7 @@ fractions above):
 | Type | Fuel added by | Tuning consequence |
 | --- | --- | --- |
 | Dry, single nozzle | ECU, through the injectors [src: hpa-nitrous-webinar] | The ECU must add fuel exactly when nitrous flows; injector and pump headroom decide the shot |
-| Wet, single nozzle or plate | Nozzle or plate, outside ECU control [src: hpa-nitrous-webinar] | ECU mainly changes spark; fuel-jet and fuel pressure set the mixture |
+| Wet, single nozzle or plate | Nozzle or plate, outside ECU control [src: hpa-nitrous-webinar] | ECU mainly changes spark; the fuel jet and fuel pressure set the mixture |
 | Direct port (wet or dry) | One nozzle per runner [src: wiki-nitrous-engine] | Even distribution for big shots; each cylinder can be jetted |
 
 - Single nozzles suit small shots; direct port suits large ones [src: hpa-nitrous-webinar].
@@ -73,7 +73,7 @@ fractions above):
   a nitrous cell short of fuel [src: hpa-nitrous-webinar]. Check in the ECU skill how the nitrous fuel
   and spark tables are switched.
 - Uneven airflow between cylinders also means uneven nitrous; as specific power rises, one lean cylinder is
-  enough to fail [src: hpa-nitrous-webinar]. Per-cylinder EGT or plug reading helps.
+  enough to cause a failure [src: hpa-nitrous-webinar]. Per-cylinder EGT or plug reading helps.
 
 How each type fails (all lean-on-fuel failures are the dangerous direction [src: edelbrock-victor-jr]):
 
@@ -153,11 +153,13 @@ Bottle pressure is the vapour pressure of N2O, so it follows bottle temperature.
 - More compression needs more retard and better fuel [assumed]. Use the same fuel grade every pass, because
   octane and consistency change the burn rate on nitrous [src: edelbrock-victor-jr].
 - Plugs: Edelbrock suggests one to two heat ranges colder per 100 hp, and its jet maps use plugs two
-  ranges colder than NA; no precious-metal tips [src: edelbrock-victor-jr]. NOS lists colder non-platinum plugs gapped at 0.035 in for its LS1 kit
-  [src: nos-07164]. A closer gap than NA is normal [assumed]; see [ignition.md](ignition.md).
+  ranges colder than NA; no precious-metal tips [src: edelbrock-victor-jr]. NOS lists colder non-platinum
+  plugs gapped at 0.035 in for its LS1 kit [src: nos-07164]. A closer gap than NA is normal [assumed]; see [ignition.md](ignition.md).
 
-**Lambda.** Use targets like a boosted engine, richer for larger shots [src: hpa-nitrous-webinar, hpa-forum-nitrous-afr]. One practitioner starts around 0.80 at full load [src: hpa-forum-nitrous-afr] and
-does not go much richer than about 0.75 on a reasonable shot [src: hpa-nitrous-webinar].
+**Lambda.** Use targets like a boosted engine, richer for larger shots
+[src: hpa-nitrous-webinar, hpa-forum-nitrous-afr]. One practitioner starts around 0.80 at full load
+[src: hpa-forum-nitrous-afr] and does not go much richer than about 0.75 on a reasonable shot
+[src: hpa-nitrous-webinar].
 
 ## Nitrous rpm window and interlocks
 
@@ -177,13 +179,13 @@ does not go much richer than about 0.75 on a reasonable shot [src: hpa-nitrous-w
 Interlock list for an ECU-controlled system (all must be true): arming switch, throttle above about 90 %
 [src: hpa-nitrous-webinar], rpm inside the window, coolant warm, fuel pressure good, lambda not lean, and
 optionally gear, bottle pressure, MAP or speed [src: hpa-nitrous-webinar] [assumed for the lambda and
-fuel pressure items]. Any failure cuts the nitrous and fuel solenoids at once and restores the
-non-nitrous spark and fuel only after the nitrous in the line and manifold has cleared, a short delay
-[assumed]. NX warns that the rev limiter engaging with nitrous on can cause serious engine damage, and
+fuel pressure items]. Any failure cuts the nitrous and fuel solenoids at once. The non-nitrous spark and
+fuel return only after the nitrous in the line and manifold has cleared, a short delay [assumed]. NX warns that the rev limiter engaging with nitrous on can cause serious engine damage, and
 warns of backfire when nitrous is used below 3000 rpm [src: nx-ls-plate].
 
-Progressive control (solenoid pulse width or a ramp over time) eases driveline shock [src: wiki-nitrous-engine];
-check in the ECU skill how its nitrous fuel and spark track the delivered percentage.
+Progressive control (solenoid pulse width or a ramp over time) eases driveline shock
+[src: wiki-nitrous-engine]; check in the ECU skill how its nitrous fuel and spark track the delivered
+percentage.
 
 If nitrous was released with the engine stopped, crank with the ignition disabled and throttle open before
 starting, or the engine can be destroyed [src: nos-07164, nx-ls-plate].
@@ -214,7 +216,7 @@ starting, or the engine can be destroyed [src: nos-07164, nx-ls-plate].
 - AEM recommends 50/50 water/methanol and never more than 50 % methanol, for fire and toxicity reasons
   [src: aem-30-3350]. Methanol also lowers the freezing point (AEM lists 24 % methanol by volume for
   0 deg F, 46 % for -40 deg F) [src: aem-30-3350].
-- Research optimum: 20 % water to gasoline by mass gave the best IMEP of 10 to 30 % tested
+- Research optimum: 20 % water to gasoline by mass gave the best IMEP of the 10 to 30 % range tested
   [src: sae-2017-01-0660]. That is pure water in a research engine.
 - AEM's nozzle chart, for scale [src: aem-30-3350]:
 
@@ -267,8 +269,8 @@ on it.
 - A level switch alone does not see a blocked nozzle or a failed pump; a flow sensor does [assumed]. AEM
   sells a failsafe that monitors the whole flow curve, aimed at empty tanks, pump failure, contamination,
   clogged nozzles and leaks [src: motoiq-aem-failsafe].
-- Reaction should be immediate (well under a second), drop boost to spring pressure, restore no-injection
-  spark and fuel, and latch until the driver lifts [assumed]. Delay and latching rules:
+- The reaction should be immediate (well under a second): drop boost to spring pressure, restore
+  no-injection spark and fuel, and latch until the driver lifts [assumed]. Delay and latching rules:
   [limits.md](limits.md); it has no water/methanol threshold.
 - Test the failsafe on the dyno by disabling the pump during a controlled run at moderate load, not at
   peak power [assumed].

@@ -104,7 +104,7 @@ Details, properties and sources: [fuels.md](fuels.md).
 Flag these as soon as the profile shows them:
 
 - Boost with no knock detection, or a MAP sensor that cannot read the planned boost.
-- A change to ethanol or methanol with the gasoline injectors, pump or rubber parts.
+- A change to ethanol or methanol that keeps the gasoline injectors, pump or rubber parts.
 - A tune that needs high octane, in a car that may be filled with ordinary fuel.
 - Full boost or nitrous at low engine speed on stock rods.
 - Higher rev limit with stock valve springs, rods or oil system.

@@ -126,7 +126,8 @@ E85: ethanol mass = 0.85 x 0.79 = 0.672 kg; gasoline mass = 0.15 x 0.74 = 0.111 
 ## Octane: RON, MON, AKI and sensitivity
 
 - RON and MON are two lab knock tests that differ in operating conditions
-  [src: eia-octane-in-depth]. MON is the more severe test, so MON is lower [assumed: ASTM D2699/D2700 test conditions].
+  [src: eia-octane-in-depth]. MON is the more severe test, so MON is lower
+  [assumed: ASTM D2699/D2700 test conditions].
 - Sensitivity S = RON - MON. Gasoline is typically 8 to 10, ethanol about 14
   [src: iea-amf-ethanol]. Encyclopedic sources give 8 to 12 for gasoline
   [src: wikipedia-octane-rating].
@@ -186,8 +187,9 @@ E85: ethanol mass = 0.85 x 0.79 = 0.672 kg; gasoline mass = 0.15 x 0.74 = 0.111 
 - Without an ethanol content sensor, ask the user to measure the ethanol
   content (test kit) of each fill and to keep margin in lambda, spark and boost.
 - Knock resistance rises fastest from E0 to about E35 to E40, more slowly to
-  about E70 to E80, and little beyond [src: hpa-flex-ignition, hpa-flex-mixing-blends]. E30 to E40 gives much of the knock benefit with
-  only 12 to 16 % more fuel volume (calc above).
+  about E70 to E80, and little beyond
+  [src: hpa-flex-ignition, hpa-flex-mixing-blends]. E30 to E40 gives much of
+  the knock benefit with only 12 to 16 % more fuel volume (calc above).
 - Cold start: neat ethanol will not start below about +12 deg C; at least 15 %
   gasoline is needed [src: iea-amf-ethanol]. At or below 0 deg C, blends above
   about 50 % ethanol are hard to start [src: hpa-flex-cold-start].
@@ -212,7 +214,9 @@ E85: ethanol mass = 0.85 x 0.79 = 0.672 kg; gasoline mass = 0.15 x 0.74 = 0.111 
 - Two common ECU approaches: (a) the ECU knows stoich and density versus
   ethanol content and computes fuel, plus a trim table for residual error;
   (b) the tuner tunes a gasoline and an ethanol table and a blend table
-  interpolates between them [src: hpa-flex-fuel-characteristics, hpa-flex-blend-tables]. Check in the ECU skill which one it uses.
+  interpolates between them
+  [src: hpa-flex-fuel-characteristics, hpa-flex-blend-tables]. Check in the
+  ECU skill which one it uses.
 - Blend tables do not have to be linear. Spark blending is often aggressive
   from E0 to E40 because knock resistance rises fastest there
   [src: hpa-flex-blend-tables].
@@ -237,11 +241,11 @@ E85: ethanol mass = 0.85 x 0.79 = 0.672 kg; gasoline mass = 0.15 x 0.74 = 0.111 
   at high boost would most likely end in engine failure [src: hpa-afr-fuel-type].
   The same practitioner, for short drag passes on small-displacement turbo
   engines at up to about 47 psi (3.2 bar) boost, ran 0.72 and richened to
-  0.69 to 0.70 at the top end to hold EGT at or below about 750 deg C; big
-  displacement Pro Mod engines run 0.50 to 0.55; long full-load events (jet
+  0.69 to 0.70 at the top end to hold EGT at or below about 750 deg C;
+  big-displacement Pro Mod engines run 0.50 to 0.55; long full-load events (jet
   sprint, land speed) run richer than drag cars [src: hpa-webinar-240-methanol].
-  A second source: about 5:1 methanol AFR (lambda about 0.77) for a high
-  compression NA engine with mechanical injection, and 3.4:1 (lambda 0.52) as
+  A second source: about 5:1 methanol AFR (lambda about 0.77) for a
+  high-compression NA engine with mechanical injection, and 3.4:1 (lambda 0.52) as
   best power on a blown alcohol V8; 3.7:1 (0.57) melted two pistons and 3.1:1
   (0.48) misfired [src: enginelabs-by-the-numbers-lambda].
 - So the methanol rich limit is set by misfire, not by power loss; power falls
@@ -284,14 +288,14 @@ E85: ethanol mass = 0.85 x 0.79 = 0.672 kg; gasoline mass = 0.15 x 0.74 = 0.111 
 
 ## LPG and CNG
 
-- Gaseous fuels take up intake volume that air would otherwise fill. Port
-  injected natural gas lowers volumetric efficiency and power density
+- Gaseous fuels take up intake volume that air would otherwise fill.
+  Port-injected natural gas lowers volumetric efficiency and power density
   [src: anl-sevik-ng-di-2017]. At lambda 1 the fuel is about 9.5 % of the
   mixture volume for methane and 4 % for propane (calc from stoich and
   molar mass), against about 2 % for fully vaporised gasoline
   [src: doe-afdc-properties-of-fuels]. Expect several percent less full-load
-  air (calc, [assumed] size), and so less torque, on port-injected gas. Use a VE or air model that
-  accounts for this, or re-tune VE for gas.
+  air (calc, [assumed] size), and so less torque, on port-injected gas. Use a
+  VE or air model that accounts for this, or re-tune VE for gas.
 - LPG composition varies by country and season: about 60 % propane and 40 %
   butane in the Netherlands, mostly propane in Canada, USA and Sweden. Butane
   vapour pressure is too low to leave the tank in cold weather. Olefins lower
@@ -333,7 +337,8 @@ first, confirm lambda, then spark, then boost.
 ## Fuel system compatibility and fuel quality
 
 - Older fuel systems may have O-rings, hoses or pumps that alcohol attacks.
-  Check every wetted part is rated for the fuel [src: hpa-flex-fuel-system-requirements].
+  Check that every wetted part is rated for the fuel
+  [src: hpa-flex-fuel-system-requirements].
 - Some commercial E85 contains MTBE, which some aftermarket injectors do not
   tolerate [src: hpa-flex-fuel-system-requirements].
 - Ethanol absorbs water. Corroded injectors may keep working but flow less,
@@ -349,7 +354,7 @@ first, confirm lambda, then spark, then boost.
 
 | What you see | Why it is wrong | What to do |
 | --- | --- | --- |
-| Stoich constant 14.7 while the user says E85 (or the reverse) | Every AFR-based number and possibly the fuel maths is off by about 50 % | Ask which fuel and which convention; fix before any other change |
+| Stoich constant 14.7 while the user says E85 (or the reverse) | Every AFR-based number and possibly the fuel maths are off by about 50 % | Ask which fuel and which convention; fix before any other change |
 | Targets or limits written in AFR, fuel unknown | Same AFR means a different lambda on each fuel | Convert to lambda with the confirmed stoich |
 | Pump-E85 tune with no ethanol sensor and lambda near 0.80 on boost | One fill of E85 at the top of the range can lean it to about 0.95 | Ask for ethanol test results; add margin or fit a sensor |
 | Flex blend tables that reach 100 % well below the measured ethanol range | ECU uses ethanol maps on low-ethanol fuel | Check blend axes against real fuel tests |

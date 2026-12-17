@@ -3,6 +3,7 @@
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
 Contents (read only the section you need):
+
 - Three levels of reaction
 - Thresholds by channel
 - Fuel cut or spark cut
@@ -57,7 +58,7 @@ values to copy.
 | Engine speed | Below valve float and the builder's rod or piston limit; check mean piston speed (below) | Rev limiter, fuel cut normally | Over-rev breaks valvetrain and rods |
 | Boost (MAP) | Above the boost target by a margin; also an absolute ceiling | Derate or cut boost; Adaptronic shows both a "boost above target" and an absolute mode, each with instant and 1 s thresholds [src: adaptronic-engine-protection] | Wastegate or boost control failure, stuck actuator, boost leak fixed |
 | Lambda (lean) | Allowed error from the target, as a table vs rpm and load, plus a time. One maker's example of the setting is 0.1 (target 0.82 trips leaner than 0.92) [src: adaptronic-engine-protection]; an example, not a recommended margin | Derate, then cut | Fuel pump, injector or pressure failure under load |
-| Exhaust temperature | Below the turbine and manifold rating minus probe error; some current turbine wheels and housings are rated to 1050 C [src: garrett-g35-sheet]. Older or cast parts can be lower: read the data sheet | Enrich or reduce boost, then cut | Turbine, exhaust valve and manifold damage |
+| Exhaust temperature | Below the turbine and manifold rating minus probe error; some current turbine wheels and housings are rated to 1050 deg C [src: garrett-g35-sheet]. Older or cast parts can be lower: read the data sheet | Enrich or reduce boost, then cut | Turbine, exhaust valve and manifold damage |
 | Oil pressure | Table vs rpm, not one number [src: link-engine-protection, adaptronic-engine-protection]. One crate-engine maker uses about 10 psi (69 kPa gauge) per 1000 rpm as a minimum for its pushrod V8s [src: blueprint-oil-pressure] | Cut or shut down (with delay) | Bearing failure in seconds |
 | Oil temperature | Oil maker and builder limit | Warn, then derate | Viscosity loss, bearing wear |
 | Coolant temperature | Below boiling at the cap pressure, with margin | Warn, then derate (pull timing, lower boost) | Head gasket, head warping, knock (see [ignition.md](ignition.md)) |
@@ -65,7 +66,7 @@ values to copy.
 | Knock | Knock retard at its maximum, or knock count rate above a limit | Reduce boost, enrich, then cut | See [ignition.md](ignition.md) |
 | Intake air temperature | Where the spark correction runs out ([corrections.md](corrections.md)) | Derate boost | Knock margin |
 | Injector duty | Below the planning limit in [fuelling.md](fuelling.md) (about 85 to 90 %) | Warn, then derate | At 100 % fuelling no longer follows demand ([fuelling.md](fuelling.md)) |
-| Battery or supply voltage | Low and high limits | Warn; high voltage shut down to protect electronics [src: link-engine-protection] | Dwell, injector dead time and ECU safety |
+| Battery or supply voltage | Low and high limits | Warn; shut down on high voltage to protect electronics [src: link-engine-protection] | Dwell, injector dead time and ECU safety |
 | Sensor fault (MAP, TPS, crank, cam, wideband) | Out-of-range voltage or implausible value | Fail-safe or limp mode [src: link-engine-protection] | A wrong reading feeds wrong fuel and spark |
 
 Notes:
@@ -79,7 +80,7 @@ Notes:
   dips with a short delay are normal in a log; a dip that grows with g-load is a
   sump problem, not a threshold problem [assumed].
 - Coolant: on a pressurised system the boiling point rises with cap pressure and
-  glycol. Typical warn levels on road engines sit around 105 to 110 C and derate
+  glycol. Typical warn levels on road engines sit around 105 to 110 deg C and derate
   levels above that [assumed: confirm against the OEM gauge and fan strategy].
   Coolant temperature also moves the knock limit, about 1 deg per 10 K
   [src: sae-960497-russ-knock].
@@ -90,11 +91,11 @@ Notes:
   cylinder (blocked injector, bad connector) can sit inside a normal average;
   per-cylinder EGT spread or per-cylinder lambda is the only way to see it
   [assumed].
-- Lean protection depends on a valid wideband reading. Block it during warm-up of
-  the sensor, overrun fuel cut and briefly after a transient (no longer than
-  the 0.2 to 1 s lean delay below), but keep it active at high load [assumed]. Adaptronic reports an engine lost after a
-  lean protection was disabled for "false" triggers that were real
-  [src: adaptronic-engine-protection].
+- Lean protection depends on a valid wideband reading. Block it during sensor
+  warm-up, during overrun fuel cut and briefly after a transient (no longer than
+  the 0.2 to 1 s lean delay below), but keep it active at high load [assumed].
+  Adaptronic reports an engine lost after a lean protection was disabled for
+  "false" triggers that were real [src: adaptronic-engine-protection].
 
 ## Fuel cut or spark cut
 
@@ -179,8 +180,9 @@ Fail-safe values when a sensor fails [assumed: common practice; check what the
 ECU offers in the ECU skill]: coolant defaults to a normal warm value; intake
 temperature defaults to a mid value for the fuel calculation (a hot one removes
 fuel on speed density), with spark retard and a boost limit applied separately;
-MAP failure drops boost to wastegate spring and limits load, a failed knock sensor or knock channel applies a fixed retard and
-a boost limit rather than running without knock control. Never let a failed
+MAP failure drops boost to wastegate spring and limits load; a failed knock
+sensor or knock channel applies a fixed retard and a boost limit rather than
+running without knock control. Never let a failed
 sensor default to a value that removes a protection.
 
 ## Mechanical sanity checks
@@ -191,7 +193,7 @@ hardware. They do not replace the engine builder's limits.
 ### Mean piston speed
 
 - Mean piston speed (m/s) = 2 × stroke (m) × rpm / 60 [src: wikipedia-mean-piston-speed].
-- Typical classes: about 20 to 25 m/s for sport car and motorcycle engines;
+- Typical classes: about 20 to 25 m/s for sports car and motorcycle engines;
   about 25 m/s for NASCAR and Formula 1; about 30 m/s for Top Fuel and MotoGP
   [src: wikipedia-mean-piston-speed]. The highest production car figure listed
   there is 26.9 m/s (Audi 5.2 V10, 92.8 mm stroke, 8700 rpm)
@@ -245,7 +247,7 @@ hardware. They do not replace the engine builder's limits.
 | Fuel pressure protection on gauge pressure with a boost-referenced regulator | Wrong reference, false trips or no trip [src: adaptronic-engine-protection] | Compare differential pressure |
 | EGT limit above the turbine data sheet rating | No margin for probe lag [src: garrett-g35-sheet] | Lower; compare cylinders |
 | Protections with no hysteresis or no delay | Chatter, driveline shock | Add hysteresis and time |
-| Protection cuts that release instantly after an oil or fuel pressure fault | Engine restarts load on a failed system | Latch until reset |
+| Protection cuts that release instantly after an oil or fuel pressure fault | Engine takes load again on a failed system | Latch until reset |
 | Sensor fault limits missing for MAP, TPS, coolant, wideband | A broken sensor feeds wrong fuel and spark | Add range checks and fail-safe values |
 | Protections exist but their states are not logged | A cut cannot be diagnosed | Log every protection state |
 | BMEP or power per cylinder far above stock on stock internals | Rod, piston, gasket risk | Ask for parts list; reduce target |

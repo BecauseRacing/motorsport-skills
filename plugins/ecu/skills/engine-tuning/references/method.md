@@ -32,8 +32,8 @@ workflow, follow that one and use this file to check that nothing is missing.
    say which cells are extrapolated. Keep them conservative.
 7. **Repeat before you believe.** Compare pulls at the same starting temperatures. A gain
    smaller than the spread between two identical pulls is not a gain.
-8. **The way back is ready.** Never overwrite a tune. Number them, and name the one to
-   return to in every proposal.
+8. **The way back is ready.** Never overwrite a tune. Number each one, and name the one
+   to return to in every proposal.
 
 ## 2. The stages
 
@@ -69,8 +69,8 @@ A diesel has no stage 7 or lambda target. Use the order of work in [diesel.md](d
    never run in cells nobody has looked at.
 3. Pull, lift at any warning, read the log.
 4. Compare with the prediction. Explain a difference before the next pull.
-5. Correct lambda. Then add spark in small steps until torque stops rising or the first
-   sign of knock. Keep a margin for hot days and poor fuel.
+5. Correct lambda. Then add spark in small steps until torque stops rising or knock
+   first shows. Keep a margin for hot days and poor fuel.
 6. Only then the next step.
 
 ## 3. Step sizes

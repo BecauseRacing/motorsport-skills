@@ -18,10 +18,10 @@ Contents (read only the section you need):
 - Pedal and throttle mapping
 - What to check in a tune
 
-Everything that happens between key-on and a smooth, repeatable drive-off. Steady-state fuel and spark
-targets are in [fuelling.md](fuelling.md) and [ignition.md](ignition.md). Evidence for each symptom is in
-[log-analysis.md](log-analysis.md). Limits and protection are in [limits.md](limits.md). Fuel properties
-are in [fuels.md](fuels.md).
+Everything that happens between key-on and a smooth, repeatable drive-off. Steady-state fuel and
+spark targets are in [fuelling.md](fuelling.md) and [ignition.md](ignition.md). Evidence for each
+symptom is in [log-analysis.md](log-analysis.md). Limits and protection are in [limits.md](limits.md).
+Fuel properties are in [fuels.md](fuels.md).
 
 ## Order of work and the three time windows
 
@@ -38,10 +38,10 @@ after each VE change [src: megamanual-v22-tune].
 
 - The layers add. After-start is "an enrichment above the normal warm-up enrichment" [src: megamanual-v22-tune].
   Check in the ECU skill how a given ECU combines them.
-- Diagnosis by time to failure [src: megamanual-v22-tune]: dies within seconds of starting, suspect
-  after-start. Runs for more than about 20 s, then dies, suspect the warm-up bins. They interact: after a
-  warm-up change, retune after-start [src: megamanual-v22-tune]. Since the layers add, more warm-up usually
-  needs less after-start [assumed].
+- Diagnosis by time to failure [src: megamanual-v22-tune]: if it dies within seconds of starting,
+  suspect after-start. If it runs for more than about 20 s and then dies, suspect the warm-up bins.
+  They interact: after a warm-up change, retune after-start [src: megamanual-v22-tune]. Since the
+  layers add, more warm-up usually needs less after-start [assumed].
 - Warm-up needs a true cold soak (several hours) for each test run [src: megamanual-v22-tune].
 - A decay table indexed by coolant temperature sets the time to go from the start lambda to the running
   lambda [src: hptuners-core-ase-decay]. Colder needs longer [assumed].
@@ -91,11 +91,11 @@ fuelled as if cranking and runs rich.
 ## After-start and warm-up enrichment
 
 - After-start covers the first seconds. It starts at a set percentage and decays over a set number of
-  ignition events. Manual start values: 20 to 30 percent over 200 events; elsewhere it gives 25 to 45 percent
-  over 100 to 250 events [src: megamanual-v22-tune]. Convert events to time with the running speed: events per
-  second = rpm x cylinders / 120 for a four-stroke with one event per cylinder per cycle. 200 events last 6 s
-  on a four-cylinder at 1000 rpm and 3 s on a V8 at 1000 rpm (calculated). The same setting therefore ends
-  twice as fast on a V8; compare engines in seconds, not events.
+  ignition events. Manual start values: 20 to 30 percent over 200 events; elsewhere the manual gives 25 to
+  45 percent over 100 to 250 events [src: megamanual-v22-tune]. Convert events to time with the running
+  speed: events per second = rpm x cylinders / 120 for a four-stroke with one event per cylinder per
+  cycle. 200 events last 6 s on a four-cylinder at 1000 rpm and 3 s on a V8 at 1000 rpm (calculated). The
+  same setting therefore ends twice as fast on a V8; compare engines in seconds, not events.
 - Warm-up follows coolant temperature, not time. The manual's advice is to try up to 15 percent over the
   default bins if the engine dies after several seconds or minutes [src: megamanual-v22-tune]. The manual
   notes the warm-up and after-start settings interact and that a good after-start value "needs to be just
@@ -103,13 +103,13 @@ fuelled as if cranking and runs rich.
 - A fast-idle or cold idle target ends at a coolant threshold; the manual's example is 145 deg F
   [src: megamanual-v22-tune].
 - Procedure [src: megamanual-v22-tune]: cold soak, start, adjust after-start percentage and events until
-  the engine no longer stalls, then adjust warm-up bins while watching which bin is active. After the idle
-  VE changes, retune after-start and warm-up.
+  the engine no longer stalls, then adjust warm-up bins while watching which bin is active. After any idle
+  VE change, retune after-start and warm-up.
 - Judge lambda only when no enrichment layer is active [src: megamanual-v22-tune]. For the enrichment
   layers themselves, the target is a smooth lambda trace from rich start toward the cruise target with no
   lean dip and no step [assumed].
-- Warm-up targets by purpose: a lean cold stumble, or a rich warm-up that fouls plugs and dilutes oil on
-  repeated short trips. Plug fouling by rich mixture is listed by Bosch [src: bosch-plug-condition].
+- Wrong warm-up targets show as a lean cold stumble, or as a rich warm-up that fouls plugs and dilutes
+  oil on repeated short trips. Plug fouling by rich mixture is listed by Bosch [src: bosch-plug-condition].
 - Cold-start spark: more advance than warm idle may help stability [assumed; see
   [ignition.md](ignition.md)].
 
@@ -130,7 +130,7 @@ constant tau [src: sae-941931].
   See [fuelling.md](fuelling.md).
 - A cylinder film also exists, and models need it for cold start [src: sae-961186]. Carbon on the
   inlet valve changes film behaviour [src: sae-961186]. A high-mileage engine can have different X and tau
-  than a fresh one.
+  from a fresh one.
 - Direct injection engines wet the piston and liner instead of the port. See [direct-injection.md](direct-injection.md).
 - Throttle-body and carburettor-like systems (single-point, throttle bodies, long manifold runners) have
   larger film effects and slower transport. Expect more tip-in correction.
@@ -139,24 +139,25 @@ Effects on tuning:
 - Wall wetting is the main reason a tip-in is lean for a moment and a tip-out is rich for a moment (see
   below).
 - In the cited work the compensator time constant was smaller than the film evaporation time constant
-  [src: sae-941931]. If the tune has one setting for X and tau,
-  expect a good result at only one temperature.
-- Transient fuel should be tuned warm first and then at two or three colder temperatures.
+  [src: sae-941931]. If the tune has one setting for X and tau, expect a good result at only one
+  temperature.
+- Tune transient fuel warm first, then at two or three colder temperatures.
 
 ## Ethanol and flex fuel cold start
 
 - Ethanol vaporises worse in the cold. At -30 deg C, with gasoline and E85 of the same RVP (71 kPa), the
   injection quantity that started gasoline failed to start E85 [src: honda-e85-cold-start].
 - About 2 vol% fuel in air was needed during cranking to start at low temperature
-  [src: honda-e85-cold-start, sae-2009-01-0620-e85]. To match gasoline, about three times the fuel, or an
-  E85 RVP near 108 kPa, for an ASTM class 3 E85 [src: sae-2009-01-0620-e85]. Honda's simulation gave an RVP increase of about 30 to
-  35 kPa over the gasoline [src: honda-e85-cold-start]. Higher compression ratio or cranking speed gave no
-  major effect [src: sae-2009-01-0620-e85].
-- Real fuel: ASTM D5798 covers 51 to 83 percent ethanol in four vapor-pressure classes, from 5.5 to 9.0 psi
-  (class 1) to 9.5 to 15.0 psi (class 4) [src: afdc-e85-spec]. E85 sold in colder months often has less
-  ethanol so it can start [src: afdc-e85-spec]. A winter "E85" can be well below 85 percent ethanol (the class limit is 51), so the
-  blend must be measured, not assumed [src: afdc-e85-spec]. Other markets: Brazil uses
-  E100 with a gasoline start aid; US and EU change RVP by season [src: honda-e85-cold-start].
+  [src: honda-e85-cold-start, sae-2009-01-0620-e85]. To match gasoline, an ASTM class 3 E85 needs about
+  three times the fuel, or an RVP near 108 kPa [src: sae-2009-01-0620-e85]. Honda's simulation gave an
+  RVP increase of about 30 to 35 kPa over the gasoline [src: honda-e85-cold-start]. Higher compression
+  ratio or cranking speed gave no major effect [src: sae-2009-01-0620-e85].
+- Real fuel: ASTM D5798 covers 51 to 83 percent ethanol in four vapour-pressure classes, from 5.5 to 9.0
+  psi (class 1) to 9.5 to 15.0 psi (class 4) [src: afdc-e85-spec]. E85 sold in colder months often has
+  less ethanol so that engines can start [src: afdc-e85-spec]. A winter "E85" can be well below 85 percent
+  ethanol (the class limit is 51), so measure the blend; do not assume it [src: afdc-e85-spec]. Other
+  markets: Brazil uses E100 with a gasoline start aid; US and EU change RVP by season
+  [src: honda-e85-cold-start].
 - Practical rules:
   - Cranking fuel and after-start need a blend-dependent scale, not one table [assumed]. Cranking and
     after-start fuel at the same temperature must rise as ethanol rises. Check the ECU's flex scaling.
@@ -168,8 +169,8 @@ Effects on tuning:
 
 ## Idle stability
 
-Order of work: fuel and spark tables, then idle air, then idle spark control. Do not stabilise with spark
-what is a lean fuel problem.
+Order of work: fuel and spark tables, then idle air, then idle spark control. Do not use spark to
+stabilise a lean fuel problem.
 
 1. Fuel and spark tables first. Tuners often try to fix idle with idle parameters when the real fault is
    a lean mixture or large steps in the ignition table [src: hpa-ls-idle-tuning]. Idle fuel lambda should
@@ -200,20 +201,20 @@ Spark reserve (what to set):
 
 Load compensation:
 - A/C, fan, power steering, alternator and gear add load. Feed-forward (air or spark added when the load
-  switch arrives) gives a flatter idle than feedback alone [assumed].
+  switches on) gives a flatter idle than feedback alone [assumed].
 - Dip on load: add feed-forward air or reduce the retard so the controller has reserve.
 - Hunting: gain too high, actuator too slow, or lambda oscillation. Check lambda first.
 - Hanging idle after a blip: the closed-throttle air comes off too slowly; shorten its decay (dashpot) or
   reduce the air it adds.
-- Idle target by temperature is higher cold. Example for a stock LS: 850 rpm cold, falling to 550 rpm hot
+- The idle target is higher when cold. Example for a stock LS: 850 rpm cold, falling to 550 rpm hot
   [src: hpa-ls-idle-tuning].
 
 ## Big-cam idle
 
 A long-duration, high-overlap cam lowers volumetric efficiency at low rpm.
 
-- Be realistic with the target. A stock LS idles at about 550 to 600 rpm; with a cam of about 240 deg at
-  0.050 in lift duration, expect about 800 to 850 rpm [src: hpa-ls-idle-tuning]. Cold targets rise too.
+- Be realistic with the target. A stock LS idles at about 550 to 600 rpm; with a cam of about 240 deg duration
+  at 0.050 in lift, expect about 800 to 850 rpm [src: hpa-ls-idle-tuning]. Cold targets rise too.
 - The idle air table needs far more air. In that source the base idle airflow around 600 to 1000 rpm may
   need up to about 50 percent more; fill it from a coolant-temperature histogram of mass airflow taken from
   a cold start, then add 1 to 2 g/s so idle does not dip when it settles [src: hpa-ls-idle-tuning]. On that
@@ -250,24 +251,27 @@ Accel enrichment procedure (from one open manual, a rate-bin system) [src: megam
    manual uses 1.0 to 2.0 V/s; too small a value triggers on sensor noise and shows as large pulse-width
    jumps at idle.
 3. Start the rate bins high to stop backfire. The manual's start values are 1.0, 4.0, 8.0 and 15.0 ms
-   for 2, 4, 8 and 15 V/s throttle rates (its defaults are about half). If it still backfires, increase further.
+   for 2, 4, 8 and 15 V/s throttle rates (its defaults are about half). If it still backfires, increase
+   further.
 4. Reduce the lowest bin by 0.1 ms at a time until the engine stumbles or coughs on gentle opening, then
    back up. Repeat for the next bin with a faster throttle movement.
 5. Check with a no-load blip at different rates. Crisp, repeatable revving is the sign of a good tune.
 6. Cold accel: the manual starts with 3.0 ms added and a 130 percent multiplier, scaled linearly with
    coolant temperature to zero effect at 160 deg F. Adjust for the best warm-up driveability.
+
 Pulse sizes depend on injector size and units. Take the method, not the numbers.
 
 Tip-out:
 - The film is there but air is lower; fuel arrives that the air does not need. Expect a rich moment
-  [assumed inference from the film model in src: sae-941931]. Fix with a negative transient term or the film model.
-- If lean after tip-out, the cut came too early or the film emptied; check cut thresholds.
+  [assumed inference from the film model in src: sae-941931]. Fix with a negative transient term or the
+  film model.
+- If it is lean after tip-out, the cut came too early or the film emptied; check cut thresholds.
 
 Method:
 1. One change at a time. Log throttle, MAP, rpm, lambda, coolant.
 2. Test slow, medium and snap throttle rates. A tune good only for a slow roll is wrong.
 3. Test warm and cold at several rpm [assumed].
-4. Judge by feel with logs to find where. A lambda spike alone is not proof.
+4. Judge by feel, and use logs to find where. A lambda spike alone is not proof.
 
 Turbo engines: turbo lag is a second delay. A lean spike at boost onset may be a transient or a supply
 issue; see [forced-induction.md](forced-induction.md).
@@ -316,17 +320,18 @@ issue; see [forced-induction.md](forced-induction.md).
 ## Altitude and ambient change
 
 - Air is thinner at altitude, so the same throttle angle gives less air. Speed-density and MAF systems
-  measure the change and self-correct [assumed]. Alpha-N systems do not, and need a baro correction. See [fuelling.md](fuelling.md).
+  measure the change and self-correct [assumed]. Alpha-N systems do not, and need a baro correction. See
+  [fuelling.md](fuelling.md).
 - Expected pressure, standard atmosphere: 101.3 x (1 - 0.0000226 x metres)^5.256 kPa [assumed: textbook
   formula]. About 90 kPa at 1000 m, 81 at 1800 m, 70 at 3000 m. Weather moves it by a few kPa.
 - Baro sensor: needed for altitude-aware correction. Check that it reads about 101 kPa at sea level
   [assumed typical] and drops with altitude. A MAP sensor read at key-on before the engine spins is often
   used as baro; check the ECU does this correctly.
 - Boosted engines: at altitude the compressor needs a higher pressure ratio for the same manifold pressure,
-  so it spins faster and runs hotter. A gauge boost target gives less manifold pressure at altitude; an
+  so it spins faster and runs hotter. A gauge boost target gives less manifold pressure at altitude. An
   absolute target holds manifold pressure but needs the higher pressure ratio, so it overspeeds the turbo
-  most readily; a gauge target raises the ratio too ([diesel.md](diesel.md), altitude). Know which one the ECU controls. See [forced-induction.md](forced-induction.md) and
-  [limits.md](limits.md).
+  most readily. A gauge target raises the ratio too ([diesel.md](diesel.md), altitude). Know which one the
+  ECU controls. See [forced-induction.md](forced-induction.md) and [limits.md](limits.md).
 - Spark: lower air density means lower cylinder pressure and usually less knock tendency [assumed], but
   do not add timing as a first move.
 - Temperature: cold, dense air raises power and knock margin; hot air lowers both. Correct for IAT in
@@ -355,7 +360,7 @@ issue; see [forced-induction.md](forced-induction.md).
 
 ## What to check in a tune
 
-| You see | Why it is wrong | Do |
+| What you see | Why it is wrong | What to do |
 | --- | --- | --- |
 | One cranking value for all temperatures | Cold fuel evaporates less [assumed inference from src: sae-941931] | Add a cranking table by coolant temperature |
 | After-start decay the same cold and warm | Film behaviour changes with temperature [src: sae-941931] | Make decay longer at low coolant temperature [src: hptuners-core-ase-decay] |

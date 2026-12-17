@@ -50,13 +50,13 @@ How displacement is counted:
   [assumed: arithmetic from the two facts above]. Use the 2616 cc equivalent for airflow,
   injector sizing and VE plausibility.
 - Rule makers use factors from 1.5 to 2.0 [src: wikipedia-wankel]. What to enter as
-  displacement in the ECU and how it counts cycles is ECU specific: check in the ECU skill.
+  displacement in the ECU and how it counts cycles is ECU-specific: check in the ECU skill.
 
 Fuel:
 
 - Rotaries need more fuel than a piston engine at the same power
-  [src: hpa-rotary-vs-piston]. Sanity numbers from one practitioner's road turbo 13B
-  [src: hpa-rotary-webinar-258], in this table.
+  [src: hpa-rotary-vs-piston]. The table gives sanity numbers from one practitioner's
+  road turbo 13B [src: hpa-rotary-webinar-258].
 
 | Region (MAP, kPa absolute) | Rotary target (lambda) | Same practitioner's piston equivalent |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Fuel:
   240 kPa, about lambda 0.74 to 0.70), instead of "10.5:1 or richer" everywhere on boost
   [src: hpa-rotary-webinar-258].
 - Do not go leaner than his numbers either. On a turbo 13B at 15 psi, 0.79 to 0.80
-  lambda was "quite lean" and EGT reached 1001 C (next paragraph) [src: hpa-egt-afr].
+  lambda was "quite lean" and EGT reached 1001 deg C (see EGT below) [src: hpa-egt-afr].
 - Staged injection: check injector data (flow, dead time) for both stages, or the
   hand-over shows as a lambda step [src: hpa-rotary-webinar-258].
 - Semi-peripheral and other ported engines with staged throttles: port timing depends on
@@ -84,7 +84,9 @@ Spark:
 
 - The main spark table is usually for the leading plug. The trailing plug fires a split
   later: split = eccentric shaft degrees from leading to trailing spark, positive means
-  trailing fires after leading [src: hpa-rotary-vs-piston, hpa-rotary-webinar-258, fueltech-rotary-setup]. Some ECUs use a fixed split, others a split table
+  trailing fires after leading
+  [src: hpa-rotary-vs-piston, hpa-rotary-webinar-258, fueltech-rotary-setup]. Some ECUs
+  use a fixed split, others a split table
   [src: fueltech-rotary-setup, hpa-rotary-webinar-258]; check in the ECU skill.
 - Split numbers from one practitioner on one road turbo 13B: 15 degrees at idle (same as
   factory), 10 in cruise, about 8 on boost as the least he would use
@@ -103,7 +105,7 @@ Spark:
 EGT:
 
 - Rotaries run hot exhausts. One turbo 13B at 15 psi and about 0.79 lambda reached
-  1001 C; 4 % more fuel (about 0.76 lambda, calculated) brought the peak to 947 C
+  1001 deg C; 4 % more fuel (about 0.76 lambda, calculated) brought the peak to 947 deg C
   [src: hpa-egt-afr]. EGT depends on probe distance from the port; compare like with like.
 - EGT responds slowly; read it at the end of a steady hold [src: hpa-egt-afr].
 
@@ -150,10 +152,11 @@ Spark:
   an expansion chamber: exhaust temperature rises, sound speed rises, and the pipe acts
   shorter [src: uspto-4669438]. Typical shape: advance in the mid range, then a steep
   retard through the power band [assumed: matches the patent curves].
-- No general numbers here: total advance depends on the engine, the pipe and how the maker states
-  timing (degrees or mm before top dead centre). Start from the curve of the engine or
-  ignition maker. Without one, do not invent a curve. A rising four-stroke curve on an expansion-chamber engine
-  is a red flag: go back to the last known curve before the next run.
+- No general numbers here: total advance depends on the engine, the pipe and how the
+  maker states timing (degrees or mm before top dead centre). Start from the curve of the
+  engine or ignition maker. Without one, do not invent a curve. A rising four-stroke curve
+  on an expansion-chamber engine is a red flag: go back to the last known curve before
+  the next run.
 - Retard raises EGT and pipe temperature. This is a tuning tool here, not only a knock
   fix, but it also raises piston and exhaust heat [assumed].
 - Knock or pre-ignition on a two-stroke often holes or seizes the piston within seconds;
@@ -172,21 +175,22 @@ Fuel and lambda:
   direct injection [src: sae-2015-32-0762-trapped-afr]. Use measured fuel flow where
   possible.
 - Oil premix: at 50:1 [src: rotax-582-om] oil is about 2 % of the liquid, at 32:1 about 3 %
-  (calculated). Less oil means more fuel through the same jet or injector: about 1 % more from 32:1 to 50:1, 2 %
-  from 25:1 to 50:1 (calculated). It adds less oil
+  (calculated). Less oil means more fuel through the same jet or injector: about 1 % more
+  from 32:1 to 50:1, 2 % from 25:1 to 50:1 (calculated). Less oil also adds fewer oil
   combustion products to what the sensor sees [assumed]. Keep the ratio fixed during a
   tune and write it in the job file.
 - Part throttle at high rpm is a danger zone. One manufacturer warns that with high rpm
   and low throttle, less fresh charge leaves more hot residual gas, so EGT and head
-  temperature rise, and a lean mixture there is critical [src: rotax-582-om]. Do not lean high-rpm low-throttle cells for economy.
+  temperature rise, and a lean mixture there is critical [src: rotax-582-om]. Do not
+  lean high-rpm low-throttle cells for economy.
 
 Limits and logging, from one liquid-cooled aircraft two-stroke as an example of scale
 (Rotax 582) [src: rotax-582-om]:
 
 | Signal | Normal | Max | Cylinder spread max |
 | --- | --- | --- | --- |
-| Head temperature at spark plug seat | 110-130 C | 150 C | 10 C |
-| EGT | 500-620 C | 650 C | 25 C |
+| Head temperature at spark plug seat | 110-130 deg C | 150 deg C | 10 deg C |
+| EGT | 500-620 deg C | 650 deg C | 25 deg C |
 
 - Limits differ a lot between engines and probe positions. Get the engine's own numbers.
 - Tune with EGT per cylinder (fast probe at a fixed distance from the port), head
@@ -210,15 +214,15 @@ ring, a bayonet well in the head and an OEM head or oil sensor are not comparabl
 
 Limits (aircraft examples, references only). Aircraft limits do not transfer to car or
 motorcycle engines (other alloys, cooling and probe places), and a liquid-cooled engine
-has much lower values at the plug seat (section 3: 150 C max). No general car or
+has much lower values at the plug seat (section 3: 150 deg C max). No general car or
 motorcycle limit was found: use the maker's number, or log a healthy baseline on the same
 probe and treat a clear rise above it as the warning [assumed].
 
-- Head temperature redline: 500 F (260 C) Lycoming, 460 F (238 C) Continental. Treat
-  redlines as emergency values; one cylinder head separated from its barrel at 466 F
-  (241 C) [src: aopa-savvy-hot-heads].
-- Comfortable targets: about 400 F (204 C) Lycoming, 380 F (193 C) Continental
-  [src: aopa-savvy-hot-heads]. Lycoming recommends 400 F or less in continuous cruise at
+- Head temperature redline: 500 deg F (260 deg C) Lycoming, 460 deg F (238 deg C)
+  Continental. Treat redlines as emergency values; one cylinder head separated from
+  its barrel at 466 deg F (241 deg C) [src: aopa-savvy-hot-heads].
+- Comfortable targets: about 400 deg F (204 deg C) Lycoming, 380 deg F (193 deg C) Continental
+  [src: aopa-savvy-hot-heads]. Lycoming recommends 400 deg F or less in continuous cruise at
   65 % power or less [src: lycoming-leaning].
 - Head temperature is a proxy for cylinder pressure [src: aopa-savvy-hot-heads].
 
@@ -226,7 +230,7 @@ Fuel and spark:
 
 - Enrich for cooling at high power: Lycoming specifies full rich for take-off and climb
   (with exceptions at high density altitude);
-  best power is about 100 F rich of peak EGT [src: lycoming-leaning]. On cars and bikes
+  best power is about 100 deg F rich of peak EGT [src: lycoming-leaning]. On cars and bikes
   this means a richer WOT target than on a water-cooled engine of the same design
   [assumed].
 - Spark has a strong effect on head temperature. One aircraft engine family went from 25
@@ -289,7 +293,7 @@ Distributors with ECU-controlled spark:
 
 Fuel: carburettor-style single-plane or dual-plane manifolds distribute fuel unequally
 when the injection is at the throttle body. One wideband in one bank cannot see the
-lean cylinder [assumed]. Per-bank sensors at least.
+lean cylinder [assumed]. Use at least one sensor per bank.
 
 ## 6. Motorcycle and high-rpm engines
 
@@ -353,10 +357,10 @@ Fuel and spark:
 
 ## 8. Worn and high-mileage engines
 
-Test before tuning. Leak-down and compression both, because each shows faults the other
-misses [src: wikipedia-leak-down].
+Test before tuning. Run both leak-down and compression tests, because each shows faults
+the other misses [src: wikipedia-leak-down].
 
-- Leak-down: up to about 20 % is usually acceptable, over 20 % usually needs repair, race
+- Leak-down: up to about 20 % is usually acceptable; over 20 % usually needs repair; race
   engines are often 1 to 10 %. Readings compare only with the same tester design
   [src: wikipedia-leak-down].
 - Leak-down does not show valve timing problems [src: wikipedia-leak-down]; check cam
@@ -375,8 +379,7 @@ What wear changes in the tune [assumed unless marked]:
 | Mechanical noise (piston slap, valvetrain) | Raises the knock sensor background | Re-check knock thresholds; do not just raise them |
 
 - Rule: a worn engine gets less spark and less load than the same engine new, and no
-  increase in rev limit. See section 5 of
-  [method.md](method.md).
+  increase in rev limit. See section 5 of [method.md](method.md).
 
 ## 9. What to check in a tune
 

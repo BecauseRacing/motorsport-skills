@@ -48,7 +48,7 @@ voltage, cut flags and sync or error counters. Add boost signals on forced induc
 
 ## Sample rate
 
-Rate sets what you can see. I found no standard for logging rates; the values below are working rules
+Rate sets what you can see. No standard for logging rates was found; the values below are working rules
 [assumed] and each is tied to the event length. Use the slowest log that answers the question.
 
 | Question | Minimum rate [assumed] | Why |
@@ -75,7 +75,7 @@ Check these before believing any channel. Stop and ask for a better log if one f
 | --- | --- | --- |
 | Right file pair | Log matches the tune: table values, targets, limits in the log equal the tune | You analyse the wrong tune |
 | Engine sync | Sync or error counters constant; rpm smooth | Fuel and spark invalid in that period |
-| One session | No time reset, no reboot, no gaps | Split the log and analyse the parts apart |
+| One session | No time reset, no reboot, no gaps | Split the log and analyse the parts separately |
 | Sensors in range | No channel stuck at its minimum or maximum, no step to zero | Sensor limit reached; true value unknown (MAP at its range top, lambda pinned, a dropout) |
 | Voltage | Battery or sensor supply steady, above about 11 V running [assumed] | Low voltage skews injector flow, ignition and sensors |
 | Clocks | Time axis monotonic; for two devices (ECU and dyno), align by an event | Mixed clocks put events in the wrong place |
@@ -113,14 +113,16 @@ add their own delay.
   That is one experienced tuner's estimate, not a measurement standard. A longer pipe or a tailpipe sensor
   adds more [assumed].
 - Sensor response itself: a retailer-quoted table lists under 50 ms for the LSU 4.9 [assumed; not in the Bosch
-  data sheet I read]. Controllers differ much more than sensors: in the same thread one controller took
+  data sheet checked]. Controllers differ much more than sensors: in the same thread one controller took
   0.125 s to show free air and 0.175 s to return, another took 9 s and 4.5 s [src: hpa-lambda-reaction-forum]
   (the second was disputed; low-flow overrun conditions also add delay). Always measure the delay of the
   system in use.
 - Measure with a step test, not with decel. At steady medium load and rpm, step the fuel (one VE cell or a
-  target) by 5 to 10 percent and time how long lambda takes to show it [src: hpa-lambda-reaction-forum, hpa-wideband-delay-forum]. For a WOT pull: make one cell 5 to 10 percent rich, run the pull, and read the
-  rpm where the rich spike appears; the rpm difference gives the delay. At a 500 rpm/s ramp, the logged lambda
-  was 25 to 40 rpm behind at 6000 rpm with a collector sensor [src: hpa-wideband-delay-forum].
+  target) by 5 to 10 percent and time how long lambda takes to show it
+  [src: hpa-lambda-reaction-forum, hpa-wideband-delay-forum]. For a WOT pull: make one cell 5 to 10 percent
+  rich, run the pull, and read the rpm where the rich spike appears; the rpm difference gives the delay. At a
+  500 rpm/s ramp, the logged lambda was 25 to 40 rpm behind at 6000 rpm with a collector sensor
+  [src: hpa-wideband-delay-forum].
 - Repeat at 3 or more rpm and load points; one number does not hold across the map
   [src: hpa-transport-delay-forum].
 - Limit: the data sheet rates the sensor to an exhaust pressure of 2.5 bar, with less accuracy above it; it
@@ -160,8 +162,9 @@ Rules for a correction to a cell:
 - Correction = measured lambda / target lambda. Lean (measured above target) means more fuel. If a
   closed-loop trim was active, divide it out first: correction = (measured / target) x (1 + trim), where trim
   is the fraction of fuel the loop added (+0.05 = 5 percent added) [assumed; check the trim sign convention
-  in the ECU skill]. Apply part of it per pass and repeat. In one open auto-tune system a single step is limited and the loop turns off
-  while any enrichment is active [src: megamanual-v22-tune]. See [method.md](method.md) for step limits.
+  in the ECU skill]. Apply part of it per pass and repeat. In one open auto-tune system a single step
+  is limited and the loop turns off while any enrichment is active [src: megamanual-v22-tune]. See
+  [method.md](method.md) for step limits.
 - Leave cells with too few samples and say so.
 - Do not correct from a closed-loop trim at its limit.
 - Error patterns that point away from VE ([fuelling.md](fuelling.md)) [assumed]: the same percentage
@@ -222,7 +225,7 @@ Turbocharged:
 Supercharged:
 - Positive-displacement and centrifugal types give boost that follows rpm. Boost should rise smoothly
   with rpm and not need a spool phase [assumed]. A step or a plateau means a bypass or belt problem.
-- Belt slip: boost lags rpm at fast throttle snaps; the lambda goes lean at the same time. Check by
+- Belt slip: boost lags rpm at fast throttle snaps; lambda goes lean at the same time. Check by
   comparing supercharger speed (if known) with engine speed.
 - Charge temperature rises with boost and with a heat-soaked intercooler. Check IAT through repeated pulls.
 - Boost control, if used, is by bypass or pulley; treat it as a limit and verify with the log.
@@ -252,12 +255,12 @@ A log shows what the knock system measured. It does not show knock itself.
 
 - Boost target versus actual, same time axis. Compute error, overshoot, settling time, and how the
   error changes with rpm.
-- First find out which way duty works. Below, more duty means more boost. Some plumbing is the
+- First find out which way duty works. The points below assume more duty means more boost. Some plumbing is the
   reverse, and then zero duty can mean full boost ([forced-induction.md](forced-induction.md)).
 - Wastegate duty or position versus rpm at a steady target. Duty that is flat and near its limit at
   the target means the wastegate has no authority; a duty near zero that holds the target means
   the spring or base pressure is already near the target.
-- Boost creep: boost above the target with the wastegate as open as the control can make it; cause is
+- Boost creep: boost above the target with the wastegate as open as the control can make it; the cause is
   exhaust flow past the gate (a small gate, a blocked port, bad placement) or very retarded spark. Check
   with a full-load pull on the spring only (minimum duty): boost that keeps rising with rpm is creep
   ([forced-induction.md](forced-induction.md)).
@@ -266,7 +269,7 @@ A log shows what the knock system measured. It does not show knock itself.
 - Spool: time from throttle to the target at a fixed rpm and gear. Compare runs in the same gear.
 - Use absolute pressure; gauge pressure moves with weather and altitude ([driveability.md](driveability.md)).
 - Boost by gear or by rpm tables should be verified in the log, not assumed from the table.
-- Overboost protection, if it acted, will be a flag. The reason is the cause to fix, not the flag.
+- Overboost protection, if it acted, shows as a flag. Fix what made it act, not the flag.
 
 ## Fuel supply running out
 
@@ -275,7 +278,7 @@ Signs, in order of reliability:
   percent [assumed]; 100 percent means no more fuel is possible). See [fuelling.md](fuelling.md).
 - Fuel pressure difference across the injector falls during the pull. With a manifold-referenced regulator
   the rail must rise with boost, so judge rail minus manifold pressure, not rail alone. Falling difference
-  at high flow means the pump or lines cannot keep up. Under load voltage drops make it worse.
+  at high flow means the pump or lines cannot keep up. Voltage drops under load make it worse.
 - Lambda drifts leaner with rpm at constant target, while duty is high. A lean drift that follows rpm,
   not load, is the pattern of supply that cannot keep up.
 - Lean that grows over back-to-back pulls and goes away after a cool-down: fuel temperature or heat.
@@ -286,7 +289,7 @@ What separates it from VE error: a VE error is present at lower duty and shows i
 pull. Fuel supply failure shows only at the highest flow and gets worse during a long pull.
 
 Fix order: confirm duty and pressure; fix voltage and wiring; then pump, lines, regulator; then bigger
-injectors; do not simply add fuel in the table, that raises duty further.
+injectors; do not simply add fuel in the table: that raises duty further.
 
 ## Symptom to cause table
 
@@ -323,9 +326,11 @@ worse [src: megamanual-v22-tune].
 ## Dyno data traps
 
 Correction factors:
-- SAE J1349 reference: 25 deg C and 990 mbar dry air pressure [src: wahiduddin-calc-hp, bikeboy-dyno-correction]. Dry pressure is total pressure minus water vapour pressure, so the humidity
-  enters through the pressure [src: bikeboy-dyno-correction]. Intended range per J1349 AUG2004 section 5.1: air 15 to 35 deg C, dry pressure 900
-  to 1050 mbar; outside it the equation is not intended to be accurate [src: wahiduddin-calc-hp].
+- SAE J1349 reference: 25 deg C and 990 mbar dry air pressure [src: wahiduddin-calc-hp,
+  bikeboy-dyno-correction]. Dry pressure is total pressure minus water vapour pressure, so the humidity
+  enters through the pressure [src: bikeboy-dyno-correction]. Intended range per J1349 AUG2004 section 5.1:
+  air 15 to 35 deg C, dry pressure 900 to 1050 mbar; outside it the equation is not intended to be accurate
+  [src: wahiduddin-calc-hp].
 - DIN 70020 reference: 1013 mbar and 20 deg C, with absolute (not dry) pressure and a different equation. The
   SAE, ISO 1585, JIS D1001 and EWG 80/1269 corrections use 990 mbar and 25 deg C dry
   [src: bikeboy-dyno-correction] (it cites the Bosch Automotive Handbook, 4th edition). That is a secondhand
@@ -335,15 +340,16 @@ Correction factors:
   DIN 95.7 (STD about 2 percent above SAE, DIN about 1 percent) [src: bikeboy-dyno-correction]. Sources
   state it differently: Fuel Moto gives SAE as 77 deg F, 29.60 in Hg and 36 percent humidity
   [src: fuelmoto-dyno-corrections]. That is the same basis: vapour pressure at 25 deg C and 36 percent is
-  about 11 mbar, and 29.60 in Hg (1002 mbar) minus 11 is about 991 mbar dry (calculated). Fuel Moto gives
+  about 11 mbar, and 29.60 in Hg (1002 mbar) minus 11 is about 991 mbar dry (our arithmetic). Fuel Moto gives
   DIN as 68 deg F and 29.92 in Hg, the same 20 deg C and 1013 mbar.
 - Rule: always state the standard on the dyno sheet. Compare only runs with the same standard. The size of
   the difference depends on weather and engine, so do not convert between standards with a fixed factor.
 - The emissions regulation formula for a naturally aspirated or mechanically supercharged engine is
   f = (99/ps) x (T/298)^0.7, with ps the dry pressure in kPa and T the inlet air temperature in K; a
   turbocharged engine without charge cooling uses f = (99/ps)^0.7 x (T/298)^1.5; a test is valid only if f
-  is 0.98 to 1.02 [src: cfr-part89-appendix-a]. That rule is for nonroad diesel emission tests. This shows the same 99 kPa and 298 K
-  basis as J1349, and that real tests stay close to reference conditions. It is a test-validity rule, not a
+  is 0.98 to 1.02 [src: cfr-part89-appendix-a]. That rule is for nonroad diesel emission tests. The
+  formula uses the same 99 kPa and 298 K basis as J1349, and shows that real tests stay close to reference
+  conditions. It is a test-validity rule, not a
   dyno-sheet correction.
 - Corrected power lets you compare the effect of a new cam or headers across days; uncorrected power shows
   the actual day [src: wahiduddin-cf]. Correction does not remove charge-temperature differences from a
@@ -366,7 +372,7 @@ Run method:
 
 Plug reading is evidence of conditions over a period, not a measurement.
 
-- Normal: grayish-white or grayish-yellow to brown insulator nose, with correct heat range and mixture
+- Normal: greyish-white or greyish-yellow to brown insulator nose, with correct heat range and mixture
   [src: bosch-plug-condition].
 - Soot (dull black velvet) can come from a rich mixture, a dirty filter, a faulty choke, short trips
   or a plug that is too cold [src: bosch-plug-condition]. The colour alone does not say which.

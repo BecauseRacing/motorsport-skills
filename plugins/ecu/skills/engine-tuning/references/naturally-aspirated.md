@@ -128,7 +128,7 @@ The full method is in [ignition.md](ignition.md). NA-specific points:
     then record the wideband value as the target for that engine [assumed].
   - Turn off closed-loop lambda in idle and low-rpm light-load cells, or set targets to
     the measured "good" value [assumed].
-  - Confirm with plug colour or a gas analyser (high CO means really rich, high HC with
+  - Confirm with plug colour or a gas analyser (high CO means truly rich, high HC with
     high O2 means pass-through or misfire) [src: hpa-forum-overlap-afr].
   - A forum suggestion, not a tested result: move injection timing at low rpm so fuel is
     not in the port during overlap, then watch HC to see if less fuel passes through
@@ -174,7 +174,7 @@ pulses strongly. Few kPa separate idle from WOT, so speed density loses resoluti
 | Blended | Throttle position as load; fuel multiplier blends from MAP at low throttle to baro at high throttle | Few cylinders, big cams, motorcycle ITBs | One rider did this because MAP neared baro above about 10 % throttle and was unstable at high rpm [src: ecumaster-community-itb-map]; place the blend where MAP stops changing with throttle [assumed] |
 | MAP from all runners | MAP from a small plenum joined to every runner | Needed by the first and third rows | Average pressure, not the pressure at an open valve [src: hpa-itb-webinar-317] |
 
-- The MAP from a balance bar does not work as the main load on ITBs: it is an average, not
+- MAP from a balance bar does not work as the main load on ITBs: it is an average, not
   the pressure a cylinder sees while its valve is open [src: hpa-itb-webinar-317].
 - Throttle breakpoints: airflow rises fast in the first part of opening and flattens
   later. Use close breakpoints near closed throttle and coarse ones (10 to 20 %) above
@@ -272,7 +272,7 @@ Other rules:
   distributor or the cam sensor, reset base timing after each move
   [src: hpa-vvt-wot-5step].
 - Without a dyno, keep factory cam targets. Without torque data, cam angles cannot be
-  optimised; lambda alone does not show it [assumed].
+  optimised; lambda alone does not show the best angle [assumed].
 
 ## 10. Switched systems: VVL and variable intakes
 
@@ -294,19 +294,19 @@ Numbers from one engine family (Honda K20) [src: hpa-vtec-changeover]:
   pressure problems for the mechanism, too high risks mechanism and flow problems.
   Check the limits for each engine.
 
-Switch points may depend on load; at part load switch on economy and smoothness, not
-torque [assumed]. Multi-stage intakes need one crossing per stage.
+Switch points may depend on load; at part load, choose them for economy and smoothness,
+not torque [assumed]. Multi-stage intakes need one crossing per stage.
 
 ## 11. Restrictor engines
 
 Racing classes often force all intake air through one small orifice.
 
 - When the flow is choked (sonic at the throat), a lower pressure after the throat gives
-  no more flow. Only higher inlet pressure or lower inlet temperature raise it
+  no more flow. Only higher inlet pressure or lower inlet temperature raises it
   [src: asee-2015-fsae-restrictor]. For air, choking starts when the pressure ratio across
   the throat falls to about 0.528 [src: mit-261-lec8].
 - Size: a 20 mm restrictor has an ideal maximum of 0.165 lbm/s (about 0.075 kg/s) at
-  14.7 psi (101 kPa) and 70 F (21 C) inlet [src: asee-2015-fsae-restrictor]. Real
+  14.7 psi (101 kPa) and 70 deg F (21 deg C) inlet [src: asee-2015-fsae-restrictor]. Real
   restrictors flow less.
 - Rough choke rpm: rpm = 120 x mass flow / (VE x air density x displacement). For 600 cc
   at VE 1.0 and 1.2 kg/m3, about 12,500 rpm [assumed: inputs]. Above that, air per cycle

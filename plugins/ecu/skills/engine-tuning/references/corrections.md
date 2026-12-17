@@ -30,7 +30,7 @@ review. Details stay where they are:
 - Thresholds where a correction stops and a protection starts: [limits.md](limits.md).
 
 Names, units, whether a table multiplies or adds, and the order an ECU applies
-them in are ECU specific. Check them in the ECU skill before proposing a value.
+them in are ECU-specific. Check them in the ECU skill before proposing a value.
 
 ## What a correction is
 
@@ -43,8 +43,8 @@ them in are ECU specific. Check them in the ECU skill before proposing a value.
 
 A correction works inside the normal range of a condition. Past the edge of that
 range, a protection takes over ([limits.md](limits.md)). Know where the
-hand-over is for each channel: an IAT spark trim that ends at 60 C with no
-derate above it leaves 60 to 90 C uncovered.
+hand-over is for each channel: an IAT spark trim that ends at 60 deg C with no
+derate above it leaves 60 to 90 deg C uncovered.
 
 ## Base tables first, corrections neutral
 
@@ -78,7 +78,7 @@ effect twice.
   [src: ms2-tsms-reference]. Speeduino's default IAT density curve also follows
   the ideal gas law [src: speeduino-iat-density].
 
-Before changing any fuel temperature table, find out from the ECU skill whether
+Before changing any temperature-based fuel table, find out from the ECU skill whether
 it is the model or a trim, and what value is neutral.
 
 ## Fuel corrections
@@ -86,7 +86,7 @@ it is the model or a trim, and what value is neutral.
 ### Air and charge temperature
 
 - Ideal gas: density is proportional to 1 / absolute temperature. From 20 to
-  30 C that is 3.3 % less air (293 / 303) (our arithmetic). HP Academy teaches
+  30 deg C that is 3.3 % less air (293 / 303) (our arithmetic). HP Academy teaches
   about 2.5 % per 10 deg [src: hpa-air-temp-compensation]. The two differ; use
   the physics, and let the engine's own log show how close the sensor is to the
   real charge.
@@ -99,14 +99,14 @@ it is the model or a trim, and what value is neutral.
   - rusEFI: charge temperature = CLT x (1 - k) + IAT x k, with k from 0.25 at low
     rpm or closed throttle to 0.9 at high rpm and wide open throttle
     [src: rusefi-speed-density].
-- Symptom of a wrong blend, with coolant steady: the mixture goes richer as IAT
-  rises means IAT is weighted too little; leaner means too much
+- Symptom of a wrong blend, with coolant steady: if the mixture goes richer as
+  IAT rises, IAT is weighted too little; if it goes leaner, too much
   [src: adaptronic-temp-comp]. See [forced-induction.md](forced-induction.md)
   for the boosted case.
 - A hot IAT reading after a hot restart is often heat soak of the sensor, not
   hot charge ([driveability.md](driveability.md)). Do not tune the density curve
   from heat-soaked idle data.
-- Speeduino notes the hot end of the default curve may need changing for very
+- Speeduino notes that the hot end of the default curve may need changing for very
   hot inlet air from heat soak or boost [src: speeduino-iat-density].
 
 ### Coolant
@@ -137,9 +137,9 @@ base tune hides it.
   same pulse delivers less fuel.
 - Gasoline expands about 0.00069 per deg F [src: nist-meter-corrections-2006],
   that is about 0.12 % per K. Measurement Canada tables for 730 kg/m3 gasoline
-  give the same, about 1.25 % per 10 K between 5 and 35 C
+  give the same, about 1.25 % per 10 K between 5 and 35 deg C
   [src: mc-vcf-gasoline]. Anhydrous ethanol: about 1.07 % per 10 K, 802 to
-  776 kg/m3 from 5 to 35 C [src: mc-vcf-ethanol].
+  776 kg/m3 from 5 to 35 deg C [src: mc-vcf-ethanol].
 - So fuel that warms 30 K (a returning rail on a hot day) delivers about 3.5 to
   4 % less mass per pulse (our arithmetic). On a lean-limited full-load cell
   that is worth a correction.
@@ -166,10 +166,10 @@ component data, not tuning: take them from the supplier, not from a log.
 
 - Spark retard with IAT protects the knock limit. MegaSquirt describes its
   MAT-based retard as mainly for forced induction, where the charge heats up
-  [src: ms2-tsms-reference]. Speeduino gives pulling timing above about 100 C
+  [src: ms2-tsms-reference]. Speeduino gives pulling timing above about 100 deg C
   as a common example [src: speeduino-iat-retard].
 - Size: the published octane slope gives about 1.4 deg per 10 K near the knock
-  limit; practitioners often use less, starting at 50 to 60 C. Both are in
+  limit; practitioners often use less, starting at 50 to 60 deg C. Both are in
   [ignition.md](ignition.md). Use the steeper figure as the safe default for
   knock-limited cells.
 - Shape it by load if the ECU allows. Cells limited by best torque (light load)
@@ -219,7 +219,7 @@ Fuel blend (flex), per cylinder, gear and knock-learned trims are covered in
   optional throttle override for emergencies [src: ms2-tsms-reference].
   Adaptronic's rev limit is a 2D table against coolant
   [src: adaptronic-engine-protection].
-- Cold boost: see the section above.
+- Cold boost: see "Boost corrections" above.
 - Oil temperature: cold oil is thick and pressure is high; hot oil is thin and
   pressure low. Set oil pressure protection from hot-oil data
   ([limits.md](limits.md)). No maker document was found for a rev limit keyed to
@@ -243,10 +243,10 @@ Fuel blend (flex), per cylinder, gear and knock-learned trims are covered in
 
 ## Sensor faults turn corrections against you
 
-- An open-circuit thermistor reads very cold: Toyota documents -40 C for an
-  open coolant circuit and 140 C or more for a short
-  [src: toyota-prius-ect-dtc]. Haltech's diagnosis page gives about -20 C for
-  an unplugged sensor and about 120 C for a short to ground, at the ends of the
+- An open-circuit thermistor reads very cold: Toyota documents -40 deg C for an
+  open coolant circuit and 140 deg C or more for a short
+  [src: toyota-prius-ect-dtc]. Haltech's diagnosis page gives about -20 deg C for
+  an unplugged sensor and about 120 deg C for a short to ground, at the ends of the
   calibration [src: haltech-temp-sensor-diagnosis].
 - Through the corrections, a cold reading on a warm engine asks for full
   warm-up enrichment, cold advance on IAT or CLT, and possibly the cold rev
@@ -254,7 +254,7 @@ Fuel blend (flex), per cylinder, gear and knock-learned trims are covered in
   air and adds fuel. On a hot engine that is rich running and possibly
   advanced timing at load.
 - So set range checks and a fail-safe value for IAT and CLT, as in
-  [limits.md](limits.md). Examples: Toyota's ECM assumes 80 C coolant in
+  [limits.md](limits.md). Examples: Toyota's ECM assumes 80 deg C coolant in
   fail-safe [src: toyota-prius-ect-dtc]; MegaSquirt 3 limp mode substitutes a
   fixed IAT and blends coolant from a cold to a warm value over a set time, and
   can cap rpm, boost and timing [src: ms3-tsms-reference]; Haltech turns the

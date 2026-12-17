@@ -83,16 +83,16 @@ Why richer than stoich at full load:
 
 - Torque is flat over a wide lambda range. On one NA pump-fuel engine (WOT,
   2000 rpm, steady state) torque peaked at 0.92 and barely changed from about
-  0.87 to 1.0, falling off sharply only
-  outside that [src: hpa-afr-power]. Rich targets cost little power on NA.
+  0.87 to 1.0, falling off sharply only outside that [src: hpa-afr-power].
+  Rich targets cost little power on NA.
 - Richer mixtures lower combustion and exhaust temperature. On a turbo rotary
   (13B) at 2500 rpm steady state, going from 0.95 to 0.81 dropped EGT by about
   30 to 35 deg C; 1.0 and 1.1 raised it [src: hpa-egt-afr]. On the same engine
   in a full-load run at about 0.80, 4 % more fuel cut the peak EGT from 1001
   to 947 deg C with almost no power change [src: hpa-egt-afr]. Rotary EGT runs
-  hotter than a piston engine's; use the direction, not the numbers. EGT peaks and then
-  falls again when very lean, so a lower EGT does not prove a rich mixture
-  [src: hpa-egt-afr].
+  hotter than a piston engine's; use the direction, not the numbers. EGT peaks
+  and then falls again when very lean, so a lower EGT does not prove a rich
+  mixture [src: hpa-egt-afr].
 - Leaner mixtures raise combustion temperature and push the engine toward
   knock [src: hpa-afr-knock]. Engine-out design guidance also enriches at high
   load to prevent knock, enriches for idle stability and runs lean for economy
@@ -129,7 +129,7 @@ VE_new = VE_old x (lambda_measured / lambda_target)
   (lambda_measured / lambda_target), with trim as a fraction added to fuel
   (+0.05 = loop added 5 % fuel, so the air model was 5 % low). Check in the
   ECU skill how its trim is defined and signed, and whether it is applied as
-  a multiplier or as lambda-target offset. If the logged trim is a
+  a multiplier or as a lambda-target offset. If the logged trim is a
   percentage removed, the sign flips. Same formula as in
   [log-analysis.md](log-analysis.md).
 - Weight samples to cells by how close they sit to the cell centre; the ECU
@@ -140,8 +140,9 @@ VE_new = VE_old x (lambda_measured / lambda_target)
 - Step limits per pass and the change format are in [method.md](method.md).
   Never write a correction to a cell with too few clean samples; mark it as
   untested instead.
-- If a cell needs more fuel every pass while torque falls, the fuel system is at
-  its limit; adding VE will not help [src: hpa-efi-tuning-fuel-delivery, hpa-webinar-140-common-problems].
+- If a cell needs more fuel every pass while torque falls, the fuel system is
+  at its limit; adding VE will not help
+  [src: hpa-efi-tuning-fuel-delivery, hpa-webinar-140-common-problems].
 
 ## Samples to reject
 
@@ -211,9 +212,9 @@ placement) before calling a shape wrong.
 - Below about 2 ms the injector is not linear; a short-pulse adder corrects
   this. On the injector shown in the source, the engine runs leaner than
   calculated at short pulses without it [src: hpa-efi-short-pulse]; other
-  injectors can deviate either way, so use the supplier's data, not a sign. Dead time and short-pulse data cannot be
-  borrowed from a different injector; get them from the supplier or a flow test
-  [src: hpa-efi-deadtime].
+  injectors can deviate either way, so use the supplier's data, not a sign.
+  Dead time and short-pulse data cannot be borrowed from a different injector;
+  get them from the supplier or a flow test [src: hpa-efi-deadtime].
 - A flow rate error is a slope: the same percent error at every pulse width.
 - Direction: dead time entered too short gives too little fuel, so lean at
   short pulses; too long gives rich at short pulses. Flow entered too high
@@ -267,8 +268,8 @@ Fix the data, then re-tune those cells.
   300 kPa delta.
 - Log fuel pressure (and MAP) on any engine you tune at load. A falling
   delta pressure at high load means the pump or lines are at their limit.
-- Raising pressure gives maybe 10 to 15 % more flow; too much pressure can stop
-  the injector opening, lengthens dead time and cuts pump flow
+- Raising pressure gives maybe 10 to 15 % more flow. Too much pressure
+  lengthens dead time, cuts pump flow and can stop the injector opening
   [src: hpa-efi-injector-flow]. Stay inside the injector maker's maximum.
 
 ## Injector sizing and duty limits
@@ -331,9 +332,10 @@ Sensor limits (Bosch LSU 4.9) [src: bosch-motorsport-lsu49]:
 - Range lambda 0.65 to air. Accuracy 0.80 plus or minus 0.01, 1.016 plus or
   minus 0.007, 1.70 plus or minus 0.05.
 - Exhaust pressure up to 2.5 bar continuous, 4 bar briefly (max 250 h over
-  the sensor's life); above 2.5 bar, accuracy falls [src: bosch-aftermarket-lsu-catalog, bosch-motorsport-lsu49]. Whether this is absolute or gauge is not stated in
-  the copy read [assumed absolute]. Exhaust gas below 930 deg C (1030 deg C
-  short time) [src: bosch-motorsport-lsu49].
+  the sensor's life); above 2.5 bar, accuracy falls
+  [src: bosch-aftermarket-lsu-catalog, bosch-motorsport-lsu49]. Whether this is
+  absolute or gauge is not stated in the copy read [assumed absolute]. Exhaust
+  gas below 930 deg C (1030 deg C short time) [src: bosch-motorsport-lsu49].
 - Fit it where the gas is representative and hot but within limits, away from
   the tailpipe, with no leak near it, and protected from condensation water.
 
@@ -359,7 +361,7 @@ Error sources:
 | --- | --- | --- |
 | Lambda target table flat at 1.0 into boost | No temperature or knock margin under load | Propose a target table by region from this file; confirm on the dyno |
 | Boosted targets leaner than about 0.82 at 1 bar boost or more on gasoline or E85 | Leaner than common starting ranges; knock and EGT risk | Ask for evidence (EGT, knock data, builder spec) [src: hpa-afr-boost] |
-| VE that "tunes" a lean trend at high rpm with ever-higher numbers, duty near 90 to 100 % | Fuel system limit | Check duty and delta fuel pressure; size fuel system |
+| VE that "tunes" a lean trend at high rpm with ever-higher numbers, duty near 90 to 100 % | Fuel system limit | Check duty and delta fuel pressure; size the fuel system |
 | Dead-time table flat across battery voltage, or copied from another injector | Lambda moves with electrical load; idle error | Get the injector's data at the running delta pressure |
 | Returnless system with no delta-pressure flow correction and boost | Lean by the square-root law on boost | Check in the ECU skill for the correction; log rail pressure |
 | Injector flow rated pressure not equal to running delta pressure and no correction | Global percent error | Recalculate flow with the square-root law |
@@ -368,4 +370,4 @@ Error sources:
 | VE cells changed from samples taken during transients or warm-up | Corrections fit enrichments, not air | Redo with filtered steady-state data |
 | VE above about 110 % on an NA road engine | Probably an input error | Check displacement, injector flow, stoich, MAP |
 | Wideband wired analog with no offset check | Silent lambda error | Run a fixed-voltage check |
-| Pre-turbo wideband used for full-load targets | Pressure error at full load | Prefer post-turbine sensor or confirmed compensation |
+| Pre-turbo wideband used for full-load targets | Pressure error at full load | Prefer a post-turbine sensor or confirmed compensation |

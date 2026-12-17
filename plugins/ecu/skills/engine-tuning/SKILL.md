@@ -49,14 +49,14 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 
 ## 2. The idea behind every approach
 
-Work out **what limits this engine here**, at this speed and load. It decides what to
-change, and how much there is to gain:
+Work out **what limits this engine here**, at this speed and load. The limit decides
+what to change, and how much there is to gain:
 
 | Limited by | Typical case | Approach |
 | --- | --- | --- |
 | Airflow | Naturally aspirated, good fuel | Fuel to target, spark to best torque and no further, then cams and tuned lengths |
 | Knock | Boost, high compression, low octane, heat | Less boost, cooler charge or better fuel before more spark. Work up to the limit from the safe side |
-| Pre-ignition | Methanol, hot plugs, low-speed boost with direct injection | Less boost and more fuel in the affected area while the cause is found. Less spark alone does not cure it, and it can destroy an engine in seconds |
+| Pre-ignition | Methanol, hot plugs, low-speed boost with direct injection | Less boost and more fuel in the affected area while the cause is found. Less spark alone does not cure it, and pre-ignition can destroy an engine in seconds |
 | Temperature | Long full load, turbo, rotary, air-cooled, two-stroke | Watch EGT or head temperature. A late spark makes exhaust hotter |
 | Cylinder pressure, speed | Weak rods, high boost at low speed, diesel | Cap torque by rpm. No fuel makes a weak part stronger |
 | Fuel supply | Fuel change, more power | Stop. Fix the hardware before adding air |
@@ -83,8 +83,9 @@ An engine is usually limited by different things in different parts of the map.
 - **Check the units before the value.** Absolute or gauge pressure, lambda or AFR and
   for which fuel, degrees of advance or of retard, percent of what.
 - **Check that the sensors can see the problem.** A MAP sensor must read beyond the boost
-  cut plus any spike (a 1 bar absolute sensor reads no boost at all), the wideband must sit where it can be trusted, and
-  something must hear knock. If not, that comes before any tuning.
+  cut plus any spike (a 1 bar absolute sensor reads no boost at all). The wideband must
+  sit where it can be trusted, and something must hear knock. If not, fix that before
+  any tuning.
 - If evidence is missing or contradicts itself, say so. "This log cannot show that"
   is a good answer.
 
@@ -138,8 +139,8 @@ python scripts/engine_calc.py --help
 - Copying spark or lambda from another engine because it looks similar.
 - Adding spark because there is no knock. Past best torque it adds stress and heat,
   and no power. Best torque needs a torque measurement, not a log.
-- Reading a perfectly flat MAP trace as good boost control. Identical to the last digit means
-  that the sensor or channel is at its limit.
+- Reading a perfectly flat MAP trace as good boost control. A trace identical to the last
+  digit means that the sensor or channel is at its limit.
 - Reading "no knock logged" as "no knock". It may mean that nothing was listening.
 - Adding fuel to a lean reading caused by a misfire or an exhaust leak.
 - Comparing AFR numbers across fuels. Compare lambda.

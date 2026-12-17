@@ -98,9 +98,9 @@ Steps:
 
 | Where the line sits | Meaning | Action to propose |
 | --- | --- | --- |
-| Left of or touching the surge line at low rpm | Surge under load, which can mean a compressor too large [src: garrett-tt103-expert], or boost asked for too early [assumed] | Lower boost target at low rpm; do not chase it with spark |
+| Left of or touching the surge line at low rpm | Surge under load, which can mean a compressor that is too large [src: garrett-tt103-expert], or boost asked for too early [assumed] | Lower boost target at low rpm; do not chase it with spark |
 | Right edge, speed lines bunched | Choke region. Garrett defines it near 58 % efficiency; turbo speed rises fast and overspeed is likely [src: garrett-tt103-expert] | Lower boost at high rpm or at altitude, or a larger compressor |
-| Low-efficiency island at peak power | Hot charge, more knock, VE drops | Expect a rich-target need and spark retard; the turbo is the limit |
+| Low-efficiency island at peak power | Hot charge, more knock, VE drops | Expect to need a richer target and spark retard; the turbo is the limit |
 | Through the centre islands | Good match | Boost is limited by fuel, knock or parts, not the compressor |
 
 Turbine maps exist but are rarely needed for tuning. Ported-shroud compressors move the surge line left at a
@@ -140,7 +140,7 @@ The method, step sizes and red flags are in [method.md](method.md). The boost-sp
    valve trains. Choose the kind of cut with [limits.md](limits.md).
 2. **Minimum boost.** Start on the lowest boost the system can make: solenoid unplugged or duty zero
    [src: hpa-turbo-webinar]. That gives spring pressure only when the plumbing makes zero duty mean
-   "gate opens at spring pressure". A wrongly plumbed system gives maximum boost instead, and the boost
+   "gate opens at spring pressure". A wrongly plumbed system gives maximum boost instead, and the overboost
    cut must catch it [src: hpa-turbo-webinar]. Prove the direction on the first low-load run before
    trusting the control system.
 3. **Wastegate spring only.** Do a pull with no electronic control. Look at the shape: flat is good; falling
@@ -149,8 +149,8 @@ The method, step sizes and red flags are in [method.md](method.md). The boost-sp
 4. **Fuel and spark at spring pressure.** Tune vacuum and low boost cells steady state, then full-load
    ramps at spring boost. Start rich and retarded, then creep up [src: hpa-turbo-webinar].
 5. **Open-loop boost (base duty).** Build the duty table on ramp runs until boost is within about 0.5 psi
-   (3.5 kPa) of target, with closed-loop gains at zero [src: hpa-boost-control-webinar]. Little or no change
-   is seen between 0 and about 10 % duty on that system [src: hpa-boost-control-webinar].
+   (3.5 kPa) of target, with closed-loop gains at zero [src: hpa-boost-control-webinar]. That system showed
+   little or no change between 0 and about 10 % duty [src: hpa-boost-control-webinar].
 6. **Closed loop.** Add proportional, then integral gain; overshoot and oscillation mean proportional gain
    is too high; derivative acts as a brake [src: hpa-boost-control-webinar]. The less the controller has
    to correct, the better: closed loop trims a good base table, it does not replace it.
@@ -229,7 +229,8 @@ are usually knock-limited before MBT, so the limit is knock minus a safety margi
 - With throttle-position load (ITB turbo), lambda drifts richer than target as EMAP gets excessive; a
   compensation table is needed [src: hpa-turbo-webinar].
 - Cam overlap: EMAP relative to boost decides how much overlap the engine tolerates [src: hpa-emap]; with
-  EMAP above boost, overlap pushes exhaust back into the intake [assumed]. Cam tuning detail: [naturally-aspirated.md](naturally-aspirated.md).
+  EMAP above boost, overlap pushes exhaust back into the intake [assumed]. Cam tuning detail:
+  [naturally-aspirated.md](naturally-aspirated.md).
 - Measuring EMAP: the sensor cannot sit on the manifold; use a length of copper tube, looped if short of
   space, to cool the gas [src: hpa-emap].
 
@@ -290,9 +291,9 @@ Without one, compute PR and corrected flow at the worst altitude the car will se
 | Boost differs day to day | Air temperature [src: adaptronic-open-loop-boost]; baro [assumed] | Closed loop or temperature trim |
 | Boost low on one bank of a twin system | Leak, actuator, or solenoid line on that side [assumed] | Mechanical |
 
-Taper is often normal on factory turbos and may be partly fixed electronically [src: hpa-boost-control-webinar].
-Creep from a small wastegate is not fixable in the ECU [src: hpa-turbo-webinar]. Say so rather than
-propose duty changes.
+Taper is often normal on factory turbos and may be partly fixed electronically
+[src: hpa-boost-control-webinar]. Creep from a small wastegate is not fixable in the ECU
+[src: hpa-turbo-webinar]. Say so rather than propose duty changes.
 
 ## Charge temperature
 
@@ -314,7 +315,7 @@ propose duty changes.
 
 ## Sensors, injectors and fuel pressure
 
-- **MAP sensor range.** The sensor must read above the boost cut plus any spike. A saturated sensor reports
+- **MAP sensor range.** The sensor must read above the overboost cut plus any spike. A saturated sensor reports
   a flat load while real load rises: fuel and spark stay at the last row and the overboost cut never sees
   the event [assumed]. Check the sensor part and the ECU calibration in the ECU skill.
 - **Baro.** Needed for gauge-pressure boost targets and for altitude. Know whether the ECU reads a separate
@@ -337,8 +338,8 @@ propose duty changes.
 ## Anti-lag and launch
 
 Anti-lag keeps the turbo spinning off throttle by retarding spark far after TDC (typically 35 to 45 deg
-ATDC on the throttle-bypass type), adding fuel and opening an air bypass, so combustion continues into the exhaust manifold
-[src: wiki-anti-lag]. It puts the engine and turbo under extreme heat and pressure pulses
+ATDC on the throttle-bypass type), adding fuel and opening an air bypass, so combustion continues into the
+exhaust manifold [src: wiki-anti-lag]. It puts the engine and turbo under extreme heat and pressure pulses
 [src: wiki-anti-lag].
 
 - Risks: turbine wheel and manifold damage and afterfires [src: wiki-anti-lag]; burnt exhaust valves
@@ -354,12 +355,12 @@ ATDC on the throttle-bypass type), adding fuel and opening an air bypass, so com
 
 - **Low-speed pre-ignition.** Boosted direct-injection engines can pre-ignite at low speed and high load,
   typically below 2500 rpm in the zone where scavenging was used to raise torque, giving super-knock far
-  stronger than spark knock [src: sae-2015-01-0758].
-  Spark retard does not stop it, because it starts before the spark [assumed]. Limit boost or torque at low rpm; details in
-  [ignition.md](ignition.md) and [direct-injection.md](direct-injection.md).
+  stronger than spark knock [src: sae-2015-01-0758]. Spark retard does not stop it, because it starts
+  before the spark [assumed]. Limit boost or torque at low rpm; details in [ignition.md](ignition.md) and
+  [direct-injection.md](direct-injection.md).
 - **Positive-displacement blowers** make boost from near idle [src: hpa-supercharger-select]. The engine
-  sees full cylinder pressure at speeds where knock and pre-ignition are most likely [assumed]. Tune and log the
-  lowest rpm full-load cells as carefully as peak power.
+  sees full cylinder pressure at speeds where knock and pre-ignition are most likely [assumed]. Tune and
+  log the lowest rpm full-load cells as carefully as peak power.
 - **Lugging in a high gear.** Long time at low rpm and high boost heats the charge and end gas. Lower boost
   targets below the torque-peak rpm, or by gear, are the usual protection [assumed].
 - **Cells never visited on the dyno.** A big turbo that spools late on the dyno may spool early on a hill
@@ -376,7 +377,7 @@ ATDC on the throttle-bypass type), adding fuel and opening an air bypass, so com
 | Lambda target on boost leaner than about 0.82 on pump gasoline | Outside common starting ranges | Ask for fuel, knock and EGT evidence; otherwise richen [src: hpa-turbo-webinar, hpa-pst-afr] |
 | VE or fuel row on boost copied flat from 100 kPa | Real VE changes on boost | Check logs for lambda error on boost |
 | Closed-loop boost with an empty or flat base duty table | Controller does all the work, overshoot likely | Build base duty first [src: hpa-boost-control-webinar] |
-| MAP sensor range at or below boost cut | Overboost invisible | Fit a higher-range sensor |
+| MAP sensor range at or below the overboost cut | Overboost invisible | Fit a higher-range sensor |
 | No fuel pressure channel on a boosted car | Cannot prove the fuel system keeps up | Add fuel pressure logging |
 | Charge temperature trim flat on boost | No protection on hot days | Add spark retard with charge temperature, based on knock data |
 | Boost target table in gauge pressure with no baro source | Wrong at altitude | Check what the ECU uses for baro |

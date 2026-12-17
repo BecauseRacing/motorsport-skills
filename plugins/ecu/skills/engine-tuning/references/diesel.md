@@ -75,10 +75,12 @@ while the turbo spools. One OEM limiter stops limiting once full boost is reache
 | Heavy truck, industrial, generator | No source found. Expect more margin than a car because loads are sustained | [assumed]; confirm with OEM data |
 | Competition (pulling, drag) | Runs richer with visible smoke for short periods | [assumed]; EGT and pistons are the real limit |
 
-OEM full-load calibrations sit near 1.3 [src: ecutek-mitsubishi-diesel, mit-2-61-diesel-combustion]. Use about 1.2 as a floor with margin and 1.1 as the
-edge of visible smoke [src: hpa-diesel-afr, ecutek-mitsubishi-diesel]. For sustained
-load (towing, trucks, generators) stay near the OEM 1.3 unless EGT data on that engine
-supports less [assumed]. Smoke, EGT and piston heat all grow as lambda falls.
+OEM full-load calibrations sit near 1.3
+[src: ecutek-mitsubishi-diesel, mit-2-61-diesel-combustion]. Use about 1.2 as a
+floor with margin and 1.1 as the edge of visible smoke
+[src: hpa-diesel-afr, ecutek-mitsubishi-diesel]. For sustained load (towing,
+trucks, generators) stay near the OEM 1.3 unless EGT data on that engine supports
+less [assumed]. Smoke, EGT and piston heat all grow as lambda falls.
 
 ## Quantity, duration and rail pressure
 
@@ -96,8 +98,8 @@ supports less [assumed]. Smoke, EGT and piston heat all grow as lambda falls.
   point, raising EGT and smoke [src: hpa-diesel-fuel-pressure]. Cutting the rail
   target by 50 MPa (from about 195 MPa) on a WOT pull cost about 8 % wheel power, from
   181.7 to 167.2 hp [src: hpa-diesel-fuel-pressure-demo].
-- **Add quantity in the limit maps, not the duration map.** Scaling the energising
-  time map hides the real quantity from the ECU. Fuel use reads wrong, and soot or
+- **Add quantity in the limit maps, not the energising-time map.** Scaling that
+  map hides the real quantity from the ECU. Fuel use reads wrong, and soot or
   regeneration models based on quantity can go wrong [src: ecutek-mitsubishi-diesel].
 
 Rail pressure targets:
@@ -138,7 +140,7 @@ Rail pressure targets:
 - EGT and piston load move in opposite directions with SOI. Large pulses with very
   advanced timing can overheat the piston while EGT looks normal; retarded timing
   raises EGT but may be less hard on the piston [src: hpa-diesel-egt]. Low EGT after
-  advancing does not mean safe; judge advance by torque gain, noise and, if possible,
+  advancing does not mean it is safe; judge advance by torque gain, noise and, if possible,
   cylinder pressure.
 
 ## Pilot and post injection
@@ -219,8 +221,9 @@ Rail pressure targets:
   [assumed]. Confirm the direction in the ECU skill, or with a small command change
   at a safe operating point, before editing any vane table.
 - **Altitude.** Pressure ratio is absolute outlet over absolute inlet pressure. The same
-  12 psi gauge boost needs a higher ratio at altitude, here with 1 psi of inlet loss: 1.95 at sea level vs 2.14 at
-  Denver (about 1500 m), in Garrett's example [src: garrett-turbo-tech-103]. An
+  12 psi gauge boost needs a higher ratio at altitude. In Garrett's example, with 1 psi
+  of inlet loss, it needs 1.95 at sea level and 2.14 at Denver (about 1500 m)
+  [src: garrett-turbo-tech-103]. An
   absolute target is worse: holding the sea-level 26.7 psia at Denver needs about
   2.34 (calc, same 1 psi inlet loss). A higher ratio at the same airflow means a higher
   turbo speed [assumed]. Neither an absolute nor a gauge target protects the turbo on
@@ -234,7 +237,8 @@ Rail pressure targets:
 ## Injector balance
 
 - Many OEM ECUs learn a per-cylinder quantity correction from crank speed changes;
-  in one OEM family this learns the small pilot quantities [src: ecutek-mitsubishi-diesel]. Log those corrections, or the balance rates, if
+  in one OEM family the learning covers the small pilot quantities
+  [src: ecutek-mitsubishi-diesel]. Log those corrections, or the balance rates, if
   the ECU exposes them.
 - A cylinder that needs a large correction has a worn, leaking or coked injector, or a
   compression fault. Fix it before raising fuel. Its error grows with quantity, and
@@ -274,7 +278,7 @@ Rail pressure targets:
 - **Stopping it means stopping its air** [src: bd-diesel-runaway], in this order:
   1. A positive air shutoff valve, if fitted.
   2. Only if safe and reachable: cover the intake with a rigid, non-flammable plate.
-     Never hands, rags or loose plastic; they are sucked in and injure or damage.
+     Never hands, rags or loose plastic; they get sucked in and cause injury or damage.
      Do not feed rags or sand into the intake.
   3. A short CO2 burst into the intake, as a last resort, by trained hands. Not
      dry-powder.
@@ -310,8 +314,10 @@ Minimum channels for diesel work [assumed: use what the ECU exposes]:
   limiter is active)
 - rail pressure target and actual; pump or metering valve command
 - main SOI and pilot quantities and timing
-- MAF or calculated air mass; boost target and actual (absolute); VGT position or command; EGR command
-- wideband lambda in the exhaust, as the ECU's lambda is often calculated [src: hpa-diesel-smoke-limit]
+- MAF or calculated air mass; boost target and actual (absolute); VGT position or
+  command; EGR command
+- wideband lambda in the exhaust, as the ECU's lambda is often calculated
+  [src: hpa-diesel-smoke-limit]
 - EGT before the turbine, per cylinder if possible [src: hpa-diesel-egt]
 - intake air temperature, coolant, atmospheric pressure
 - per-cylinder quantity corrections
@@ -323,21 +329,21 @@ Sample at 10 Hz or faster for pressure and quantity; EGT is slow and lags. See
 ## Order of work
 
 1. **Health first.** Check boost leaks, injector corrections, fuel filter and
-   low-pressure supply, and the air mass reading against the expected value. Log the stock
-   calibration at full load before any change.
-2. **Map the limiter chain.** Find which limit is active at each point, from requested vs
-   delivered quantity and the torque limits.
+   low-pressure supply, and the air mass reading against the expected value. Log the
+   stock calibration at full load before any change.
+2. **Map the limiter chain.** Find which limit is active at each point, from requested
+   vs delivered quantity and the torque limits.
 3. **Rail pressure at high quantity**, within the pump and relief margins
    [src: hpa-diesel-fuel-pressure].
 4. **Quantity in small steps** (5 % [assumed]). Raise the active limits together:
-   torque, quantity, smoke [src: ecutek-mitsubishi-diesel]. Watch lambda floor and EGT.
+   torque, quantity, smoke [src: ecutek-mitsubishi-diesel]. Watch the lambda floor and EGT.
 5. **SOI for best torque** at the new quantity, on a steady-state dyno, watching EGT
    and noise [src: hpa-diesel-timing-torque].
 6. **Boost and VGT** to bring lambda back above the floor. Then iterate fuel and boost
    [src: hpa-diesel-boost-control].
 7. **Protection:** overboost cut, EGT limits, altitude and temperature corrections
    kept or re-scaled. See [limits.md](limits.md).
-8. **Transients and drivability:** smoke limit during spool, pedal map, part load.
+8. **Transients and driveability:** smoke limit during spool, pedal map, part load.
 9. **Sustained test:** a long hold or tow-like run to see the settled EGT.
 
 One subject per change set; see [method.md](method.md).
@@ -360,7 +366,7 @@ One subject per change set; see [method.md](method.md).
 | Rail pressure raised in low-quantity cells | Unstable short pulses [src: hpa-diesel-fuel-pressure] | Revert low-quantity areas to stock |
 | SOI advanced across the map with no dyno evidence | Higher cylinder pressure and NOx; possible piston damage with normal-looking EGT [src: hpa-diesel-egt, hpa-diesel-emissions] | Sweep SOI at fixed quantity; keep the OEM map off the high-load area |
 | Quantity raised a lot at low rpm, near peak torque | Highest cylinder pressure and driveline load | Check driveline rating; step in small increments |
-| EGT sensor after the turbine used for limits | Reads 150 deg C or more low [src: hpa-diesel-egt] | Move before the turbine, or offset the limit with evidence |
+| EGT sensor after the turbine used for limits | Reads 150 deg C or more too low [src: hpa-diesel-egt] | Move before the turbine, or offset the limit with evidence |
 | Atmospheric-pressure corrections or altitude boost limits removed or raised | Higher pressure ratio and turbo overspeed at altitude, worst with absolute targets [src: garrett-turbo-tech-103] | Keep the corrections; check the pressure ratio at the highest altitude the vehicle will see |
 | No overboost cut on a VGT engine | Vane sticking or fuel increase overshoots boost [assumed] | Add or keep an overboost cut and a vane fault response |
 | One cylinder with a large balance correction | Injector or compression fault; it will smoke and run hot first | Fix the hardware before adding fuel |

@@ -36,7 +36,7 @@ reference in the ECU skill before comparing numbers.
 | Battery voltage driver | High-voltage peak-and-hold driver, about 65 V boost [src: link-di-driver4-spec] | Needs a DI-capable ECU or driver and injector current profile |
 | Fuel pump is electric | Cam-driven high-pressure pump fed by an electric low-pressure pump [src: bosch-gdi-system] | Pump flow per cycle is fixed by its cam. More fuel needs a different pump or port injectors |
 
-Link estimates DI fuel tuning can take three times as long as port fuel tuning,
+Link estimates that DI fuel tuning can take three times as long as port fuel tuning,
 and that an unsupported DI engine can need several hundred hours of extra work
 before tuning starts [src: link-di-information-needed, link-di-thinking]. Before
 any change, ask what the ECU knows about the injectors and the pump. A standalone
@@ -143,7 +143,7 @@ SOI is the main extra table in DI. It trades four effects against each other:
 | Late intake and early compression (later than about 260) | Less time to mix [src: chalmers-pn-piston-cooling-2027] | Liner wetting with side injectors; oil dilution | PN up: 230 deg gave 80 % more PN than 310 deg at 15 bar BMEP in one study [src: chalmers-pn-piston-cooling-2027] | Mixing gets worse; liner fuel can dilute the oil |
 
 Which effect matters most depends on spray targeting, injector position and piston
-temperature. Studies disagree on the best SOI for LSPI (see LSPI). Start from the
+temperature. Studies disagree on the best SOI for LSPI (see LSPI and super-knock). Start from the
 OEM SOI map. Move it in steps of 10 to 20 deg [assumed], one region at a time. Judge
 each step by knock margin, lambda spread between cylinders and smoothness.
 
@@ -173,14 +173,14 @@ each step by knock margin, lambda spread between cylinders and smoothness.
   [assumed] until a source confirms it.
 - **Consequence:** a stock DI engine is already calibrated close to its knock limit.
   Do not assume port-engine headroom. Move fuel from DI to port injection and the
-  cooling benefit drops, so spark must come back (see Adding port injection).
+  cooling benefit drops, so spark must be retarded (see Adding port injection).
 
 ## LSPI and super-knock
 
 LSPI is ignition before the spark, usually started by an oil-fuel droplet or a
 loose deposit. It can grow into super-knock, a detonation with extreme pressure,
-and a single cycle can break ring lands, plug electrodes or valves [src: ronn-lspi-review-2023]. It is separate
-from normal knock: retarding spark 5 deg did not change LSPI in one study
+and a single cycle can break ring lands, plug electrodes or valves
+[src: ronn-lspi-review-2023]. It is separate from normal knock: retarding spark 5 deg did not change LSPI in one study
 [src: ronn-lspi-review-2023], because the burn starts before the spark.
 
 **Conditions.** LSPI is mostly found at 15 to 24 bar BMEP and 1500 to 2000 rpm in
@@ -193,7 +193,8 @@ tens of thousands of cycles [src: mit-261-lec10]. A clean short dyno pull proves
   on a downsized engine puts it straight into the LSPI region.
 - Leaner mixtures. LSPI fell when exhaust lambda was 0.80 to 0.95, and rose at
   1.05 to 1.10. Going from stoichiometric to lambda 1.13 tripled super-knock cycles
-  in one study [src: ronn-lspi-review-2023]. Do not lean out low-rpm full load for economy.
+  in one study [src: ronn-lspi-review-2023]. Do not lean out low-rpm full load for
+  economy.
 - SOI changes that put spray on the liner. Retarding SOI from about 310 towards
   200 deg BTDC raised LSPI with side-mounted injectors in several studies. Other
   studies found the opposite: retarding past 270 helped with a central injector,
@@ -221,11 +222,17 @@ LSPI from 0 to 30 % ethanol, then a sharp rise from 30 to 50 %
 
 **Mitigation in a tune:**
 
-1. Keep OEM torque and boost at low rpm (below about 2500 rpm) unless the owner accepts the risk and the oil is LSPI-rated.
-2. Keep full-load lambda at 1.0 or richer (never leaner) in the LSPI region; slight enrichment helps [src: ronn-lspi-review-2023].
+1. Keep OEM torque and boost at low rpm (below about 2500 rpm) unless the owner
+   accepts the risk and the oil is LSPI-rated.
+2. Keep full-load lambda at 1.0 or richer (never leaner) in the LSPI region; slight
+   enrichment helps [src: ronn-lspi-review-2023].
 3. Keep the OEM split-injection and SOI strategy there.
-4. If the ECU has LSPI detection, keep its response active (usually enrichment or a torque cut). Immediate enrichment after an event almost stopped follow-up events in one study [src: ronn-lspi-review-2023].
-5. Pre-ignition does not respond to spark retard. Knock-control adaptations that pull a lot of spark at low rpm and high load may be reacting to LSPI. Treat them as a stop signal, not a calibration target.
+4. If the ECU has LSPI detection, keep its response active (usually enrichment or a
+   torque cut). Immediate enrichment after an event almost stopped follow-up events
+   in one study [src: ronn-lspi-review-2023].
+5. Pre-ignition does not respond to spark retard. Knock-control adaptations that pull
+   a lot of spark at low rpm and high load may be reacting to LSPI. Treat them as a
+   stop signal, not a calibration target.
 
 ## Ethanol on a DI fuel system
 
@@ -289,15 +296,16 @@ Why changing one table is not enough:
   [src: hpa-torque-based-ecu]. Raising a "boost" map that is really a limit does nothing.
 - **Torque limiters undo changes.** These include limits per gear, temperature,
   speed, component protection and transmission requests. The ECU cuts torque by
-  closing the throttle, retarding spark or cutting ignition [src: hpa-torque-based-ecu]. Log throttle angle vs
-  pedal, and spark against its base value, at full load. A closing throttle with full pedal is a limiter, not a fuel problem.
+  closing the throttle, retarding spark or cutting ignition [src: hpa-torque-based-ecu].
+  Log throttle angle vs pedal, and spark against its base value, at full load. A
+  closing throttle with full pedal is a limiter, not a fuel problem.
 - **The ECU estimates torque from its own model.** The model uses air mass, lambda
   and spark vs optimum spark [assumed]. If the real torque does not match the model
   (new turbo, fuel, injectors), the estimate is wrong. The transmission and traction
   control then act on wrong data.
 - **Unrealistic targets cause trouble.** Setting all torque targets very high can
   bring fault codes and limp mode [src: hpa-torque-based-ecu].
-- **Part-throttle driver demand shapes drivability.** Large increases make the car hard
+- **Part-throttle driver demand shapes driveability.** Large increases make the car hard
   to drive smoothly [src: hpa-torque-based-ecu]. See [driveability.md](driveability.md).
 - Before changing anything, log the stock calibration at full load
   [src: hpa-torque-based-ecu]. Log requested and actual torque, requested and actual
@@ -308,8 +316,9 @@ Why changing one table is not enough:
 ## Injector drivers
 
 - A DI injector opens with a short high-voltage boost phase (about 65 V on one driver),
-  then peak and hold currents set per injector [src: link-di-driver4-spec, link-di-driver4-config]. Wrong current settings cause late opening, unstable small
-  pulses or driver faults.
+  then peak and hold currents set per injector
+  [src: link-di-driver4-spec, link-di-driver4-config]. Wrong current settings cause
+  late opening, unstable small pulses or driver faults.
 - **Minimum pulse width.** The boost current must be reached within the pulse, or the
   driver faults. Set the ECU minimum pulse to match [src: link-di-driver4-config].
   This also limits small split pulses.
@@ -348,7 +357,7 @@ Why changing one table is not enough:
   - Effect on tuning: one cylinder leaner than the others, or growing long-term trims.
     Check cylinder balance before blaming the map.
 - Retarded SOI can cause pool fires at the injector tip [src: chalmers-pn-piston-cooling-2027],
-  which builds tip deposits.
+  which build tip deposits.
 
 ## What to check in a tune
 
@@ -356,7 +365,7 @@ Why changing one table is not enough:
 | --- | --- | --- |
 | Pulse width at high rpm longer than the window between SOI limit and latest EOI | Fuel is injected late; soot, wetting, lean cylinders | Compute the window in ms; raise rail pressure within the pump rating, or add port injection |
 | Rail pressure target above the pump rating or near the relief setting | No margin; relief opening drops pressure sharply | Keep a margin below the rated pressure; confirm the actual rating of the fitted pump |
-| Log: rail pressure below target with pump control at maximum | Pump or supply has run out | Check low-pressure feed first; then reduce fuel demand or upgrade pump or add port injection |
+| Log: rail pressure below target with pump control at maximum | Pump or supply has run out | Check low-pressure feed first; then reduce fuel demand, upgrade the pump or add port injection |
 | More boost or torque below about 2500 rpm on a downsized DI engine | LSPI region [src: ronn-lspi-review-2023] | Keep OEM low-rpm torque; check oil spec; keep enrichment and the split strategy there |
 | Low-rpm full-load lambda raised to 1.0 or leaner | Lean raises LSPI [src: ronn-lspi-review-2023] | Restore slight enrichment in the LSPI region |
 | Split injection disabled at low rpm and high load | Removes an LSPI and wall-wetting defence [src: ronn-lspi-review-2023] | Restore the OEM split unless the window does not allow it |
@@ -371,4 +380,5 @@ Why changing one table is not enough:
 
 Protection design (knock, lean lambda, delays, latching) is in
 [limits.md](limits.md). It has no rail-pressure deviation entry; take that limit
-from the OEM calibration or the ECU skill. Logging and sample rates are in [log-analysis.md](log-analysis.md).
+from the OEM calibration or the ECU skill. Logging and sample rates are in
+[log-analysis.md](log-analysis.md).

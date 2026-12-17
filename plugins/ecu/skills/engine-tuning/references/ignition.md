@@ -67,7 +67,7 @@ a change, because the approach differs.
 | Higher octane fuel | No gain | Gain (more advance possible) |
 | Main risk of a wrong value | Lost efficiency, heat | Engine damage |
 
-- Evidence that octane only matters where knock-limited: on a 13:1 CR NA DI
+- Evidence that octane matters only in knock-limited cells: on a 13:1 CR NA DI
   engine, 93 AKI fuel instead of 88 AKI allowed up to 5 deg more advance along
   the low-speed torque curve, but spark was not substantially different over
   most of the map, so MBT was reachable on 88 AKI there [src: epa-mazda-skyactiv-2016].
@@ -130,9 +130,10 @@ Notes and traps:
   boost [assumed]. WOT lambda targets are in [fuelling.md](fuelling.md).
 - Intake temperature: practitioners differ widely. In one forum thread a tutor
   says there is no general rule: an engine that is not knock-limited may need
-  no retard as intake temperature rises, or only a little above about 60 C, so
-  test it. Members report 1 deg per 10 C from 60 C, or 1 to 2 deg above 50 C
-  then 1 deg per 5 to 10 C [src: hpa-forum-iat-timing]. The published octane
+  no retard as intake temperature rises, or only a little above about
+  60 deg C, so test it. Members report 1 deg per 10 deg C from 60 deg C, or
+  1 to 2 deg above 50 deg C then 1 deg per 5 to 10 deg C
+  [src: hpa-forum-iat-timing]. The published octane
   slope (about 1.4 deg per 10 K) is steeper; use it as the safer default for
   knock-limited cells and let MBT-limited cells have little or no trim.
 - Intake temperature is not always monotonic in the lab: at fixed intake
@@ -207,7 +208,7 @@ piston engines. For two-strokes and rotaries see [engine-types.md](engine-types.
 ## Finding MBT on a dyno
 
 Steady-state (held rpm and load) is better than sweeps for this. Sweep data is
-noisy and heat-soak changes the knock limit during the run.
+noisy and heat soak changes the knock limit during the run.
 
 1. Precondition: fuelling at the target lambda, stable coolant, oil and intake
    temperatures, knock monitoring working (sensor plus audio), plugs checked.
@@ -323,13 +324,14 @@ Alpha values from [src: sandia-hcci-noise-2014]; ratios are our arithmetic.
   a maximum of 6 to 10 deg total, recovery about 0.25 to 1 deg per second or per
   a set number of knock-free cycles [assumed: check the ECU skill for real
   defaults and units].
-- Too fast recovery makes the engine cycle in and out of knock. Too slow costs
-  power long after the cause has gone.
+- Recovery that is too fast makes the engine cycle in and out of knock.
+  Recovery that is too slow costs power long after the cause has gone.
 - If the retard sits at its maximum, spark alone is not enough. The next step
   is a power reduction: lower boost target, enrich, then cut (see
   [limits.md](limits.md)) [assumed].
-- Large retard under boost raises exhaust temperature (next sections). Retard
-  is not a fix for sustained knock under high boost; boost reduction is.
+- Large retard under boost raises exhaust temperature (see Excess retard, EGT
+  and stability). Retard is not a fix for sustained knock under high boost;
+  boost reduction is.
 - Learned or adaptive knock tables: what they store and when they reset is ECU
   specific. Check in the ECU skill. Read them in a tune review: big learned
   retard in some cells shows where the base table is wrong.
@@ -367,7 +369,7 @@ Alpha values from [src: sandia-hcci-noise-2014]; ratios are our arithmetic.
 | --- | --- | --- |
 | Response to spark retard | Falls | None, or worse |
 | Pattern | Repeats in the same cells, grows with load and heat | Single violent events (LSPI) or a rising runaway at high load |
-| Where | Peak torque, high IAT, low octane | Low rpm high boost (LSPI); sustained high rpm high load (hot plug) |
+| Where | Peak torque, high IAT, low octane | Low rpm, high boost (LSPI); sustained high rpm, high load (hot plug) |
 | Sensor frequency | Near the calculated modes | Knock after pre-ignition can exceed 20 kHz, near or past the top of a block sensor's range [src: ronn-lspi-review-2023, bosch-ks4p] |
 
 ## Excess retard, EGT and stability
@@ -405,10 +407,10 @@ Alpha values from [src: sandia-hcci-noise-2014]; ratios are our arithmetic.
   and not rpm is ignition, not fuelling. Retard does not cure it.
 - Heat range numbers run in opposite directions by maker. For NGK a higher
   number is colder, and one step changes tip temperature by about 70 to
-  100 C [src: ngk-us-plug-basics]. Some other makers number the other way
+  100 deg C [src: ngk-us-plug-basics]. Some other makers number the other way
   (higher is hotter) [assumed: read that maker's chart]. Always say "colder" or
   "hotter", never "higher" or "lower".
-- Heat range: plugs work at about 450 to 870 C; below that they foul, above it
+- Heat range: plugs work at about 450 to 870 deg C; below that they foul, above it
   the insulator blisters and the electrode can melt [src: ngk-au-modified-engines].
   For modified engines start colder and test; the maker's rule of thumb is one
   heat range colder per 75 to 100 hp added, or after a significant compression
@@ -427,7 +429,7 @@ Alpha values from [src: sandia-hcci-noise-2014]; ratios are our arithmetic.
 | Spark rises with load in high-load cells | Opposite of physics; usually a copy error | Find the source; set to the safer neighbour |
 | Boosted cells carry the same advance as atmospheric cells | Knock limit falls strongly with pressure [src: sae-960497-russ-knock] | Retard; verify with knock data |
 | Cells above the tested boost or rpm extrapolate more advance | Untested and unsafe | Copy safer tested values |
-| No intake or coolant temperature spark correction on a knock-limited engine | Hot conditions move the knock limit by several deg [src: sae-960497-russ-knock] | Add correction sized from the table above |
+| No intake or coolant temperature spark correction on a knock-limited engine | Hot conditions move the knock limit by several deg [src: sae-960497-russ-knock] | Add a correction sized from the table above |
 | Steps over about 3 to 4 deg between neighbours in high load | Interpolation bumps; usually a hand-edit error [assumed] | Smooth after checking which value is real |
 | Advance well above the sanity range for its class | Possible knock or wrong reference (crank vs cam deg, offset) | Ask for evidence: dyno data, knock logs, trigger offset check |
 | Knock control disabled, or thresholds never validated | No safety net | Validate frequency, window and threshold before load |
