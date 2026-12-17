@@ -117,10 +117,11 @@ E85: ethanol mass = 0.85 x 0.79 = 0.672 kg; gasoline mass = 0.15 x 0.74 = 0.111 
   the reduced flow down to viscosity, says it is usually ignored and lets the
   fuel table absorb it [src: hpa-flex-fuel-characteristics]. Size duty with
   the larger number.
-- Fuel density falls about 0.1 % per deg C for gasoline, a little more for
-  ethanol. A 60 to 70 deg C fuel temperature swing moves fuel mass by about 7 %
+- Fuel density falls about 0.12 % per deg C for gasoline and 0.11 % for
+  ethanol [src: mc-vcf-gasoline, mc-vcf-ethanol]. A 60 to 70 deg C fuel
+  temperature swing moves fuel mass by about 7 %
   [src: hpa-flex-fuel-characteristics]. Hot returned fuel and heat soak show
-  up as lean drift.
+  up as lean drift. Corrections are in [corrections.md](corrections.md).
 
 ## Octane: RON, MON, AKI and sensitivity
 
