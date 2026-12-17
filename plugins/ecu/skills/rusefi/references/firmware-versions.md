@@ -230,4 +230,4 @@ After every update, the human re-checks:
 8. Lua scripts: tick rate and CAN indexing changed in 2025. Retest.
 9. Keep the old tune, the old log and the old firmware file. Do not delete them for a week after a clean run.
 
-Do not update at the track, on poor power or over a weak USB cable, and never flash while the engine runs. Recovery and DFU can erase the tune [wiki: HOWTO-Update-Firmware]. The agent never flashes or writes. See [tuning-workflow.md](tuning-workflow.md).
+Do not update at the track, on poor power or over a weak USB cable, and never flash while the engine runs. Recovery and DFU can erase the tune [wiki: HOWTO-Update-Firmware]. The agent flashes or writes only when the user asks for it. See [tuning-workflow.md](tuning-workflow.md).

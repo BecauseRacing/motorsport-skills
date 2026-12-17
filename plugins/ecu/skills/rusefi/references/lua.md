@@ -17,7 +17,7 @@ Contents (read only the section you need):
 Lua runs inside the ECU for jobs the built-in features do not cover: custom CAN protocols, OEM
 modules, keypads, extra sensors, extra outputs and small control trims. Bus planning is in
 [can.md](can.md). Every function listed here exists in `firmware/controllers/lua/lua_hooks*.cpp`
-at commit 57e686f unless noted. A human loads and tests every script; propose scripts as text.
+at commit 57e686f unless noted. Propose scripts as text; load one only when the user asks ([SKILL.md](../SKILL.md), section 2).
 
 ## 1. Runtime model
 

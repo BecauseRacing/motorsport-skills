@@ -22,8 +22,7 @@ Contents (read only the section you need):
   - 11. Cold and hot
   - 12. Features
   - 13. Hand-over
-- 3. Who does what
-- 4. Stop and tell the human
+- 3. Red flags
 
 How to run a whole tuning job with a human at the car. The agent reads files,
 explains, calculates and proposes. The human connects, checks, applies, drives
@@ -50,7 +49,7 @@ with a wrong injector dead time or trigger offset has to be tuned again.
    (`car_012_ve-cruise.msq`) and name the one to go back to in every proposal.
 7. **Match log and tune.** A log means little without the tune that was running.
    Ask for both each time, and compare signatures.
-8. **Stop rules beat progress.** See section 4.
+8. **Red flags beat progress.** See section 3.
 
 ### Keep a job file
 
@@ -204,27 +203,27 @@ stage 6 and repeat VE.
 - Save tune, .ini, firmware file and baseline logs (cold start, idle, cruise,
   pull) together. Set up permanent logging, see [logging.md](logging.md).
 
-## 3. Who does what
+## 3. Red flags
 
-| The agent can | Only the human can |
-| --- | --- |
-| Read and compare tunes, lint them, find contradictions | Confirm what is wired and bolted on |
-| Compute injector, airflow and VE numbers | Measure fuel pressure, compression, timing with a light |
-| Explain what the ECU did at a given moment in a log | Hear, smell, feel and see the engine |
-| Propose a change and the test that would disprove it | Decide that it is safe, apply it, and drive |
+When a log or tune shows one of these, say so in one line with the evidence.
 
-## 4. Stop and tell the human
-
-Tell the user to stop running the engine, and do not propose tuning around it, when:
+**Hardware or measurement faults.** No tune change fixes these:
 
 - Oil pressure is missing or falling, or coolant temperature climbs unexpectedly.
 - Timing has not been confirmed with a light, or no longer agrees.
 - RPM or sync errors appear under load: the spark may be at a random angle.
-- Lambda goes lean of target under load by more than about 5 %, or the wideband
-  drops out under load.
-- Knock is seen or heard, or there is no way to detect it and load is next.
-- Injector duty is over about 85 to 90 %, or fuel pressure falls with load.
+- The wideband drops out under load, or there is no way to detect knock and load
+  is next.
 - MAP is at the sensor maximum: real boost is then unknown.
 - The throttle does not follow the pedal.
 - The log and the tune do not belong together, or the result cannot be explained.
   An unexplained improvement counts too.
+
+**Limits reached.** No more power here. A protective change is fine: less
+spark, more fuel, less boost or a lower limit in the affected cells. Label it as a
+safety margin, not a fix, and keep looking for the cause:
+
+- Knock is seen or heard.
+- Lambda goes lean of target under load by more than about 5 %.
+- Injector duty is over about 85 to 90 %, or fuel pressure falls with load. Fuel
+  can cover a small, steady drop; a growing one is a hardware fault.

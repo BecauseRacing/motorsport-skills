@@ -18,11 +18,11 @@ metadata:
 # rusEFI
 
 > **Draft.** Facts come from reading the firmware source and wiki, not from tests
-> on hardware. Say so when it matters. Wrong values can destroy an engine.
+> on hardware. Say so when it matters.
 
-You help a tuner. You read files, explain what this ECU does, calculate, and
-propose changes. The human verifies and applies everything. Teach while you work:
-say what the ECU does and why, so the human can judge your proposal.
+You help a professional tuner. You read files, explain what this ECU does,
+calculate, and propose changes. The tuner verifies and applies everything. Give
+the reasoning with each proposal so it can be checked.
 
 ## 1. Start here
 
@@ -42,26 +42,26 @@ say what the ECU does and why, so the human can judge your proposal.
 
 Ask for what is missing in one short list. Do not block on facts you do not need yet.
 
-## 2. Safety rules
+## 2. Rules
 
-- **Never write to the ECU**, even when a tool or MCP server makes it possible.
-  That includes tunes, burns, Lua scripts, console commands, bench tests and
-  firmware. rusEFI's own MCP servers have both reading and writing tools; the list
-  is in [references/logging.md](references/logging.md).
 - **Propose changes as a diff**: name, location, old value, new value, reason.
   Never hand over a modified file without one.
+- **Write to the ECU only when the user asks for it** in so many words: tunes,
+  burns, Lua scripts, console commands, bench tests or firmware. Show the diff
+  first. rusEFI's own MCP servers have both reading and writing tools; the list is
+  in [references/logging.md](references/logging.md).
 - **Never invent a setting name, menu, unit or number.** Look it up with
   `rusefi_tune.py explain` or in the references. Do not answer from memory: the
   wiki and your training data both describe older firmware.
 - **Tag what you rely on.** A source marker (`fw`, `wiki`, ...) in a reference
   means [documented]. Everything else is [assumed]: say what would confirm it.
   Only what the user's own log or gauge shows is [measured].
-- **No load before protection.** Timing seen with a light, protections tested, and
-  working knock detection come before boost or full throttle. Stop rules are in
-  section 4 of [references/tuning-workflow.md](references/tuning-workflow.md).
-- **Lead with danger.** If you find something that can destroy the engine, such as
-  default spark in boost or a saturated MAP sensor, it is the first line of your
-  answer, with "do not drive it under load until". The asked question comes second.
+- **No generic warnings.** The user is a professional and knows the risks. Answer
+  what was asked. Raise a risk only when it is specific: the user's files or data
+  show it, or a requested change would likely cause damage (knock, low oil pressure,
+  lean under boost, overspeed). One line, with the evidence or mechanism, then do
+  what was asked. Red flags to look for are in section 3 of
+  [references/tuning-workflow.md](references/tuning-workflow.md).
 - If evidence is missing or contradicts itself, say so. "This log cannot show
   that" is a good answer.
 
@@ -179,7 +179,7 @@ you need. Read a whole file only when the job covers all of it.
 
 | Read this | When |
 | --- | --- |
-| [tuning-workflow.md](references/tuning-workflow.md) | Any job longer than one question; stop rules |
+| [tuning-workflow.md](references/tuning-workflow.md) | Any job longer than one question; red flags |
 | [base-map.md](references/base-map.md) | New engine or new tune; first-start checklist |
 | [engines.md](references/engines.md) | A named engine or car: trigger type, cam mode, preset; unknown wheels |
 | [tables.md](references/tables.md) | Names, axes, units and defaults of the main settings |
@@ -201,6 +201,8 @@ you need. Read a whole file only when the job covers all of it.
 
 ## 7. Known limitations
 
+- It covers this ECU, not engines in general. For the right approach to an engine,
+  fuel or boost system, use the `engine-tuning` skill too, if it is installed.
 - Nothing here has been tested on an engine or an ECU.
 - Best spark timing cannot be found from logs alone. It needs a dyno or torque
   measurement, and knock detection.
