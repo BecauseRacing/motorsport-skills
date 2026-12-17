@@ -145,7 +145,7 @@ So that counter counts errors since the engine last stopped, not since boot.
 
 1. Find the engine's wheel in the "Trigger type" list ([wiki: All-Supported-Triggers]). A named
    OEM pattern carries its own TDC position, so the offset is usually near 0; the dialog says so.
-   Still verify with a timing light (section 4).
+   Still verify with a timing light (section 5).
 2. Generic crank wheel plus a cam phase sensor: crank on the primary input, `trigger_type` =
    60-2 / 36-1 / custom, `skippedWheelOnCam` = "On crankshaft", cam on `camInputs1`, `vvtMode1` =
    the matching cam pattern ("Single Tooth" for one tooth or one window) [wiki: Trigger]. This is

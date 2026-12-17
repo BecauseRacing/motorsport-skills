@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import csv
 import json
 import math
 import re
@@ -286,10 +287,12 @@ def _parse_info(info: bytes) -> Tuple[str, Optional[bytes]]:
 
 def _read_text(path: str, data: bytes) -> Log:
     log = Log(path)
+    if data.startswith(b"\xef\xbb\xbf"):  # UTF-8 byte-order mark (rusEFI's MslToCsv strips it too)
+        data = data[3:]
     text = data.decode("latin-1")
     lines = text.splitlines()
     info, i = [], 0
-    while i < len(lines) and (lines[i].startswith('"') or lines[i].startswith("#")
+    while i < len(lines) and (_is_info_line(lines[i]) or lines[i].startswith("#")
                               or not lines[i].strip()):
         if lines[i].strip() and lines[i].strip() != "#":
             info.append(lines[i].strip().strip('"'))
@@ -301,16 +304,26 @@ def _read_text(path: str, data: bytes) -> Log:
     if sep is None:
         raise LogError(f"{path}: cannot find the column separator in the header row")
     log.fmt = "msl" if sep == "\t" else "csv"
-    names = [h.strip().strip('"') for h in head.split(sep)]
+    names = [h.strip() for h in _split_cells(head, sep)]
     i += 1
     units = [""] * len(names)
     # optional units row: mostly non-numeric
+    has_units_row = False
     if i < len(lines):
-        parts = lines[i].split(sep)
+        parts = _split_cells(lines[i], sep)
         if not _looks_numeric_row(parts):
-            units = [u.strip().strip('"') for u in parts] + [""] * max(0, len(names) - len(parts))
+            units = [u.strip() for u in parts] + [""] * max(0, len(names) - len(parts))
             units = units[:len(names)]
+            has_units_row = True
             i += 1
+    # rusEFI's MslToCsv (MCP convert_log_to_csv) folds the units row into the header as
+    # "name (unit)" [repo: java_console/mcp_ecu/src/main/java/com/rusefi/mcp/MslToCsv.java:240-242].
+    # Recognised by its "Time (s)" column; split the units back out so names and aliases resolve.
+    split = [_UNIT_SUFFIX.fullmatch(nm) for nm in names]
+    if not has_units_row and any(m and m.group(1).lower() == "time" for m in split):
+        for k, m in enumerate(split):
+            if m:
+                names[k], units[k] = m.group(1), m.group(2)
     cols = [array("d") for _ in names]
     bad = 0
     for ln in lines[i:]:
@@ -348,6 +361,22 @@ def _read_text(path: str, data: bytes) -> Log:
     else:
         log.time = cols[ti]
     return log
+
+
+_UNIT_SUFFIX = re.compile(r"(.*\S)\s+\(([^()]*)\)")
+
+
+def _split_cells(line: str, sep: str) -> List[str]:
+    """One header/units row, honouring CSV quoting ("a, b" stays one cell)."""
+    return next(csv.reader([line], delimiter=sep), [])
+
+
+def _is_info_line(line: str) -> bool:
+    """A quoted line before the header is info text ("rusEFI ...", "Capture Date: ..."),
+    unless it holds several quoted cells: then it is a quoted CSV header row."""
+    if not line.startswith('"'):
+        return False
+    return all(len(_split_cells(line, s)) == 1 for s in ("\t", ",", ";"))
 
 
 def _looks_numeric_row(parts: Sequence[str]) -> bool:
@@ -1958,7 +1987,9 @@ def cmd_ve(args) -> int:
             continue
         # knock fuel trim is logged as an added fraction (0 = none); fuel uses 1 + it
         # [fw: controllers/engine_cycle/knock_controller.cpp:131]
-        trim = (stft[i] if stft else 1.0) * (ltft[i] if ltft else 1.0) * (1.0 + kft[i] if kft else 1.0)
+        # a blank cell (NaN) means no knock trim, like a blank STFT/LTFT cell in trim_mult
+        k = kft[i] if kft and math.isfinite(kft[i]) else 0.0
+        trim = (stft[i] if stft else 1.0) * (ltft[i] if ltft else 1.0) * (1.0 + k)
         f = (lm / tl[i]) * trim
         used += 1
         for r, c, w in cell_weights(ybins, xbins, y, x):

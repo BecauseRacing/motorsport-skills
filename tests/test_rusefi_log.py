@@ -210,6 +210,26 @@ class ReadTests(Case):
         self.assertEqual(list(log.col("RPM")), [1, 2])
         self.assertTrue(log.issues)
 
+    def test_bom_quoted_header_and_mcp_csv(self):
+        # .msl with a UTF-8 byte-order mark
+        log = rl.read_log(self.file("bom.msl", b'\xef\xbb\xbf"rusEFI x"\r\nTime\tRPM\r\ns\trpm\r\n0\t800\r\n'))
+        self.assertEqual(list(log.col("RPM")), [800])
+        # quoted CSV header row is a header, not an info line
+        log = rl.read_log(self.file("q.csv", '"Time","RPM","TPS"\n0,800,5\n0.5,900,6\n'))
+        self.assertEqual(log.names, ["Time", "RPM", "TPS"])
+        self.assertEqual(list(log.time), [0, 0.5])
+        # MslToCsv (MCP convert_log_to_csv): "name (unit)" headers, quoted when they hold a comma
+        csv = 'Time (s),RPM (rpm),"Fuel: a, b (%)",Lambda\n0.000,1000,1,1\n0.500,1100,2,1\n1.000,1200,3,1\n'
+        log = rl.read_log(self.file("conv.csv", csv))
+        self.assertEqual(log.names, ["Time", "RPM", "Fuel: a, b", "Lambda"])
+        self.assertEqual(log.units, ["s", "rpm", "%", ""])
+        self.assertEqual(list(log.time), [0, 0.5, 1.0])
+        self.assertEqual(list(rl.get(log, "rpm")), [1000, 1100, 1200])
+        self.assertFalse(log.issues)
+        # without a Time (unit) column, parenthesised names are left alone
+        log = rl.read_log(self.file("p.csv", "Time,Duty (2nd)\n0,1\n"))
+        self.assertEqual(log.names, ["Time", "Duty (2nd)"])
+
     def test_bad_input_is_one_line_exit_2(self):
         p = self.file("g.mlg", b"MLVLG\0\0\x09" + bytes(30))
         code, out, err = self.run_cli("info", p)
@@ -360,6 +380,13 @@ class VeTests(Case):
             code, txt, err = self.run_cli("ve", self.mlg(rows, MSQ, fields, "k%g.mlg" % kft), "--json")
             self.assertEqual(code, 0, err)
             self.assertAlmostEqual(self.cell(txt)["factor"], want, places=3)
+
+    def test_blank_knock_fuel_trim_counts_as_none(self):
+        fields = VE_FIELDS + [("Knock: Fuel trim when knock", "multiplier", "F32", 1.0, 0.0)]
+        rows = [r + [float("nan") if k % 50 == 0 else 0.0] for k, r in enumerate(ve_rows(400, factor=1.1))]
+        code, txt, err = self.run_cli("ve", self.mlg(rows, MSQ, fields, "kn.mlg"), "--json")
+        self.assertEqual(code, 0, err)
+        self.assertAlmostEqual(self.cell(txt)["factor"], 1.1, places=3)
 
     def test_imperial_tune_converts_map_to_psi(self):
         # 60 kPa = 8.70 psi; bins 4.35 / 8.70 / 14.5 psi, so the data must land in row 1
