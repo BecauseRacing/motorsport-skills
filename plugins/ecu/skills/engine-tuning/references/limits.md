@@ -147,7 +147,8 @@ The cut method matters as much as the threshold.
 ## Protections to have before the first load
 
 Order matters: each step relies on sensors checked in the one before.
-Run under load (dyno or road) only when all of the following are done.
+Run at high load ([method.md](method.md) stage 9) only when all of the
+following that apply are done.
 
 1. Sensors calibrated and checked: crank and cam sync, timing offset with a
    timing light, MAP against barometer at key-on, temperatures plausible,
@@ -170,13 +171,15 @@ Run under load (dyno or road) only when all of the following are done.
     a log can be explained ([log-analysis.md](log-analysis.md)).
 
 Items 1 to 5 (and 6 when boosted), plus a way to detect knock (item 9: at
-least logging or audio), are the minimum set. The rest matter for high load and
-long pulls.
+least logging or audio), are the minimum set for any running under load,
+including light-load tuning. The rest are needed before high load and long
+pulls.
 
 Fail-safe values when a sensor fails [assumed: common practice; check what the
-ECU offers in the ECU skill]: coolant and intake temperature default to a hot
-value (more fuel, less spark), MAP failure drops boost to wastegate spring and
-limits load, a failed knock sensor or knock channel applies a fixed retard and
+ECU offers in the ECU skill]: coolant defaults to a normal warm value; intake
+temperature defaults to a mid value for the fuel calculation (a hot one removes
+fuel on speed density), with spark retard and a boost limit applied separately;
+MAP failure drops boost to wastegate spring and limits load, a failed knock sensor or knock channel applies a fixed retard and
 a boost limit rather than running without knock control. Never let a failed
 sensor default to a value that removes a protection.
 
