@@ -118,7 +118,7 @@ def parse(raw: bytes, path: str = "") -> Tune:
     if root.tag != "MaxxECUSettingsFile":
         raise SaveError(f"{path}: root element is <{root.tag}>, not <MaxxECUSettingsFile>")
 
-    info = {e.tag: (e.text or "").strip() for e in root.find("Fileinfo") or []}
+    info = {e.tag: (e.text or "").strip() for e in root.iterfind("Fileinfo/*")}
     items, tables, scripts = {}, {}, {}
     for element in root:
         name = element.get("name", "")
