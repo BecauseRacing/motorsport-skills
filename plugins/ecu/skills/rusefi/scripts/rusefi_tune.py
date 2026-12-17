@@ -51,7 +51,7 @@ from typing import Dict, List, Optional, Tuple
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from rusefi_msq import (  # noqa: E402
-    LAMBDA_TABLE_STOICH, Constant, FileError, describe_kind, map_sensor_max, parse_bool, to_metric, Ini, Resolver, Tune, builtin_axes, format_number, is_afr,
+    KPA_TO_PSI, LAMBDA_TABLE_STOICH, Constant, FileError, describe_kind, map_sensor_max, parse_bool, to_metric, Ini, Resolver, Tune, builtin_axes, format_number, is_afr,
     is_imperial, load_axis_is_map, load_ini, load_msq, parse_msq, signature_parts, xml_escape)
 
 FW = "fw: "  # citation prefix; paths are under firmware/ at commit 57e686f
@@ -100,7 +100,11 @@ def metric(tune: Tune) -> bool:
 
 def to_native(tune: Tune, name: str, value: float, ini: Optional[Ini] = None) -> float:
     """Display value -> firmware native unit (kPa, deg C). Only differs when Imperial. Uses the .msq
-    units text (evaluated "psi"/"F" or the raw expression), else the .ini units expression."""
+    units text (evaluated "psi"/"F" or the raw expression), else the .ini units expression.
+    Load axes follow the load mode instead: apply can switch it and leave their stored units stale."""
+    prefix = LOAD_AXIS_PREFIX.get(name)
+    if prefix and is_imperial(tune):
+        return value / KPA_TO_PSI if load_axis_is_map(tune, prefix) else value
     c = tune.constants.get(name)
     units = (c.units if c else "") or ""
     if not units and ini and name in ini.constants:
