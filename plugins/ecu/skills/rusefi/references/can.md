@@ -4,7 +4,8 @@ Citations: see [sources.md](sources.md). No marker means [assumed].
 
 Use this file to plan the CAN side of an install from the list of devices on the bus. Work through
 section 12 (questionnaire) and section 11 (decision procedure), then check conflicts with
-`scripts/rusefi_can.py conflicts`. Lua details are in [lua.md](lua.md). Pinouts are in
+`scripts/rusefi_can.py conflicts`. Device defaults: section 15; OEM takeover: section 16; CANopen IDs: section 17.
+Lua details are in [lua.md](lua.md). Pinouts are in
 [hardware.md](hardware.md). Log setup is in [logging.md](logging.md).
 
 ## 1. Mechanism in one paragraph
@@ -31,6 +32,7 @@ queue drops the frame. A frame that has not left the controller within 100 ms is
 | Pin settings | `canTxPin`/`canRxPin`, `can2TxPin`/`can2RxPin` in "CAN Bus Communication". Two buses set to the same peripheral give a critical error [fw: hw_layer/drivers/can/can_hw.cpp:312] |
 | Transceiver, termination | Board specific. The code and wiki do not list on-board terminators per board. Ask, or measure: power off, ohmmeter CAN-H to CAN-L. About 60 ohm = two terminators, 120 = one, 40 = three. [wiki: CAN-Broadcast-for-Dashboards] says one 120 ohm at each physical end |
 | Nissan OEM buses | Can have three terminators [wiki: Nissan-121-variations] |
+| uaEFI (F4) CAN2 | Not usable as delivered: the second transceiver (TJA1051T and passives) is a solder option on the base board, fitted on uaEFI PRO [wiki: uaEFI]. Firmware defaults `can2TxPin` = PB13, `can2RxPin` = PB12 (MCU pins) [fw: config/boards/hellen/hellen_common.cpp:20]; keep those. Do not confuse them with connector pins B12/B13, which are coil 3 and coil 5 [fw: config/boards/hellen/uaefi/connectors/B.yaml:83]. The connector yaml lists only one CAN pair, D7 CAN-H / D8 CAN-L (CAN1) [fw: config/boards/hellen/uaefi/connectors/D.yaml:45]; where CAN2-H/L leave the board after fitting the transceiver is not in the yaml or wiki: read the schematic. Without the transceiver, CAN2 settings and Lua `txCan(2, ...)` raise no error but nothing reaches the wire ("CAN: Tx err" rises). Plan every bus on a base uaEFI as one bus (CAN1) unless the user confirms the solder work |
 
 A board with no CAN2 pins still accepts "Secondary CAN" in menus. Any transmit to a bus with no
 configured device raises a critical error ("CAN2 device not configured")
@@ -48,6 +50,7 @@ configured device raises a critical error ("CAN2 device not configured")
 | `verboseCan`, `verboseCan2`, `verboseCan3` "Verbose Can" | off | Print every RX and TX frame of that bus to the rusEFI console. For debugging only |
 | `canNbcType` "CAN dash type" | None | Dash or cluster emulation, section 5 |
 | `enableVerboseCanTx` "Enable rusEFI CAN broadcast" | off | rusEFI broadcast, section 4 |
+| `canBroadcastUseChannel` "rusEFI CAN data bus" | Primary CAN | Bus for the verbose broadcast AND the AiM preset. TunerStudio shows the field only while `enableVerboseCanTx` is on [fw: tunerstudio/generated/rusefi_uaefi.ini:12187]: to move AiM to CAN2, turn verbose on, set the bus, turn verbose off again; the value stays |
 | `enableExtendedCanBroadcast` "Board state broadcast" | off | Factory-test telemetry on 0x770000+ ext, section 9. Leave off in a car |
 | `imuType` "Inertia Measurement Unit" | None | CAN IMU input, section 7 |
 
@@ -114,6 +117,36 @@ Gotchas:
 - E90 sends speed and RPM with counters; E90, Nissan, Honda also send frames an OEM module
   normally owns. On a bus where that module is still present this is a duplicate ID (section 13).
 - A dash preset does not stop the verbose broadcast. Both run if both are enabled.
+
+### 5.1 AiM and MS byte layouts as sent
+
+Configure the dash from these tables, not from the vendor's protocol sheet: every 16-bit field is
+little-endian (low byte first), unsigned unless marked, raw = value x factor, rounded
+[fw: controllers/can/can_dash.cpp:462] [lib: util/include/rusefi/scaled_channel.h:43]. Fields sent as
+constant 0 are marked 0. A negative value in an unsigned field has no defined wire value.
+
+| AiM ID | bytes 0-1 | bytes 2-3 | bytes 4-5 | bytes 6-7 |
+| --- | --- | --- | --- | --- |
+| 0x5F0 | RPM x1 | TPS1 % x650 | pedal % x650 | vehicle speed kph x100 |
+| 0x5F1 | 0 (wheel FR) | 0 (FL) | 0 (RR) | 0 (RL) |
+| 0x5F2 | (IAT degC + 45) x190 | (CLT + 45) x190 | (fuel temp + 45) x190 | (oil temp + 45) x190 |
+| 0x5F3 | MAP mbar x10 | baro mbar x10 | oil pressure bar x1000 | injector fuel pressure bar x20 |
+| 0x5F4 | boost (MAP - baro) bar x10000, vacuum undefined | battery V x3200 | fuel flow L/h x100 | detected gear, signed |
+| 0x5F5 | 0 | 0 | 0 | fuel level % x100 |
+| 0x5F6 | lambda 1 x2000 | lambda 2 x2000 | 0 | 0 |
+| 0x5F7 | 0 | 0 | target lambda x2000 | target lambda x2000 |
+
+| MS ID (base 1512 fixed) | bytes 0-1 | bytes 2-3 | bytes 4-5 | bytes 6-7 |
+| --- | --- | --- | --- | --- |
+| 0x5E8 | MAP kPa x10, signed | RPM x1 | CLT degF x10, signed | TPS % x10, signed |
+| 0x5E9 | injection duration ms x1000 | same again (pw2) | IAT degF x10, signed | timing deg x10, signed |
+| 0x5EA | byte 0 AFR target x10, byte 1 AFR x10 (lambda x 14.7) | short-term trim factor x10, signed: 1.00 = no trim is sent as 10, not as a percent | 0 (EGT) | injection duration ms x10, signed |
+| 0x5EB | battery V x10 | 0 | 0 | byte 6 knock level x10, byte 7 0 |
+| 0x5EC | vehicle speed kph x10 | 0 | 0 | 0 |
+
+[fw: controllers/can/can_dash_ms.cpp:23]. A dash that expects the big-endian MS or AiM protocol
+shows wrong values: set it to little-endian (Intel) per channel, or use the verbose broadcast with
+the DBC, or write the frames in Lua [assumed: dash vendors' expected order not checked here].
 
 ## 6. CAN wideband controllers
 
@@ -208,7 +241,7 @@ Worst-case bits per frame, including stuffing and interframe space: 11-bit = 47 
 | Haltech preset | 895 | 24 % (at its usual 1 Mbit/s: 12 %) |
 | AiM preset | 800 | 22 % |
 | Honda K preset | 450 | 12 % |
-| WBO data frames | 1 frame per WBO per period [assumed 100 Hz; the WBO period constant is not in the source tree] | about 2.7 % per WBO if 100 Hz |
+| rusEFI WBO | 2 frames per WBO every 10 ms (data + diagnostic) = 200/s [wbo: for_rusefi/wideband_can.h:48] [wbo: firmware/can.cpp:253] | about 5.4 % per WBO |
 
 Keep total load under about 50 % [assumed; common practice so that low-priority IDs still get
 through]. `rusefi_can.py summary` prints load of a capture, `conflicts` adds rusEFI's share.
@@ -283,3 +316,67 @@ All of these formats are read by `scripts/rusefi_can.py`. Typical use:
 `summary capture.trc`, `compare off.trc on.trc --labels off,on`, `watch capture.trc --id 1F9 --bytes 2-3 --be`,
 `decode capture.trc --dbc rusEFI_CAN_verbose.dbc --base 0x300`, `conflicts capture.trc --msq tune.msq`,
 `find capture.trc --series log.csv --column RPM --offset-search`.
+
+## 15. Usual bitrates and default IDs of common devices
+
+Confirm every row against the device manual or a capture; many are configurable.
+
+| Device | Bitrate | IDs | Source |
+| --- | --- | --- | --- |
+| rusEFI WBO (F0 module, also on-board on Hellen/uaEFI) | 500 kbit/s fixed in its firmware | 11-bit 0x190 + 2 x index, +1; ECU status 0x0EF50000 (29-bit) | [wbo: firmware/boards/f0_module/port_shared.cpp:15] [wbo: for_rusefi/wideband_can.h:45] |
+| AEM X-series UEGO / EGT | 500 kbit/s [assumed] | 29-bit 0x180 + n (UEGO), 0x000A0305 + n (EGT) | [fw: controllers/sensors/impl/AemXSeriesLambda.cpp:39] |
+| Haltech-protocol dash | 1 Mbit/s, enforced by the rusEFI preset | 0x360-0x3EF, 0x470-0x472 | [fw: controllers/can/can_dash_haltech.cpp:15] |
+| AiM dash on the rusEFI AiM preset | set the dash to the bus rate; 1 Mbit/s and 500 kbit/s are both common [assumed] | 0x5F0-0x5F7 | section 5.1 |
+| MS-broadcast dash | 500 kbit/s [assumed] | 0x5E8-0x5EC | section 5.1 |
+| OBD-II tools | 500 kbit/s | request 0x7DF, reply 0x7E8 | [fw: controllers/can/obd2.h:11] |
+| CANopen keypad, Grayhill 3K | 250 kbit/s default | node set in the keypad | [fw: controllers/lua/examples/canopen-keypad.lua:1] |
+| CANopen keypad, Blink Marine PKP | 125 kbit/s, node 0x15 out of the box | 0x195 buttons, 0x215 LEDs, 0x715 heartbeat | [assumed; vendor defaults, check the manual] |
+| OEM powertrain buses (Ford, VAG, BMW PT-CAN, Nissan, Honda) | mostly 500 kbit/s | car specific | [assumed]; read the header of a capture |
+
+All nodes on one bus share one bitrate: a 125k keypad cannot sit on a 1M AiM bus. Change the
+keypad's rate (CANopen LSS or the vendor tool) or give it its own bus.
+
+## 16. Taking over an OEM cluster or body bus
+
+1. Capture the bus with the original ECU fitted: key on engine off, idle, a drive or rev sweep
+   (`.trc`, candump, SavvyCAN). Then capture key on with the original ECU unplugged.
+2. `rusefi_can.py compare with_ecu.trc no_ecu.trc --labels ecu,noecu`: IDs present only with the
+   ECU are the frames rusEFI (or Lua) must send. IDs present in both belong to other modules: never
+   send those.
+3. `rusefi_can.py signals with_ecu.trc`: ranks smooth 16-bit fields, groups of four (wheel
+   speeds, with an offset hint) and correlated pairs with their raw ratio; RPM and speed stand out
+   (RPM/speed changes in steps with the gear). Confirm with `watch --id ... --bytes ... --be`. If a
+   rusEFI log of the same drive exists, `find` correlates against "RPM". `summary` warns about clock
+   jumps and silent gaps: then rates are lower bounds.
+4. For each ECU-only ID: rate, DLC, which bytes change, counter and checksum (`summary`). Bytes that
+   never change are replayed as constants copied from the capture.
+5. Prefer a `canNbcType` preset when the car is on the list. Otherwise write the frames in Lua
+   ([lua.md](lua.md) 8.5): same ID, same DLC, same period, counters advancing, checksum computed.
+   Check the plan with `conflicts capture --tx-id ID:bus:period` for every Lua frame.
+6. Immobiliser, airbag, ABS and EPS frames often carry challenge-response or checksum schemes that a
+   replay cannot satisfy: expect warning lamps; the original immobiliser function is lost. Do not
+   copy a challenge-response frame byte for byte.
+7. Verify with a new capture: no duplicate IDs, period within a few ms of the original, the cluster
+   needle moves, no new warning lamps after 5 minutes.
+
+## 17. CANopen ID planning
+
+CANopen derives IDs from the node ID n (1..127): NMT 0x000; SYNC 0x080; EMCY 0x080 + n; TPDO1-4
+0x180/0x280/0x380/0x480 + n; RPDO1-4 0x200/0x300/0x400/0x500 + n; SDO 0x580 + n and 0x600 + n;
+boot-up and heartbeat 0x700 + n [assumed; CiA 301 predefined connection set]. Collisions with rusEFI:
+
+| Node IDs | Frames | Collides with |
+| --- | --- | --- |
+| 0x10-0x1F | TPDO1 0x190-0x19F | rusEFI WBO data 0x190-0x19F |
+| 0x20-0x2F | TPDO1 0x1A0-0x1AF | rusEFI WBO ID9-16 |
+| 0x00-0x0B | RPDO1 0x200-0x20B | verbose broadcast at default base, MS IO-box ID1 |
+| 0x68-0x6C | SDO 0x5E8-0x5EC | MS dash preset |
+| 0x70-0x77 | SDO 0x5F0-0x5F7 | AiM preset |
+| 0x60-0x76 | RPDO2 0x360-0x376 | Haltech preset |
+
+Pick a node ID whose whole block (0x080+n ... 0x700+n) is clear of every ID in the plan, for
+example 0x30-0x5F with rusEFI defaults, and run `rusefi_can.py conflicts` with `--tx-id` for every
+frame Lua will send. The ECU must send NMT start (0x000, data 01 n) after the keypad boots, or the
+keypad stays pre-operational and sends no button frames. The keypad's 0x700 + n frame is the
+boot-up message (data 00) once, then a periodic heartbeat (data 05 operational, 7F pre-operational):
+react to 00 and 7F, not to every frame.

@@ -37,10 +37,37 @@ in the Controller > Bench test dialog), loads the generic defaults, then the boa
 [fw: controllers/algo/engine_configuration.cpp:705-735]. The order inside is base engine, fuel,
 ignition, cranking [fw: controllers/algo/engine_configuration.cpp:409-412].
 
-**Base Tunes.** Controller > Base Tunes has buttons that load a whole engine preset: Honda OBD1,
-Miata NA6, Toyota 2JZ, VAG i5, Small Block Chevy, GM LS gen4, Fuel Bench. Reconnect afterwards
-to read the new values [ini: engineTypeDialog]. A preset sets pins for one particular board.
-Use it only if the board matches, and check every pin anyway.
+**Getting a tune file when the user has only an `.ini`, or nothing.** The script and
+`rusefi_tune.py` need a `.msq` from the user's own firmware. Its display units and table shapes
+decide what gets written. To get one:
+
+1. Flash the firmware, or keep the one on the ECU.
+2. Connect TunerStudio over USB and create a project. Detect finds the `.ini`, or the ECU shows
+   up as a USB drive that holds it [wiki: HOWTO-create-tunerstudio-project].
+3. Save the tune it reads with File > Save As. That fresh `.msq` holds the defaults with this
+   board's overrides.
+
+Without the hardware, an offline TunerStudio project on the matching `.ini` can save a tune.
+But it holds the `.ini` defaults, not the board's, so redo it once connected. With nothing at
+all, run the script with `--mixture-units` to see the numbers. Do not apply them until a real
+tune exists.
+
+**Base Tunes.** Controller > Base Tunes has buttons that load a whole engine preset. Reconnect
+afterwards to read the new values [ini: engineTypeDialog]. Presets are written for particular
+boards. Some only exist in some firmware builds. A build without the preset raises "Unexpected
+engine type" [fw: controllers/algo/engine_type_impl.cpp:448-452].
+
+| Button | Built into | Notes |
+| --- | --- | --- |
+| Honda OBD1 | all builds | pins (coil on a low-side output) set only on uaEFI; single coil, Denso MAP [fw: config/engines/honda_obd1.cpp:9-60] |
+| Miata NA6 | Hellen boards only [fw: controllers/algo/engine_type_impl.cpp:180-186] | |
+| Toyota 2JZ | all builds [fw: controllers/algo/engine_type_impl.cpp:427-428] | |
+| VAG i5 | Hellen 121 VAG, uaEFI, uaEFI121 [fw: controllers/algo/engine_type_impl.cpp:312-316] | |
+| Small Block Chevy, GM LS gen4 | uaEFI, uaEFI121, super-uaEFI, 8chan, Proteus [fw: controllers/algo/engine_type_impl.cpp:232-239] | |
+| Fuel Bench | all builds | injector flow bench, not an engine |
+
+Check every pin of a preset against the board pinout in [hardware.md](hardware.md) anyway.
+To go from an engine or car to its trigger, cam mode and preset, see [engines.md](engines.md).
 
 **rusEFI Online** holds hundreds of user tunes with engine code, cylinders, litres,
 compression and aspiration, and logs next to them [wiki: Basemap]. A tune from the same engine
@@ -60,7 +87,7 @@ code is the best shape reference. Re-enter injectors, sensors, trigger and limit
 | `ignitionTable` | generator with 35 deg max, +8 deg in vacuum | MAP clamped at 100 kPa, so no boost retard [fw: controllers/algo/defaults/default_ignition.cpp:58-79,127] |
 | `veTable` | built-in 16x16 shape, 49-121 % over 10-160 kPa | a shape, not this engine [fw: controllers/algo/defaults/default_fuel.cpp:113-133] |
 | `rpmHardLimit` | 7000 | too high for many old engines [fw: controllers/algo/defaults/default_base_engine.cpp:434] |
-| `boostCutPressure` | 300 kPa absolute | far above most first-boost targets [fw: controllers/actuators/boost_control.cpp:388] |
+| `boostCutPressure` | 300 kPa **absolute** | far above most first-boost targets [fw: controllers/actuators/boost_control.cpp:388] |
 | `map_sensor_type` | MPX4250 | wrong for a 1-bar or 3-bar sensor [fw: controllers/algo/engine_configuration.cpp:583] |
 | CLT/IAT calibration | NTC curve (board may change it) | warm-up and charge temperature wrong if the sensor differs [fw: controllers/algo/engine_configuration.cpp:500-502] |
 | `isPhaseSyncRequiredForIgnition` | no | sequential and COP run before cam sync (see trigger) |
@@ -83,7 +110,9 @@ Work top to bottom. Do not touch fuel tables before steps 1 to 4 are right.
    valid when stoich moves [wiki: Flex-Fuel]. Changing it later asks for a new TunerStudio project.
 2. **Trigger:** `trigger_type` (custom: `trigger_customTotalToothCount`,
    `trigger_customSkippedToothCount`), `skippedWheelOnCam`, `triggerInputPins1`, then cam:
-   `camInputs1`, `vvtMode1`. Details and offsets: [trigger.md](trigger.md).
+   `camInputs1`, `vvtMode1`. Engine or car to `trigger_type`, cam mode and preset:
+   [engines.md](engines.md). Details and offsets: [trigger.md](trigger.md). uaEFI input and output
+   pins: [hardware.md](hardware.md).
 3. **Outputs:** `injectionPins1`..`injectionPins12` and `ignitionPins1`..`ignitionPins12` in
    cylinder order (output N fires cylinder N; the firing order decides when), `fuelPumpPin`,
    idle and fan pins. Wasted spark uses only the outputs of the first half of the firing order
@@ -115,8 +144,10 @@ Work top to bottom. Do not touch fuel tables before steps 1 to 4 are right.
    `isCylinderCleanupEnabled` (flood clear: full throttle cuts cranking fuel) [fw: controllers/algo/defaults/default_cranking.cpp:6-30].
 10. **Idle:** `idleMode` Open Loop first, valve type and pin, `cltIdleCorrTable` and
     `cltCrankingCorr` so the engine gets air while cranking, `cltIdleRpm`. See [idle.md](idle.md).
-11. **Protection:** `rpmHardLimit`, `boostCutPressure` (about 15-20 kPa above the boost
-    target), `maxInjectorDutySustained`, oil pressure (`minOilPressureAfterStart`,
+11. **Protection:** `rpmHardLimit`, `boostCutPressure`. This is **absolute** pressure,
+    compared directly with MAP [fw: controllers/limp_manager.cpp:181-186], so 1 bar of boost at
+    sea level is about 201 kPa. The script writes peak MAP + 20 kPa [assumed], capped 10 kPa
+    under the MAP sensor top. 0 disables it. `maxInjectorDutySustained`, oil pressure (`minOilPressureAfterStart`,
     `enableOilPressureProtect`), `lambdaProtectionEnable` once the wideband is trusted. See
     [protection.md](protection.md).
 12. **Logging:** SD card and TunerStudio log from the first crank. See [logging.md](logging.md).
@@ -235,18 +266,20 @@ Key output (re-run after the review fixes; numbers unchanged):
   small-pulse data.
 - WOT at 181 kPa: 11.2 ms, 44 % duty at 4700 rpm and 68 % at 7600 rpm.
 - The 220 hp target needs 397 cc/min at 85 % duty, so the 550s run about 61 %.
-- MPX4250 usable to about 245 kPa: OK for 181 kPa.
+- MPX4250 usable to about 245 kPa: OK for 181 kPa. Boost cut 201 kPa **absolute**
+  (181 + 20 kPa margin).
 - Axes: RPM 650, 900, 1400 ... 7100, 7600. Load 20, 31 ... 89, 100, 112 ... 188, 200 kPa.
 - Spark: WOT basis 23 deg at 100 kPa, falling to 5-8 deg at 200 kPa. Lambda 1.0 to 70 kPa,
   0.86 at 100 kPa, 0.78 at peak boost.
 
-`basemap.json` then holds `cylindersCount`, `displacement`, `rpmHardLimit`, `injector_flow`,
+`basemap.json` then holds `cylindersCount`, `displacement`, `rpmHardLimit`, `map_sensor_type`
+(MPX4250), `boostCutPressure` (201), `injector_flow`,
 `fuelReferencePressure`, `injectorCompensationMode`, `stoichRatioPrimary`, `fuelAlgorithm`
 (Speed Density), `veOverrideMode`, `afrOverrideMode` and `ignOverrideMode` (None, so all three
 tables follow MAP), the three axes pairs, `veTable`, `lambdaTable`, `ignitionTable`, `crankingCycleBaseFuel` (27 mg) and
 `primeValues`, each with a reason. Review it with `rusefi_tune.py` and let the human apply it.
-Then still do by hand: trigger, pins, `ignitionMode`, dwell, sensor calibrations, idle,
-`boostCutPressure` (about 200 kPa here) and dead-time table. Leave boost control off and the
+The report ends with "You must still set by hand": firing order, trigger, pins, `ignitionMode`,
+dwell, dead-time table, sensor calibrations, wideband, idle, oil protection and knock. Leave boost control off and the
 wastegate on its spring until fuelling and knock detection are proven.
 
 Common mistakes seen when coming from other ECUs:
@@ -259,3 +292,37 @@ Common mistakes seen when coming from other ECUs:
 - Leaving the default axes. They stop at 4700 rpm before the last bin, and the spark load stops
   at 120 kPa.
 - Tuning spark with fixed mode left on, or trusting `fixedModeTiming`.
+
+## 7. Command sheet for the user
+
+Run these from the skill folder, with Python 3.9 or later. Nothing here talks to the ECU; you
+apply the result in TunerStudio.
+
+```
+# 1. Get your tune: connect TunerStudio, File > Save As -> current.msq.
+#    Get the matching .ini (the command below prints where to find it).
+python scripts/rusefi_tune.py info current.msq
+
+# 2. Write the engine facts with units on every pressure, then preview the numbers.
+python scripts/rusefi_basemap.py --engine-file engine.json --msq current.msq --ini board.ini
+
+# 3. Write the changes file and read the report, especially warnings and "set by hand".
+python scripts/rusefi_basemap.py --engine-file engine.json --msq current.msq --ini board.ini \
+    --out basemap.json
+
+# 4. Show every change before anything is written.
+python scripts/rusefi_tune.py apply current.msq basemap.json -o basemap.msq --ini board.ini --dry-run
+
+# 5. Write a NEW tune; current.msq is never changed.
+python scripts/rusefi_tune.py apply current.msq basemap.json -o basemap.msq --ini board.ini
+
+# 6. Lint the result and fix errors before loading it.
+python scripts/rusefi_tune.py check basemap.msq --ini board.ini
+python scripts/rusefi_tune.py diff current.msq basemap.msq --ini board.ini
+
+# 7. Set the "set by hand" items in TunerStudio, then work through section 5 before cranking.
+```
+
+In TunerStudio, open `basemap.msq` with File > Open (it asks to load it into the ECU), then burn.
+Keep `current.msq` as the way back. Checked end to end on a uaEFI Pro tune from 2026-09: apply
+and check ran with 0 errors.

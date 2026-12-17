@@ -135,6 +135,14 @@ Limits and traps:
 - The Lua clock is not exact. Timing-critical frames (cluster counters at 10 ms) jitter by a few ms;
   verify with a capture and `rusefi_can.py summary`.
 - A script that writes a sensor already configured in TunerStudio fails at `Sensor.new`.
+- Decide on the sensor, not on a cached Lua copy. A script that stores `kph` in a variable and also
+  feeds `Sensor.new("VehicleSpeed")` keeps using the last `kph` when the frames stop, while the sensor
+  correctly goes invalid after its timeout. Read `getSensor("VehicleSpeed")` (nil when stale) for every
+  decision and every frame you forward.
+- A Lua bus number only works if that bus has a transceiver. On a base uaEFI CAN2 is not fitted:
+  `txCan(2, ...)` and `canRxAdd(2, ...)` fail silently ([can.md](can.md) section 2).
+- CANopen: 0x700 + node is the boot-up frame and then the periodic heartbeat. Code that "restarts on
+  0x700 + node" must look at data byte 1 (00 boot-up, 7F pre-operational), see 8.3.
 
 ## 7. Never do from Lua
 
@@ -151,7 +159,10 @@ Limits and traps:
 - Never call `startCrankingEngine()` without explicit driver input and interlocks.
 - Never leave `enableCanTx(false)` in a script on a car with a CAN wideband.
 
-## 8. Recipes (checked against the hook code by reading; not run on hardware)
+## 8. Recipes
+
+Run in the firmware's own Lua interpreter (32-bit numbers, `math` only) with stand-ins for the ECU
+functions, including lost messages and held buttons. Not run on hardware.
 
 ### 8.1 Broadcast to a dash with scaling
 
@@ -200,25 +211,45 @@ and the oil channel to confirm.
 ### 8.3 CANopen keypad
 
 ```lua
--- 2-button CANopen keypad, node 0x15, CAN1. Check IDs and bit layout in the keypad manual.
-local BUS, NODE = 1, 0x15
-local last, mapMode = 0, 0
-local function startNode() txCan(BUS, 0x000, 0, {0x01, NODE}) end  -- NMT start
-startNode()
-canRxAdd(BUS, 0x700 + NODE, function(bus, id, dlc, data) startNode() end) -- keypad rebooted
-canRxAdd(BUS, 0x180 + NODE, function(bus, id, dlc, data)
-  local b = data[1]
-  local pressed = b & ~last
-  if (pressed & 0x01) ~= 0 then mapMode = 1 - mapMode end   -- button 1 toggles
-  last = b
-  setLuaGauge(1, mapMode)                                   -- use as GPPWM/table input
-  setLuaGauge(2, (b & 0x02) ~= 0 and 1 or 0)                -- button 2 momentary
-  txCan(BUS, 0x200 + NODE, 0, {mapMode, 0, 0, 0, 0, 0, 0, 0}) -- LED frame, keypad specific
+-- CANopen keypad on CAN1. Node ID: pick one whose whole block is free (can.md section 17).
+-- The common factory node 0x15 sends buttons on 0x195 = rusEFI WBO data range: re-address it.
+-- Button bits: check with a capture.
+local BUS, NODE = 1, 0x35
+local last, mapMode, launchArm = 0, 0, 0
+local alive, nmt = Timer.new(), Timer.new()
+local seen = false
+local function startNode() txCan(BUS, 0x000, 0, {0x01, NODE}) end   -- NMT "start remote node"
+-- 0x700+n: boot-up (data 00) once, then heartbeat (05 operational, 7F pre-operational)
+canRxAdd(BUS, 0x700 + NODE, function(bus, id, dlc, data)
+  if dlc >= 1 and (data[1] == 0x00 or data[1] == 0x7F) then startNode() end
 end)
-function onTick() end
+canRxAdd(BUS, 0x180 + NODE, function(bus, id, dlc, data)          -- TPDO1: button bitmap
+  if dlc < 1 then return end
+  local b = data[1]
+  local pressed = b & ~last & 0xFF                                 -- rising edges only
+  last = b
+  alive:reset()
+  if not seen then seen = true; return end                         -- first frame sets the baseline
+  if (pressed & 0x01) ~= 0 then mapMode = 1 - mapMode end
+  if (pressed & 0x02) ~= 0 then launchArm = 1 - launchArm end
+end)
+function onTick()
+  if not seen and nmt:getElapsedSeconds() > 1 then nmt:reset(); startNode() end
+  local lost = (not seen) or alive:getElapsedSeconds() > 1.0       -- keypad silent: safe state
+  if lost then launchArm = 0; seen = false end
+  if (getSensor("Rpm") or 0) < 100 then launchArm = 0 end          -- disarm when stopped
+  setLuaGauge(1, mapMode)                                           -- inputs for GPPWM / tables
+  setLuaGauge(2, launchArm)
+  setLaunchTrigger(launchArm)                                       -- integer 0/1, not a boolean
+end
 ```
-The NMT start, 0x180 + node button frame and 0x200 + node LED frame follow common CANopen
-practice [assumed; confirm in the keypad manual, the rusEFI example uses 0x180 + node].
+Rules this follows: start the node at boot-up and when it reports pre-operational, but not on every
+heartbeat; never reset the button baseline on a heartbeat (a held button would toggle again); take
+edges only after a baseline frame; treat silence as "all off". The 1 s keypad timeout assumes the
+keypad sends its button frame periodically or has a heartbeat under 1 s; if it sends only on change,
+use the heartbeat frame to reset `alive` instead [assumed; check the keypad's transmit type in a
+capture]. LED feedback goes to RPDO1 0x200 + n, keypad specific. `setLaunchTrigger` needs
+`launchActivationMode` = "Lua"; see section 9 for the speed condition.
 
 ### 8.4 Gateway between two buses with rewrite
 
@@ -281,3 +312,20 @@ end
 ```
 Every action driven by CAN data goes in the "not stale" branch, and the stale branch restores neutral
 values. Log "Lua: Gauge 8" to see dropouts.
+
+## 9. Launch control and vehicle speed from Lua
+
+- `setLaunchTrigger(0|1)` is the switch input only when `launchActivationMode` = "Lua"
+  [fw: controllers/algo/launch_control.cpp:38]. Launch still needs RPM, TPS and speed conditions.
+- Speed condition: with `launchSpeedThreshold` = 0 speed is ignored and launch works without any
+  vehicle speed sensor [fw: controllers/algo/launch_control.cpp:50]. With a value above 0 (default 30
+  kph [fw: controllers/algo/engine_configuration.cpp:511]) launch is allowed only while "Vehicle Speed"
+  is valid AND below the threshold [fw: controllers/algo/launch_control.cpp:55]: an invalid or missing
+  speed blocks launch. That is the safer choice when a CAN speed source exists.
+- `Sensor.new("VehicleSpeed")` succeeds only when nothing else provides the sensor: no
+  `vehicleSpeedSensorInputPin` [fw: init/sensor/init_vehicle_speed_sensor.cpp:21] and `enableCanVss`
+  off (CAN VSS registers it) [fw: controllers/can/can_vss.cpp:209]. Call `:setTimeout(ms)` so it goes
+  invalid when the source frames stop (default 100 ms is shorter than many ABS frame gaps: use 3 to 5
+  times the frame period). Keep the object referenced from a callback or a global.
+- The Lua speed then feeds everything that reads vehicle speed: launch, DFCO, gear detection, the
+  verbose and AiM frames, OBD.

@@ -85,6 +85,12 @@ The extra conditions are not checked once logging is running. TPS uses `Tps1`, M
 
 Readout `sdLoggingState` ("SD: Logging state"): 0 not in ECU mode, 1 suppressed, 2 failed, 3 unconditional, 4 active, 5 stop delay, 6 waiting for RPM, 7 waiting for TPS/MAP/VSS, 8 button off [fw: controllers/algo/engine_types.h:430].
 
+Choosing start and stop RPM for track sessions. The rule is evaluated every slow-callback pass on "RPM"; start latches at `rpm >= sdLogStartRpm`, and stop needs RPM below `sdLogStopRpm` for `sdLogStopDelay` seconds without interruption (any reading at or above stop restarts the delay) [fw: controllers/modules/sd_log_trigger/sd_log_trigger.cpp:65].
+- The defaults 800/700 sit at a typical idle. An engine that idles at 750 after a cold start or with a low `cltIdleRpm` target never starts a log until revved, and an idle dipping under 700 for 30 s in the pits ends the file. Put start below the lowest idle you expect and above cranking speed, about 60 to 70 % of the idle target (for an 850 rpm idle: start 500, stop 300). [assumed] Check the cranking RPM in a log first: if start is below cranking speed, every failed crank makes a file.
+- `sdLogStopDelay` (0..255 s): use 60 to 120 s for track days, so a stall or a pit restart stays in one file and a slow pit lane at idle is kept. Use 5 to 10 s only for short dyno or road pulls. [assumed]
+- Stop at 0 means RPM is never below it: the file runs until the card leaves ECU mode or power goes, which risks an unclosed file (section 6). Start at 0 makes the rule always true, the same as unconditional logging but with state 4.
+- Do not use `sdLogMinVss` for track logging unless vehicle speed is valid at the pit exit; it only gates the start.
+
 Each session is its own file. For a WOT pull: set start RPM near the pull start, stop delay 5 to 10 s, and `sdLogMinTps` 90. [assumed] Check on the bench with `sdLoggingState`.
 
 ## 4. File names, index file, time

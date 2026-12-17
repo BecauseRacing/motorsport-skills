@@ -10,11 +10,15 @@ then to the next log to record. Channel meanings and code tables are in
 
 Tool: `scripts/rusefi_log.py` (run with `--help`). Order of work:
 
-1. `info LOG`: rate, gaps, reboots, tune CRC, time in each engine state.
-2. `events LOG`: sync errors, warnings, cuts, voltage dips, lean under load, knock, duty.
-3. `show` / `stats` with `--where` and `--from/--to` around each event.
-4. `rusefi_log.py ve`, `rusefi_log.py track idle|boost|etb|lambda|vvt1`, `rusefi_log.py tipin` for the tuning questions.
-5. Propose a change as a diff, say what log proves it worked.
+1. `rusefi_log.py match LOG --tune TUNE`: does the log belong to this tune? It compares the logged
+   VE, target lambda and timing with the tune tables, limits seen acting (cut codes vs
+   `rpmHardLimit`, `boostCutPressure`) and the signatures. Mismatch: stop and ask for the right pair.
+2. `info LOG`: rate, gaps, reboots, tune CRC, time in each engine state.
+3. `events LOG --tune TUNE`: sync errors, warnings, cuts, voltage dips, lean under load, knock,
+   duty, MAP or lambda stuck at a sensor limit.
+4. `show` / `stats` with `--where` and `--from/--to` around each event.
+5. `rusefi_log.py ve`, `rusefi_log.py track idle|boost|etb|lambda|vvt1`, `rusefi_log.py tipin` for the tuning questions.
+6. Propose a change as a diff, say what log proves it worked.
 
 ## 1. Judge the data first
 
@@ -22,11 +26,12 @@ Do these checks before you believe any channel. Stop and ask for a better log wh
 
 | Check | How | Failing means |
 |---|---|---|
-| Right tune | "Tune CRC16" constant; "needBurn" 0; `rusefi_log.py ve` reports few "logged VE != tune VE" rows | Analysis against the wrong `.msq`. Ask for the tune that was running, or extract it from a PC `.mlg` |
-| One session | `info`: no time resets, no "Uptime" drop | A reboot splits the log. Analyse the parts separately, then diagnose the reboot (section 3.17) |
+| Right tune | `rusefi_log.py match` says match; "Tune CRC16" constant; "needBurn" 0 | Analysis against the wrong `.msq`. Ask for the tune that was running, or extract it from a PC `.mlg` |
+| One session | `info`: no time resets, no "Uptime" drop | A reboot splits the log. Analyse the parts separately, then diagnose the reboot (section 3.14) |
 | Rate fits the question | Median step: SD default 50 Hz [fw: controllers/algo/engine_configuration.cpp:402]; TS about 100 Hz | 20 ms cannot show a single misfire or tooth error. Use the tooth logger or a trigger log for those ([trigger.md](trigger.md)) |
 | Gaps | `info` gap list; "SD: Logging state" | Missing time around the event. SD loses up to about 10 records on power loss [fw: hw_layer/mmc_card.cpp:1435] |
 | Sensors valid | "Error: CLT", "Error: MAP", "Error: TPS"... all 0; no jumps to exactly 0 (`events` kind `sensor-dropout`) | An invalid sensor is logged as 0, and the fuel and idle maths run on fallback values |
+| Sensors in range | `events` kinds `map-saturated`, `lambda-pinned` | Above the sensor range the true value is unknown (section 3.18) |
 | Wideband works | "Lambda" moves with load; not stuck; 0 means not ready | Every fuel conclusion fails. With a CAN wideband also check "WBO1: State code" = 2 (TunerStudio log only) |
 | Lambda lag | In `rusefi_log.py tipin`, lambda moves about 0.05 to 0.3 s after TPS | Without a shift, transients look like VE errors. `ve --lambda-delay` handles it |
 | Warm engine | "CLT" above about 70 C and "Fuel: CLT correction" near 1 for VE work | Warm-up enrichment hides VE error; do not tune VE cold |
@@ -109,6 +114,9 @@ Each block: look at, tell apart, act, next log.
     [fw: controllers/trigger/trigger_decoder.cpp:606].
   - +1 steps: tooth count mismatch, wrong wheel setting or a damaged tooth.
   - Ordering errors: same edge twice, VR polarity or the wrong edge [fw: controllers/trigger/trigger_decoder.cpp:553].
+  - `rpm-spike` marked "single step" (RPM jumps once and stays): usually not the trigger but a
+    break in the log itself (records dropped, files joined) or a real sudden change such as a cut
+    or a clutch. Check "Time" steps and cut codes first. "Spike that returns" is the noise pattern.
   - Only at high RPM: VR signal too large or threshold; only at cranking: VR too small or the wheel gap.
   - Coincides with ignition events or a voltage dip: EMI or grounds. Human check: shielding, coil grounds.
   - Phase re-sync while running: cam signal noise, or `vvtOffsets1` near a decision edge.
@@ -249,6 +257,26 @@ plateau.
 - Tell apart: very rich and slow to fire = hot cranking fuel too high (`crankingCycleBaseFuel` at
   high CLT) or leaking injector (human); lean stumble = vapour, more hot-start fuel or the prime.
 - Next log: warm restart after a 10-minute soak.
+
+### 3.18 MAP sensor saturated (boost above the sensor range)
+
+- Signature: "MAP" and "Fuel: Load" flat at one value while RPM keeps rising at full throttle, and
+  lambda drifts lean. `events --tune` reports `map-saturated` with the sensor's rated top
+  (`map_sensor_type` preset, or `map_sensor_highValue` for a custom sensor)
+  [fw: init/sensor/init_map.cpp:44]. An MPX4250 tops out at 250 kPa. Without a tune the plateau
+  itself is used as the ceiling [assumed].
+- Why it matters: speed density computes air mass from the clipped MAP, so fuel stops rising while
+  real boost keeps climbing: the engine goes lean. A `boostCutPressure` at or above the ceiling can
+  never trigger, and closed-loop boost control sees a false "at target".
+- Tell apart: boost control holding its target ("Boost: Target" flat, MAP equals it, lambda steady)
+  is not saturation. Lambda leaning on the plateau with no target to hold is.
+- Act: stop pulls now. Reduce boost to wastegate spring pressure (human). Fit a sensor with a
+  higher range and set `map_sensor_type` (or `map_sensor_lowValue`, `map_sensor_highValue`,
+  `mapLowValueVoltage`, `mapHighValueVoltage`). Then recheck that `veLoadBins` reach the new boost,
+  and set `boostCutPressure` below the sensor's top.
+- Lambda pinned at a sensor limit (`lambda-pinned`): the wideband is at the end of its range or not
+  reporting, so the real mixture is unknown. Treat it like a failed sensor.
+- Next log: the same pull at spring pressure, with the new sensor.
 
 ## 4. Common mistakes
 
