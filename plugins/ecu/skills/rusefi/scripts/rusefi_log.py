@@ -1711,8 +1711,11 @@ def _to_psi(col: List[float]) -> List[float]:
     return [v * rusefi_msq.KPA_TO_PSI if math.isfinite(v) else v for v in col]
 
 
-def ve_axis(log: Log, tune) -> Tuple[List[float], str]:
-    """Values for the VE table Y axis in the units of the .msq bins, and a description."""
+def ve_axis(log: Log, tune, imperial_psi: bool = True) -> Tuple[List[float], str]:
+    """Values for the VE table Y axis in the units of the .msq bins, and a description.
+
+    imperial_psi=False keeps MAP in kPa on Imperial tunes, for bins with a fixed scale
+    of 1 such as idleVeLoadBins."""
     override = _str(tune, "veOverrideMode", "None")
     algo = _str(tune, "fuelAlgorithm", "Speed Density")
     if override == "MAP":
@@ -1729,7 +1732,7 @@ def ve_axis(log: Log, tune) -> Tuple[List[float], str]:
             col, why = must(log, "map"), '"MAP" (Speed Density, no "Fuel: Load"; ignores useCompensatedMap)'
         else:
             raise LogError(f'fuelAlgorithm {algo}: the log needs the "Fuel: Load" channel')
-    if _map_axis_mode(override, algo) and rusefi_msq.is_imperial(tune):
+    if imperial_psi and _map_axis_mode(override, algo) and rusefi_msq.is_imperial(tune):
         col = _to_psi(col)
         why += ", converted kPa -> psi (Imperial tune)"
     return col, why
@@ -1790,8 +1793,8 @@ def cmd_ve(args) -> int:
             ycol = must(log, "tps")
         elif ov == "MAP":
             ycol = must(log, "map")
-        else:  # the idle table then uses the main VE load axis
-            ycol, _ = ve_axis(log, tune)
+        else:  # the idle table then uses the main VE load, but its bins stay in kPa on Imperial
+            ycol, _ = ve_axis(log, tune, imperial_psi=False)
         why = f"idle VE axis (idleVeOverrideMode = {ov}; idleVeLoadBins are plain load units)"
     else:
         ycol, why = ve_axis(log, tune)

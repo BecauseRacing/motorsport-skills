@@ -415,6 +415,21 @@ class VeTests(Case):
         code, txt, _ = self.run_cli("ve", self.mlg(rows, old, fields, "o.mlg"), "--json")
         self.assertAlmostEqual(json.loads(txt)["rejected"].get("idling (separate idle VE)"), 200, delta=6)
 
+    def test_imperial_idle_ve_axis_stays_in_kpa(self):
+        # idleVeLoadBins have a fixed scale of 1, so on an Imperial Speed Density tune the
+        # 60 kPa idle samples must land on the 60 row, not be converted to 8.7 psi
+        fields, rows = self.idle_fields_rows()
+        imp = self.IDLE_MSQ.replace(" 30.0 100.0 ", " 30.0 60.0 ").replace(
+            '<constant name="useSeparateVeForIdle">',
+            '<constant name="useMetricOnInterface">"Imperial"</constant>\n'
+            '<constant name="useSeparateVeForIdle">', 1)
+        code, txt, err = self.run_cli("ve", self.mlg(rows, imp, fields, "i.mlg"),
+                                      "--json", "--table", "idleVeTable")
+        self.assertEqual(code, 0, err)
+        cells = json.loads(txt)["cells"]
+        self.assertGreater(sum(c["weight"] for c in cells if c["row"] == 1), 150)
+        self.assertLess(sum(c["weight"] for c in cells if c["row"] == 0), 1)
+
     def test_trims_without_units_are_percent(self):
         msl = "Time\tSTFT: Bank 1\n0\t0.77\n0.1\t1.2\n0.2\t-0.5\n"
         log = rl.read_log(self.file("t.msl", msl))
