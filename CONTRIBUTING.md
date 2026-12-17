@@ -18,6 +18,10 @@ guessed one: leave a TODO.
 | [measured] | Observed on real hardware | Firmware version and conditions |
 | [assumed] | Anything else | What would confirm it |
 
+A skill with many facts may define a short citation marker in its `sources.md`,
+as [rusefi](plugins/ecu/skills/rusefi/references/sources.md) does. A fact with a
+marker is then [documented], and a fact without one is [assumed].
+
 This includes facts written by an AI tool. Without a source you have checked
 yourself, they are [assumed].
 
@@ -71,6 +75,13 @@ python tools/check_discovery.py     # runs npx skills
 ```
 
 CI runs the same commands on every push and pull request.
+
+The `rusefi` skill cites lines of the rusEFI firmware. If you change it and have
+the firmware and wiki repositories, also check that every citation still exists:
+
+```shell
+python tools/check_rusefi_sources.py --firmware <rusefi> --wiki <rusefi_documentation>
+```
 
 ## Release
 
