@@ -191,6 +191,17 @@ class ParserTests(Base):
         self.assertEqual(msq.eval_expr("1 + 2 * 3 == 7 && !0", lambda n: 0), 1.0)
         self.assertEqual(msq.eval_expr("cylindersCount >= 4 ? 10 : 20", lambda n: 4.0), 10)
 
+    def test_maintained_value_beats_stale_stored_copy(self):
+        # rusEFI's load-axis unit index is recomputed by TunerStudio; a saved pcVariable can be stale.
+        ini = msq.parse_ini_text(INI + "\n[PcVariables]\n\tloadIdx = scalar, U08, \"\", 1, 0, 0, 3, 0, noMsqSave\n"
+                                 "[ConstantsExtensions]\n\tdefaultValue = loadIdx, 1\n"
+                                 "\tmaintainConstantValue = loadIdx, { useMetricOnInterface }\n")
+        self.assertIn("loadIdx", ini.maintained)
+        imp = msq.parse_msq(b'<msq><constant name="useMetricOnInterface">"Imperial"</constant>'
+                            b'<pcVariable name="loadIdx">1.0</pcVariable></msq>')
+        self.assertEqual(msq.Resolver(ini, imp).value("loadIdx"), 0.0)
+        self.assertEqual(msq.Resolver(ini, None).value("loadIdx"), 1.0)  # no tune: the default
+
     def test_builtin_axes(self):
         names = {"veTable", "veRpmBins", "veLoadBins", "cltFuelCorr", "cltFuelCorrBins",
                  "boostTableOpenLoop", "boostRpmBins", "boostOpenLoopLoadBins"}
@@ -299,6 +310,17 @@ class CliTests(Base):
         t = msq.load_msq(out)
         self.assertEqual(t.get("injector_flow"), 550.0)
         self.assertEqual(t.get("firingOrder"), "1-2")
+
+    def test_apply_fills_self_closing_text_setting(self):
+        p = self.write("e.msq", MSQ.replace('<constant name="fanPin">"NONE"</constant>',
+                                            '<constant name="vehicleName"/>'), "latin-1")
+        ch = self.changes({"changes": [{"name": "vehicleName", "value": "Škoda <1>"}]})
+        out = self.dir / "e2.msq"
+        code, _, err = self.run_cli("apply", p, ch, "-o", out)
+        self.assertEqual(code, 0, err)
+        new_b = out.read_bytes()
+        self.assertIn(b'<constant name="vehicleName">"&#352;koda &lt;1&gt;"</constant>', new_b)
+        self.assertEqual(msq.load_msq(out).get("vehicleName"), "Škoda <1>")
 
     def test_apply_whole_curve(self):
         ch = self.changes({"changes": [{"name": "veRpmBins", "table": [700, 3500, 7000]}]})

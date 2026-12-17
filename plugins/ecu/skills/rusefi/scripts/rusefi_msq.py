@@ -421,6 +421,7 @@ class Ini:
     menu: Dict[str, List[Tuple[str, str]]] = field(default_factory=dict)  # target -> [(path, condition)]
     requires_power_cycle: List[str] = field(default_factory=list)
     default_values: Dict[str, str] = field(default_factory=dict)
+    maintained: Dict[str, str] = field(default_factory=dict)  # maintainConstantValue expressions
 
     def axes_for(self, name: str) -> Optional[Tuple[str, str]]:
         """(xBins, yBins) for a table, (xBins, '') for a curve's y array, or None."""
@@ -677,6 +678,9 @@ def parse_ini_text(text: str, path: Optional[str] = None,
             elif key == "defaultValue":
                 nm, _, val = rest.partition(",")
                 ini.default_values[nm.strip()] = val.strip()
+            elif key == "maintainConstantValue":
+                nm, _, val = rest.partition(",")
+                ini.maintained[nm.strip()] = val.strip()
         elif section == "TableEditor":
             parts = split_top(rest)
             if key == "table":
@@ -1026,17 +1030,28 @@ def _apply(op, a, b):
 
 class Resolver:
     """Evaluate .ini expressions against a tune: names resolve to tune values (enum labels to
-    their option index), unknown names fall back to the .ini defaultValue, else ExprError."""
+    their option index). A name with an .ini maintainConstantValue expression uses that first:
+    TunerStudio recomputes it, so a stored copy (e.g. the load-axis unit index pcVariable) can
+    be stale. Names still unresolved fall back to the .ini defaultValue, else ExprError."""
 
     def __init__(self, ini: Ini, tune: Optional[Tune] = None, overrides: Optional[Dict[str, float]] = None):
         self.ini, self.tune = ini, tune
         self.overrides = overrides or {}
         self.functions = {"bitStringValue": self._bit_string_value}
+        self._maintaining = set()  # guards against expressions that refer to themselves
 
     def value(self, name: str):
         if name in self.overrides:
             return self.overrides[name]
         ic = self.ini.constants.get(name)
+        if self.tune is not None and name in self.ini.maintained and name not in self._maintaining:
+            self._maintaining.add(name)
+            try:
+                return float(self.eval(self.ini.maintained[name]))
+            except (ExprError, ValueError, TypeError):
+                pass
+            finally:
+                self._maintaining.discard(name)
         v = self.tune.get(name) if self.tune else None
         if v is None and name in self.ini.default_values:
             try:

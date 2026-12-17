@@ -1532,7 +1532,9 @@ def write_values(tune: Tune, newvals, notes, requested, ini: Optional[Ini]) -> T
         body = text[b0:b1]
         if isinstance(v, str):
             m = re.match(r"(\s*)", body)
-            newbody = (m.group(1) if m else "") + xml_escape(f'"{v}"') + body[len(body.rstrip()):]
+            # Characters the file encoding (usually ISO-8859-1) lacks become XML character references.
+            quoted = xml_escape(f'"{v}"').encode(tune.encoding, "xmlcharrefreplace").decode(tune.encoding)
+            newbody = (m.group(1) if m else "") + quoted + body[len(body.rstrip()):]
         elif isinstance(v, float):
             lead = body[:len(body) - len(body.lstrip())]
             trail = body[len(body.rstrip()):]
@@ -1551,16 +1553,26 @@ def write_values(tune: Tune, newvals, notes, requested, ini: Optional[Ini]) -> T
                 pos = tok.end()
             out.append(body[pos:])
             newbody = "".join(out)
+        s0, s1 = c.span
+        if b0 == s1:
+            # Self-closing <constant name="x"/>: open it up so the value lands inside the element.
+            elem = text[s0:s1]
+            b0, newbody = s0, elem[:-2].rstrip() + ">" + newbody + f"</{c.tag}>"
         edits.append((b0, b1, newbody))
     for b0, b1, nb in sorted(edits, reverse=True):
         text = text[:b0] + nb + text[b1:]
-    verify_written(text, tune, requested, ini)
+    verify_written(text, tune, requested, newvals, ini)
     return text, notes
 
 
-def verify_written(text: str, tune: Tune, requested, ini: Optional[Ini]) -> None:
-    """Re-parse the new file and check every numeric change landed within half a storage step."""
+def verify_written(text: str, tune: Tune, requested, newvals, ini: Optional[Ini]) -> None:
+    """Re-parse the new file and check every numeric change landed within half a storage step
+    and every text change reads back exactly."""
     new = parse_msq(text.encode(tune.encoding), "new tune")
+    for n, v in newvals.items():
+        if isinstance(v, str) and new.constants[n].value != v:
+            raise FileError(f"internal check failed: {n} reads back as {new.constants[n].value!r}, "
+                            f"expected {v!r}; nothing written")
     for n, r, cc, want in requested:
         got = new.constants[n].value
         if r is not None:

@@ -495,6 +495,17 @@ class DbcTest(Base):
         rc, out, _ = run("decode", p, "--dbc", self.dbc)
         self.assertIn("nothing decoded", out)
 
+    def test_decode_rows_one_per_frame_without_timestamps(self):
+        p = self.write("n.txt", "".join("ID=769,Type=D,Length=8,Data=%s\n" % d for d in
+                                        ("A00F000000000000", "7017000000000000", "401F000000000000")))
+        rc, out, err = run("decode", p, "--dbc", self.dbc, "--base", "0x300", "--signal", "RPM",
+                           "--rows", "2", "--format", "idlist")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("decoded series: 3 frames, showing 2", out)
+        rows = [ln for ln in out.splitlines() if "RPM=" in ln]
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(all(ln.count("RPM=") == 1 for ln in rows), rows)
+
     def test_bad_dbc(self):
         p = self.write("c.log", synth_log([(0.0, "100", "00")]))
         empty = self.write("e.dbc", "VERSION \"\"\n")

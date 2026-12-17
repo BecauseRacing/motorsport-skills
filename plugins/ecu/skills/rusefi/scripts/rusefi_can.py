@@ -1249,7 +1249,7 @@ def cmd_decode(args):
     idsel = {parse_int(x) for part in (args.id or []) for x in part.split(",") if x}
     sigsel = {x.lower() for part in (args.signal or []) for x in part.split(",") if x} or None
     stats: Dict[Tuple[str, str], dict] = collections.OrderedDict()
-    by_t = collections.OrderedDict()    # (t, message) -> (Message, frames), formatted only if shown
+    series = []    # (t, Message, frame) per decoded frame, formatted only if shown
     seen_msgs = set()
     for f in cap.frames:
         m = table_.get((f.id, f.ext))
@@ -1258,7 +1258,7 @@ def cmd_decode(args):
         seen_msgs.add(m.name)
         decoded = decode_message(m, f.data, sigsel)
         if args.rows and decoded:
-            by_t.setdefault((f.t, m.name), (m, []))[1].append(f)
+            series.append((f.t, m, f))
         for name, (v, label) in decoded.items():
             st = stats.get((m.name, name))
             if st is None:
@@ -1275,10 +1275,10 @@ def cmd_decode(args):
     if not stats:
         lines.append("nothing decoded: no capture ID matches the DBC (check --base / --bus / ext flag)")
     if args.rows:
-        rows = [(key, ["%s=%s%s" % (sn, fmt_val(v), "(%s)" % lab if lab else "")
-                       for f in frames for sn, (v, lab) in decode_message(m, f.data, sigsel).items()])
-                for key, (m, frames) in pick_even(list(by_t.items()), args.rows)]
-        lines.append("decoded series: %d frames, showing %d" % (len(by_t), len(rows)))
+        rows = [((t, m.name), ["%s=%s%s" % (sn, fmt_val(v), "(%s)" % lab if lab else "")
+                               for sn, (v, lab) in decode_message(m, f.data, sigsel).items()])
+                for t, m, f in pick_even(series, args.rows)]
+        lines.append("decoded series: %d frames, showing %d" % (len(series), len(rows)))
         for (t, mn), parts in rows:
             lines.append("%10s  %-24s %s" % ("-" if t is None else "%.4f" % t, mn, "  ".join(parts[:12])))
         jdata = [{"t": k[0], "message": k[1], "signals": p} for k, p in rows]

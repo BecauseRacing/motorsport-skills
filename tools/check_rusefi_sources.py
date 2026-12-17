@@ -76,21 +76,26 @@ def check(
     for path in sorted([*SKILL.rglob("*.md"), *SKILL.rglob("*.py")]):
         if path.name == "sources.md":
             continue  # shows the marker format with invented paths
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            where = f"{path.relative_to(SKILL)}:{number}"
-            for kind, value in CITATION.findall(line):
-                if value == "path:line":
-                    continue  # explains the format
-                count += 1
-                if kind in bases:
-                    errors += [f"{where}: {e}" for e in path_errors(value, bases[kind])]
-                else:
-                    errors += [
-                        f"{where}: no such wiki page '{page}'"
-                        for page in re.split(r"[,;]\s*", value.strip())
-                        if not (wiki / f"{page.split('#')[0].strip()}.md").exists()
-                    ]
-            if path.suffix == ".md":
+        text = path.read_text(encoding="utf-8")
+        # Match the whole file, not line by line: a marker may wrap onto the next line.
+        for match in CITATION.finditer(text):
+            kind = match.group(1)
+            value = re.sub(r"\s*\n\s*(?:#\s*)?", " ", match.group(2))  # join wrapped lines, drop comment marks
+            if value == "path:line":
+                continue  # explains the format
+            count += 1
+            where = f"{path.relative_to(SKILL)}:{text.count(chr(10), 0, match.start()) + 1}"
+            if kind in bases:
+                errors += [f"{where}: {e}" for e in path_errors(value, bases[kind])]
+            else:
+                errors += [
+                    f"{where}: no such wiki page '{page}'"
+                    for page in re.split(r"[,;]\s*", value.strip())
+                    if not (wiki / f"{page.split('#')[0].strip()}.md").exists()
+                ]
+        if path.suffix == ".md":
+            for number, line in enumerate(text.splitlines(), 1):
+                where = f"{path.relative_to(SKILL)}:{number}"
                 for name in IDENTIFIER.findall(line):
                     if name not in words:
                         print(f"warning: {where}: `{name}` does not occur in the firmware", file=sys.stderr)

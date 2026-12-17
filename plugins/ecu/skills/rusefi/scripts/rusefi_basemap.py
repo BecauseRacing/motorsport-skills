@@ -324,7 +324,7 @@ class Engine:
 
     def tcharge(self, rpm: float, tps: float, clt: float = 90.0) -> float:
         """Firmware default RPM+TPS charge temperature [fw: controllers/math/speed_density.cpp:24-35,98;
-        defaults controllers/algo/defaults/default_fuel.cpp:412-415]."""
+        controllers/algo/defaults/default_fuel.cpp:412-415]."""
         k_max = interp(tps, [(0, 0.25), (100, 0.9)])
         k = interp(rpm, [(500, 0.25), (8000, k_max)])
         return clt + (self.iat - clt) * k
