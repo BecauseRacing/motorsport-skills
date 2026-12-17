@@ -352,6 +352,15 @@ class VeTests(Case):
         self.assertEqual(code, 0, err)
         self.assertAlmostEqual(self.cell(txt)["factor"], 1.0, places=3)
 
+    def test_knock_fuel_trim_is_an_added_fraction(self):
+        # logged 0 = no knock trim; fuel uses 1 + it [fw: controllers/engine_cycle/knock_controller.cpp:131]
+        fields = VE_FIELDS + [("Knock: Fuel trim when knock", "multiplier", "F32", 1.0, 0.0)]
+        for kft, want in ((0.0, 1.0), (0.1, 1.1)):
+            rows = [r + [kft] for r in ve_rows(400, factor=1.0)]
+            code, txt, err = self.run_cli("ve", self.mlg(rows, MSQ, fields, "k%g.mlg" % kft), "--json")
+            self.assertEqual(code, 0, err)
+            self.assertAlmostEqual(self.cell(txt)["factor"], want, places=3)
+
     def test_imperial_tune_converts_map_to_psi(self):
         # 60 kPa = 8.70 psi; bins 4.35 / 8.70 / 14.5 psi, so the data must land in row 1
         imp = make_msq('<constant name="useMetricOnInterface">"Imperial"</constant>\n'

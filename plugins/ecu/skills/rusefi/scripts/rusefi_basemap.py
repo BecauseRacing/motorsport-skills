@@ -69,6 +69,7 @@ CAMS = {
 }
 
 # Settings this script writes: name -> (rows, cols, lo, hi, digits) as in rusefi_uaefi.ini.
+# Pressures are in kPa (the metric display unit); build() converts them for imperial tunes.
 SPEC = {
     "veTable": (16, 16, 0, 999, 1),
     "veRpmBins": (16, 1, 0, 18000, 0),
@@ -599,7 +600,10 @@ def build(eng: Engine, target: Target, sensor: Optional[Dict] = None, sensor_fro
         return round(clamp(v, lo, hi), target.digits[name])
 
     def kpa(name, v):
-        return fit(name, v if target.metric else v * KPA_TO_PSI)
+        # Limits and digits are in kPa, the unit the ECU stores. Round there, then show in psi:
+        # whole-kPa axes are 0.145 psi steps, and whole psi would merge neighbouring bins.
+        v = fit(name, v)
+        return v if target.metric else round(v * KPA_TO_PSI, 4)
 
     def load_axis(n):
         return tps_axis(n) if eng.load == "tps" else map_axis(eng, n)

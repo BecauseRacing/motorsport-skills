@@ -34,7 +34,11 @@ INPUT FORMATS (auto-detected from content; force with --format NAME):
   busmaster BUSMASTER .log ("***DEC***" / "***HEX***" sets data number base, ID is hex)
   vector    Vector ASCII .asc ("base hex timestamps absolute"; ID with trailing x = ext)
   slcan     Raw Lawicel ASCII from the rusEFI SLCAN sniffer: t/T/r/R lines,
-            optional 4-hex-digit ms timestamp, optional bus prefix (& = can1, $ = can2)
+            optional bus prefix (& = can1, $ = can2), optional 4-hex-digit
+            timestamp in microseconds mod 65536 (the firmware's format; it wraps
+            every 65.536 ms, so a silent gap longer than that is undercounted)
+  slcan-ms  The same lines from a generic Lawicel adapter, whose timestamp is
+            milliseconds mod 60000. Never auto-detected: pass --format slcan-ms
   rusefi    rusEFI console text from verboseCan/verboseCan2: "CAN1 RX: ID 1f9(505)
             DLC 8: ..." and "Sending CAN1 message: ID=1f9/l=8 0 26 ..." (no timing)
   kvaser    Kvaser CanKing text dump (decimal IDs and bytes)
@@ -436,8 +440,10 @@ def parse_vector(text, cap):
             cap.bad(line)
 
 
-def parse_slcan(text, cap):
-    cap.fmt = "slcan raw (rusEFI sniffer)"
+def parse_slcan(text, cap, ms=False):
+    # rusEFI sends uint16(NT2US(now)): us mod 65536 [fw: controllers/can/can_sniffer.cpp:87].
+    # Generic Lawicel adapters send ms mod 60000.
+    cap.fmt = "slcan raw (generic Lawicel, ms timestamps)" if ms else "slcan raw (rusEFI sniffer)"
     pre = {"&": "can1", "$": "can2", "*": "can0"}
     rx = re.compile(r"^([&$*]?)([tTrR])([0-9A-Fa-f]+)$")
     items = []
@@ -474,16 +480,29 @@ def parse_slcan(text, cap):
     for p, ts, cid, ext, data, dlc, rtr in items:
         t = None
         if all_ts:
-            if prev is not None and ts < prev - 30000:
-                wraps += 1
+            if ms:
+                if prev is not None and ts < prev - 30000:
+                    wraps += 1
+                t = ts / 1000.0 + 60.0 * wraps
+            else:
+                if prev is not None and ts < prev:
+                    wraps += 1
+                t = (ts + 65536 * wraps) / 1e6
             prev = ts
-            t = ts / 1000.0 + 60.0 * wraps
         bus = pre[p] if p else ("can0" if anyp else None)
         cap.add(t, bus, cid, ext, data, dlc, None, rtr)
     if not all_ts:
         cap.warnings.append("no timestamps in SLCAN stream: rates/duration unavailable")
-    elif wraps:
-        cap.warnings.append("SLCAN ms timestamp wraps at 60000; unwrapped %d time(s)" % wraps)
+    elif ms:
+        if wraps:
+            cap.warnings.append("SLCAN ms timestamp wraps at 60000; unwrapped %d time(s)" % wraps)
+    else:
+        cap.warnings.append("SLCAN timestamps are us mod 65536 (rusEFI sniffer); a gap over 65.5 ms between "
+                            "frames is undercounted. For a generic adapter's ms timestamps use --format slcan-ms")
+
+
+def parse_slcan_ms(text, cap):
+    parse_slcan(text, cap, ms=True)
 
 
 def parse_rusefi(text, cap):
@@ -549,7 +568,7 @@ def parse_idlist(text, cap):
 
 PARSERS = {"pcan": parse_pcan, "canhacker": parse_canhacker, "candump": parse_candump,
            "savvycan": parse_savvy, "snapshot": parse_snapshot, "busmaster": parse_busmaster,
-           "vector": parse_vector, "slcan": parse_slcan, "rusefi": parse_rusefi,
+           "vector": parse_vector, "slcan": parse_slcan, "slcan-ms": parse_slcan_ms, "rusefi": parse_rusefi,
            "kvaser": parse_kvaser, "idlist": parse_idlist}
 
 

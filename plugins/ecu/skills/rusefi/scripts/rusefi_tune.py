@@ -679,7 +679,10 @@ def run_checks(tune: Tune, ini: Optional[Ini]) -> List[Finding]:
     # 2. firing order vs cylinders
     fo, cyl = t.get("firingOrder"), num("cylindersCount")
     if isinstance(fo, str) and cyl is not None:
-        n = 1 if fo.lower().startswith("one") else len(re.findall(r"\d+", fo))
+        # count only the leading "1-8-6-..." sequence (one label uses "7_2"); labels such as
+        # "... F136" or "... XR10" end in a name with digits
+        seq = re.match(r"\s*\d+(?:[-_]\d+)*", fo)
+        n = 1 if fo.lower().startswith("one") else (len(re.findall(r"\d+", seq.group())) if seq else 0)
         if n and int(cyl) != n:
             F.append(Finding("error", "firing-order", "firing order does not match cylinder count",
                              f"firingOrder={fo!r} has {n} cylinders, cylindersCount={int(cyl)}",
@@ -1316,12 +1319,16 @@ def _step(name: str, ini: Optional[Ini], tune: Tune) -> Optional[float]:
 
 def _integer_only(name: str, ini: Optional[Ini], tune: Tune) -> bool:
     """Integer field whose scale has no fraction (cylindersCount, RPM in steps of 20...).
-    Without an .ini: a field the .msq shows with 0 digits."""
+    Without an .ini: a field the .msq shows with 0 digits, not in psi, and whose stored values are all
+    whole. psi or fractional values mean a scaled field (kPa shown as psi on imperial tunes)."""
     if ini and name in ini.constants:
         st = _step(name, ini, tune)
         return st is not None and abs(st - round(st)) < 1e-9
     c = tune.constants.get(name)
-    return c is not None and c.digits == 0
+    if c is None or c.digits != 0 or "psi" in (c.units or "").lower():
+        return False
+    vals = c.flat() if c.is_table else [c.value]
+    return all(abs(v - round(v)) < 1e-9 for v in vals if isinstance(v, (int, float)))
 
 
 def _quantize(name: str, v: float, ini: Optional[Ini], tune: Tune) -> float:

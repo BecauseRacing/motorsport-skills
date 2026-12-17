@@ -1958,7 +1958,9 @@ def cmd_ve(args) -> int:
             mism += 1
             rej("logged VE != tune VE (blend/second table/idle VE/other tune)")
             continue
-        trim = (stft[i] if stft else 1.0) * (ltft[i] if ltft else 1.0) * (kft[i] if kft else 1.0)
+        # knock fuel trim is logged as an added fraction (0 = none); fuel uses 1 + it
+        # [fw: controllers/engine_cycle/knock_controller.cpp:131]
+        trim = (stft[i] if stft else 1.0) * (ltft[i] if ltft else 1.0) * (1.0 + kft[i] if kft else 1.0)
         f = (lm / tl[i]) * trim
         used += 1
         for r, c, w in cell_weights(ybins, xbins, y, x):
@@ -2016,7 +2018,7 @@ def cmd_ve(args) -> int:
     print(f"table      {tname} {len(ybins)}x{len(xbins)} from {tune_src}")
     print(f"Y axis     {why}")
     print(f"method     factor = lambda(t+{args.lambda_delay:g}s) / target(t) x STFT x LTFT"
-          f"{' x knock trim' if kft else ''}; new = old x weighted mean factor")
+          f"{' x (1 + knock trim)' if kft else ''}; new = old x weighted mean factor")
     print(f"filters    rpm>={args.min_rpm:g}, CLT>={args.min_clt:g}, |dRPM|<={args.max_rpm_rate:g}/s, "
           f"|dTPS|<={args.max_tps_rate:g}%/s, |dMAP|<={args.max_map_rate:g}kPa/s, settle {args.settle:g}s,"
           f" lambda {args.lambda_min:g}..{args.lambda_max:g}  [assumed defaults]")
@@ -2634,7 +2636,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     p = sub.add_parser(
         "ve", help="propose VE table corrections from measured vs target lambda",
         formatter_class=argparse.RawDescriptionHelpFormatter, description=(
-            "Per row: factor = lambda(t + delay) / target lambda(t) x STFT x LTFT x knock fuel trim\n"
+            "Per row: factor = lambda(t + delay) / target lambda(t) x STFT x LTFT x (1 + knock fuel trim)\n"
             "(the multipliers the firmware applies after the VE lookup). Rows are spread over the 4\n"
             "surrounding cells with the same bilinear weights as the firmware lookup. New cell = old x\n"
             "weighted mean factor, limited by --max-change. Y axis follows veOverrideMode/fuelAlgorithm:\n"

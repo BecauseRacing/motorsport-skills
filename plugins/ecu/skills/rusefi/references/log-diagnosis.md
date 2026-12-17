@@ -306,7 +306,7 @@ plateau.
 ## 4. Common mistakes
 
 - Tuning VE while STFT and LTFT are on without backing them out. `rusefi_log.py ve` multiplies the
-  error by STFT x LTFT x knock fuel trim, the same chain the firmware uses [fw: controllers/algo/engine2.cpp:141].
+  error by STFT x LTFT x (1 + knock fuel trim), the same chain the firmware uses [fw: controllers/algo/engine2.cpp:141].
 - Tuning VE through a transient or a cut. Use steady data only.
 - Reading the VE axis as MAP when `veOverrideMode` is TPS, or when `useCompensatedMap` divides MAP
   by baro [fw: controllers/algo/airmass/airmass.cpp:17]. The `ve` command uses the same axis rule.

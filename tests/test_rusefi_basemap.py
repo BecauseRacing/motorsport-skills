@@ -201,6 +201,11 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         byname = {c["name"]: c for c in json.loads(path.read_text())["changes"]}
         self.assertAlmostEqual(byname["fuelReferencePressure"]["value"], 300 * bm.KPA_TO_PSI, places=1)
+        # load axis: whole kPa (the stored unit) shown in psi, never whole psi that could repeat
+        axis = [r[0] for r in byname["veLoadBins"]["table"]]
+        self.assertTrue(all(a < b for a, b in zip(axis, axis[1:])), axis)
+        for v in axis:
+            self.assertAlmostEqual(v / bm.KPA_TO_PSI, round(v / bm.KPA_TO_PSI), places=2)
 
     def test_mixture_units_conflict(self):
         msq = self.dir / "t.msq"

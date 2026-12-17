@@ -208,8 +208,21 @@ class ParserTest(Base):
         self.assertTrue(any("no timestamps" in w for w in c.warnings))
 
     def test_slcan_timestamp_wrap(self):
-        c = self.load("t100100EA5F\rt1001000001\rt1001000002\r")
+        # rusEFI sniffer: us mod 65536 [fw: controllers/can/can_sniffer.cpp:87]
+        c = self.load("t100100FFF0\rt1001000010\rt1001000020\r")
+        self.assertEqual([round(f.t * 1e6) for f in c.frames], [0, 32, 48])
+        self.assertTrue(any("us mod 65536" in w for w in c.warnings))
+
+    def test_slcan_rusefi_rate(self):
+        # 200 frames every 10 ms, timestamps written as the firmware does
+        text = "".join("t1F9100%04X\r" % ((k * 10000) % 65536) for k in range(200))
+        c = self.load(text)
+        self.assertAlmostEqual(c.frames[-1].t - c.frames[0].t, 1.99, places=6)
+
+    def test_slcan_ms_format(self):
+        c = can.load_capture(self.write("x.txt", "t100100EA5F\rt1001000001\rt1001000002\r"), "slcan-ms")
         self.assertEqual([round(f.t, 3) for f in c.frames], [0.0, 0.002, 0.003])
+        self.assertIn("ms timestamps", c.fmt)
 
     def test_rusefi_console(self):
         c = self.load(CONSOLE)

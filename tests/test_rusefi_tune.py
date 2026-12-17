@@ -231,6 +231,21 @@ class CliTests(Base):
         code, out, _ = self.run_cli("explain", "Fuel: VE", "--ini", self.ini)
         self.assertIn("currentVe", out)
 
+    def test_firing_order_label_with_engine_name(self):
+        for label, cyl in (("1-8-6-2-7-3-4-5 F136", 8), ("1-8-7-6-5-4-3-10-9-2 XR10", 10),
+                           ("1-10-9-4-3-6-5-8-7_2", 10)):
+            text = MSQ.replace('"1-3-4-2"', '"%s"' % label).replace(
+                'name="cylindersCount" units="">4<', 'name="cylindersCount" units="">%d<' % cyl)
+            t = msq.parse_msq(text.encode("latin-1"))
+            self.assertNotIn("firing-order", {f.id for f in tune_cli.run_checks(t, None)}, label)
+
+    def test_fractional_zero_digit_field_is_not_integer_only(self):
+        # imperial tunes show kPa fields in psi with 0 digits; stored values are fractional
+        t = msq.parse_msq(MSQ.replace('digits="0" name="rpmHardLimit" units="rpm">7000',
+                                      'digits="0" name="rpmHardLimit" units="rpm">43.5113').encode("latin-1"))
+        self.assertFalse(tune_cli._integer_only("rpmHardLimit", None, t))
+        self.assertTrue(tune_cli._integer_only("cylindersCount", None, t))
+
     def test_check_clean_and_findings(self):
         code, out, _ = self.run_cli("check", self.msq, "--ini", self.ini, "--json")
         ids = {f["id"] for f in json.loads(out)["findings"]}

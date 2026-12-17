@@ -139,7 +139,7 @@ Closed loop:
 | "STFT: stftCorrectionState" | `stftCorrectionState` | Why STFT is off, section 4.3 |
 | "STFT: used bin" | `stftCorrectionBinIdx` | Region: 0 idle, 1 overrun, 2 power, 3 cruise |
 | "LTFT: Bank 1" / "LTFT: Total Bank 1" | `ltftCorrection1` / `ltftAccummulatedCorrection1` | Learned trim, percent. LTFT tables are separate from VE |
-| "Knock: Fuel trim when knock" | `m_knockFuelTrimMultiplier` | Extra fuel multiplier while knock is pulled (`knockFuelTrim`) |
+| "Knock: Fuel trim when knock" | `m_knockFuelTrimMultiplier` | Extra fuel while knock is pulled (`knockFuelTrim`), as a fraction: 0 = none, 0.1 = +10 %. Fuel is multiplied by 1 + this value, despite the name [fw: controllers/engine_cycle/knock_controller.cpp:131] |
 
 Transient fuel:
 
