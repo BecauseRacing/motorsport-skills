@@ -1253,13 +1253,26 @@ def parse_bool(v) -> Optional[bool]:
     return None
 
 
+def load_axis_is_map(tune: "Tune", prefix: str) -> bool:
+    """True when the ve/ign/afr load axis is MAP, so Imperial tunes store it in psi. Otherwise it is
+    TPS %, pedal % or Lua load at scale 1. Mirrors the .ini scale expression
+    `{prefix}OverrideMode == 1 || ({prefix}OverrideMode == 0 && fuelAlgorithm == 0)`; a missing
+    fuelAlgorithm counts as its default, Speed Density."""
+    mode = _flag(tune, prefix + "OverrideMode")
+    alg = _flag(tune, "fuelAlgorithm")
+    return mode == "map" or (mode in ("", "none") and (alg == "" or alg.startswith("speed density")))
+
+
 def to_metric(tune: "Tune", value: float, units: str) -> float:
     """Display value -> firmware unit (kPa, deg C). Converts only on Imperial tunes, using the units
     text: an evaluated label ("psi", "F", "°F") or the raw .ini expression it came from."""
     if not is_imperial(tune) or value is None:
         return value
     u = (units or "").strip().strip('"').lower()
-    if "pressureunitslabels" in u or u == "psi" or "loadunitlabels" in u:
+    load = re.search(r"\b(ve|ign|afr)loadunitlabels", u)
+    if load:
+        return value / KPA_TO_PSI if load_axis_is_map(tune, load.group(1)) else value
+    if "pressureunitslabels" in u or u == "psi":
         return value / KPA_TO_PSI
     if "unitslabels" in u or u in ("f", "°f", "deg f", "degf"):
         return (value - 32.0) / 1.8

@@ -661,6 +661,30 @@ class SharedFactsTests(Base):
         self.assertTrue(boosted)
         self.assertAlmostEqual(top, 30.0 / msq.KPA_TO_PSI, places=3)
 
+    def test_imperial_load_bins_convert_only_on_map_axis(self):
+        raw = "{bitStringValue(veLoadUnitLabels, veLoadUnitIdx)}"
+
+        def tune(alg, ve_mode, ign_mode=b"None"):
+            return msq.parse_msq(
+                b'<msq><constant name="useMetricOnInterface">"Imperial"</constant>'
+                b'<constant name="fuelAlgorithm">"' + alg + b'"</constant>'
+                b'<constant name="veOverrideMode">"' + ve_mode + b'"</constant>'
+                b'<constant name="ignOverrideMode">"' + ign_mode + b'"</constant>'
+                b'<constant name="veLoadBins" rows="3" units="' + raw.encode() + b'">0 50 100</constant>'
+                b'<constant name="ignitionLoadBins" rows="3" units="'
+                + raw.replace("ve", "ign").encode() + b'">0 50 100</constant></msq>')
+
+        sd_map = tune(b"Speed Density", b"None")
+        self.assertAlmostEqual(msq.to_metric(sd_map, 29.0, raw), 29.0 / msq.KPA_TO_PSI)
+        self.assertAlmostEqual(msq.to_metric(tune(b"Alpha-N", b"MAP"), 29.0, raw), 29.0 / msq.KPA_TO_PSI)
+        # TPS / Alpha-N axes hold % at scale 1, even on Imperial tunes.
+        tps = tune(b"Speed Density", b"TPS", b"TPS")
+        self.assertEqual(msq.to_metric(tps, 100.0, raw), 100.0)
+        self.assertEqual(msq.to_metric(tune(b"Alpha-N", b"None"), 100.0, raw), 100.0)
+        # A 100 % TPS axis must not read as ~690 kPa of boost.
+        boosted, ev, _ = tune_cli.boost_evidence(tps, None)
+        self.assertFalse(boosted, ev)
+
     def test_map_range_na_default_cut_is_warn_not_read_first(self):
         text = safety_tune(boosted=False, top_load=120).replace(
             '<constant name="boostCutPressure">0<', '<constant name="boostCutPressure">300<')
