@@ -540,6 +540,13 @@ class SafetyTests(Base):
             self.assertNotIn(bad, found)
         self.assertIn("launch-no-input", found)  # button mode with no pin
 
+    def test_tps_load_axes_are_not_read_as_pressure(self):
+        # 0-100 % TPS axes on a boosted Speed Density tune must not look like MAP ending at 100 kPa
+        tps = "".join(f'<constant name="{p}OverrideMode">"TPS"</constant>' for p in ("ve", "ign", "afr"))
+        text = safety_tune(top_load=100).replace('<constant name="ignOverrideMode">"None"</constant>', tps)
+        found, _ = self.ids(text)
+        self.assertNotIn("load-axis-short", found)
+
     def test_planted_flaws(self):
         found, code = self.ids(safety_tune(default_spark=True, top_load=100, cut=230, lambda_dev=0.0,
                                            clt_lim=0, launch_cut="no", ve_bad=True, oil_vals=0))

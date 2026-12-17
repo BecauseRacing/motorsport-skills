@@ -806,10 +806,8 @@ def run_checks(tune: Tune, ini: Optional[Ini]) -> List[Finding]:
                          "Range checks against the sensor are skipped.", FW + "init/sensor/init_map.cpp:54-55"))
     if smax is not None:
         boosted, ev, _ = boost_evidence(t, ini)
-        fuel_alg = t.get("fuelAlgorithm")
-        sd = isinstance(fuel_alg, str) and fuel_alg.lower().startswith("speed density")
         targets = []
-        if sd:
+        if load_axis_is_map(t, "ve"):
             vb = axis_values(t, "veLoadBins")
             if vb:
                 targets.append(("veLoadBins (last)", to_native(t, "veLoadBins", vb[-1], ini)))
@@ -1048,10 +1046,9 @@ def boost_evidence(t: Tune, ini: Optional[Ini]):
         (support if abs(bc_k - 300) < 0.5 else ev).append(f"boostCutPressure {bc_k:.0f} kPa")
     if smax and smax > BOOST_KPA:
         support.append(f"MAP sensor to {smax:.0f} kPa")
-    sd = str(t.get("fuelAlgorithm", "")).lower().startswith("speed density")
-    for nm, dflt in (("veLoadBins", 160.0), ("ignitionLoadBins", 120.0)):
+    for nm, prefix, dflt in (("veLoadBins", "ve", 160.0), ("ignitionLoadBins", "ign", 120.0)):
         vals = axis_values(t, nm)
-        if vals and sd and to_native(t, nm, vals[-1], ini) > BOOST_KPA:
+        if vals and load_axis_is_map(t, prefix) and to_native(t, nm, vals[-1], ini) > BOOST_KPA:
             top_k = to_native(t, nm, vals[-1], ini)
             (support if abs(top_k - dflt) < 0.5 else ev).append(f"{nm} to {top_k:.0f} kPa")
     boosted = bool(ev)
@@ -1178,10 +1175,10 @@ def run_safety_checks(t: Tune, ini: Optional[Ini]) -> List[Finding]:
                                          "same advance as at 100 kPa is a knock risk. Confirm with knock data.",
                                          "assumed"))
     # Load axes that stop below the boost range.
-    if boosted and boost_top and str(t.get("fuelAlgorithm", "")).lower().startswith("speed density"):
-        for nm in ("veLoadBins", "ignitionLoadBins", "lambdaLoadBins"):
+    if boosted and boost_top:
+        for nm, prefix in (("veLoadBins", "ve"), ("ignitionLoadBins", "ign"), ("lambdaLoadBins", "afr")):
             vals = axis_values(t, nm)
-            if vals:
+            if vals and load_axis_is_map(t, prefix):
                 last = to_native(t, nm, vals[-1], ini)
                 if last < boost_top - 5:
                     F.append(Finding("warn", "load-axis-short", f"{nm} stops below the boost range",
