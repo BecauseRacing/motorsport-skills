@@ -1,0 +1,79 @@
+# Contributing
+
+Wrong information here can damage an engine. A missing fact is better than a
+guessed one: leave a TODO.
+
+## What we cannot accept
+
+- **Copied vendor manuals.** Write facts in your own words and link to the source.
+- **Tunes or logs you have no permission to publish.** Remove VINs and customer
+  names first, including from file names and metadata.
+- **Decompiled or leaked firmware**, or facts taken from it.
+
+## Tag every technical fact
+
+| Tag | Meaning | Also needed |
+| --- | --- | --- |
+| [documented] | Stated in a published source | A link to the source |
+| [measured] | Observed on real hardware | Firmware version and conditions |
+| [assumed] | Anything else | What would confirm it |
+
+This includes facts written by an AI tool. Without a source you have checked
+yourself, they are [assumed].
+
+## Set up
+
+You need Python 3.11 or later, and Node.js 22.20 or later for the last check.
+
+```shell
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python -m pip install -r requirements-dev.txt
+```
+
+## Add a device
+
+1. Copy `templates/device-skill/` to `plugins/<plugin>/skills/<vendor>-<product>/`,
+   where `<plugin>` is `ecu`, `pdm` or `dash`. Example: `ecumaster-emu-black`.
+   Leave firmware versions out of the name.
+2. In `SKILL.md`, set `name` to the folder name and delete the
+   `internal: "true"` line. Replace `TODO-NAME` in every file.
+3. Write the `description`: what the skill does and when to use it, in words a
+   tuner would type.
+4. Fill in what you can source. Leave the TODO markers where you cannot, and
+   keep `metadata.status: draft`.
+5. Add the skill to the table in [README.md](README.md).
+6. Run `python tools/build_manifests.py`, then the checks below.
+
+When no TODO is left and the skill has been tested on real firmware, remove the
+draft notice and set `status: stable`. Validation fails if a TODO remains.
+
+## Skill rules
+
+- Skill names are unique in the whole repository. Installers drop duplicates
+  without a warning.
+- Frontmatter has `name`, `description` and `license`, and optionally
+  `compatibility` and `metadata`. Nothing else.
+- `SKILL.md` stays under 500 lines. Details go in `references/`, one level deep.
+- A skill never refers to files outside its own folder. For a script used by
+  several skills, see [shared/README.md](shared/README.md).
+- No slash commands, and no tool names that exist in only one AI product.
+- MCP is always optional. Describe how to do the same work from files.
+
+## Checks
+
+```shell
+python -m unittest discover -s tests
+python tools/validate.py
+python tools/sync_shared.py --check
+python tools/build_manifests.py --check
+python tools/check_discovery.py     # runs npx skills
+```
+
+CI runs the same commands on every push and pull request.
+
+## Release
+
+Raise the plugin's `version` in [tools/catalog.toml](tools/catalog.toml) and run
+`python tools/build_manifests.py`. People who installed the plugin get changes
+only when the version changes.
