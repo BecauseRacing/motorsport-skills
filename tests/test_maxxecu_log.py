@@ -388,6 +388,12 @@ class Planted(Base):
     def factors(self, data):
         return sorted({round(c["factor"], 3) for c in data["cells"]})
 
+    def test_ve_writes_no_change_file_without_changes(self):
+        out = self.dir / "none.json"
+        data = self.ve_json(sim_rows(GRID, 1.0), IDS, None, "--out", str(out))
+        self.assertFalse(out.exists())
+        self.assertIn("--out not written", " ".join(data["notes"]))
+
     def test_ve_direction_open_and_closed_loop(self):
         self.assertEqual(self.factors(self.ve_json(sim_rows(GRID, 1.1))), [1.1])       # lean: VE up
         self.assertEqual(self.factors(self.ve_json(sim_rows(GRID, 0.9))), [0.9])       # rich: VE down

@@ -1656,6 +1656,9 @@ def cmd_ve(args) -> int:
         out = Path(args.out)
         if out.resolve() in (Path(args.log).resolve(), Path(args.tune).resolve() if args.tune else None):
             raise LogError("--out would replace an input")
+    if args.out and not cells:
+        notes.append("no cell needs changing: --out not written")
+    elif args.out:
         data = {"title": f"VE proposal from {Path(args.log).name}",
                 "changes": [{"name": tbl.name, "cells": cells,
                              "reason": f"measured/target lambda over {used} filtered rows, at least "

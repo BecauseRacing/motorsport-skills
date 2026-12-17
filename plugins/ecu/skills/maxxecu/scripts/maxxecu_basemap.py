@@ -961,7 +961,7 @@ def numbers(p: Plan, e: Engine, base: Optional[ms.Tune], flow3: float, dead: flo
     def ve_at(rpm, kpa):
         if ve_tb and ve_tb.y.source == MAP_ID and (base.number("Multiply Lambda", 1) == 1):
             return ve_tb.lookup(rpm, kpa, ve_tb.z.values[0]), "base VE" + (", first Z block" if len(ve_tb.z.values) > 1 else "")
-        return generated("ve", e, [rpm], [kpa], MAP_ID)[0][0], why
+        return generated("ve", e, [rpm, rev], [kpa], MAP_ID)[0][0], why  # rev: scales the table without e.rev
 
     p.say(f"Dead time at 14 V: {dead:.2f} ms ({dead_src})")
     ve_i, src_i = ve_at(e.idle, e.idle_map)

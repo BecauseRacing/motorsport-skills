@@ -479,6 +479,12 @@ class ReviewFixes(Base):
         self.assertIn("Revlimit Rpm Type", text)
         self.assertIn("RevLimit Table; it is switched off", text)
 
+    def test_idle_estimate_does_not_need_rev_limit_repeated(self):
+        base = str(self.tune_file(items={"Revlimit RPM": 6000}))
+        idle = [next(ln for ln in run("--base", base, "--generate-tables", *extra)[1].splitlines()
+                     if ln.startswith("Idle ")) for extra in ((), ("--rev-limit", "6000"))]
+        self.assertEqual(idle[0], idle[1])
+
     def test_internal_map_sensor_is_unknown_for_gen2_track(self):
         base = str(self.tune_file())
         boost = ("--aspiration", "turbo", "--max-boost", "5bar")

@@ -208,6 +208,13 @@ class Captures(Files):
         self.assertAlmostEqual(value(103, "2", bytes([0xFC, 0x18])), -1.0)  # s16 big endian, -1000 * 0.001
         self.assertAlmostEqual(value(103, "2", bytes([0x18, 0xFC]), big=False), -1.0)
 
+    def test_pcan_v12_and_v13_have_a_bus_column(self):
+        for version, gap in (("1.2", ""), ("1.3", "-  ")):
+            cap = can.load_capture(self.write("p.trc", f";$FILEVERSION={version}\n"
+                                              f"      1)      1000.000 2  Rx        0520 {gap}8  E8 03 00 00 00 00 00 00\n"))
+            f = cap.frames[0]
+            self.assertEqual((f.id, f.bus, f.dir, f.data[:2]), (0x520, "2", "rx", b"\xe8\x03"), version)
+
     def test_pcan_v10_has_no_direction_column(self):
         text = (";$FILEVERSION=1.0\n     1)      1841  0520  8  E8 03 00 00 00 00 00 00\n"
                 "     2)      1861  0520  8  F0 03 00 00 00 00 00 00\n")

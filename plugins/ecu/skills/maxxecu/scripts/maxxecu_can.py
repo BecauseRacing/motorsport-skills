@@ -354,9 +354,12 @@ def parse_pcan(text: str, cap: Capture) -> None:
     m = re.search(r";\s*\$FILEVERSION\s*=\s*(\d+)\.(\d+)", text[:3000])
     major, minor = (int(m.group(1)), int(m.group(2))) if m else (1, 1)
     cols = None
-    # v1.0 has no Rx/Tx column; v1.1 has it and writes "Error" rows
-    v1 = re.compile(r"^\s*\d+\)\s+(-?[\d.]+)\s+%s([0-9A-Fa-f]+)\s+(\d+)\s*((?:[0-9A-Fa-f]{2}\s*)*)$"
-                    % ("()" if (major, minor) == (1, 0) else r"(\S+)\s+"))
+    # v1.0 has no Rx/Tx column; v1.1 has it and writes "Error" rows; v1.2 adds a bus column before it
+    # and v1.3 a reserved "-" after the ID
+    v1 = re.compile(r"^\s*\d+\)\s+(?P<t>-?[\d.]+)\s+%s(?P<id>[0-9A-Fa-f]+)\s+(?:-\s+)?(?P<n>\d+)\s*"
+                    r"(?P<data>(?:[0-9A-Fa-f]{2}\s*)*)$"
+                    % ("" if (major, minor) == (1, 0) else
+                       (r"(?P<bus>\d+)\s+" if minor >= 2 else "") + r"(?P<type>\S+)\s+"))
     for line in text.splitlines():
         s = line.strip()
         if not s:
@@ -386,12 +389,13 @@ def parse_pcan(text: str, cap: Capture) -> None:
             if not mm:
                 cap.unparsed += 1
                 continue
-            d = mm.group(2).lower()
+            g = mm.groupdict()
+            d = g.get("type", "").lower()
             if d not in ("", "rx", "tx"):
                 cap.errors += 1
                 continue
-            cap.add(float(mm.group(1)) / 1000, None, int(mm.group(3), 16), len(mm.group(3)) >= 8,
-                    _hex(mm.group(5).split(), int(mm.group(4))), d or None)
+            cap.add(float(g["t"]) / 1000, g.get("bus"), int(g["id"], 16), len(g["id"]) >= 8,
+                    _hex(g["data"].split(), int(g["n"])), d or None)
 
 
 def parse_vector(text: str, cap: Capture) -> None:
