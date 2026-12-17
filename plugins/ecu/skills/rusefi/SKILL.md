@@ -27,8 +27,8 @@ say what the ECU does and why, so the human can judge your proposal.
 ## 1. Start here
 
 1. **Find the firmware signature**, for example `rusEFI master.2026.12.15.uaefi.3963913530`
-   (branch, date, board, hash). It is in the tune: `rusefi_tune.py info tune.msq`.
-   If there is no signature, ask and **stop** before giving any version-specific advice.
+   (branch, date, board, hash). It is in the tune and in the .ini:
+   `rusefi_tune.py info FILE`. If there is neither, ask and **stop** before giving any version-specific advice.
 2. **Ask for the matching .ini.** It is the exact dictionary for that firmware:
    names, limits, options, help text and menu locations. `info` prints where to get it.
 3. **Compare versions.** This skill describes commit `57e686f` (2026-12-17). For
@@ -37,7 +37,8 @@ say what the ECU does and why, so the human can judge your proposal.
    as FOME differ more: treat every fact here as [assumed] for them.
 4. **Find out which stage the engine is at** and continue an existing
    `tuning-journal.md` if there is one.
-   See [references/tuning-workflow.md](references/tuning-workflow.md).
+   [references/tuning-workflow.md](references/tuning-workflow.md) has the stages
+   and the journal template.
 
 Ask for what is missing in one short list. Do not block on facts you do not need yet.
 
@@ -58,6 +59,9 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 - **No load before protection.** Timing seen with a light, protections tested, and
   working knock detection come before boost or full throttle. Stop rules are in
   section 4 of [references/tuning-workflow.md](references/tuning-workflow.md).
+- **Lead with danger.** If you find something that can destroy the engine, such as
+  default spark in boost or a saturated MAP sensor, it is the first line of your
+  answer, with "do not drive it under load until". The asked question comes second.
 - If evidence is missing or contradicts itself, say so. "This log cannot show
   that" is a good answer.
 
@@ -65,9 +69,9 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 
 | The user wants | Do this |
 | --- | --- |
-| A base map from a described engine | Questionnaire in [base-map.md](references/base-map.md), then `rusefi_basemap.py`, `apply`, `check`, first-start checklist |
+| A base map from a described engine | Trigger and preset in [engines.md](references/engines.md), questionnaire in [base-map.md](references/base-map.md), then `rusefi_basemap.py`, `apply`, `check`, first-start checklist |
 | A tune reviewed | `info`, `check`, then read the tables with `show`; go through the "flaws" section of each subject file that applies |
-| A log explained, or a fault found | `rusefi_log.py info` and `events`, then [log-diagnosis.md](references/log-diagnosis.md) |
+| A log explained, or a fault found | `rusefi_log.py info`, `match` with the tune, and `events`, then [log-diagnosis.md](references/log-diagnosis.md) |
 | VE corrected from a log | [fuel.md](references/fuel.md) section 14, then `rusefi_log.py ve` with the matching tune |
 | To tune from start to finish | [tuning-workflow.md](references/tuning-workflow.md), one stage at a time |
 | To know how the ECU works | [control-logic.md](references/control-logic.md), then the subject file |
@@ -86,10 +90,10 @@ files and never overwrite an input.
 
 | Script | Subcommands |
 | --- | --- |
-| `scripts/rusefi_tune.py` | `info`, `show`, `explain`, `diff`, `check`, `apply` |
-| `scripts/rusefi_log.py` | `info`, `channels`, `events`, `ve`, `track`, `tipin`, `stats`, `show`, `extract-tune` |
+| `scripts/rusefi_tune.py` | `info`, `show`, `explain`, `diff`, `check`, `validate`, `apply` |
+| `scripts/rusefi_log.py` | `info`, `match`, `channels`, `events`, `ve`, `track`, `tipin`, `stats`, `show`, `extract-tune` |
 | `scripts/rusefi_basemap.py` | engine facts in, calculations and a changes file out |
-| `scripts/rusefi_can.py` | `summary`, `compare`, `watch`, `decode`, `conflicts`, `find` |
+| `scripts/rusefi_can.py` | `summary`, `signals`, `compare`, `watch`, `decode`, `conflicts`, `find` |
 
 ```shell
 python scripts/rusefi_tune.py info tune.msq
@@ -173,6 +177,7 @@ Read this before advising. Details and sources are in the linked files.
 | --- | --- |
 | [tuning-workflow.md](references/tuning-workflow.md) | Any job longer than one question; stop rules |
 | [base-map.md](references/base-map.md) | New engine or new tune; first-start checklist |
+| [engines.md](references/engines.md) | A named engine or car: trigger type, cam mode, preset; unknown wheels |
 | [tables.md](references/tables.md) | Names, axes, units and defaults of the main settings |
 | [control-logic.md](references/control-logic.md) | What happens when; sensor failure behaviour; burning |
 | [protection.md](references/protection.md) | Limits, cuts, cut codes, warning codes |
