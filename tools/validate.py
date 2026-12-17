@@ -16,6 +16,10 @@ import yaml
 from repo import ROOT, report, skill_dirs, skill_files
 
 MAX_LINES = 500  # SKILL.md must stay under this
+MAX_REFERENCE_LINES = 450  # each references/*.md must stay under this
+MAX_REFERENCE_BYTES = 36_000
+CONTENTS_FROM = 100  # references this long need a contents list near the top
+CONTENTS_WITHIN = 10  # lines from the top where the contents list must start
 REQUIRED = ("name", "description", "license")
 ALLOWED = {*REQUIRED, "compatibility", "metadata"}
 MAX_LENGTH = {"name": 64, "description": 1024, "compatibility": 500}
@@ -31,6 +35,8 @@ REFERENCE_LINK = re.compile(r"^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)", re.MULTILINE)
 BUNDLED_PATH = re.compile(r"`((?:references|scripts|assets)/[\w./-]+)`")
 PARENT_PATH = re.compile(r"(?<![\w./-])(?:\.\.?/)*\.\./[\w./-]*")
 SCHEME = re.compile(r"[a-z][a-z0-9+.-]*:", re.IGNORECASE)
+CONTENTS = re.compile(r"^Contents\b", re.MULTILINE)
+SECTION = re.compile(r"^## (.+)$", re.MULTILINE)
 
 
 def frontmatter_errors(data: dict, folder: str) -> list[str]:
@@ -96,6 +102,28 @@ def link_errors(path: Path, text: str, skill: Path) -> list[str]:
     return list(dict.fromkeys(errors))
 
 
+def reference_errors(text: str) -> list[str]:
+    """Keep a reference cheap to load: bounded size and a contents list to jump from."""
+    errors = []
+    lines = text.splitlines()
+    if len(lines) >= MAX_REFERENCE_LINES:
+        errors.append(f"{len(lines)} lines, must be under {MAX_REFERENCE_LINES}; split the file")
+    if (size := len(text.encode("utf-8"))) >= MAX_REFERENCE_BYTES:
+        errors.append(f"{size} bytes, must be under {MAX_REFERENCE_BYTES}; split the file")
+    if len(lines) < CONTENTS_FROM:
+        return errors
+    if not CONTENTS.search("\n".join(lines[:CONTENTS_WITHIN])):
+        errors.append(f"no 'Contents' list in the first {CONTENTS_WITHIN} lines")
+        return errors
+    listed = set(re.findall(r"^- (.+)$", text, re.MULTILINE))
+    errors += [
+        f"section '{heading}' is missing from the contents list"
+        for heading in SECTION.findall(CODE_BLOCK.sub("", text))
+        if heading not in listed
+    ]
+    return errors
+
+
 def skill_errors(skill: Path) -> tuple[str | None, list[str]]:
     """Return the declared name of a skill and its errors, prefixed by file."""
     text = (skill / "SKILL.md").read_text(encoding="utf-8")
@@ -135,6 +163,8 @@ def skill_errors(skill: Path) -> tuple[str | None, list[str]]:
         except UnicodeDecodeError:
             continue  # binary asset
         errors += [f"{rel}: {e}" for e in link_errors(path, content, skill)]
+        if rel.parts[0] == "references" and path.suffix.lower() == ".md":
+            errors += [f"{rel}: {e}" for e in reference_errors(content)]
         if not draft:
             errors += [
                 f"{rel}:{number}: TODO in a skill that is not marked draft"

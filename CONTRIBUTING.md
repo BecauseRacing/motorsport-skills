@@ -18,6 +18,10 @@ guessed one: leave a TODO.
 | [measured] | Observed on real hardware | Firmware version and conditions |
 | [assumed] | Anything else | What would confirm it |
 
+A skill with many facts may define a short citation marker in its `sources.md`,
+as [rusefi](plugins/ecu/skills/rusefi/references/sources.md) does. A fact with a
+marker is then [documented], and a fact without one is [assumed].
+
 This includes facts written by an AI tool. Without a source you have checked
 yourself, they are [assumed].
 
@@ -55,6 +59,10 @@ draft notice and set `status: stable`. Validation fails if a TODO remains.
 - Frontmatter has `name`, `description` and `license`, and optionally
   `compatibility` and `metadata`. Nothing else.
 - `SKILL.md` stays under 500 lines. Details go in `references/`, one level deep.
+- Each reference file stays under 450 lines and 36,000 bytes. Split a larger one
+  by subject. A reference of 100 lines or more starts with a `Contents` list
+  (within its first 10 lines) naming every `##` section, so an agent can read
+  one section instead of the whole file.
 - A skill never refers to files outside its own folder. For a script used by
   several skills, see [shared/README.md](shared/README.md).
 - No slash commands, and no tool names that exist in only one AI product.
@@ -71,6 +79,13 @@ python tools/check_discovery.py     # runs npx skills
 ```
 
 CI runs the same commands on every push and pull request.
+
+The `rusefi` skill cites lines of the rusEFI firmware. If you change it and have
+the firmware and wiki repositories, also check that every citation still exists:
+
+```shell
+python tools/check_rusefi_sources.py --firmware <rusefi> --wiki <rusefi_documentation>
+```
 
 ## Release
 
