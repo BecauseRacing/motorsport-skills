@@ -14,7 +14,7 @@ Contents (read only the section you need):
 - Common mistakes
 
 Read this first to learn how the ECU runs: which code runs when, what each sensor falls back to, and
-what a burn really does. Cut and limit features are in [protection.md](protection.md). Fuel and
+what a burn does. Cut and limit features are in [protection.md](protection.md). Fuel and
 ignition maths are in [fuel.md](fuel.md) and [ignition.md](ignition.md). Trigger decoding is in
 [trigger.md](trigger.md).
 
@@ -106,7 +106,7 @@ Details and traps:
   sync [fw: controllers/algo/engine.cpp:609-631]. Individual coils run wasted until phase sync
   [fw: controllers/math/engine_math.cpp:78-92]. **Without a cam input, "sequential" runs on a guessed
   phase**: half the starts inject on the wrong stroke. Symmetrical crank wheels (for example 36-2-2-2
-  style "x times per cycle" modes) will not fire at all until cam sync; that shows as cut code
+  style "x times per cycle" modes) will not fire at all until cam sync; this shows as cut code
   "engine sync" [fw: controllers/limp_manager.cpp:44-60]. `isPhaseSyncRequiredForIgnition` forces
   this for any wheel.
 - **Cranking timing** is `crankingAdvance` (curve) if `useSeparateAdvanceForCranking`; otherwise it
@@ -129,7 +129,7 @@ Details and traps:
   not ask for delayed shut-off [fw: controllers/long_term_fuel_trim.cpp:337].
 - **Stepper idle valve** parks at boot if its saved position is invalid, the engine is not running and
   the pedal is above 90 %, or `stepperForceParkingEveryRestart` is set [fw: hw_layer/stepper.cpp:88-95].
-- `starterRelayDisable` output is simply "RPM below `cranking_rpm`" [fw: controllers/algo/engine.cpp:174].
+- `starterRelayDisable` output is "RPM below `cranking_rpm`" [fw: controllers/algo/engine.cpp:174].
 
 ## 3. Sensors: valid, invalid, fallback
 
@@ -212,7 +212,7 @@ points to the SD report file. Common codes and their meaning: see [protection.md
   CAN or SD changes is still the safe habit [assumed: confirm by checking the change in a log].
 - **Flash write waits for the engine to stop** on MCUs that freeze while writing internal flash (all
   F4, most F7, AT32, Kinetis) [fw: controllers/storage.cpp:37-77]. A burn while running is active in
-  RAM at once but reaches flash only after the engine stops. Pull power before that and it is gone.
+  RAM at once but reaches flash only after the engine stops. If power is lost first, the burn is lost.
 - Second tables (page 4) and the Lua script are burned separately but queue the same flash write
   [fw: console/binary/tunerstudio.cpp:671-691].
 - Lua `setFuelAdd()`, `setTimingAdd()` and similar hold until changed. A script reload clears fuel and
@@ -236,7 +236,7 @@ points to the SD report file. Common codes and their meaning: see [protection.md
   `secondVeBlendBins`/`secondVeBlendValues` (%) interpolates between main and second.
 - **Generic blend tables**: `veBlends1_table`.., `ignBlends1_table`.., `boostOpenLoopBlends1_table`..,
   `boostClosedLoopBlends1_table`.., `targetAfrBlends1_table`... Each has a blend parameter
-  (`veBlends1_blendParameter` etc.) (any GPPWM channel: Lua gauge, aux input, flex, gear,
+  (`veBlends1_blendParameter` etc.; any GPPWM channel: Lua gauge, aux input, flex, gear,
   VSS...), a bias curve and an 8x8 table [fw: integration/rusefi_config.txt:2361-2384]. VE blend is
   **multiplicative** (+5 means x1.05); ignition and open-loop boost blends are **additive**
   [fw: controllers/algo/airmass/airmass.cpp:92-110]. An invalid Y-axis override channel reads as 0.
@@ -265,4 +265,4 @@ points to the SD report file. Common codes and their meaning: see [protection.md
 - Single-channel TPS with alpha-N, or treating a redundant pair as fault tolerant.
 - No cam input with sequential injection: random-phase starts.
 - Fixed timing left on after setting base timing: all timing protections and corrections are off.
-- Battery voltage as the only key signal with a wrong `vbattDividerCoeff`: ECU thinks the key is off.
+- Battery voltage as the only key signal with a wrong `vbattDividerCoeff`: the ECU thinks the key is off and cuts fuel and spark.

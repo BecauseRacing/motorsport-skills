@@ -34,8 +34,8 @@ Each cycle, for an H-bridge whose `etbFunctions1`/`etbFunctions2` is "Throttle 1
    "ETB1: etbErrorCode" (`etb1etbErrorCode`): more than 50 new TPS faults since key-on (code 4 "TPS noise"),
    `disableEtbWhenEngineStopped` with no crank motion (1), more than 50 new pedal faults (10), Lua
    disable (6), limp manager forbids ETB, which means a latched jam (11), pedal not redundant (9)
-   [fw: controllers/actuators/electronic_throttle.cpp:603-673]. The fault counters only count while
-   ignition is on for 5 s and 5 s after a burn; a key cycle clears them
+   [fw: controllers/actuators/electronic_throttle.cpp:603-673]. Faults count only once ignition has
+   been on for 5 s, and not in the 5 s after a burn; a key cycle clears the counters
    [fw: controllers/sensors/sensor_checker.cpp:170-180].
 2. Setpoint [fw: controllers/actuators/electronic_throttle.cpp:303-388]:
    - Pedal: invalid pedal is replaced by 0 %, so the throttle goes to the idle position rather than
@@ -96,7 +96,7 @@ volts (Sensors > Accelerator pedal, buttons "Grab Idle/Up" and "Grab WOT/Down").
 4. "Auto Calibrate ETB 1" (needs RPM = 0): drives +50 % for 1 s, records open voltages, -50 % for 1 s,
    records closed voltages, then sends all four values to TunerStudio. Burn afterwards. Under 0.5 V of
    travel stops with "Auto calibrate failed" [fw: controllers/actuators/electronic_throttle_impl.h:233-306].
-5. Pedal: grab up/down for both channels, burn, power-cycle. Check "accPedalSplit" (`accPedalSplit`)
+5. Pedal: grab up/down for both channels, burn, power-cycle. Check that "accPedalSplit" (`accPedalSplit`)
    stays within +-1 % over the full travel (limit is `etbSplit`, max 5 %). Not meaningful in Ford mode.
 6. "Start ETB PID Autotune" (RPM must be 0, throttle 1 only): relay test of +-20 % duty around a 50 %
    target; computes Kp = 0.35 Ku, Ki = 0.25 Ku/Tu, Kd = 0.08 Ku Tu and sends P, I, D to TunerStudio in
@@ -162,7 +162,7 @@ Rule-of-thumb numbers in this table are [assumed]; confirm on a log of target ve
 - Pedal map not reaching 100 at 100 % pedal, or not monotonic.
 - `etbIdleThrottleRange` too large (sloppy idle resolution) or too small (idle position saturates).
 - `etb_iTermMin`/`etb_iTermMax` widened to hide a wrong bias curve.
-- `disableEtbWhenEngineStopped` = yes and then puzzled that the plate does not move at key-on.
+- `disableEtbWhenEngineStopped` = yes: the plate does not move at key-on, which looks like a fault.
 - Inverted pedal channels (up voltage above WOT voltage) are fine; up and WOT less than 0.5 V apart are
   rejected at init.
 
@@ -170,7 +170,7 @@ Rule-of-thumb numbers in this table are [assumed]; confirm on a log of target ve
 
 - The split threshold cannot exceed 5 %. Sloppy calibrations that pass on other ECUs fail here.
 - A pedal fault does not cut the motor; it closes to idle. A TPS fault cuts the motor.
-- There is no TPS-versus-pedal plausibility check between pedal and throttle, only within each pair.
+- There is no plausibility check between pedal and throttle, only within each sensor pair.
 - The idle adder compresses the pedal table rather than adding to it; table 0 % already means
   the idle position.
 - One PID set (`etb`) serves both throttles; throttle 2 can only be trimmed by `throttle2TrimTable`.
@@ -179,7 +179,7 @@ Rule-of-thumb numbers in this table are [assumed]; confirm on a log of target ve
 
 ### 2.1 Mechanism
 
-Runs at the fast callback, 200 Hz [fw: controllers/core/main_loop.h:47]. Active only when
+Runs in the fast callback, 200 Hz [fw: controllers/core/main_loop.h:47]. Active only when
 `isBoostControlEnabled` and either `boostControlPin` is set or an H-bridge is "Wastegate"
 [fw: controllers/actuators/boost_control.cpp:340-361].
 
@@ -258,17 +258,17 @@ CLT/IAT corrections since February 2025 [changelog: June 2025] [changelog: Febru
 - Below the gates the output is safe duty, not zero and not the table.
 - Target is absolute pressure; entering gauge values (e.g. 100 for 1 bar boost) gives no boost.
 - There is no I-term limit setting for boost (fixed +-20); `boostPid_minValue`/`boostPid_maxValue` limit the whole correction.
-- `cltBoostCorr` or `iatBoostCorr` with values 0 multiplies duty to 0; bins with first two zero disable
-  the correction [fw: util/containers/Map2D.h:46-48].
+- A value of 0 in `cltBoostCorr` or `iatBoostCorr` multiplies duty to 0; if the first two bins are
+  zero, the correction is disabled [fw: util/containers/Map2D.h:46-48].
 - `isBoostControlEnabled` off forces 0 % even if a pin is set [fw: controllers/actuators/boost_control.cpp:257-260].
-- No overboost protection without `boostCutPressure`; it cuts fuel only, never spark.
+- No overboost protection without `boostCutPressure`; that cut is fuel only, never spark.
 - Closed loop assumes MORE duty = MORE boost: the PID raises duty while MAP is under target
   [fw: controllers/actuators/boost_control.cpp:165-193]. If the solenoid is plumbed so more duty
   vents the wastegate (less boost), closed loop drives the output to its limit and boost runs away.
   Prove the direction in open loop first (raise duty a few percent, MAP must rise), and keep
   `boostCutPressure` set below what the engine tolerates [assumed: depends on valve plumbing].
 - `boostControlPinMode` inverted flips the electrical polarity of the PWM, so duty means the opposite
-  of what the log says. Confirm with a scope or by the solenoid behaviour before boost.
+  of what the log says. Confirm with a scope or by the solenoid behaviour before running boost.
 - Default `boostCutPressure` is 300 kPa absolute (about 2 bar boost): too high for most stock engines.
 
 ## 3. Electronic (DC) wastegate
@@ -323,7 +323,7 @@ applies to both banks.
 
 ### 4.2 Setup and tuning
 
-1. With VVT pins unset, idle warm, set each of `vvtOffsets1` .. `vvtOffsets4` so "VVT: bank 1 intake" reads near 0 at the
+1. With VVT pins unset and the engine idling warm, set each of `vvtOffsets1` .. `vvtOffsets4` so "VVT: bank 1 intake" reads near 0 at the
    locked (rest) position. Sign follows the cam direction; check with the bench button.
 2. Set pins; confirm direction with "Bench bank 1" in "VVT outputs and PID" (engine stopped).
 3. Hold duty: find the duty that holds a mid target with I = 0. Then P, then a small I.
@@ -348,7 +348,7 @@ PID status channels update only while control is active; stale values persist wh
   (inverted: above -1); between those points the previous state holds. Stopped means 0 % duty, not
   hold duty.
 - Exhaust PID left at zero gains.
-- `vvtControlMinClt` has no default found (0): no VVT below 0 deg C [assumed default 0].
+- `vvtControlMinClt`: no default found, so 0; VVT stays off below 0 deg C [assumed default 0].
 - `vvtOffsets1` changed after the trigger is synced on the cam: also moves engine phase on the sync cam.
 
 ## 5. Cooling fans

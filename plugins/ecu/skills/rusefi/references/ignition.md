@@ -126,7 +126,7 @@ Log: "Ignition: base dwell" `baseDwell`, "Ignition: Dwell voltage correction",
 Protection and diagnostics:
 - No automatic dwell limit at high RPM. Only a warning when dwell angle exceeds half the cycle
   (single coil: cycle / cylinders / 1.1) [fw: controllers/engine_cycle/spark_logic.cpp:572].
-  You must reduce dwell at high RPM yourself on wasted spark and distributor setups.
+  Reduce dwell at high RPM yourself on wasted spark and distributor setups.
 - If the firing event is waiting for a future tooth, a backup fire is scheduled at 1.5 x dwell
   [fw: controllers/engine_cycle/spark_logic.cpp:512]; counted in "Ignition: overcharge canceled".
 - Actual/requested dwell ratio outside 0.8-1.2 increments "Ignition: overcharge warnings" /
@@ -149,7 +149,7 @@ The firmware sets the output active for the whole dwell and releases it to fire
 charges all the time except during the intended dwell, and an igniter or smart coil overheats in
 seconds. The TunerStudio dialog warns that the mode is dangerous, that 99 % of installs use
 "default" and some Hondas use "default inverted" [fw: tunerstudio/generated/rusefi_uaefi.ini:9521].
-Verify before the coil is ever connected for a long time: with ignition on and engine stopped, check
+Verify the polarity before leaving a coil connected: with ignition on and engine stopped, check
 the driver output level against the coil's schematic, or power the first test from a current-limited
 supply and unplug at once if current stays high or the coil or igniter warms [assumed: standard
 bench practice]. Do not test by touching a hot coil. Bench test (Controller > Bench test) fires
@@ -182,8 +182,8 @@ floor((60e6 / 360 / RPM x `multisparkMaxSparkingAngle`) / (`multisparkSparkDurat
 capped by `multisparkMaxExtraSparkCount` [fw: controllers/algo/ignition/ignition_state.cpp:306].
 Example with defaults (1 ms + 2 ms, 30 deg, max 2) [fw: controllers/algo/defaults/default_ignition.cpp:7]:
 1000 RPM -> 5 ms window -> 1 extra spark; 600 RPM -> 8.3 ms -> 2. Not fired when spark is cut.
-Log "Ign: Multispark count". It multiplies coil heat; check coil duty at idle. Fixed in August 2026
-[changelog: August 2026]; treat older firmware as suspect.
+Log "Ign: Multispark count". Multispark multiplies coil heat; check coil duty at idle. The feature
+was fixed in August 2026 [changelog: August 2026]; treat older firmware as suspect.
 
 **Trailing spark** (Controller > Rotary; `enableTrailingSparks`, `trailingCoilPins1`..):
 for rotaries and twin-plug heads. Each trailing coil starts charging `trailingSparkAngle` after
@@ -248,7 +248,7 @@ above the noise floor at each RPM; equalise cylinders with gain tables; confirm 
 
 Default table is a formula, not engine data: base 10 deg below 600 RPM rising to 35 deg at 3000 RPM,
 plus 0.1 x (100 - kPa) deg (that term scaled by RPM/3000 below 3000 RPM), MAP capped at 100 kPa
-[fw: controllers/algo/defaults/default_ignition.cpp:58]. It is only built when the fuel algorithm is
+[fw: controllers/algo/defaults/default_ignition.cpp:58]. The firmware builds it only when the fuel algorithm is
 speed density; otherwise the table is not filled. So boosted cells at 3000 RPM and up get 35 deg,
 which is dangerous. Rebuild the table before any load.
 

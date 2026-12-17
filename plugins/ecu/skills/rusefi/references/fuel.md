@@ -46,7 +46,7 @@ The fuel step runs in the fast callback (200 Hz) [fw: controllers/core/main_loop
 
 Things a tuner from another ECU gets wrong:
 - Everything is **mass**. There is no "required fuel" or ms base table. The injector model turns
-  mass into ms at the very end. AE "ms" tables are converted back to mass.
+  mass into ms at the end. AE "ms" tables are converted back to mass.
 - Injection timing and the duty-cycle figure use the *untrimmed* stage-1 duration, before trims and
   wall wetting [fw: controllers/algo/engine2.cpp:103] [fw: controllers/engine_cycle/fuel_schedule.cpp:122].
 - Cranking does **not** apply the CLT warm-up, IAT or baro multipliers (step 4a replaces 4b).
@@ -126,7 +126,7 @@ axis [fw: controllers/long_term_fuel_trim.cpp:140]. With `veOverrideMode` set, L
   scale; negative richens, positive leans) vs seconds at WOT `wotEnrichmentTimeBins` [fw: controllers/modules/wot_enrichment/wot_enrichment.cpp:29-45].
   It changes the published `targetLambda`, so STFT aims at it too.
 - Stoich: `stoichRatioPrimary` (default 14.7). With a valid flex sensor, linear to `stoichRatioSecondary`
-  (default 9.0) by ethanol % [fw: controllers/algo/fuel/fuel_computer.cpp:43-71]. Below 5 it is a critical error.
+  (default 9.0) by ethanol % [fw: controllers/algo/fuel/fuel_computer.cpp:43-71]. A stoich ratio below 5 is a critical error.
 - Injector flow in cc/min is converted with a fixed density of 0.72 g/cc [fw: controllers/algo/fuel/fuel_computer.h:39];
   E85 is denser, so expect a small fixed offset that VE absorbs.
 
@@ -205,7 +205,7 @@ Wall wetting (X-tau): `complexWallModel` Basic uses `wwaeTau` (s) and `wwaeBeta`
 commanded = (desired - (1-alpha) x film)/(1-beta) [fw: controllers/algo/wall_fuel.cpp:56, 174].
 Off when tau or beta < 0.01, below 100 RPM, or cranking [fw: controllers/algo/wall_fuel.cpp:148-170].
 **On by default for port engines: tau 0.3, beta 0.3** [fw: controllers/algo/defaults/default_fuel.cpp:285-289];
-the GDI preset sets both to 0. It runs per injection event, after trims, also on both batch pulses.
+the GDI preset sets both to 0. Wall wetting runs per injection event, after trims, and on both batch pulses.
 Log "Fuel Wall: amount" `wallFuel`, "Fuel Wall: correction" `wallFuelCorrection`.
 
 Tune transients after VE, warm, with steady-state lambda right. Wall wetting with sane tau/beta covers
@@ -256,11 +256,11 @@ the **VE axes** (`veRpmBins` x `veLoadBins`, looked up with Fuel: Load). Learns 
 enabled, in the nearest cell, weighted by distance from the cell centre:
 trim += dt/`ltft_timeConstant1`..`ltft_timeConstant4` x weight x (STFT deviation - trim) [fw: controllers/long_term_fuel_trim.cpp:116-208].
 `ltft_enabled` (learn, default on) and `ltft_correctionEnabled` (apply, default off) are separate
-[fw: controllers/algo/defaults/default_fuel.cpp:224-243]. Saved every 1000 learning hits; the UI says it needs an SD card.
+[fw: controllers/algo/defaults/default_fuel.cpp:224-243]. LTFT is saved every 1000 learning hits; the UI says saving needs an SD card.
 Button "Apply LTFT to VE and reset" multiplies `veTable` by the bank-average (1 + trim)
 [fw: controllers/long_term_fuel_trim.cpp:69-88]; it ignores idle VE, second VE and blends.
 Derived from the update rule, not tested: with both applying, LTFT settles where trim equals the STFT
-deviation, so each holds about half the error (need +10 % gives about +4.9 % each). One apply/reset therefore
+deviation, so each holds about half the error (a +10 % fuel need gives about +4.9 % in each). One apply/reset therefore
 fixes about half; repeat, or correct VE from logs instead.
 
 **While tuning VE:** turn on `isTuningDetectorEnabled` ("Detect Tuning and Suspend"). Any VE table write
@@ -315,7 +315,7 @@ VE correction for one sample (all quantities as logged):
   VE_new = VE_old x (lambda measured / "Fuel: target lambda") x STFT x LTFT
 Why: fuel mass is linear in VE and in 1/target, and every other factor multiplies. Use the logged
 `targetLambda`, which includes adders and WOT enrichment; TunerStudio VE Analyze uses `lambdaTable` itself
-and STFT bank 1 (`Gego`, STFT only, no LTFT) as the EGO correction, so it is wrong whenever adders or WOT enrichment are active.
+and STFT bank 1 (`Gego`, STFT only, no LTFT) as the EGO correction. VE Analyze is therefore wrong whenever adders or WOT enrichment are active.
 Keep only samples that are steady: "Fuel: TPS AE: Active" 0, `wallFuelCorrection` near 0, `isMapPredictionActive` 0,
 post-cranking mult 1.0, no cut code, `dfcoActive` 0, CLT corr 1.0 (or divide it out), lambda in sensor
 range. Shift lambda later in time by the sensor/transport delay (about 0.1-0.3 s; confirm by a step in a log).

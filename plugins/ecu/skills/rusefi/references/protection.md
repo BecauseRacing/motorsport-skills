@@ -85,8 +85,8 @@ ETB status, "ETB1: etbErrorCode" (`etb1etbErrorCode`, list `etbCutCodeList`), va
 Any non-zero status powers the motor off; the throttle springs to its rest position.
 
 **CAN.** The rusEFI verbose broadcast (`enableVerboseCanTx`, base `verboseCanBaseAddress`, default
-0x200) frame base+0 carries warning count (bytes 0-1), last error code (2-3), and byte 4 bit 0
-"revLimit", which is really **any fuel or spark cut**, bit 5 lambda protection active; byte 5 is the
+0x200) frame base+0 carries warning count (bytes 0-1) and last error code (2-3). Byte 4 bit 0 is
+"revLimit", which is really **any fuel or spark cut**; bit 5 is lambda protection active. Byte 5 is the
 detected gear [fw: controllers/can/can_verbose.cpp:28-70]. The cut reason number is not broadcast;
 send it with Lua if a dash needs it (see [can.md](can.md)).
 
@@ -119,7 +119,7 @@ send it with Lua if a dash needs it (see [can.md](can.md)).
   "fuel/ign"; the code cuts fuel only.
 - While MAP is invalid the cut keeps its last state [fw: controllers/limp_manager.cpp:183-187].
 - Warning P0234 "Boost pressure fuel cut", at most once per 30 s for the cut-warning group.
-- Trap: 300 kPa default is far above most setups. Set it per engine.
+- Trap: the 300 kPa default is far above most setups. Set it per engine.
 
 ### Oil pressure (Setup > Limits and protection > Low / High oil pressure protection)
 Three independent fuel cuts, all running-only, all skipped while the sensor is invalid. Source
@@ -133,7 +133,8 @@ Three independent fuel cuts, all running-only, all skipped while the sensor is i
 - **Running maximum**: curve "Maximum oil pressure" (`maximumOilPressureValues`), 0 = off, delay
   `maxOilPressureTimeout`. Useful to catch a sensor shorted high or a stuck relief valve.
 - No DTC for a failed oil sensor, and a reading above its calibrated maximum is invalid
-  [fw: init/sensor/init_fluid_pressure.cpp:52-55]. Calibrate the top point above any real pressure.
+  [fw: init/sensor/init_fluid_pressure.cpp:52-55], so all three checks are skipped. Calibrate
+  the top point above any real pressure.
 
 ### Injector duty (dialog "Injector Duty Cycle Limiter", inside "Limits")
 - Cut if duty > `maxInjectorDutyInstant` (default 110 %) at once, or > `maxInjectorDutySustained`
@@ -144,7 +145,7 @@ Three independent fuel cuts, all running-only, all skipped while the sensor is i
 - Wiki names `injectorDutyCycleWarning/Critical` do not exist [wiki: Engine-Protection].
 
 ### Lambda protection (Setup > Limits and protection > Lambda protection; dialog table "Lambda Difference Table", table editor "Maximum Lambda Deviation")
-- Bad when all hold: `lambdaProtectionEnable` (default off); RPM >= `lambdaProtectionMinRpm` (2500);
+- Lambda counts as bad when all of these hold: `lambdaProtectionEnable` (default off); RPM >= `lambdaProtectionMinRpm` (2500);
   fuel load >= `lambdaProtectionMinLoad` (60); TPS1 (throttle blade, not pedal) > `lambdaProtectionMinTps`
   (50); not within `noFuelTrimAfterDfcoTime` of DFCO; no other cut in the last 2 s; lambda 1 valid and
   >= target lambda + `lambdaMaxDeviationTable` (4x4, lambda units, load x RPM)

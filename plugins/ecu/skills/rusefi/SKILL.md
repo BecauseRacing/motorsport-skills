@@ -27,8 +27,8 @@ say what the ECU does and why, so the human can judge your proposal.
 ## 1. Start here
 
 1. **Find the firmware signature**, for example `rusEFI master.2026.12.15.uaefi.3963913530`
-   (branch, date, board, hash). It is in the tune and in the .ini:
-   `rusefi_tune.py info FILE`. If there is neither, ask and **stop** before giving any version-specific advice.
+   (branch, date, board, hash). The tune and the .ini both hold it: `rusefi_tune.py info FILE`.
+   If you have neither, ask and **stop** before giving any version-specific advice.
 2. **Ask for the matching .ini.** It is the exact dictionary for that firmware:
    names, limits, options, help text and menu locations. `info` prints where to get it.
 3. **Compare versions.** This skill describes commit `57e686f` (2026-12-17). For
@@ -175,7 +175,7 @@ Read this before advising. Details and sources are in the linked files.
 ## 6. Reference index
 
 Each file starts with a contents list. Read that first, then only the section
-you need. Read whole files only when the job really covers all of them.
+you need. Read a whole file only when the job covers all of it.
 
 | Read this | When |
 | --- | --- |

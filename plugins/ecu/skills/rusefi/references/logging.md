@@ -18,7 +18,7 @@ Contents (read only the section you need):
 - 12. Handing a case to the agent
 - 13. Troubleshooting
 
-Nothing here was tested on hardware. Facts were read from source at the pinned commit.
+Nothing here was tested on hardware. Facts were read from the firmware source at the pinned commit.
 
 Channel meanings are in [log-channels.md](log-channels.md). Reading a log is in [log-diagnosis.md](log-diagnosis.md). CAN settings are in [can.md](can.md). Version differences are in [firmware-versions.md](firmware-versions.md).
 
@@ -46,7 +46,7 @@ One thread owns the card ("SD Card Logger"). It runs only if `isSdCardEnabled` i
 Boot sequence [fw: hw_layer/mmc_card.cpp:1334]:
 1. Wait for the board to power the card.
 2. Read the "unsafe power-off" counter from backup RAM [fw: hw_layer/mmc_card.cpp:264].
-3. Init the card. If it fails, the thread gives up until the next reboot ("SD logger has died!"). Status `SD_STATUS_NOT_INSERTED`. Reinserting a card needs a reboot.
+3. Initialise the card. If it fails, the thread gives up until the next reboot ("SD logger has died!"). Status `SD_STATUS_NOT_INSERTED`. Reinserting a card needs a reboot.
 4. Skip init if a critical error is already set, except the watchdog-reset error [fw: hw_layer/mmc_card.cpp:711].
 5. Mount once, handle `past-codes.csv` and crash report files, unmount.
 6. Enter the mode loop.
@@ -55,7 +55,7 @@ Mode selection runs every loop pass [fw: hw_layer/mmc_card.cpp:1105]. Order of p
 
 | Priority | Condition | Mode |
 |---|---|---|
-| 1 | The human pressed a button in TS SD dialog ("Mount to PC", "Mount to ECU", "Unmount", "Format") or used console `sdmode` | that mode, kept until power-off. `sdmode auto` clears it |
+| 1 | The human pressed a button in the TS SD dialog ("Mount to PC", "Mount to ECU", "Unmount", "Format") or used console `sdmode` | that mode, kept until power-off. `sdmode auto` clears it |
 | 2 | No USB and no ignition voltage | UNMOUNT (power-off is assumed to be coming) |
 | 3 | `alwaysWriteSdCard` ("Always start in Logging mode") is on | ECU (logs even with USB connected) |
 | 4 | USB connected | PC (card shown to the computer as mass storage, no logging) |
@@ -71,12 +71,12 @@ Every mode change goes through IDLE: stop the logger, close the file, unmount, t
 
 In ECU mode, on each pass [fw: hw_layer/mmc_card.cpp:1197]:
 1. Service `past-codes.csv`.
-2. Start or switch logger if `sdLoggerMode` changed (it is read each pass, no reboot needed).
+2. Start or switch the logger if `sdLoggerMode` changed (it is read each pass, no reboot needed).
 3. If the console `sdsuppresslogging` was used (until reboot) or the logger failed, do nothing. `sdLoggingState` reads 1 (suppressed) or 2 (failed).
 4. Ask the conditional-logging module whether to write (section 3).
 5. Write one line at the paced rate.
 
-A file is created on the first line after logging is allowed. No file exists while the module waits for its trigger. A new file is created at: boot into ECU mode, each trigger start, after PC to ECU switch, and each 32 MiB rollover.
+A file is created on the first line after logging is allowed. No file exists while the module waits for its trigger. A new file is created at: boot into ECU mode, each trigger start, after a PC to ECU switch, and each 32 MiB rollover.
 
 Rollover: before a write that would cross 32 MiB, the file is closed and a new one opened. The header is written again and the rolling counter restarts [fw: hw_layer/mmc_card.cpp:940]. Trigger tooth files have no such cap [repo: docs/AI/sd_card_logging.md].
 
@@ -153,9 +153,9 @@ Card and file system:
 
 When key voltage drops (no USB): the SD thread goes to UNMOUNT on its next pass, closes the file (truncate to real size, close) and unmounts. That needs the ECU to stay powered long enough. A pass is at most about 100 ms plus the close time. [assumed] Measure on the bench: pull key power and look for "SD card unmounted" in the console.
 
-The main relay keeps the ECU alive after the key drops. `mainRelayDisableTime` ("Main Relay Disable Time", 1..60 s, default 1) holds the relay while ignition voltage was present within that many seconds [fw: controllers/actuators/main_relay.cpp:30]. Set it a few seconds for logging, but note it only helps if the ECU sees the key drop: that needs `ignitionKeyDigitalPin` or an `IgnKeyVoltage` input, because the fallback test is battery voltage. [assumed] Through a relay-held supply that voltage stays high, so the ECU would never see the key drop; confirm by watching `sdCardMode` after key-off. Needs a board with main relay control.
+The main relay keeps the ECU alive after the key drops. `mainRelayDisableTime` ("Main Relay Disable Time", 1..60 s, default 1) holds the relay while ignition voltage was present within that many seconds [fw: controllers/actuators/main_relay.cpp:30]. Set it to a few seconds for logging. It only helps if the ECU sees the key drop: that needs `ignitionKeyDigitalPin` or an `IgnKeyVoltage` input, because the fallback test is battery voltage. [assumed] Through a relay-held supply that voltage stays high, so the ECU would never see the key drop; confirm by watching `sdCardMode` after key-off. Needs a board with main relay control.
 
-Without a clean unmount: data since the last `f_sync` and the buffer is lost, at most a fraction of a second at the default settings. The pre-allocation keeps the file system valid. After a crash, the file keeps its 32 MiB size.
+Without a clean unmount: data since the last `f_sync` and the buffer are lost, at most a fraction of a second at the default settings. The pre-allocation keeps the file system valid. After a crash, the file keeps its 32 MiB size.
 
 Settings storage and logging are independent: burn the tune in TS, not by power cycling.
 
@@ -176,7 +176,7 @@ Console (Messages tab): `sdinfo` (status, SPI clocks, current file name and size
 
 Other files on the card: `index.txt`, `past-codes.csv` (up to 8 unique DTC numbers with first-seen Unix time, empty time if the RTC is invalid), `*_fail_*.txt`, `test1mb.bin`.
 
-USB mass storage has two drives: "INI Drive" with the matching `.ini` (compressed since February 2026) and the SD card [fw: hw_layer/mass_storage/mass_storage_init.cpp:123] [changelog: February 2026]. This is the safest way to get an `.ini` that matches the firmware that is on the ECU.
+USB mass storage has two drives: "INI Drive" with the matching `.ini` (compressed since February 2026) and the SD card [fw: hw_layer/mass_storage/mass_storage_init.cpp:123] [changelog: February 2026]. This is the safest way to get an `.ini` that matches the firmware on the ECU.
 
 ## 8. Trigger, composite and sniffer logs
 
@@ -188,7 +188,7 @@ USB mass storage has two drives: "INI Drive" with the matching `.ini` (compresse
 
 `.teeth` CSV columns after the time: `Phase` (degrees after cylinder 1 TDC, -1 while RPM unknown), primary, cams, sync, TDC, coil/injector bits, then VBatt, CLT, MAP, TPS at event time. Older firmware lacks `Phase` [repo: docs/AI/engine_sniffer.md]. The `.teeth` extension can hold either format on firmware before the split; check the header.
 
-`isEngineSnifferEnabled` is a runtime flag, not a tune setting. A trigger log made above the threshold is empty. Operating logs (MLG) are far too slow for trigger faults: the wiki wants at least 100 Hz and prefers the maximum rate for cranking and sync faults [wiki: HOWTO-upload-log]. See [trigger.md](trigger.md).
+`isEngineSnifferEnabled` is a runtime flag, not a tune setting. A trigger log made above the threshold is empty. Operating logs (MLG) are far too slow for trigger faults: the wiki asks for at least 100 Hz and prefers the maximum rate for cranking and sync faults [wiki: HOWTO-upload-log]. See [trigger.md](trigger.md).
 
 Perf trace (`TS_PERF_TRACE_BEGIN`) is a developer timing tool. It exists on F4, F7 and H7 builds. On a build without it, the firmware raises a critical error when it receives the command [fw: console/binary/tunerstudio.cpp:1280]. Do not ask a human to run it for tuning.
 
@@ -202,7 +202,7 @@ Perf trace (`TS_PERF_TRACE_BEGIN`) is a developer timing tool. It exists on F4, 
 
 ## 10. MCP servers shipped with rusEFI
 
-Source: [repo: README-mcp.md], [repo: java_console/mcp_ecu/README.md], [repo: java_console/mcp_can/README.md]. Both run over stdio and need Java. One tool process per ECU connection; do not run beside the console on the same port. `Tools > Switch to MCP mode` in the console releases the port and shows a client config.
+Source: [repo: README-mcp.md], [repo: java_console/mcp_ecu/README.md], [repo: java_console/mcp_can/README.md]. Both servers (`:mcp_ecu` and `:mcp_can`) run over stdio and need Java. One tool process per ECU connection; do not run beside the console on the same port. `Tools > Switch to MCP mode` in the console releases the port and shows a client config.
 
 An `.ini` that matches the ECU signature hash is needed first. Search order: console cache `~/.rusEFI/ini_database/<hash>.ini`; download from rusefi.com; local `rusefi*.ini` in the current or parent directory; the JVM property `extra_local_ini_file_name`. Custom boards 404 online [repo: README-mcp.md].
 
@@ -221,7 +221,7 @@ Host logging from MCP or the console:
 - One row per completed poll. The rate is the poll rate, not an SD rate.
 - `saveTune` (default on): the tune at the start is read, saved as `YYYY-MM-DD.msq` (or `_1`, `_2` if the tune changed) and embedded in the log as `LogStart_MAIN_TUNE`. Edits made during the log are not recorded. Tuner Console behaves the same ("Save tune" default on).
 - Recover the embedded tune with `extract_tune_from_log`. It needs no ECU and no `.ini`.
-- Console logging profiles: Full, Trigger, Idle, custom. A reduced profile always keeps `RPMValue` [repo: java_console/ecu_shared/src/main/java/com/rusefi/sensor_logs/LoggingProfile.java:30]. Check the profile before trusting a log has your channel.
+- Console logging profiles: Full, Trigger, Idle, custom. A reduced profile always keeps `RPMValue` [repo: java_console/ecu_shared/src/main/java/com/rusefi/sensor_logs/LoggingProfile.java:30]. Check the profile before you trust that a log has your channel.
 - Reconnecting stops the old recording.
 
 `:mcp_can`: read-only CAN capture via SLCAN (the ECU's second USB serial port) or PCAN. Tools `connect`, `read_packets`, `wait_for_packet`, `status`. No transmit tool exists. Host timestamps are PC time, not ECU time.
@@ -244,7 +244,7 @@ Host logging from MCP or the console:
 Ask the human for, in one folder, never edited:
 1. The log (`.mlg`, `.msl`, `.teeth`, `.teethbin`) as written.
 2. The tune `.msq` saved at the same time as the log (the file the log was recorded with, not a later one).
-3. The `.ini` that matches the firmware, or the firmware signature (section "Signature" in [firmware-versions.md](firmware-versions.md)).
+3. The `.ini` that matches the firmware, or the firmware signature (section 1 of [firmware-versions.md](firmware-versions.md)).
 4. Facts the files do not show: engine, fuel, sensors, what was done during the log and the clock time of the event.
 
 For host logs, extract the embedded tune with `extract_tune_from_log` and compare its signature with the `.ini`. For SD logs, there is no embedded tune: a tune read after the event may differ from the one that ran.

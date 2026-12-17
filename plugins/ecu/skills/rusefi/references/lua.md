@@ -39,7 +39,7 @@ at commit 57e686f unless noted. A human loads and tests every script; propose sc
 - Errors: a failing `onTick` or callback is reported as warning `CUSTOM_LUA_ERROR` and skipped; the
   loop continues [fw: controllers/lua/lua.cpp:71]. Values the script set before the error stay in
   force. A script that fails to load leaves Lua stopped until reset.
-- Memory: no fixed Lua heap. It uses CCM leftovers and RAM3 on F42x, then the shared system heap,
+- Memory: no fixed Lua heap. Lua uses CCM leftovers and RAM3 on F42x, then the shared system heap,
   1 MB extra on some F4 builds with external RAM [fw: controllers/lua/lua_heap.cpp:109]. Console
   `heapinfo` and `luainfo` show use. Out of memory gives `CUSTOM_LUA_ERROR`.
 - Libraries: only `math` is loaded. The base library is not: no `tostring`, `tonumber`, `type`,
@@ -111,8 +111,8 @@ Limits and traps:
   [fw: controllers/lua/lua_hooks.cpp:1052]. Nested names use a dot (`injector.flow`, `cranking.rpm`), unlike `.msq` names
   (`injector_flow`). List: `firmware/controllers/lua/generated/value_lookup_generated.md`.
   `setCalibration` changes the live tune; a later burn from TunerStudio stores it.
-- `burnConfig()` writes the whole configuration to flash. Flash wears out; only on a deliberate user
-  action, never periodically. There is no other storage: Lua globals are lost at reload and power off.
+- `burnConfig()` writes the whole configuration to flash. Flash wears out: call it only on a deliberate
+  user action, never periodically. There is no other storage: Lua globals are lost at reload and power off.
 - `getTsButtonCount(i)`: click counter of "Lua Button" i, 1-based, 1..10 [fw: controllers/lua/lua_hooks.cpp:698].
 
 ## 5. Control adjustments
@@ -151,7 +151,7 @@ Limits and traps:
   feeds `Sensor.new("VehicleSpeed")` keeps using the last `kph` when the frames stop, while the sensor
   correctly goes invalid after its timeout. Read `getSensor("VehicleSpeed")` (nil when stale) for every
   decision and every frame you forward.
-- A Lua bus number only works if that bus has a transceiver. On a base uaEFI CAN2 is not fitted:
+- A Lua bus number only works if that bus has a transceiver. On a base uaEFI, CAN2 is not fitted:
   `txCan(2, ...)` and `canRxAdd(2, ...)` fail silently ([can.md](can.md) section 2).
 - CANopen: 0x700 + node is the boot-up frame and then the periodic heartbeat. Code that "restarts on
   0x700 + node" must look at data byte 1 (00 boot-up, 7F pre-operational), see 8.3.
@@ -173,8 +173,8 @@ Limits and traps:
 
 ## 8. Recipes
 
-Run in the firmware's own Lua interpreter (32-bit numbers, `math` only) with stand-ins for the ECU
-functions, including lost messages and held buttons. Not run on hardware.
+Tested in the firmware's own Lua interpreter (32-bit numbers, `math` only) with stand-ins for the ECU
+functions, including lost messages and held buttons. Not tested on hardware.
 
 ### 8.1 Broadcast to a dash with scaling
 
@@ -204,7 +204,7 @@ function onTick()
   txCan(BUS, ID, 0, d)
 end
 ```
-0xFF in byte 3 marks an invalid CLT; tell the dash. For a DBC-capable dash prefer the verbose broadcast.
+0xFF in byte 3 marks an invalid CLT; set the dash to show it as invalid. For a DBC-capable dash prefer the verbose broadcast.
 
 ### 8.2 Receive a sensor from CAN
 
@@ -277,8 +277,8 @@ canRxAddMask(1, 0x300, 0x7F0, function(bus, id, dlc, data)  -- copy 0x300-0x30F 
 end)
 function onTick() end
 ```
-Do not enable `luaCanRxWorkaround` with pass-through: stale bytes would be copied. Budget: every
-forwarded frame uses the Lua queue and the CAN2 transmit queue.
+Do not enable `luaCanRxWorkaround` with pass-through: stale bytes would be copied. Every forwarded
+frame takes a slot in the Lua queue and in the CAN2 transmit queue.
 
 ### 8.5 OEM cluster frame with counter and checksum
 
@@ -333,7 +333,7 @@ values. Log "Lua: Gauge 8" to see dropouts.
   vehicle speed sensor [fw: controllers/algo/launch_control.cpp:50]. With a value above 0 (default 30
   kph [fw: controllers/algo/engine_configuration.cpp:511]) launch is allowed only while "Vehicle Speed"
   is valid AND below the threshold [fw: controllers/algo/launch_control.cpp:55]: an invalid or missing
-  speed blocks launch. That is the safer choice when a CAN speed source exists.
+  speed blocks launch. A threshold above 0 is the safer choice when a CAN speed source exists.
 - `Sensor.new("VehicleSpeed")` succeeds only when nothing else provides the sensor: no
   `vehicleSpeedSensorInputPin` [fw: init/sensor/init_vehicle_speed_sensor.cpp:21] and `enableCanVss`
   off (CAN VSS registers it) [fw: controllers/can/can_vss.cpp:209]. Call `:setTimeout(ms)` so it goes

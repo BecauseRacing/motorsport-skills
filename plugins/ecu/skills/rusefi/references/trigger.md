@@ -55,14 +55,14 @@ Order of processing for every primary edge [fw: controllers/trigger/trigger_cent
   [fw: controllers/trigger/trigger_decoder.cpp:961].
 - A ratio above 3000 while synced adds 100 to the error counter (a huge stall or dropout)
   [fw: controllers/trigger/trigger_decoder.cpp:608].
-- Wheels with no missing tooth (custom N-0, N>2) have no sync point: the decoder just counts edges,
+- Wheels with no missing tooth (custom N-0, N>2) have no sync point: the decoder only counts edges,
   so the first edge seen becomes "tooth 0". Position relative to cylinder 1 is arbitrary. Use N-0
   only with a distributor (`ignitionMode` = "Single Coil") and non-sequential fuel
   [fw: controllers/trigger/decoders/trigger_universal.cpp:64] [fw: controllers/trigger/trigger_decoder.cpp:771].
 
 ### Crank sync vs phase sync (the 720 deg problem)
 
-- A crank-speed wheel repeats every 360 deg, a 4-stroke cycle is 720 deg. The firmware alternates
+- A crank-speed wheel repeats every 360 deg; a 4-stroke cycle is 720 deg. The firmware alternates
   revolutions by a sync counter, so after crank sync it knows position, but the phase (which
   revolution holds cylinder 1 compression) is a guess.
 - Phase needs disambiguation for every crank-speed operation mode; cam-speed patterns and
@@ -131,7 +131,7 @@ So that counter counts errors since the engine last stopped, not since boot.
 | `maxCamPhaseResolveRpm` | "Maximum cam/VVT sync RPM" | See section 1. |
 | `useNoiselessTriggerDecoder` | "Enable noise filtering" | Shown for 60-2 and 36-1 only. Rejects an edge arriving sooner than 2/3 of the previous same-level period [fw: controllers/trigger/trigger_central.cpp:709]. Primary channel only. |
 | `overrideTriggerGaps`, `gapTrackingLengthOverride`, `triggerGapOverrideFrom1..8`, `triggerGapOverrideTo1..8` | Trigger Gap Override | Replaces all built-in windows; checks beyond the chosen count are off [fw: controllers/trigger/trigger_central.cpp:1297]. The VVT gap override (`overrideVvtTriggerGaps`) applies to the first cam pattern only [fw: controllers/trigger/trigger_central.cpp:1322]. |
-| `isFasterEngineSpinUpEnabled` | "Faster engine spin-up" (Cranking > Cranking settings > Advanced) | Default enabled [fw: controllers/algo/defaults/default_cranking.cpp:22]. RPM from instant RPM before sync, fire as soon as sync. |
+| `isFasterEngineSpinUpEnabled` | "Faster engine spin-up" (Cranking > Cranking settings > Advanced) | Default enabled [fw: controllers/algo/defaults/default_cranking.cpp:22]. RPM comes from instant RPM before sync, and firing starts as soon as there is sync. |
 | `cranking_rpm` | Cranking settings | Default 550 [fw: controllers/algo/defaults/default_cranking.cpp:7]. Also gates MAP phase sync. |
 | `vrThreshold1_pin`, `vrThreshold1_rpmBins`, `vrThreshold1_values` | Sensors > "VR Sensor Threshold" | Boards with a PWM-set VR threshold: volts vs RPM, 0..2.5 V. Default 0.6 to 1.2 V across the RPM bins [fw: controllers/sensors/vr_pwm.cpp:69]. |
 | `triggerCompCenterVolt`, `triggerCompHystMin`, `triggerCompHystMax`, `triggerCompSensorSatRpm` | - | Only for boards with comparator VR inputs. |
@@ -203,7 +203,7 @@ Steps (fuel off throughout the static part) [wiki: How-Do-I-Set-My-Trigger-Offse
    moves later. Light shows too much advance: increase the offset. Too little: decrease it.
    Confirm the direction with one 5 deg step.
 7. Plugs back, fuel on, start with a safe fixed value (for example 10 BTDC), re-check at idle.
-   If idle reads different from cranking, the difference is trigger edge lag or ignition latency;
+   If the reading at idle differs from cranking, the difference is trigger edge lag or ignition latency;
    correct it with `sparkHardwareLatencyCorrection` (us, raising it advances timing), not the offset.
 8. Check again near 3000 RPM in fixed mode if it is safe to do so. Drift with RPM means VR zero
    crossing lag, a wrong edge, or the light's own delay.
@@ -309,7 +309,7 @@ every start; injector 1 in the composite log fires around the wrong TDC.
 Check: the cylinder 1 spark must land at the compression TDC (both valves closed), not at the
 overlap TDC 360 deg away. Confirm mechanically (cam timing marks, valve positions, or the TDC mark
 on the cam sprocket) and compare with the coil 1 and injector 1 events in the composite log
-[assumed: standard practice; the code cannot tell which TDC is the compression one]. Fix: add or subtract 360 to
+[assumed: standard practice; the code cannot tell which TDC is the compression one]. Fix: add 360 to or subtract 360 from
 `globalTriggerAngleOffset`, or flip `camSyncOnSecondCrankRevolution`; then re-zero `vvtOffsets1..4`
 because the cam readout shifts by 360 too. With wasted spark both choices run, so test with
 sequential spark and fuel before declaring it correct.

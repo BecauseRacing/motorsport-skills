@@ -17,7 +17,7 @@ Contents (read only the section you need):
 Use this to identify the board, wire it, check what the firmware assigns by default, and bench-test it.
 Pin counts below come from the board's connector `.yaml` files, which generate the TunerStudio pin lists.
 "not found" means neither the firmware nor the wiki states it. For anything that will carry current, the
-interactive pinout and the schematic for the board revision in hand decide. Nothing here was tested on hardware.
+interactive pinout and the schematic for the board revision in hand take precedence over this file. Nothing here was tested on hardware.
 
 ## 1. Identify the board and firmware target
 
@@ -129,7 +129,7 @@ sensor must be set in the tune.
   with another ECU. Default is with pull-ups. `boardUseCrankPullUp` selects VR or Hall on crank input 1B/2B.
   [fw: config/boards/hellen/alphax-8chan/board_config.txt:1-5] [fw: config/boards/hellen/alphax-8chan/board_configuration.cpp:122]
 - super-uaEFI: the default fan output (29C) is the pin the yaml calls "LS6_HOT fuel relay", and the default fuel
-  pump output (31C) is "LS4". Wire to the tune, or change the tune. [fw: config/boards/hellen/super-uaefi/connectors/C-34pins-4k.yaml]
+  pump output (31C) is "LS4". Wire to match the tune, or change the tune. [fw: config/boards/hellen/super-uaefi/connectors/C-34pins-4k.yaml]
 - Proteus: Lowside 12 is both the default main relay and the default injector 12. Fine below 12 cylinders; on a V12
   move the main relay.
 - Most Hellen boards and Proteus set on-board baro pins (`lps25BaroSensorScl`) and enable the SD card
@@ -141,7 +141,7 @@ sensor must be set in the tune.
   between output and coil. [wiki: FAQ-Ignition]
 - Pin count does not identify a smart coil: some Bosch dumb coils have 3 pins, wasted-spark packs 3 to 5.
   [wiki: FAQ-Ignition]
-- uaEFI, uaEFI 121 and super-uaEFI accept on-board IGBT igniters as a solder option (ISL9V3040D3ST named). Stock
+- uaEFI, uaEFI 121 and super-uaEFI accept on-board IGBT igniters as a solder option (the named part is ISL9V3040D3ST). Stock
   boards expect smart coils. [wiki: uaEFI] [wiki: super-uaEFI] [wiki: uaefi121]
 - Coil-per-cylinder, wasted spark and distributor all work; coil outputs need not be used in order.
   [wiki: FAQ-Basic-Wiring-and-Connections]
@@ -194,7 +194,7 @@ sensor must be set in the tune.
 | Sensor return on power ground | Noisy or offset TPS, MAP, CLT; trigger errors | [wiki: Grounding] |
 | Bias resistor setting not equal to board pull-up | CLT/IAT wrong over the whole range | [fw: config/boards/hellen_logic.h:105] [assumed] symptom |
 | Relay-output feed not wired back on an ignition-switched relay | Battery voltage reads wrong | [wiki: FAQ-Basic-Wiring-and-Connections] |
-| Ground-switched switch on a uaEFI BUTTON input | Input never changes | [fw: config/boards/hellen/uaefi/connectors/D.yaml] [assumed] symptom |
+| Switch to ground on a uaEFI BUTTON input | Input never changes | [fw: config/boards/hellen/uaefi/connectors/D.yaml] [assumed] symptom |
 | Only 4 cylinders run on Huge or 4chan with a bigger engine | Extra cylinders never assigned (§4) | [fw: config/boards/hellen/alphax-8chan/board_configuration.cpp:28-43] |
 | Injector or coil on the wrong channel | Wrong cylinder fires; only a bench test finds it | [wiki: Bench-Testing] |
 
@@ -211,8 +211,8 @@ Most boards: blue comms, red fatal, green engine, orange warning; simple units o
   bootloader. [wiki: LED-states]
 - Orange: lit while a trigger error is active. [fw: console/status_loop.cpp:300-303]
 - Green (code): off when stopped, solid while cranking, toggling every 50 ms when running.
-  [fw: controllers/engine_controller.cpp:150-158] The wiki says blinking means cranking and solid means running:
-  the reverse.
+  [fw: controllers/engine_controller.cpp:150-158] The wiki says blinking means cranking and solid means running;
+  the code does the reverse.
 - Red solid: fatal error, power cycle needed. [wiki: LED-states]
 
 ## 9. Bench test
@@ -247,5 +247,5 @@ Durations: [fw: controllers/generated/rusefi_generated_uaefi.h:101-104] [fw: con
 not by cutting ECU power. [wiki: Bench-Testing]
 
 Order before first start: fuel pressure off or injectors out; fuel pump; each injector against the cylinder it
-should feed; each coil against its plug; relays; then the trigger with cranking. An output that does nothing:
+should feed; each coil against its plug; relays; then the trigger with cranking. If an output does nothing,
 check the pin setting and §3 numbering before rewiring.

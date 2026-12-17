@@ -135,7 +135,7 @@ Gotchas:
   [fw: controllers/can/can_dash_ms.cpp:126]. Both published protocols are probably
   big-endian [assumed; confirm with a capture and `rusefi_can.py watch` before trusting a dash].
 - E90 sends speed and RPM with counters; E90, Nissan, Honda also send frames an OEM module
-  normally owns. On a bus where that module is still present this is a duplicate ID (section 13).
+  normally owns. On a bus where that module is still present, each such frame is a duplicate ID (section 13).
 - A dash preset does not stop the verbose broadcast. Both run if both are enabled.
 
 ### 5.1 AiM and MS byte layouts as sent
@@ -183,7 +183,7 @@ Per sensor: `canWbo1_type`/`canWbo2_type` = RusEFI, AEM X-series, Disabled/Analo
 | AEM X-series | 29-bit 0x180 + index [fw: controllers/sensors/impl/AemXSeriesLambda.cpp:39] | Lambda big-endian 0.0001/bit; byte 6 bit 7 valid; byte 7 bit 6 fault [fw: controllers/sensors/impl/AemXSeriesLambda.cpp:171] |
 
 ECU to WBO: 29-bit 0x0EF50000, DLC 2, every 50 ms on the wideband bus: byte 0 battery x10,
-byte 1 bit 0 heater allowed [fw: controllers/can/rusefi_wideband.cpp:203]. It is only sent when
+byte 1 bit 0 heater allowed [fw: controllers/can/rusefi_wideband.cpp:203]. The frame is sent only when
 `enableAemXSeries` is on and `canWriteEnabled` is on. The wiki says the rusEFI broadcast must be on
 for the WBO to work; the code does not need `enableVerboseCanTx`. Heater allowed follows the ECU's
 O2 heater logic (engine running); `forceO2Heating` overrides it (bench only).
@@ -230,7 +230,7 @@ the same IDs: lambda jumps between banks. Set distinct indexes with only one WBO
 - UDS identity: 0x7E0 ReadDataByIdentifier F1A4 answers "rEFI" on 0x7E8, only in builds with
   `EFI_UDS` (M74.9) [fw: controllers/can/uds.cpp:7].
 - TunerStudio over CAN: ISO-TP, PC to ECU 0x710, ECU to PC 0x720, on CAN1 unless the board overrides
-  [fw: integration/rusefi_config.txt:2972]. The wiki overview lists 0x100/0x102: outdated. TunerStudio
+  [fw: integration/rusefi_config.txt:2972]. The wiki overview lists 0x100/0x102, which is outdated. TunerStudio
   cannot talk to a CAN adapter itself; use rusEFI console "Tools > TunerStudio via CAN Proxy" then
   connect TunerStudio to localhost port 29001 [wiki: TS-over-CAN]. PCAN (Windows, macOS with MacCAN)
   or SocketCAN. `verboseIsoTp` prints ISO-TP debug.
@@ -244,7 +244,7 @@ Extended IDs from 0x770000 [fw: controllers/can/can_bench_test.cpp:336]. Any fra
 29-bit ID 0x770002 and byte 0 = 0x66 puts the ECU into QC mode: firmware stops driving every output
 until reboot. 0x77000C with 0x66 runs the TunerStudio bench-menu command set (byte 2-3 subsystem, 4-5 index): spark, injector, solenoid and Lua-output tests when the engine is stopped, clear warnings, wideband index changes and flashing, even engine-type preset changes [fw: controllers/bench_test.cpp:835].
 0x770011 (set calibration) does nothing; 0x770012 returns a setting by hash [fw: controllers/bench_test.cpp:766]. No setting
-disables these listeners. A foreign device using this range is unlikely but would be serious:
+disables these listeners. A foreign device using this range is unlikely but could stop every output:
 always run `conflicts` on a capture of an unknown bus. `enableExtendedCanBroadcast` sends
 0x770000/01/03/04/06/08/13/14 and 0x770017 (TS-over-CAN announcement) on CAN1.
 
@@ -367,9 +367,9 @@ keypad's rate (CANopen LSS or the vendor tool) or give it its own bus.
    speeds, with an offset hint) and correlated pairs with their raw ratio; RPM and speed stand out
    (RPM/speed changes in steps with the gear). Confirm with `watch --id ... --bytes ... --be`. If a
    rusEFI log of the same drive exists, `find` correlates against "RPM". `summary` warns about clock
-   jumps and silent gaps: then rates are lower bounds.
-4. For each ECU-only ID: rate, DLC, which bytes change, counter and checksum (`summary`). Bytes that
-   never change are replayed as constants copied from the capture.
+   jumps and silent gaps; when it does, rates are lower bounds.
+4. For each ECU-only ID: rate, DLC, which bytes change, counter and checksum (`summary`). Replay bytes
+   that never change as constants copied from the capture.
 5. Prefer a `canNbcType` preset when the car is on the list. Otherwise write the frames in Lua
    ([lua.md](lua.md) 8.5): same ID, same DLC, same period, counters advancing, checksum computed.
    Check the plan with `conflicts capture --tx-id ID:bus:period` for every Lua frame.

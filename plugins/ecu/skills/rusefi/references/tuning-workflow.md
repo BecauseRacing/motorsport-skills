@@ -27,8 +27,8 @@ Contents (read only the section you need):
 
 How to run a whole tuning job with a human at the car. The agent reads files,
 explains, calculates and proposes. The human connects, checks, applies, drives
-and decides. Work through the stages in order; enter at the stage the engine is
-really at, but check the exit criteria of every earlier stage first.
+and decides. Work through the stages in order; enter at the engine's current
+stage, but check the exit criteria of every earlier stage first.
 
 The order matters because each stage relies on the one before. A VE table tuned
 with a wrong injector dead time or trigger offset has to be tuned again.
@@ -81,9 +81,9 @@ the printed diff. Around it, state:
 - **Go back to**: file name.
 
 The human opens the new file in TunerStudio, uses its difference report to check
-it against the running tune, loads it with the engine stopped, and burns. Why
-engine stopped: which settings need a restart, and when a burn really reaches
-flash, is in [control-logic.md](control-logic.md).
+it against the running tune, loads it with the engine stopped, and burns.
+[control-logic.md](control-logic.md) explains why the engine must be stopped:
+which settings need a restart, and when a burn reaches flash.
 
 ## 2. The stages
 
@@ -170,13 +170,13 @@ stage 6 and repeat VE.
 
 ### 8. Transients
 - VE first, always. Then tip-ins at constant RPM: slow, medium, fast.
-- Lean spike at once: too little enrichment or too late. Rich tail: decays too
-  slowly. Tune one enrichment model, not two at once.
+- Lean spike at once: too little enrichment, or too late. Rich tail: the
+  enrichment decays too slowly. Tune one enrichment model, not two at once.
 
 ### 9. Protection
 - Do the whole table "Protection set before the first hard pull" in
-  [protection.md](protection.md). Several protections look enabled but do nothing,
-  or cut at once, with default tables.
+  [protection.md](protection.md). With default tables, several protections look
+  enabled but do nothing, or cut at once.
 - Exit: each cut has been **seen** working in a log. No test, no load.
 
 ### 10. High load

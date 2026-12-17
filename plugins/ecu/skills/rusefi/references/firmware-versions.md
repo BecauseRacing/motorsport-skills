@@ -33,7 +33,7 @@ Consequences:
 - The hash changes when the layout changes (a setting added, moved or resized). It does not prove which code is running. Two builds with the same layout and board but different logic may share a hash. Use date + hash + board together. [assumed] Confirm by comparing two builds.
 - A tune (`.msq`) and an `.ini` belong together only if the signature matches. A near date is not good enough: offsets can differ.
 - The firmware has no git commit hash in the signature. The numeric version in the console is the build date as a number, for example 20261216 [fw: controllers/engine_controller.cpp:897].
-- Files inside a source tree can be out of step. In the sample tree, `rusefi_uaefi.ini` says 2026.12.15 while the generated header says 2026.12.16 [fw: tunerstudio/generated/rusefi_uaefi.ini:47]. Do not use such files as the `.ini` for a real ECU. Use the `.ini` that came with the build.
+- Files inside a source tree can be out of step. In the pinned tree, `rusefi_uaefi.ini` says 2026.12.15 while the generated header says 2026.12.16 [fw: tunerstudio/generated/rusefi_uaefi.ini:47]. Do not use such files as the `.ini` for a real ECU. Use the `.ini` that came with the build.
 
 ## 2. Where the version shows
 
@@ -209,7 +209,7 @@ The rusEFI tuner's "Update ECU firmware" does this [wiki: HOWTO-Update-Firmware]
 3. Read the new configuration, copy compatible settings into the new layout, write and burn.
 4. Report fields that could not be migrated. They stay at the new firmware defaults.
 
-"Try to keep my current tune" tries, it does not promise. Without the migration step, the firmware itself decides at boot [fw: controllers/flash_main.cpp:188]:
+"Try to keep my current tune" tries; it does not promise. Without the migration step, the firmware itself decides at boot [fw: controllers/flash_main.cpp:188]:
 
 | Stored data state | Result |
 |---|---|
@@ -223,11 +223,11 @@ After every update, the human re-checks:
 1. The signature matches the `.ini` in use. Reload the project in TS if not.
 2. Read the update report and every migration warning. Re-enter listed fields.
 3. Compare the new tune against the saved backup field by field, with the diff tools of this skill. Pay most attention to: trigger type and edges, injector flow and lag, injector compensation modes, idle targets, boost axes, cranking and after-start fuel, alternator, VVT edges and offsets, CAN settings, Lua scripts, pin assignments.
-4. Fields added since the old version: check they are off or neutral.
-5. Every row of section 6 newer than the old build.
+4. Fields added since the old version: check that they are off or neutral.
+5. Every row of section 6 that is newer than the old build.
 6. Bench tests before the engine runs: sensor readings, injector and coil outputs, pedal and throttle calibration, fan and relay tests.
 7. Logging settings: `isSdCardEnabled`, `sdLoggerMode`, `sdCardLogFrequency`, main relay delay. Log a first drive and compare it with a log from the old firmware.
 8. Lua scripts: tick rate and CAN indexing changed in 2025. Retest.
 9. Keep the old tune, the old log and the old firmware file. Do not delete them for a week after a clean run.
 
-Not to do: update at the track, update on poor power or a weak USB cable, or flash while the engine runs. Recovery and DFU can erase the tune [wiki: HOWTO-Update-Firmware]. The agent never flashes or writes. See [tuning-workflow.md](tuning-workflow.md).
+Do not update at the track, on poor power or over a weak USB cable, and never flash while the engine runs. Recovery and DFU can erase the tune [wiki: HOWTO-Update-Firmware]. The agent never flashes or writes. See [tuning-workflow.md](tuning-workflow.md).

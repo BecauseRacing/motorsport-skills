@@ -63,7 +63,7 @@ Stepper notes:
 - On start it parks by retracting `idleStepperTotalSteps` x (1 + `stepperParkingExtraSteps`/100) steps.
   `stepperForceParkingEveryRestart` defaults to yes [fw: hw_layer/stepper.cpp:89-107]
   [fw: controllers/algo/defaults/default_base_engine.cpp:555].
-- `idleStepperReactionTime` (ms per step, default 3) sets slew rate: 200 steps take about 0.6 s. A
+- `idleStepperReactionTime` (ms per step, default 3) sets the slew rate: 200 steps take about 0.6 s. A
   slow stepper limits how fast any PID can act; tune gains for that.
 - Wrong total steps scales every table; a valve that misses steps drifts. "Idle: Stepper target
   position" `idleStepperTargetPosition` shows commanded steps.
@@ -179,9 +179,9 @@ Effective defaults: P 0.05, I 0.002, D 0, output and I-term limits -20..+20 %
 [fw: controllers/algo/engine_configuration.cpp:521-525]
 [fw: controllers/actuators/idle_thread_io.cpp:119-120]. `idleRpmPid_offset` is forced to 0 at start
 [fw: controllers/actuators/idle_thread_io.cpp:140]. `useCicPidForIdle` ("Cic") has **no output
-clamp** [fw: util/math/efi_pid.cpp:247-249]; it has no dialog, leave it on "Industrial".
+clamp** [fw: util/math/efi_pid.cpp:247-249]; it has no dialog; leave it on "Industrial".
 `idle_antiwindupFreq` and `idle_derivativeFilterLoss` (no dialog) tune the industrial PID's
-anti-windup and D filter; leave at 0 unless you know why.
+anti-windup and D filter; leave them at 0 unless you know why.
 
 ## 7. Idle ignition timing
 
@@ -226,7 +226,7 @@ Two independent features, both added on top of the main timing:
 idle I-term and write it to `ltitTable` a few seconds after ignition off
 [fw: controllers/math/closed_loop_idle.cpp:103-253]. In this build no code calls the function that
 would apply it (the apply function is used only by unit tests), so it changes nothing except causing a
-configuration flash write at key-off [fw: controllers/math/closed_loop_idle.cpp:67-77]. Recommend off.
+configuration flash write at key-off [fw: controllers/math/closed_loop_idle.cpp:67-77]. Keep it off.
 
 ## 11. Modeled flow idle (experimental)
 
@@ -258,7 +258,7 @@ warm engine, no vacuum leak; timing at idle checked with a light.
    or lower, limits -10..+10, and change one gain at a time [assumed]. Raise P until RPM overshoots after a load step, then back off
    30 %. Add I until a steady offset disappears within 2-3 s. Keep `idlePidRpmDeadZone` 25-50.
 8. **Idle timing**: `useSeparateAdvanceForIdle` with a sloped curve, or `useIdleTimingPidControl`
-   with P 0.03-0.1, I 0, limits -5..+8 [assumed]. Timing reacts in one cycle; air takes 100s of ms.
+   with P 0.03-0.1, I 0, limits -5..+8 [assumed]. Timing reacts in one cycle; air takes hundreds of ms.
 9. **Idle VE** last, with timing stable, so STFT reads near 0 at idle.
 10. **Verify**: cold start log, warm start, A/C cycling, fan cycling, coast-downs in gear and in neutral.
 
@@ -302,7 +302,7 @@ table is wrong, not the PID.
 - `iacPidMultTable` values above 1.0: no effect.
 - `useCicPidForIdle` = "Cic": no output limits.
 - `idlePidDeactivationTpsThreshold` lower than the throttle's rest reading, or above 10 %.
-- `idlePidRpmUpperLimit` < 100 (constant flips between Idling and Coasting) or > 500 (PID runs during coasting).
+- `idlePidRpmUpperLimit` < 100 (phase flips constantly between Idling and Coasting) or > 500 (PID runs during coasting).
 - `acIdleRpmTarget` set as if it were an RPM addition (e.g. 100-200).
 - `iacByTpsTaper` large with hold/decay 0: adder disappears instantly, dip after lift.
 - `ltitEnabled` = yes: learns, never applied (section 10).

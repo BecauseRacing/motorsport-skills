@@ -23,7 +23,7 @@ Contents (read only the section you need):
 - 5. Presets: what they set and what you must re-enter
 
 Use this when a user names an engine ("2JZ", "LS1", "K20", "EJ25", "1.8T", "Coyote") and you must say what rusEFI
-offers for it. Mechanism of sync and offset is in [trigger.md](trigger.md); the base-map build is in
+offers for it. How sync and the offset work is in [trigger.md](trigger.md); the base-map build is in
 [base-map.md](base-map.md). Rules for this file:
 
 - A cell holds only what a source states. "not found" means the sources do not say. An [assumed] cell says how to confirm.
@@ -38,7 +38,7 @@ offers for it. Mechanism of sync and offset is in [trigger.md](trigger.md); the 
   [wiki: How-Do-I-Set-My-Trigger-Offset]. The .ini says well-known triggers want offset 0 [ini: triggerConfiguration],
   yet presets set non-zero values; the code wins, so treat the preset value as a guess for that exact car.
 
-Column key: Speed = what the decoder models (crank-speed or cam-speed wheel) (set by the first `initialize` call in each decoder, for example [fw: controllers/trigger/decoders/trigger_mazda.cpp:27-30]).
+Column key: Speed = what the decoder models (crank-speed or cam-speed wheel), set by the first `initialize` call in each decoder, for example [fw: controllers/trigger/decoders/trigger_mazda.cpp:27-30].
 2nd = needs a second trigger input (`triggerInputPins2`, "Secondary channel") [ini: triggerConfiguration].
 FO = `firingOrder` option text. Preset = engine type in `engine_type_e` [fw: controllers/algo/engine_type_e.h].
 
@@ -204,7 +204,7 @@ text. Do this, in order:
 | "3-1 skipped" | A cam-speed pattern with one skipped tooth | Needs the secondary channel [ini: triggerConfiguration] |
 
 Edge and polarity: set `invertPrimaryTriggerSignal` for the edge you want and check the missing tooth shape in the
-log. For MAX992x VR inputs only rising edge works [wiki: Trigger-Configuration-Guide].
+log. On MAX992x VR inputs, only the rising edge works [wiki: Trigger-Configuration-Guide].
 
 ## 4. When the year or variant is ambiguous
 
@@ -215,10 +215,10 @@ Ask these questions and confirm with a tooth log before saving a trigger:
   NB2 with an aftermarket 36-1 wheel has its own preset.
 - Check cylinder count, crank wheel tooth count, and whether the cam sensor sees one tooth or a pattern, before choosing
   between a "crank-only" and a "crank plus cam" option (Subaru 7+6 vs "Subaru 6 tooth Crank", Neon crank vs cam).
-- Same engine, two market variants (for example K24 vs K20) can differ in cam wheels: confirm the cam shape in a composite log.
+- Two market variants of one engine (for example K24 vs K20) can differ in cam wheels: confirm the cam shape in a composite log.
 - If the vendor ECU is a different generation of a family (Hellen 121 Nissan covers 2000s to 2010s), read the pin variation
   table before copying a preset [wiki: Nissan-121-variations].
-- Check what the preset's board guard says: a preset exists only in the firmware builds named in
+- Check which boards the preset is built for: a preset exists only in the firmware builds named in
   [fw: controllers/algo/engine_type_impl.cpp:72-452]. On other boards the Base Tunes button can fail.
 
 ## 5. Presets: what they set and what you must re-enter

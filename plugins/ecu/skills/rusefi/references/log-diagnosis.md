@@ -43,7 +43,7 @@ Tool: `scripts/rusefi_log.py` (run with `--help`). Order of work:
    duty, MAP or lambda stuck at a sensor limit.
 4. `show` / `stats` with `--where` and `--from/--to` around each event.
 5. `rusefi_log.py ve`, `rusefi_log.py track idle|boost|etb|lambda|vvt1`, `rusefi_log.py tipin` for the tuning questions.
-6. Propose a change as a diff, say what log proves it worked.
+6. Propose a change as a diff, and say which log will prove it worked.
 
 ## 1. Judge the data first
 
@@ -59,10 +59,10 @@ Do these checks before you believe any channel. Stop and ask for a better log wh
 | Sensors in range | `events` kinds `map-saturated`, `lambda-pinned` | Above the sensor range the true value is unknown (section 3.18) |
 | Wideband works | "Lambda" moves with load; not stuck; 0 means not ready | Every fuel conclusion fails. With a CAN wideband also check "WBO1: State code" = 2 (TunerStudio log only) |
 | Lambda lag | In `rusefi_log.py tipin`, lambda moves about 0.05 to 0.3 s after TPS | Without a shift, transients look like VE errors. `ve --lambda-delay` handles it |
-| Warm engine | "CLT" above about 70 C and "Fuel: CLT correction" near 1 for VE work | Warm-up enrichment hides VE error; do not tune VE cold |
-| Closed loop state | "STFT: stftCorrectionState" | Trims at 0 may just mean STFT was off, not that fuelling was right |
+| Warm engine | "CLT" above about 70 °C and "Fuel: CLT correction" near 1 for VE work | Warm-up enrichment hides VE error; do not tune VE cold |
+| Closed loop state | "STFT: stftCorrectionState" | Trims at 0 may only mean STFT was off, not that fuelling was right |
 
-What a log can not prove:
+What a log cannot prove:
 
 - The cause of a mechanical fault: a vacuum leak, a weak pump, a cracked plug, a slipped belt, wrong
   cam timing or a bad ground look the same as a tuning error. A log only narrows the list.
@@ -258,7 +258,7 @@ plateau.
 - Look: `info` resets, "Uptime" drop, "VBatt" just before, warning 606 after.
 - Tell apart: VBatt dip first = supply or ground (human); no dip = firmware fault or watchdog
   (save the `*_fail_*` report from the SD card if present); only during cranking = weak battery.
-- Next log: SD log, it survives the reboot better than a PC log over USB.
+- Next log: SD log. It survives the reboot better than a PC log over USB.
 
 ### 3.15 Sensor noise or dropouts
 

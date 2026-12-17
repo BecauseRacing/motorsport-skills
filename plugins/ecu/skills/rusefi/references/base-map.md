@@ -21,7 +21,7 @@ Do not tune load or boost until knock can be detected (a knock sensor set up as 
 
 ## 1. Intake questionnaire
 
-Ask in this order. Things in "never assume" stop the job until the user answers.
+Ask in this order. An unknown in the "Never assume" column stops the job until the user answers.
 
 | Ask | Why | May assume if unknown | Never assume |
 | --- | --- | --- | --- |
@@ -200,7 +200,7 @@ Engine-type notes:
   [fw: controllers/algo/fuel/fuel_computer.cpp:43-71]. That is lean on E85, so set protection.
   Size injectors and cranking for E85. Turn on `flexCranking` once the sensor reads.
 - **Methanol:** about 2.1x the gasoline fuel flow [wiki: Injectors], hard cold start, and it
-  corrodes some injectors and pumps. The script output for methanol is a very rough start.
+  corrodes some injectors and pumps. The script output for methanol is only a rough start.
 - **Injector size:** 85 % duty at peak power is the planning limit [wiki: Injectors]. The
   firmware cuts fuel above 110 % at once, or above 96 % after 0.5 s
   [fw: controllers/algo/defaults/default_fuel.cpp:455-460]. Very large injectors on small
@@ -230,7 +230,7 @@ Fuel stays disabled (`isInjectionEnabled` off, or injector fuses out) until step
 6. **Timing light:** `timingMode` fixed, `fixedTiming` on a mark you can read (for example 10),
    crank or idle, and adjust `globalTriggerAngleOffset` until the light matches. Then back to
    dynamic [wiki: How-Do-I-Set-My-Trigger-Offset]. Zero per-cylinder trims, latency correction
-   and Lua timing first, they still apply in fixed mode. On wasted spark, check that the light reads
+   and Lua timing first: they still apply in fixed mode. On wasted spark, check that the light reads
    the same on the other cylinder of the pair.
 7. **Enable fuel**, start with the throttle closed, and log. Keep the first runs short.
 
@@ -283,14 +283,14 @@ Key output (re-run after the review fixes; numbers unchanged):
   0.86 at 100 kPa, 0.78 at peak boost.
 
 `basemap.json` then holds `cylindersCount`, `displacement`, `rpmHardLimit`, `map_sensor_type`
-(MPX4250), `boostCutPressure` (201), `injector_flow`,
-`fuelReferencePressure`, `injectorCompensationMode`, `stoichRatioPrimary`, `fuelAlgorithm`
-(Speed Density), `veOverrideMode`, `afrOverrideMode` and `ignOverrideMode` (None, so all three
-tables follow MAP), the three axes pairs, `veTable`, `lambdaTable`, `ignitionTable`, `crankingCycleBaseFuel` (27 mg) and
-`primeValues`, each with a reason. Review it with `rusefi_tune.py` and let the human apply it.
+(MPX4250), `boostCutPressure` (201), `injector_flow`, `fuelReferencePressure`,
+`injectorCompensationMode`, `stoichRatioPrimary`, `fuelAlgorithm` (Speed Density),
+`veOverrideMode`, `afrOverrideMode` and `ignOverrideMode` (None, so all three tables follow MAP),
+the three axes pairs, `veTable`, `lambdaTable`, `ignitionTable`, `crankingCycleBaseFuel` (27 mg)
+and `primeValues`, each with a reason. Review it with `rusefi_tune.py` and let the human apply it.
 The report ends with "You must still set by hand": firing order, trigger, pins, `ignitionMode`,
-dwell, dead-time table, sensor calibrations, wideband, idle, oil protection and knock. Leave boost control off and the
-wastegate on its spring until fuelling and knock detection are proven.
+dwell, dead-time table, sensor calibrations, wideband, idle, oil protection and knock. Leave boost
+control off and the wastegate on its spring until fuelling and knock detection are proven.
 
 Common mistakes seen when coming from other ECUs:
 

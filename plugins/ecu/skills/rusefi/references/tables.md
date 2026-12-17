@@ -18,7 +18,7 @@ Contents (read only the section you need):
 - Air path (boost, VVT, ETB, launch)
 - Logging and CAN
 
-The settings a tuner really touches, by area. Names are the `.msq` / `.ini` constant names.
+The settings a tuner touches most, by area. Names are the `.msq` / `.ini` constant names.
 Labels, menus, shapes, units and ranges come from `rusefi_uaefi.ini` at commit 57e686f;
 other boards share the names but may differ in shape. For anything not listed, run
 `python scripts/rusefi_tune.py explain <name> --ini <board.ini>`. It reads the help text, units
@@ -27,7 +27,7 @@ and menu path from the definition that matches the user's firmware.
 ## How to read the rows
 
 - **Shape.** For a table, "16x16, x=`veRpmBins`, y=`veLoadBins`" means 16 rows (y, load)
-  by 16 columns (x, RPM). The `.ini` writes this `[16x16]` as `[columns x rows]`, so
+  by 16 columns (x, RPM). The `.ini` writes a shape such as `[16x16]` as `[columns x rows]`, so
   `crankingCycleBaseFuel [8x4]` is 4 rows (CLT) by 8 columns (cycle). In a `.msq`, row 0 is the
   **lowest** load; TunerStudio draws it at the bottom. A curve "16, x=`cltFuelCorrBins`" has 16 points over that axis.
 - **Units.** A `.msq` stores every value in display units, already scaled. `kPa*` means kPa

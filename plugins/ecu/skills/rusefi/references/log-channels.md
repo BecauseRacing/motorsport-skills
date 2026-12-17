@@ -44,8 +44,8 @@ Notation: "Label" is the column name in the log file. `name` is the output chann
 - TunerStudio rewrites some characters in `.msl` headers: "Fuel pressure (low)" is written as
   "Fuel pressure _low" [repo: java_console/ui/src/test/resources/logview/test-log-1.msl].
   `rusefi_log.py` matches names on letters and digits only as a fallback.
-- An invalid sensor is logged as 0, not as a fault value. Only the "Error: CLT" style bits tell
-  you [fw: console/status_loop.cpp:366]. Enum channels hold the number only; decode with section 4.
+- An invalid sensor is logged as 0, not as a fault value. Only the "Error: CLT" style bits show
+  the fault [fw: console/status_loop.cpp:366]. Enum channels hold the number only; decode with section 4.
 - Board `.ini` files can rename channels. A 2026-09 Harley build logs "Front Lambda"/"Rear Lambda"
   instead of "Lambda"/"Lambda 2" [repo: java_console/ui/src/test/resources/logview/test-log-1.msl].
 
@@ -102,7 +102,7 @@ line "logs have embedded tune" applies to those PC logs [changelog: Unreleased].
 | "Hardware events since boot 1" (to 4) | `hwEventCounters1` | Raw edges: primary fall, primary rise, secondary fall, secondary rise. 16-bit [fw: controllers/core/state_sequence.h:19] |
 | "Engine" | `engine` | Status bits, section 4.2. Bit 1 is the real cranking flag. "Idle: cranking" is only the idle controller's view [fw: console/status_loop.cpp:331] |
 
-The ECU is cranking from first teeth until RPM reaches `cranking_rpm`. A later dip below it
+The ECU is cranking from the first teeth until RPM reaches `cranking_rpm`. A later dip below it
 does not go back to cranking until the engine stops [fw: controllers/engine_cycle/rpm_calculator.cpp:186].
 
 ### 3.2 Fuel: what was wanted, what was delivered, what was measured
@@ -146,7 +146,7 @@ Transient fuel:
 | Label | `name` | Read it as |
 |---|---|---|
 | "Fuel: TPS AE (ms or fraction)" | `tpsAccelFuel` | Added fuel: ms in adder mode, fraction in percent mode, per `accelEnrichmentMode` |
-| "Fuel: TPS AE: Active" | `isAboveAccelThreshold` | Only "TPS change above `tpsAccelEnrichmentThreshold`". With a tiny threshold it is 1 most of the time; judge AE by the added-fuel channel [fw: controllers/algo/accel_enrichment.cpp:254] |
+| "Fuel: TPS AE: Active" | `isAboveAccelThreshold` | Means only "TPS change above `tpsAccelEnrichmentThreshold`". With a tiny threshold it is 1 most of the time; judge AE by the added-fuel channel [fw: controllers/algo/accel_enrichment.cpp:254] |
 | "Fuel Wall: correction" / "Fuel Wall: amount" | `wallFuelCorrection` / `wallFuel` | mg, injection event 0 only. No tau or beta channel [fw: controllers/algo/wall_fuel_state.txt:5] |
 | "dfcoActive" | `dfcoActive` | Overrun fuel cut. Never shown as a cut code |
 
