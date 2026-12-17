@@ -21,6 +21,8 @@ guessed one: leave a TODO.
 A skill with many facts may define a short citation marker in its `sources.md`,
 as [rusefi](plugins/ecu/skills/rusefi/references/sources.md) does. A fact with a
 marker is then [documented], and a fact without one is [assumed].
+[engine-tuning](plugins/ecu/skills/engine-tuning/references/sources.md) cites
+`[src: key]`; add each new key to its source list, or the tests fail.
 
 This includes facts written by an AI tool. Without a source you have checked
 yourself, they are [assumed].
