@@ -152,9 +152,7 @@ each step by knock margin, lambda spread between cylinders and smoothness.
 - Shorter pulses penetrate less, so less fuel reaches the liner and piston.
   Split injection reduced LSPI in several studies: by 78 %, by half, and by about 90 % on E50.
   A triple injection almost removed LSPI in one study [src: ronn-lspi-review-2023].
-- A late small pulse can richen the mixture near the plug for cold-start catalyst
-  heating or stable lean running. That is OEM emissions work, so do not remove it on
-  a road car.
+- A late small pulse can richen the mixture near the plug for stable lean running.
 - **Each extra pulse costs a dead time and a minimum pulse.** At high rpm the window
   may only fit one pulse. Many OEM maps fall back to a single pulse at high load
   and rpm for this reason. Check the minimum pulse width at the actual rail pressure.
@@ -370,7 +368,6 @@ Why changing one table is not enough:
 | DI split changed to port-heavy without spark changes | Less charge cooling, lower knock limit [src: kasseris-mit-charge-cooling-2011] | Re-check the knock limit after each split change |
 | Injector data missing for one or more pressures | Flow error grows with pressure [src: link-di-information-needed] | Get characterised data; do not extrapolate |
 | Coolant target lowered on a boosted DI engine | Cold surfaces raise LSPI [src: ronn-lspi-review-2023] | Keep about 95 deg C or the OEM target |
-| Road car: cold-start split, catalyst heating or particulate filter strategy removed | Emissions equipment; affects road legality | Restore it; do not disable emissions functions |
 
 Protection design (knock, lean lambda, delays, latching) is in
 [limits.md](limits.md). It has no rail-pressure deviation entry; take that limit

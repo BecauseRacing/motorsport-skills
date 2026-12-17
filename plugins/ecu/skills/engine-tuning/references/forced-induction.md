@@ -132,7 +132,7 @@ Notes:
 
 ## Order of work
 
-The method, step sizes and stop rules are in [method.md](method.md). The boost-specific order:
+The method, step sizes and red flags are in [method.md](method.md). The boost-specific order:
 
 1. **Protection first.** Set an overboost cut before the first boosted run. One practitioner sets it about
    2 psi (14 kPa) above the highest boost planned and removes any cut delay, because boost changes a lot in
@@ -257,8 +257,8 @@ EGT is a trend and protection signal, not a mixture gauge. Retarded spark raises
 - An operating limit with margin: in a SwRI and US EPA study of a 1.6 L turbo GDI engine, the calibration
   enriched at peak power to hold pre-turbine temperature below 950 deg C; lambda 0.73 was judged near
   the limit of acceptable production enrichment [src: swri-epa-2018-01-0161]. That figure is from a
-  simulation of one engine and turbine, measured before the turbine. Exhaust valves, manifolds and
-  catalysts have their own limits: [limits.md](limits.md).
+  simulation of one engine and turbine, measured before the turbine. Exhaust valves and manifolds
+  have their own limits: [limits.md](limits.md).
 - A rising EGT with unchanged lambda and spark points to more boost, hotter charge or more back pressure.
   A single cylinder hotter than the rest points to its fuel (injector, distribution) or spark.
 
@@ -341,9 +341,8 @@ ATDC on the throttle-bypass type), adding fuel and opening an air bypass, so com
 [src: wiki-anti-lag]. It puts the engine and turbo under extreme heat and pressure pulses
 [src: wiki-anti-lag].
 
-- Risks: turbine wheel and manifold damage and afterfires [src: wiki-anti-lag]; burnt exhaust valves and
-  cracked catalysts [assumed]. Not legal on road cars in most places; do not propose it
-  for road use.
+- Risks: turbine wheel and manifold damage and afterfires [src: wiki-anti-lag]; burnt exhaust valves
+  [assumed].
 - Limit the time anti-lag can stay active, the EGT it may reach and the coolant temperature it runs at;
   arm it only with a deliberate switch [assumed]. Check the strategy in the ECU skill.
 - Launch control on a turbo engine uses the same retard to build boost. The same heat risks apply, at
@@ -382,4 +381,4 @@ ATDC on the throttle-bypass type), adding fuel and opening an air bypass, so com
 | Charge temperature trim flat on boost | No protection on hot days | Add spark retard with charge temperature, based on knock data |
 | Boost target table in gauge pressure with no baro source | Wrong at altitude | Check what the ECU uses for baro |
 | Full boost allowed at the lowest rpm on a DI engine | LSPI risk | Limit low-rpm torque [src: sae-2015-01-0758] |
-| Anti-lag or launch enabled with no time or EGT limit | Turbo and valve damage | Add limits, or disable for road use |
+| Anti-lag or launch enabled with no time or EGT limit | Turbo and valve damage | Add limits, or disable it |

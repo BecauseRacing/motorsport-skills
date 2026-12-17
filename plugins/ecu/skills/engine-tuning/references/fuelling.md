@@ -70,15 +70,14 @@ engine with torque, EGT and knock data.
 
 | Region | Naturally aspirated | Boosted | Why |
 | --- | --- | --- | --- |
-| Idle, stock cams | 1.00; about 0.95 open loop on an aftermarket ECU [src: hpa-afr-idle-cruise] | same | Stoich for catalyst; slightly rich tolerates hot-restart lean drift |
+| Idle, stock cams | 1.00; about 0.95 open loop on an aftermarket ECU [src: hpa-afr-idle-cruise] | same | Slightly rich tolerates hot-restart lean drift |
 | Idle, big overlap | 0.90 to 0.95, often with higher idle speed [src: hpa-afr-idle-cruise] | same | Stability; wideband reading is unreliable here (see Wideband accuracy) |
-| Cruise | 1.00; 1.03 to 1.05 for economy on engines that tolerate it [src: hpa-afr-idle-cruise] | same | Leaner than 1.0 leaves the catalyst window and can affect road legality [src: mit-261-lec7]; small engines may run rough |
+| Cruise | 1.00; 1.03 to 1.05 for economy on engines that tolerate it [src: hpa-afr-idle-cruise] | same | Small engines may run rough |
 | High rpm, low load (overrun, shifts) | about 0.95 [src: hpa-afr-idle-cruise] | same | Engine is usually being driven hard |
 | About 100 kPa | 0.90 at full throttle; go rich from 85 to 100 kPa if the intake restricts at high rpm [src: hpa-afr-full-load-na] | about 0.95 (part throttle transition) [src: hpa-afr-full-load-na] | Full load on NA; only a transition on boosted |
 | Medium to high boost (pump gasoline) | n/a | richer with boost: 0.80 to 0.82 at about 1 bar (15 psi) boost, 0.78 to 0.80 at about 2 bar boost [src: hpa-afr-boost] | Combustion and component temperature, knock |
 | Low boost on a high-compression engine not built for boost | n/a | about 0.80 even at 0.5 bar boost [src: hpa-afr-special] | Margin for weak parts |
 | No intercooler | n/a | as rich as 0.75 [src: hpa-afr-special] | Hot charge pushes knock |
-| With a catalyst at high rpm | 0.02 to 0.03 richer, tapering in from about two thirds of the rev limit [src: hpa-afr-special] | same | Catalyst temperature |
 
 Why richer than stoich at full load:
 
@@ -97,7 +96,7 @@ Why richer than stoich at full load:
 - Leaner mixtures raise combustion temperature and push the engine toward
   knock [src: hpa-afr-knock]. Engine-out design guidance also enriches at high
   load to prevent knock, enriches for idle stability and runs lean for economy
-  only where emissions allow [src: mit-261-lec7].
+  [src: mit-261-lec7].
 - On a knock-limited engine, extra richness can allow more spark, but there is
   little gain richer than about 0.75 on turbo or 0.85 on NA engines
   [src: hpa-afr-knock].
@@ -305,9 +304,8 @@ Fix the data, then re-tune those cells.
 
 ## Closed loop and trims
 
-- A narrowband sensor works only near stoich and is meant for keeping lambda 1
-  for the catalyst; the catalyst needs the mixture to swing slightly either side
-  of stoich [src: hpa-efi-oxygen-sensor].
+- A narrowband sensor works only near stoich [src: hpa-efi-oxygen-sensor]. It
+  cannot measure rich or lean targets.
 - Closed loop hides VE errors. Before correcting VE, log the trims and
   include them (see the formula above), or turn closed loop off for the test.
 - Learned (long-term) trims can learn a sensor error. On a big-cam engine at
@@ -351,7 +349,6 @@ Error sources:
 | Analog signal path | Ground offset and voltage drop shift the reading; wrong calibration in the ECU [src: hpa-afr-wideband-cal] | Command a fixed output (for example 2.5 V) and compare; prefer a digital link |
 | Free-air calibration | Done in exhaust fumes, it is off [src: hpa-afr-wideband-cal] | Calibrate in clean air if the controller needs it |
 | Sensor poisoning | Lead, phosphorus, silicon, halogens shorten life [src: bosch-aftermarket-lsu-catalog] | Leaded fuel, oil burning, silicone sealants |
-| After the catalyst | The catalyst stores and releases oxygen and burns HC, so a post-catalyst reading does not track engine-out lambda | Tune from a pre-catalyst sensor |
 | Cranking and fuel cut | Reads lean [src: hpa-flex-cold-start] | Reject those samples |
 | Methanol, very rich targets | LSU 4.9 lists gasoline, diesel and E85 only; 0.68 targets sit near the 0.65 range limit [src: bosch-motorsport-lsu49]; many controllers stop at 0.65 without an extended calibration [src: hpa-webinar-240-methanol] | A reading pinned at 0.65 is not a measurement; ask the sensor maker; cross-check with EGT and plugs |
 | Response and delay | Lambda lags the cell that made it | See [log-analysis.md](log-analysis.md) |

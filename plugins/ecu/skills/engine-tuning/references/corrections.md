@@ -186,11 +186,9 @@ component data, not tuning: take them from the supplier, not from a log.
   ([ignition.md](ignition.md)). A boosted or high-compression engine needs
   retard above normal operating temperature, before the coolant protection
   derate in [limits.md](limits.md).
-- Cold: MegaSquirt's cold-advance curve can add timing during warm-up; some
-  engines want retard instead, to heat the catalyst [src: ms2-tsms-reference].
-  A cold engine burns slower and knocks less, so a little advance helps
-  driveability [assumed]. On a road car with a catalyst, the OEM warm-up
-  retard is part of the emissions strategy; keep it.
+- Cold: MegaSquirt's cold-advance curve can add timing during warm-up
+  [src: ms2-tsms-reference]. A cold engine burns slower and knocks less, so a
+  little advance helps driveability [assumed].
 - Cold advance must fade to zero before normal temperature, and must not reach
   high-load cells on boost: a cold engine with cold advance at full boost
   meets hot charge air.

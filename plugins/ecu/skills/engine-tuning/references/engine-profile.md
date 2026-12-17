@@ -35,10 +35,7 @@ Ask only what the request needs, in one list. Use what the files already show. A
 | Condition: hours, compression figures, oil use, recent failure | A worn engine has less margin | Assume worn |
 | Measurement: wideband (position), knock detection, EGT, fuel and oil pressure, dyno | What may be tuned at all | No knock detection means no high load |
 | Protections present and tested | Gate for load | Treat as absent |
-| Owner's limits: rpm, power, risk, emissions rules | Where to stop | Must agree before load |
-
-Aircraft engines: explain, but do not propose a calibration. They need approved data
-and a licensed person.
+| Owner's limits: rpm, power, risk, class rules | Where to stop | Must agree before load |
 
 ## 2. Approach by aspiration
 
@@ -115,4 +112,3 @@ Flag these as soon as the profile shows them:
 - Direct injection with a large power increase and no look at the high-pressure pump.
 - Long track use with a tune that was made in short dyno pulls.
 - Copied base maps: same engine code, different compression, cams, injectors or fuel.
-- A road car where the request includes removing a catalyst, particulate filter or EGR.

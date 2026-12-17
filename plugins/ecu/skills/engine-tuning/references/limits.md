@@ -38,8 +38,8 @@ boost or torque, limp mode, soft or hard cut, or shut down
 - Escalate in order. Warn first, derate second, cut last, each at a higher
   threshold or after a longer time [assumed].
 - Cut at speed can be dangerous for the driver (sudden loss of drive in a
-  corner, on track, in traffic). For road cars prefer derate, and keep cuts for
-  true failures [assumed].
+  corner, on track, in traffic). Prefer derate, and keep cuts for true failures
+  [assumed].
 - A derate to a "get home" rev limit lets the car reach the pits or a safe stop
   [src: adaptronic-engine-protection].
 - Race cars: some builders want warnings only and leave the decision to the
@@ -103,24 +103,14 @@ The cut method matters as much as the threshold.
 | | Fuel cut | Spark cut |
 | --- | --- | --- |
 | What reaches the exhaust | Air only | Unburned air-fuel mixture |
-| Catalyst | Safe | Unburned fuel burns in the catalyst and can overheat it [src: adaptronic-engine-protection] |
 | Turbo and exhaust | Cool | Mixture can burn in the manifold or turbine: heat and backfire |
 | Wall-wetted fuel | Cylinder can run lean on the fuel film left in the port before it goes dry: a lean, hot event [src: adaptronic-engine-protection] | No lean event |
 | Response | Delayed by fuel film on port injection | Immediate |
 
-- Default for road engines with a catalyst: fuel cut for rev limit and
-  protection. Adaptronic notes this is probably why most OEMs use fuel cut
-  [src: adaptronic-engine-protection], and OBD II rules describe fuel shut-off
-  as the way to stop over-fuelling the catalyst during misfire
-  [src: carb-obd2-1968-2].
-- OBD II makes each maker find the misfire percentage, per 200 revolutions,
-  that overheats its catalyst, and lets them use 5 % where the real figure is
-  lower [src: carb-obd2-1968-2]. So a few percent misfire can already be
-  damaging. Spark cut is a deliberate misfire.
 - Spark cut has a place: engines with heavy wall wetting, and rotaries, where a
   fuel cut can make a lean firing event instead of a clean misfire
   [src: adaptronic-engine-protection]. Also some race limiters and launch or
-  anti-lag systems, which are hard on turbo, exhaust and catalyst
+  anti-lag systems, which are hard on turbo and exhaust
   ([forced-induction.md](forced-induction.md)).
 - Cutting both fuel and spark does not combine the advantages
   [src: adaptronic-engine-protection].
@@ -129,10 +119,8 @@ The cut method matters as much as the threshold.
   effect is small [assumed].
 - Soft (progressive) cut raises the cut percentage over an rpm band above the
   limit [src: adaptronic-engine-protection]. It is smoother on the driveline
-  than an instant full cut; use a soft band before a hard cut for rev limits on
-  road cars [assumed].
-- Emissions: a spark-cut limiter or launch system on a road car with a catalyst
-  can damage the catalyst and may affect road legality.
+  than an instant full cut; use a soft band before a hard cut for rev limits
+  [assumed].
 
 ## Delays, hysteresis and recovery
 
@@ -182,8 +170,8 @@ Run under load (dyno or road) only when all of the following are done.
     a log can be explained ([log-analysis.md](log-analysis.md)).
 
 Items 1 to 5 (and 6 when boosted), plus a way to detect knock (item 9: at
-least logging or audio), are the minimum: if any is missing, advise against
-running under load. The rest must be in place before high load or long pulls.
+least logging or audio), are the minimum set. The rest matter for high load and
+long pulls.
 
 Fail-safe values when a sensor fails [assumed: common practice; check what the
 ECU offers in the ECU skill]: coolant and intake temperature default to a hot
@@ -247,7 +235,6 @@ hardware. They do not replace the engine builder's limits.
 | What you see | Why it is a problem | What to do |
 | --- | --- | --- |
 | Rev limit above the builder's figure, or piston speed above the class range | Valvetrain or rod failure | Ask for builder limits and parts; lower it |
-| Spark-cut rev limiter on a road car with a catalyst | Unburned fuel in the catalyst [src: adaptronic-engine-protection] | Use fuel cut unless there is an engine-specific reason; note road legality |
 | Oil pressure protection disabled, or one value for all rpm | Low pressure at high rpm goes unnoticed | Table vs rpm, short delay, latch |
 | No overboost protection on a boosted engine | One stuck wastegate destroys the engine | Add absolute ceiling and above-target limit |
 | Overboost ceiling far above the highest boost in the spark and fuel tables | Engine runs into untested cells before protection acts | Set ceiling just above the tuned range |

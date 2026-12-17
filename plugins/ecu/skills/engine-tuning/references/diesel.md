@@ -18,7 +18,7 @@ Contents (read only the section you need):
 - Dual fuel
 - Logging
 - Order of work
-- Emissions equipment is a legal limit
+- EGR, DPF and SCR, if fitted
 - What to check in a tune
 
 Scope: common-rail and other electronically injected diesels, mostly turbocharged.
@@ -75,7 +75,7 @@ while the turbo spools. One OEM limiter stops limiting once full boost is reache
 | Heavy truck, industrial, generator | No source found. Expect more margin than a car because loads are sustained | [assumed]; confirm with OEM data |
 | Competition (pulling, drag) | Runs richer with visible smoke for short periods | [assumed]; EGT and pistons are the real limit |
 
-OEM full-load calibrations sit near 1.3 [src: ecutek-mitsubishi-diesel, mit-2-61-diesel-combustion]. Use about 1.2 as the floor for a road tune and 1.1 as the
+OEM full-load calibrations sit near 1.3 [src: ecutek-mitsubishi-diesel, mit-2-61-diesel-combustion]. Use about 1.2 as a floor with margin and 1.1 as the
 edge of visible smoke [src: hpa-diesel-afr, ecutek-mitsubishi-diesel]. For sustained
 load (towing, trucks, generators) stay near the OEM 1.3 unless EGT data on that engine
 supports less [assumed]. Smoke, EGT and piston heat all grow as lambda falls.
@@ -140,9 +140,6 @@ Rail pressure targets:
   raises EGT but may be less hard on the piston [src: hpa-diesel-egt]. Low EGT after
   advancing does not mean safe; judge advance by torque gain, noise and, if possible,
   cylinder pressure.
-- OEM SOI maps are part of the emissions calibration
-  [src: epa-tampering-policy-2020]. On a road vehicle, advancing timing raises NOx
-  and affects legality.
 
 ## Pilot and post injection
 
@@ -259,7 +256,7 @@ Rail pressure targets:
   regulates them with PWM [src: hidria-glow-plugs].
 - Modern plugs reach about 1000 deg C in roughly 1.5 to 4 s [src: denso-glow-plugs].
   After-glow (post-heating) keeps them hot after start, around 90 s on some systems,
-  to cut smoke and noise [src: denso-glow-plugs]. After-glow is emissions-relevant.
+  to cut smoke and noise [src: denso-glow-plugs].
 - Cold-start quantity, SOI and pilots are separate OEM maps. Diesel knock is worst cold
   and at idle [src: hpa-diesel-knock]. Leave cold maps alone unless cold start is the
   complaint. [driveability.md](driveability.md) is written for spark ignition; use only its
@@ -345,28 +342,19 @@ Sample at 10 Hz or faster for pressure and quantity; EGT is slow and lags. See
 
 One subject per change set; see [method.md](method.md).
 
-## Emissions equipment is a legal limit
+## EGR, DPF and SCR, if fitted
 
-- EGR, DPF, SCR, oxidation catalysts and the OBD monitoring are emissions controls.
-  So is the OEM fuelling and injection timing strategy. Changing any of them can be
-  illegal tampering. A tune that alters fuel or timing can itself be a defeat device
-  [src: epa-tampering-policy-2020]. Rules elsewhere are similar in effect [assumed];
-  check the local rules.
-- Treat these systems as fixed boundaries. Do not propose deleting, disabling,
-  blanking or hiding them from OBD, and do not help to.
-- What a tune must respect: SCR dosing and EGR rates as calibrated, DPF regeneration
-  (late post injection) [src: hpa-diesel-emissions], and soot models fed with true
-  quantity [src: ecutek-mitsubishi-diesel]. More fuel means more soot. Expect more
-  frequent regenerations, and tell the owner.
-- Smoke is part of emissions too. A tune that smokes visibly on a road vehicle fails
-  the job.
+- If the engine still has them, the tune must keep SCR dosing and EGR rates as
+  calibrated, DPF regeneration working (late post injection) [src: hpa-diesel-emissions],
+  and soot models fed with true quantity [src: ecutek-mitsubishi-diesel]. More fuel
+  means more soot and more frequent regenerations.
 
 ## What to check in a tune
 
 | What you see | Why it matters | What to do |
 | --- | --- | --- |
 | Main quantity raised but smoke or torque limits unchanged | Limits clamp it; no gain, or a gain only in some gears and conditions [src: ecutek-mitsubishi-diesel, hpa-diesel-smoke-limit] | Log requested vs delivered; raise the active limits together |
-| Smoke limit raised so the calculated floor is below about 1.1 | Visible smoke, EGT and piston heat [src: ecutek-mitsubishi-diesel, hpa-diesel-afr] | Floor at about 1.2 for road use; more margin for sustained load |
+| Smoke limit raised so the calculated floor is below about 1.1 | Visible smoke, EGT and piston heat [src: ecutek-mitsubishi-diesel, hpa-diesel-afr] | Floor at about 1.2 unless smoke is accepted; more margin for sustained load |
 | Injector energising-time map scaled up | Hidden fuel; wrong fuel use and soot models [src: ecutek-mitsubishi-diesel] | Revert; add quantity in the limit maps |
 | Rail pressure target at or above the relief setting | Relief opens and pressure collapses [src: hpa-diesel-fuel-pressure, hpa-diesel-fuel-system] | Keep a margin below the relief; confirm hardware |
 | Rail pressure raised in low-quantity cells | Unstable short pulses [src: hpa-diesel-fuel-pressure] | Revert low-quantity areas to stock |
@@ -377,5 +365,4 @@ One subject per change set; see [method.md](method.md).
 | No overboost cut on a VGT engine | Vane sticking or fuel increase overshoots boost [assumed] | Add or keep an overboost cut and a vane fault response |
 | One cylinder with a large balance correction | Injector or compression fault; it will smoke and run hot first | Fix the hardware before adding fuel |
 | Pilot quantities removed for power | Louder, rougher, and higher pressure rise rate [src: hpa-diesel-pilot, hpa-diesel-knock] | Restore the factory pilot maps |
-| EGR, DPF, SCR or OBD monitors disabled on a road vehicle | Illegal tampering [src: epa-tampering-policy-2020] | Do not proceed; restore them |
-| Post-injection or regeneration maps edited | Breaks DPF regeneration [src: hpa-diesel-emissions] | Leave the emissions maps stock |
+| Post-injection or regeneration maps edited | Breaks DPF regeneration [src: hpa-diesel-emissions] | Leave them stock if a DPF is fitted |

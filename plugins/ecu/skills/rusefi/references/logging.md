@@ -233,7 +233,7 @@ Host logging from MCP or the console:
 | First start, cranking | PC, TS or console, plus trigger tooth capture | max rate; tooth log below the sniffer RPM limit | RPM, sync state, trigger error counters, VBatt. Tune embedded. See [trigger.md](trigger.md) |
 | Idle tuning | PC or SD | 20 to 50 Hz | idle target, IAC/ETB position, CLT, lambda, spark. Console "Idle" profile. See [idle.md](idle.md) |
 | VE and fuel tuning | PC or SD | 50 Hz | lambda and target, MAP, TPS, RPM, CLT, trims. Steady-state points and slow sweeps; one log per tune version. See [tuning-workflow.md](tuning-workflow.md) |
-| WOT pull | SD with conditional logging, or PC at 50 to 100 Hz | 50 Hz or higher | 3rd gear or dyno, steady ramp; include timing, knock, boost, injector duty. Do not drive the car while watching a laptop |
+| WOT pull | SD with conditional logging, or PC at 50 to 100 Hz | 50 Hz or higher | 3rd gear or dyno, steady ramp; include timing, knock, boost, injector duty |
 | Intermittent fault | SD, unconditional, all fields, long drive; note the clock time of the event | 20 to 50 Hz | Make sure `mainRelayDisableTime` and key sense give a clean close. Also keep `past-codes.csv` and any `*_fail_*.txt` |
 | Long race stint | SD, unconditional or conditional with low start RPM | 10 to 20 Hz | Expect roll-over files (size from section 5). Check free space. Do not update firmware within a week of an event [wiki: Release-Snapshot-Latest-firmware] |
 

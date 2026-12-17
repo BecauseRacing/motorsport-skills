@@ -110,9 +110,8 @@ fuelled as if cranking and runs rich.
   lean dip and no step [assumed].
 - Warm-up targets by purpose: a lean cold stumble, or a rich warm-up that fouls plugs and dilutes oil on
   repeated short trips. Plug fouling by rich mixture is listed by Bosch [src: bosch-plug-condition].
-- Cold-start spark: more advance than warm idle may help stability; retard is used when fast catalyst
-  heat is wanted [assumed; see [ignition.md](ignition.md)]. On a road car that retard is part of the emissions
-  strategy: keep it. On an engine with no catalyst, stability comes first.
+- Cold-start spark: more advance than warm idle may help stability [assumed; see
+  [ignition.md](ignition.md)].
 
 ## Fuel film (wall wetting) and why cold needs more
 
@@ -127,8 +126,8 @@ constant tau [src: sae-941931].
 - Tau changes most with temperature in about the 60 to 90 deg C band [src: sae-941931], which is the warm-up
   region. This is why a warm-up that "feels done" at 60 deg C can still need transient correction.
 - Open-valve injection (spray while the intake valve is open) can cut the wall-wetting mass by up to
-  half compared with closed-valve injection [src: sae-941931]. Injection timing is a driveability tool
-  as well as an emissions tool. See [fuelling.md](fuelling.md).
+  half compared with closed-valve injection [src: sae-941931]. Injection timing is a driveability tool.
+  See [fuelling.md](fuelling.md).
 - A cylinder film also exists, and models need it for cold start [src: sae-961186]. Carbon on the
   inlet valve changes film behaviour [src: sae-961186]. A high-mileage engine can have different X and tau
   than a fresh one.
@@ -331,8 +330,6 @@ issue; see [forced-induction.md](forced-induction.md).
   do not add timing as a first move.
 - Temperature: cold, dense air raises power and knock margin; hot air lowers both. Correct for IAT in
   fuel and in spark. Test in different weather before trusting it.
-- Emissions and road use: altitude and ambient corrections can be part of the emissions system on a road
-  car. Check local rules before removing any of them.
 
 ## Pedal and throttle mapping
 

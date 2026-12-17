@@ -8,8 +8,7 @@ Contents (read only the section you need):
 - 2. The stages
 - 3. Step sizes
 - 4. Proposals, journal and reviews
-- 5. Stop and tell the human
-- 6. Who does what
+- 5. Red flags
 
 How to run a tuning job on any engine and any ECU. Everything here is working
 practice chosen for safety, not measured fact. If the skill for the ECU has its own
@@ -138,32 +137,34 @@ Stage:
 5. Light load, idle, transients, temperature corrections.
 6. Report by danger: can destroy the engine, wrong, could be better, needs measurement.
 
-## 5. Stop and tell the human
+## 5. Red flags
 
-Tell the user to stop running the engine, and do not propose tuning around it, when:
+When a log or tune shows one of these, say so in one line with the evidence.
+
+**Hardware or measurement faults.** No tune change fixes these:
 
 - Oil pressure is missing or falling, or a temperature climbs unexpectedly.
 - Base timing has not been confirmed with a light, or no longer agrees.
 - Speed or sync errors appear under load: spark may be at a random angle.
-- Lambda goes leaner than target under load and the cause is unknown, or the wideband
-  drops out under load (spark ignition).
-- Knock or pre-ignition is seen or heard, or load is next and nothing can detect it.
-- Injectors are near their maximum duty, or fuel pressure falls under load.
+- The wideband drops out under load (spark ignition), or load is next and nothing can
+  detect knock.
 - MAP sits at the top of the sensor range: real boost is then unknown.
-- EGT is over the limit for this engine, or still climbing at the end of a pull.
 - Power falls suddenly, the exhaust note changes, or there is new smoke. Inspect before
   the next start: compression, plugs, oil.
 - A diesel revs without fuel being commanded. Shut off its air, see [diesel.md](diesel.md).
 - The log and the tune do not belong together, or the result cannot be explained. An
   unexplained improvement counts too.
 
+**Limits reached.** No more power here. A protective change is fine: less
+spark, more fuel, less boost or a lower limit in the affected area. Label it as a
+safety margin, not a fix, and keep looking for the cause:
+
+- Knock is seen or heard.
+- Pre-ignition is suspected. Less boost and more fuel there help most; less spark alone
+  does not cure it (see [ignition.md](ignition.md)).
+- Lambda goes leaner than target under load and the cause is unknown.
+- Fuel pressure drops under load, or injectors are near their maximum duty. Fuel can
+  cover a small, steady drop; a growing one is a hardware fault.
+- EGT is over the limit for this engine, or still climbing at the end of a pull.
+
 Thresholds for these are in [limits.md](limits.md).
-
-## 6. Who does what
-
-| The agent can | Only the human can |
-| --- | --- |
-| Read and compare tunes and logs, find contradictions | Confirm what is fitted and wired |
-| Calculate airflow, injectors, pressure ratios, corrections | Measure pressure, compression, torque, and timing with a light |
-| Explain the mechanism and what limits the engine | Hear, smell, feel and see the engine |
-| Propose a change and the test that would disprove it | Decide that it is safe, apply it, and drive |

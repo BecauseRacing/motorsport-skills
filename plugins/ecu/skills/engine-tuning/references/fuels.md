@@ -160,8 +160,7 @@ E85: ethanol mass = 0.85 x 0.79 = 0.672 kg; gasoline mass = 0.15 x 0.74 = 0.111 
   lower stoich than gasoline, so the AFR scale moves [src: enginelabs-wideband-realities].
   Never assume a stoich for a race fuel.
 - Leaded fuel shortens wideband sensor life (lead, phosphorus, silicon and
-  halogens all do) [src: bosch-aftermarket-lsu-catalog] and destroys catalysts.
-  It is not road legal in most markets.
+  halogens all do) [src: bosch-aftermarket-lsu-catalog].
 - Practitioner reports: turbocharged engines run well near lambda 0.80 at full
   boost on pump gasoline, E85 and common race gasolines alike
   [src: hpa-afr-fuel-type]. Methanol is the exception (see below).
@@ -306,8 +305,6 @@ E85: ethanol mass = 0.85 x 0.79 = 0.672 kg; gasoline mass = 0.15 x 0.74 = 0.111 
   above 120) [src: doe-afdc-properties-of-fuels], but they burn differently:
   build the spark table from tests, not from the gasoline table plus an
   offset. See [ignition.md](ignition.md).
-- Dual-fuel conversions are usually road-certified systems. Changing their
-  calibration can affect road legality.
 
 ## Switching fuel: what to re-check
 

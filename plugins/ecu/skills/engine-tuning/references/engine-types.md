@@ -20,8 +20,6 @@ The baseline in the other files is a modern water-cooled four-valve four-stroke 
 crank and cam triggers. Each section here lists only what differs: what is physically
 different, what that changes in fuel, spark, idle, limits and logging, common mistakes,
 and sanity numbers. Several sections can apply at once (an air-cooled odd-fire twin).
-Aircraft numbers are quoted as references only; aircraft engines need approved data and
-a licensed person, so do not propose an aircraft calibration.
 
 ## 2. Rotary (Wankel)
 
@@ -377,7 +375,7 @@ What wear changes in the tune [assumed unless marked]:
 | Mechanical noise (piston slap, valvetrain) | Raises the knock sensor background | Re-check knock thresholds; do not just raise them |
 
 - Rule: a worn engine gets less spark and less load than the same engine new, and no
-  increase in rev limit. Tell the owner what was found; see the stop rules in
+  increase in rev limit. See section 5 of
   [method.md](method.md).
 
 ## 9. What to check in a tune

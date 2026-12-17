@@ -21,8 +21,7 @@ Contents (read only the section you need):
 
 Nitrous oxide (wet, dry, direct port) and water/methanol injection. Boost itself is in
 [forced-induction.md](forced-induction.md), knock and MBT in [ignition.md](ignition.md), fuel properties in
-[fuels.md](fuels.md), protection thresholds in [limits.md](limits.md). Both adders may be illegal on public
-roads; say so when the car is road-registered.
+[fuels.md](fuels.md), protection thresholds in [limits.md](limits.md).
 
 ## Nitrous oxide: what it does
 

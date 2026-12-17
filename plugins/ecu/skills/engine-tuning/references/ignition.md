@@ -371,8 +371,8 @@ Alpha values from [src: sandia-hcci-noise-2014]; ratios are our arithmetic.
 
 ## Excess retard, EGT and stability
 
-- Retarded spark moves heat release later. More energy leaves as exhaust heat;
-  OEMs use this on purpose for catalyst warm-up [src: mit-hallgren-retard-2005].
+- Retarded spark moves heat release later. More energy leaves as exhaust heat
+  [src: mit-hallgren-retard-2005].
 - Combustion stability falls as CA50 moves later in expansion
   [src: mit-hallgren-retard-2005]. Heavy retard brings misfire and partial burns.
 - Turbocharged: extra exhaust energy raises turbine inlet temperature and can

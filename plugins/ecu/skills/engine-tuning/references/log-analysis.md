@@ -393,7 +393,6 @@ Plug reading is evidence of conditions over a period, not a measurement.
 - Cylinder pressure, peak temperature, piston or valve condition.
 - What happened after power was lost; the last records may be missing.
 - Whether a sensor is accurate, only that it is plausible. Test with a second sensor or a known point.
-- Emissions compliance.
 
 ## What to check in a tune
 
