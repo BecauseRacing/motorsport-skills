@@ -109,6 +109,8 @@ LOG_CHANNELS = {
     804: "Oil pressure", 805: "Oil temp", 815: "Knock sensitivity",
 }
 
+TEMP_CHANNELS = {"17": "IAT", "18": "CLT", "805": "oil temperature"}  # scale 0.1 C
+
 # Built-in MAP sensor, absolute kPa, by <EcuHWType>; also used by maxxecu_basemap.py. GEN2 TRACK: its
 # guide gives no figure, so it stays unknown, as does any type not listed.
 INTERNAL_MAP = {
@@ -1074,11 +1076,8 @@ def spikes(tb: ms.Table, limit: float) -> List[Tuple[float, int, int, int]]:
 
 def rev_limit(t: ms.Tune) -> Optional[float]:
     """The RPM limit in force: Revlimit RPM, or the highest cell of RevLimit Table in table mode."""
-    if t.items.get("Revlimit Rpm Type") == "2":
-        tb = t.table("RevLimit Table")
-        return max(v for b in tb.data for r in b for v in r) if tb else None
-    v = t.number("Revlimit RPM")
-    return v if v and not not_set(t.items["Revlimit RPM"]) else None
+    source, v = ms.rev_limit(t)
+    return None if not v or not_set(t.items.get(source, "")) else v
 
 
 def num(t: ms.Tune, name: str) -> Optional[float]:
@@ -1451,6 +1450,15 @@ def check_protections(t: ms.Tune, ctx: Ctx, add) -> None:
         add("error", "knock-diameter", "knock control enabled with cylinder diameter 0", "KnockCtrl Diameter=0",
             "The knock frequency window comes from the bore; the help calls it extremely important.",
             "help: advanced-built_in_knock_control")
+    if on(t, "WarnSys Enable"):
+        for i in range(1, 17):
+            index, level = it.get(f"WarnSys CH{i} Index"), t.number(f"WarnSys CH{i} Level1") or 0
+            too_high = int(t.number(f"WarnSys CH{i} LowHigh") or 0) & 1  # [inferred]; 0 = warn when low
+            if index in TEMP_CHANNELS and too_high and 0 < level < 300:
+                add("warn", "warning-level-raw", f"warning channel {i} ({TEMP_CHANNELS[index]}) is on far too early",
+                    f"WarnSys CH{i} Level1={level:g} raw = {level / 10:g} C",
+                    "Levels hold the raw channel number: 102 C is 1020. A level typed in degrees keeps the warning on.",
+                    "mtune: ecuSettingsDefinitions.xml")
     hw_rev = to_float(t.info.get("ECUHWVersion", ""))
     if on(t, "KnockCtrl Enable") and (ecu in NO_KNOCK_HW or ecu == "PRO" and hw_rev is not None and hw_rev < 10):
         add("warn", "knock-no-input", f"built-in knock control on, but a {ecu} rev {t.info.get('ECUHWVersion', '?')} "

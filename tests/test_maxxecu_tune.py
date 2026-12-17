@@ -445,6 +445,13 @@ class CheckTest(Base):
         lam = with_items(lam, Lambdareg_Type=0)
         self.assertNotIn("lambda-corr-limit", self.ids(self.write("a4.MaxxECU-save", lam)))
 
+    def test_warning_level_typed_in_degrees(self):
+        level = {"WarnSys_Enable": 1, "WarnSys_CH1_Index": 18, "WarnSys_CH1_LowHigh": 1, "WarnSys_CH1_Level2": 1050}
+        bad = with_items(TUNE, **level, WarnSys_CH1_Level1=108)
+        self.assertIn("warning-level-raw", self.ids(self.write("w1.MaxxECU-save", bad)))
+        good = with_items(TUNE, **level, WarnSys_CH1_Level1=1020)
+        self.assertNotIn("warning-level-raw", self.ids(self.write("w2.MaxxECU-save", good)))
+
     def test_lambda_leaner_with_boost_and_high_lambda_in_boost(self):
         good = with_table(TUNE.replace("Lambda Table 1", "Old Lambda"), "Lambda Table 1", "1000,4000,7000",
                           "100,180,220", [[0.86] * 3, [0.8] * 3, [0.78] * 3])

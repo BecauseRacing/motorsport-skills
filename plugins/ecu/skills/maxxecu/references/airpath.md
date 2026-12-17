@@ -82,6 +82,7 @@ The RealTime value "Boost stage" shows 0 to 3 [help: settings-boost_control-cont
 | 2 approach | within spool threshold, not yet within the control threshold | open loop table duty, D term only |
 | 3 closed | near target | full PID |
 
+- The wastegate spring sets the lowest boost. Below about baro plus spring pressure the duty table has no effect, so leave those rows at 0 and put the first useful target above it [assumed, physics]. With a 0.7 bar spring that is about 170 kPa absolute.
 - Base map values: spool threshold 50 kPa (155 maps), control threshold 15 kPa (160) [maps: ClosedBoost Spool Threshold, ClosedBoost Control Threshold].
 - The spool threshold can be a table (`ClosedBoost Spool Threshold Table`) [help: settings-boost_control-closed_loop_pid].
 - Contradiction: the PID page says full PID (stage 3) starts at "target minus spooled threshold". The tooltips agree with the stage list instead: spool threshold = distance below target where solenoid control starts (stage 1 to 2); control threshold = distance below target where I control starts (stage 2 to 3) [help: settings-boost_control-closed_loop_pid] [mtune: helpDef.eng.xml]. Confirm with Boost Stage [281] in a log.

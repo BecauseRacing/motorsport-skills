@@ -237,6 +237,8 @@ needed), max input frequency (`Wheelspeed 1 MaxFreq`, default 10000 Hz; start at
 for an 8-tooth drive shaft). Primary gear reduction ratio: bike gearboxes
 [help: settings-wheel_transmission_speed-sensors].
 
+A drive shaft or gearbox output sensor counts as driven wheel speed; two speeds, one undriven, are the
+minimum [help: settings-wheel_transmission_speed-traction_control_setup].
 Sensor setup: driven wheels (rear or front biased AWD), driven sensor layout (single, dual,
 driveshaft/transmission), axle final ratio, wheel circumference (separate or from wheel setup). Undriven:
 single, dual average (recommended), dual fastest (for wheels that lift, typically FWD). Input shaft RPM: sensor

@@ -121,7 +121,7 @@ load (MTune shows it at the bottom). A 4D table also takes `z`:
 ```
 
 `ve` caps each step (15 % by default). A cell at the cap has an error with another cause: find that
-first. `check` finds contradictions, not a bad tune. A clean result does not mean safe. If Python is not
+first. `show` takes `--limit N` for more matches. `check` finds contradictions, not a bad tune. A clean result does not mean safe. If Python is not
 available, a tune is XML and a log is tab-separated text: both can be read directly.
 
 ## 5. Where this ECU surprises tuners
@@ -141,7 +141,8 @@ Read this before advising. Details and sources are in the linked files.
 **Fuel and lambda** ([fuel.md](references/fuel.md), [lambda.md](references/lambda.md))
 - MAP already multiplies the fuel. VE does not have to double at twice the pressure, and a change of
   5 % in VE is 5 % in fuel.
-- Lambda 0.001 and 0.002 in a log are sensor states (warm-up, error), not mixtures.
+- Lambda 0.001 and 0.002 in a log are sensor states (warm-up, error), not mixtures. A lean reading while
+  In Sync [38] is 0 is a misfire.
 - A VE correction is measured divided by target, times the active lambda correction.
 - By default closed loop may add 30 % fuel at any boost, but may not remove any from 200 kPa up. A sensor
   that reads falsely lean makes a boosted engine very rich; one that reads rich is not corrected.

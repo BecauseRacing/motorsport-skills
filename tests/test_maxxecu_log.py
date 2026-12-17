@@ -111,6 +111,14 @@ class SensorLimit(Base):
         self.assertIn("MAP [20] sits exactly at its maximum 90", out)
 
 
+class SyncLoss(Base):
+    def test_lean_reading_without_sync_is_called_a_misfire(self):
+        names, rows = make_rows()
+        names, rows = names + ["In Sync [38]"], [r + [0 if 100 <= i < 110 else 1] for i, r in enumerate(rows)]
+        path = write_log(self.dir / "s.MaxxECU-Log", names, rows)
+        self.assertIn("is a misfire reading", self.run_cli("events", path, "--kind", "sync")[1])
+
+
 class Decode(Base):
     def test_reason_bits_and_codes(self):
         self.assertEqual(self.run_cli("decode", 585, 2112)[:2],

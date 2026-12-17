@@ -43,6 +43,19 @@ Inputs > Ethanol sensor [help: settings-inputs-ethanol_sensor]. Flex fuel, stoic
 - Hold value at load: above an RPM and a MAP the used value freezes for the reactivation delay (s), for return-line sensors that misread at high flow. RT: Ethanol concentration [246] (sensor), Ethanol concentration used [813]. Maps: 3000 rpm, 120 kPa, 120 s; enabled only on the N54 [maps: Flexfuel Hold RPM, Flexfuel Hold MAP, Flexfuel Hold Delay, Flexfuel Hold Enable].
 - Custom calibration (since 1.145): error-below and error-above frequency, frequency at 0 % and at 100 %, for methanol and other fuels [help: settings-inputs-ethanol_sensor, software_releases-1_145].
 
+Adding flex fuel to a petrol tune, table by table:
+
+| Table | What to do |
+| --- | --- |
+| Fuel stoich | "Flex fuel". The floating stoich then also scales crank and warm-up fuel [help: advanced-flexfuel] |
+| VE | Leave it. Trim what is left with an extra fuel table over Ethanol concentration [246] |
+| Ignition | Needs a second layer: a 4D axis on [246], or an extra ignition table with a blend table. 4D blends in a straight line between its layers; a blend table can follow a curve [help: mtune-true_4d, settings-tuning-extra_ignition_tables] |
+| Lambda target | Same choice, if the fuels need different targets under load |
+| Boost | Extra adjustment table on duty, or a target table over [246] [help: advanced-flexfuel] |
+| Crank fuel | Check cold starts on each fuel. A 4D axis on [246] is the vendor's own example [help: mtune-true_4d] |
+
+Decide what happens when the sensor fails ([fuel.md](fuel.md) section 4): timing and boost follow the same signal.
+
 ## 4. Water/methanol injection output
 
 Output function Water/Methanol Injection drives an external water/methanol controller [help: output_functions-water_methanol_injection].

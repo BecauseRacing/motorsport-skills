@@ -217,8 +217,8 @@ MTune Limits -> Advanced warning outputs (`WarnSys ...`; 1.107 onward needs no o
 - Codes: 44 level 1, 45 level 2, and per channel 221-229 and 231-237 (CH1-CH9, CH10-CH16; 230 is skipped).
   Older pages say 101-116 [help: information-error_codes-221, information-error_codes-101]. Reason bit 256.
 - Level 1 or 2 can also drive an e-throttle position limiter table (1.160) [help: settings-ethrottle-throttle_targets].
-- MTune "Warnings" (Limits -> Warnings) are screen highlights only: RPM, MAP, CLT, lambda (above 90 kPa
-  and 1,200 rpm), injector duty, EGT, voltage. They trigger the warning light output and cut nothing
+- MTune "Warnings" (Limits -> Warnings) flash a value on the screen: RPM, MAP, CLT, lambda (above 90 kPa
+  and 1,200 rpm), injector duty, EGT, voltage. They also switch the "Warning light" output function. They cut nothing
   [help: settings-limits_warnings]. They are stored in every base map (`Warning RPM`...) and are easy to mistake for protection.
 
 ## 7. Other cuts: nitrous, over-voltage, RPM lock, e-throttle

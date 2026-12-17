@@ -108,6 +108,13 @@ Page: E-Throttle, Throttle control [help: settings-ethrottle-throttle_control].
 - Log while tuning or after a fault: Target throttle position 1 [208], Main throttle 1 position [204], Throttle 1 motor duty [388], Pedal position sensor error [373], Throttle 1 position sensor error [374], Throttle 1 target error [489], Throttle overload counter [510] [mtune: ecuRealtimeDataDefinitions.xml].
 - 1.129 improved detection of voltages outside the calibrated range; 1.161 fixed E-throttle 2 fault detection under some conditions [help: software_releases-1_129, software_releases-1_161].
 
+Error 63 or 65 on quick stabs, in this order [assumed, from the settings above]:
+1. Log one stab: target [208], position [204], target error [489], motor duty [388], battery [21].
+2. Duty at its limit while the blade lags: supply voltage, duty limits, a sticking blade, or motor + and - swapped.
+3. Duty well below its limit: PID speed and gains, feed-forward, hysteresis (section 4).
+4. Steps in the pedal table that ask for more than the motor can do.
+Widening the threshold or the delay hides the fault. `DBW Disable TPSFPS Errors` removes the checks altogether.
+
 ## 7. Cruise control
 
 Since MTune 1.116. Needs a calibrated, well tuned throttle [help: settings-ethrottle-cruise_control].

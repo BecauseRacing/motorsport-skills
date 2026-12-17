@@ -154,6 +154,15 @@ def view_text(value: str, encoding: str) -> str:
     return value.encode(encoding).decode("latin-1")
 
 
+def rev_limit(tune: Tune) -> tuple[str, float | None]:
+    """The rev limit in force and where it is set: with `Revlimit Rpm Type` 2 [inferred] the
+    table rules (its highest cell is returned) and `Revlimit RPM` is ignored."""
+    if tune.items.get("Revlimit Rpm Type") == "2":
+        table = tune.table("RevLimit Table")
+        return "RevLimit Table", max(v for b in table.data for r in b for v in r) if table else None
+    return "Revlimit RPM", tune.number("Revlimit RPM")
+
+
 def parse_table(element: ET.Element, name: str, path: str) -> Table:
     axes = {"X": Axis(0, [0.0]), "Y": Axis(0, [0.0]), "Z": Axis(0, [0.0])}
     try:

@@ -30,8 +30,8 @@ PDM: [pdm.md](pdm.md). DCT, DSG, 8HP: [tcu-8hp-dct-dsg.md](tcu-8hp-dct-dsg.md). 
 | MINI, STREET, SPORT, RACE, RACE H2O (GEN1) | 1 | yes, CAN1, fixed | see the wiring PDF |
 | PRO (GEN1) | 2 | CAN1 only; CAN2 has none | see the wiring PDF |
 | GEN2 SPORT | 1 | CAN1 built in | 15 CAN L, 16 CAN H |
-| GEN2 TRACK | 2 | CAN1 built in; CAN2 selectable | CAN1 15/16; CAN2 24 L, 25 H (second connector) |
-| GEN2 RACE | 2 | both buses, software selectable | CAN1 15/16; CAN2 29 L, 30 H (second connector) |
+| GEN2 TRACK | 2 | CAN1 built in; CAN2 selectable | CAN1 MX1 pin 15 L, 16 H; CAN2 MX3 pin 24 L, 25 H |
+| GEN2 RACE | 2 | both buses, software selectable | CAN1 MX1 pin 15 L, 16 H; CAN2 MX4 pin 29 L, 30 H ([pinouts.md](pinouts.md)) |
 
 Sources: one bus on MINI to RACE, two on PRO [pdf: quickstart p3]; termination per model
 [help: can-information] [pdf: pro p4, sport-gen2 p8, track-gen2 p8, track-gen2 p12, race-gen2 p14]; GEN2 pins

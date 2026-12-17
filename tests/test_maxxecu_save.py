@@ -74,6 +74,12 @@ class SaveTest(unittest.TestCase):
         with self.assertRaises(save.SaveError):
             save.set_item(self.tune.text, "Revlimit", "1")
 
+    def test_rev_limit_comes_from_the_table_in_table_mode(self):
+        self.assertEqual(save.rev_limit(self.tune), ("Revlimit RPM", 7000))
+        self.tune.items["Revlimit Rpm Type"] = "2"
+        self.tune.tables["RevLimit Table data"] = self.ve
+        self.assertEqual(save.rev_limit(self.tune), ("RevLimit Table", 90))
+
     def test_resizing_is_refused(self):
         self.ve.x.values.append(4000)
         with self.assertRaises(save.SaveError):

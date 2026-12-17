@@ -1152,19 +1152,19 @@ def cmd_match(args) -> int:
                 f"VE table 1 [70] vs lookup: {c['within'] * 100:.0f}% within 0.6", True)
     # 4 rev limit
     rpm = log.col(61)
-    lim = tune.number("Revlimit RPM")
+    lim_name, lim = ms.rev_limit(tune)
     if lim and rpm:
         top = max(rpm[i] for i in rows)
         reasons = [c for c in (log.col(584), log.col(585)) if c]
         at = [rpm[i] for i in rows if any(finite(c[i]) and int(c[i]) & 1 for c in reasons)]
         rng = tune.number("Revlimit Ctrlrange", 0) or 0
         if top > lim + rng + 300:
-            add("rev limit", "differs", f"RPM reaches {top:.0f}, above Revlimit RPM {lim:.0f} + range {rng:.0f}")
+            add("rev limit", "differs", f"RPM reaches {top:.0f}, above {lim_name} {lim:.0f} + range {rng:.0f}")
         elif at and abs(pct(at, 50) - lim) > max(rng, 200) + 300:
             add("rev limit", "differs", f"cut reason Revlimit at about {pct(at, 50):.0f} RPM, tune limit {lim:.0f} "
                 "(a secondary, CLT or launch limit can also cause this)")
         else:
-            add("rev limit", "fits" if at else "unknown", f"max RPM {top:.0f}, Revlimit RPM {lim:.0f}" +
+            add("rev limit", "fits" if at else "unknown", f"max RPM {top:.0f}, {lim_name} {lim:.0f}" +
                 (f", cut reason Revlimit at about {pct(at, 50):.0f} RPM" if at else ""))
     # 5 VVT
     cam = log.col(188)
@@ -1355,7 +1355,8 @@ def find_events(log: Log, args) -> List[Ev]:
     insync = log.col(38)
     if insync:
         ev += _cond(log, [r and finite(v) and v == 0 for v, r in zip(insync, run)], "sync",
-                    lambda a, b: "In Sync [38] is 0 while RPM is above --min-rpm")
+                    lambda a, b: "In Sync [38] is 0 while RPM is above --min-rpm"
+                    + (f"; lambda up to {_peak(lam, a, b):.2f} here is a misfire reading, not the mixture" if lam else ""))
     if ls is None and insync is None and log.col(61):
         drop = [i for i in range(1, n) if finite(rpm[i - 1]) and rpm[i - 1] > args.stall_rpm and rpm[i] == 0
                 and t[i] - t[i - 1] < 0.5]
