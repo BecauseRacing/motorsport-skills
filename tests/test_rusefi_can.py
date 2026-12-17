@@ -755,5 +755,32 @@ class ExtraTest(Base):
         self.assertIn("rates uncertain", out)
 
 
+
+class ReviewFixTest(Base):
+    def test_decode_29bit_with_ext_and_high_base(self):
+        dbc = self.write("v.dbc", DBC)
+        p = self.write("e.log", synth_log([(1.0, "00000201", "0102030405060708")]))
+        rc, out, _ = run("decode", p, "--dbc", dbc)
+        self.assertIn("nothing decoded", out)
+        rc, out, err = run("decode", p, "--dbc", dbc, "--ext", "--signal", "RPM")
+        self.assertEqual(rc, 0, err)
+        self.assertIn("1 signals decoded", out)
+        p = self.write("h.log", synth_log([(1.0, "01000001", "0102030405060708")]))
+        rc, out, err = run("decode", p, "--dbc", dbc, "--base", "0x1000000", "--signal", "RPM")
+        self.assertIn("1 signals decoded", out)
+
+    def test_vector_relative_timestamps(self):
+        text = ("date Fri Aug 22 04:06:40.786 pm 2025\nbase hex  timestamps relative\n"
+                + "   0.010000 1  1fa             Rx   d 1 00\n" * 6)
+        c = self.load(text, "r.asc")
+        self.assertEqual([round(b.t - a.t, 3) for a, b in zip(c.frames, c.frames[1:])], [0.01] * 5)
+
+    def test_candump_error_frames_are_counted_not_data(self):
+        c = self.load("(1.000000) can0 20000004#0004000000000000\n(1.010000) can0 123#01\n"
+                      "can0  20000004   [8]  00 04 00 00 00 00 00 00\n")
+        self.assertEqual(len(c.frames), 1)
+        self.assertEqual(c.error_frames, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -334,7 +334,7 @@ advance or whose checksum is wrong. Common forms: 4-bit counter in a nibble, XOR
 
 All of these formats are read by `scripts/rusefi_can.py`. Typical use:
 `summary capture.trc`, `compare off.trc on.trc --labels off,on`, `watch capture.trc --id 1F9 --bytes 2-3 --be`,
-`decode capture.trc --dbc rusEFI_CAN_verbose.dbc --base 0x300`, `conflicts capture.trc --msq tune.msq`,
+`decode capture.trc --dbc rusEFI_CAN_verbose.dbc --base 0x300` (add `--ext` when `rusefiVerbose29b` = "29 bit"), `conflicts capture.trc --msq tune.msq`,
 `find capture.trc --series log.csv --column RPM --offset-search`.
 
 ## 15. Usual bitrates and default IDs of common devices

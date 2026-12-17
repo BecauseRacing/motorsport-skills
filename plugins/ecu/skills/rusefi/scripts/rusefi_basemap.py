@@ -535,7 +535,10 @@ def injector_sizing(eng: Engine):
     rho = eng.f["rho"]
     bsfc = (365.0 if eng.boosted else 304.0) * eng.f["bsfc"]   # g/kWh = 0.60 / 0.50 lb/hp/h [wiki: Injectors]
     fuel_gps = eng.power_kw * bsfc / 3600.0
-    need_cc = fuel_gps / eng.n_inj / rho * 60.0 / 0.85         # 85 % duty planning figure [wiki: Injectors]
+    # 85 % duty planning figure [wiki: Injectors]. Rated at running pressure, so scale up for the
+    # smaller drop a fixed-rail regulator gives at peak MAP, as flow_gps() does.
+    dp_ratio = math.sqrt(max(eng.dp_kpa(eng.max_map), 1.0) / eng.fuel_p)
+    need_cc = fuel_gps / eng.n_inj / rho * 60.0 / 0.85 / dp_ratio
     duty = fuel_gps / eng.n_inj / eng.flow_gps(rho, eng.max_map) * 100
     return {"power": dict(target_kw=round(eng.power_kw, 1), bsfc_g_kwh=round(bsfc), fuel_g_s=round(fuel_gps, 2),
                           needed_cc_min_at_run_pressure=round(need_cc), duty_at_target_pct=round(duty, 1))}

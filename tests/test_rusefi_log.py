@@ -790,5 +790,41 @@ class MatchAndSaturationTests(Case):
         self.assertTrue(any("spike that returns" in d for d in det))
 
 
+
+class TimeResetTests(Case):
+    """Log time going back (ECU reboot or appended file) must not break windowed searches."""
+
+    def reset_csv(self, name, first, second, header="Time,RPM,TPS,MAP,Lambda,Fuel: target lambda"):
+        rows = [header] + [first(k) for k in range(10000)] + [second(k) for k in range(2000)]
+        return self.file(name, "\n".join(rows) + "\n")
+
+    def test_tipin_after_reset(self):
+        def second(k):
+            tps = 5 + min(max(k - 1000, 0), 5) * 10
+            return f"{k * 0.01:.2f},2000,{tps},{90 if tps > 5 else 50},1.0,1.0"
+        p = self.reset_csv("tip.csv", lambda k: f"{k * 0.01:.2f},2000,5,50,1.0,1.0", second)
+        code, out, err = self.run_cli("tipin", p, "--json")
+        self.assertEqual(code, 0, err)
+        ev = json.loads(out)
+        self.assertEqual(len(ev), 1)
+        self.assertEqual(ev[0]["map_to"], 90)
+
+    def test_events_either_side_of_reset_are_kept(self):
+        p = self.reset_csv(
+            "k.csv",
+            lambda k: f"{k * 0.01:.2f},3000,{3 if 5000 <= k < 5100 else 0}",
+            lambda k: f"{k * 0.01:.2f},3000,{4 if 1000 <= k < 1100 else 0}",
+            header="Time,RPM,Knock: Retard")
+        code, out, _ = self.run_cli("events", p, "--json", "--kind", "knock-retard")
+        self.assertEqual(sorted(round(e["t"]) for e in json.loads(out)), [10, 50])
+
+    def test_track_lambda_delay_stays_in_segment(self):
+        p = self.reset_csv("l.csv", lambda k: f"{k * 0.01:.2f},3000,20,60,0.9,0.9",
+                           lambda k: f"{k * 0.01:.2f},3000,20,60,1.0,1.0")
+        code, out, _ = self.run_cli("track", "lambda", p)
+        self.assertEqual(code, 0)
+        self.assertIn("within ±0.02 lambda [assumed deadband]: 100%", out)
+
+
 if __name__ == "__main__":
     unittest.main()

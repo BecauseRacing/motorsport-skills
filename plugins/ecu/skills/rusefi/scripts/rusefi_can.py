@@ -264,6 +264,9 @@ def parse_candump(text, cap):
                 continue
             rest = rest.strip().replace(".", "")
             cid = int(sid, 16)
+            if len(sid) == 8 and cid & 0x20000000:  # CAN_ERR_FLAG: candump -e error frame
+                cap.error_frames += 1
+                continue
             ext = len(sid) > 3 or cid > 0x7FF
             if rest[:1] in ("R", "r"):
                 n = int(rest[1:]) if rest[1:].isdigit() else 0
@@ -281,6 +284,9 @@ def parse_candump(text, cap):
             t, bus, sid, dlc, rest = m.groups()
             bus = None if bus.lower() == "canunknown" else bus
             cid = int(sid, 16)
+            if len(sid) == 8 and cid & 0x20000000:  # CAN_ERR_FLAG: candump -e error frame
+                cap.error_frames += 1
+                continue
             cap.add(float(t) if t else None, bus, cid, len(sid) > 3 or cid > 0x7FF,
                     hexbytes(rest, int(dlc)), int(dlc))
             continue
@@ -413,11 +419,17 @@ def parse_vector(text, cap):
     mb = re.search(r"^base\s+(hex|dec)", text, re.M)
     if mb and mb.group(1) == "dec":
         base = 10
+    # "timestamps relative": each event's time is the delta from the previous event
+    relative = re.search(r"^base\s+\w+\s+timestamps\s+relative", text, re.M | re.I) is not None
+    tacc = 0.0
     fr = re.compile(r"^\s*(\d+\.\d+)\s+(\d+)\s+(\w+?)(x?)\s+(Rx|Tx)\s+([dr])\s*(\d*)\s*(.*)$")
     for line in split_lines(text):
         s = line.strip()
         if not s or re.match(r"(date|base|internal|no internal|//|Begin Triggerblock|End TriggerBlock)", s, re.I):
             continue
+        mt = re.match(r"^(\d+\.\d+)\s", s)
+        if relative and mt:  # every timed event advances the clock, frames or not
+            tacc += float(mt.group(1))
         if re.search(r"Start of measurement", s):
             continue
         if re.match(r"^\d+\.\d+\s+\d+\s+ErrorFrame", s):
@@ -434,7 +446,7 @@ def parse_vector(text, cap):
             cid = int(m.group(3), base)
             dlc = int(m.group(7)) if m.group(7) else 0
             body = m.group(8).split("Length")[0]
-            cap.add(float(m.group(1)), m.group(2), cid, bool(m.group(4)) or cid > 0x7FF,
+            cap.add(tacc if relative else float(m.group(1)), m.group(2), cid, bool(m.group(4)) or cid > 0x7FF,
                     hexbytes(body, dlc, base), dlc, m.group(5).lower(), m.group(6) == "r")
         except ValueError:
             cap.bad(line)
@@ -1245,7 +1257,9 @@ def cmd_decode(args):
     shift = 0
     if args.base is not None:
         shift = parse_int(args.base) - min(m.id for m in msgs.values())
-    table_ = {(m.id + shift, m.ext): m for m in msgs.values()}
+    # A shifted ID above 0x7FF can only be 29-bit; --ext forces 29-bit for all (rusefiVerbose29b
+    # sends the verbose block as 29-bit frames [fw: controllers/can/can_verbose.cpp:262]).
+    table_ = {(m.id + shift, m.ext or args.ext or m.id + shift > 0x7FF): m for m in msgs.values()}
     idsel = {parse_int(x) for part in (args.id or []) for x in part.split(",") if x}
     sigsel = {x.lower() for part in (args.signal or []) for x in part.split(",") if x} or None
     stats: Dict[Tuple[str, str], dict] = collections.OrderedDict()
@@ -1273,7 +1287,7 @@ def cmd_decode(args):
         os.path.basename(args.dbc), len(msgs), " (ids shifted by %+d, base %s)" % (shift, args.base) if args.base else "",
         len(seen_msgs), len(stats)))
     if not stats:
-        lines.append("nothing decoded: no capture ID matches the DBC (check --base / --bus / ext flag)")
+        lines.append("nothing decoded: no capture ID matches the DBC (check --base / --bus / --ext)")
     if args.rows:
         rows = [((t, m.name), ["%s=%s%s" % (sn, fmt_val(v), "(%s)" % lab if lab else "")
                                for sn, (v, lab) in decode_message(m, f.data, sigsel).items()])
@@ -2092,7 +2106,8 @@ Decode: with --bytes A-B and any of --be/--le/--signed/--scale/--offset, value =
 DBC start bit = MSB convention, signed '-', factor/offset), multiplexing (M / mN), float SIG_VALTYPE_,
 VAL_ labels, 29-bit IDs (bit 31 stripped). Default output: per signal count/min/max/mean/last (+label) and unit.
 --rows N prints up to N decoded frames as 'time message sig=value ...' (evenly spaced).
---base shifts all DBC IDs so the lowest DBC ID becomes BASE (rusEFI verbose DBC has a configurable base).""")
+--base shifts all DBC IDs so the lowest DBC ID becomes BASE (rusEFI verbose DBC has a configurable base).
+--ext matches every DBC message as 29-bit; shifted IDs above 0x7FF are always 29-bit.""")
     common(p)
     p.add_argument("--dbc", required=True, help="DBC file")
     p.add_argument("--id", action="append", help="hex ID filter (repeatable or comma list)")
@@ -2100,6 +2115,8 @@ VAL_ labels, 29-bit IDs (bit 31 stripped). Default output: per signal count/min/
     p.add_argument("--stats", action="store_true", help="per-signal statistics (default)")
     p.add_argument("--rows", type=int, help="print decoded time series, at most N frames")
     p.add_argument("--base", help="hex: shift DBC IDs so the lowest becomes this (e.g. 0x300)")
+    p.add_argument("--ext", action="store_true",
+                   help="match DBC messages against 29-bit frames (rusEFI verbose with rusefiVerbose29b)")
     lim(p, 60)
     p.set_defaults(fn=cmd_decode)
 

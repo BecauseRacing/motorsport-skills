@@ -858,6 +858,22 @@ def median_dt(t: List[float]) -> float:
     return d[len(d) // 2] if d else 0.0
 
 
+def segments(t: List[float]) -> Tuple[List[int], List[int]]:
+    """Per row, the [lo, hi) index range of its run of non-decreasing time.
+
+    Time goes back at an ECU reboot or an appended file; bisect on log.time is only
+    valid inside one such run."""
+    n = len(t)
+    lo, hi = [0] * n, [n] * n
+    start = 0
+    for i in range(1, n + 1):
+        if i == n or t[i] < t[i - 1]:
+            for k in range(start, i):
+                lo[k], hi[k] = start, i
+            start = i
+    return lo, hi
+
+
 def runs(mask: Sequence[bool]) -> List[Tuple[int, int]]:
     """Inclusive index ranges where mask is true."""
     out, start = [], None
@@ -1282,9 +1298,19 @@ class Ev:
 def _cond_events(log: Log, mask: List[bool], kind: str, describe: Callable[[int, int], str],
                  min_dur: float = 0.0, merge_gap: float = 0.3, sev: str = "warn") -> List[Ev]:
     t = log.time
-    out: List[Ev] = []
+    seg_lo, _ = segments(t)
+    # split runs at time resets so no event spans one
+    spans = []
     for s, e in runs(mask):
-        if out and t[s] - out[-1].t1 <= merge_gap and out[-1].kind == kind:
+        for k in range(s + 1, e + 1):
+            if seg_lo[k] != seg_lo[k - 1]:
+                spans.append((s, k - 1))
+                s = k
+        spans.append((s, e))
+    out: List[Ev] = []
+    for s, e in spans:
+        if (out and out[-1].kind == kind and seg_lo[s] == seg_lo[out[-1]._e]
+                and t[s] - out[-1].t1 <= merge_gap):
             prev = out.pop()
             s0 = prev._s
         else:
@@ -1357,13 +1383,14 @@ def find_events(log: Log, args) -> List[Ev]:
                 ev.append(Ev("phase-resync", t[i], t[i], f"cam phase re-synced (+{d:.0f}) while running", "warn"))
     # --- RPM spikes
     if rpm:
+        _, seg_hi = segments(t)
         for i in range(1, n):
             dt = t[i] - t[i - 1]
             if dt > 0 and running[i - 1]:
                 r = (rpm[i] - rpm[i - 1]) / dt
                 if abs(r) > args.rpm_spike and abs(rpm[i] - rpm[i - 1]) >= args.rpm_jump:
                     # does RPM come back (a spike) or stay at the new level (a single step)?
-                    k = min(n - 1, bisect.bisect_left(t, t[i] + 0.2))
+                    k = min(seg_hi[i] - 1, bisect.bisect_left(t, t[i] + 0.2, i, seg_hi[i]))
                     later = rpm[k]
                     stays = abs(later - rpm[i]) < abs(rpm[i] - rpm[i - 1]) / 3
                     what = ("single step: RPM stays at the new value, so it is a time discontinuity in the "
@@ -2438,10 +2465,12 @@ def cmd_track(args) -> int:
     t = log.time
     n = log.n
     if args.what == "lambda" and args.delay:
+        _, seg_hi = segments(t)
         shifted = []
         for i in range(n):
-            k = bisect.bisect_left(t, t[i] + args.delay)
-            shifted.append(act[min(k, n - 1)])
+            # the delayed sample must come from the same run of time as row i
+            k = bisect.bisect_left(t, t[i] + args.delay, i, seg_hi[i])
+            shifted.append(act[k] if k < seg_hi[i] else math.nan)
         act = shifted
     sel = []
     for i in range(n):
@@ -2538,16 +2567,17 @@ def cmd_tipin(args) -> int:
     n = log.n
     r = rate(log, tps, 0.05)
     mask = build_mask(log, args)
+    seg_lo, seg_hi = segments(t)
     events = []
     i = 0
     while i < n:
         if mask[i] and abs(r[i]) >= args.rate and (not rpm or rpm[i] > 400):
             sign = 1 if r[i] > 0 else -1
             j = i
-            while j + 1 < n and r[j + 1] * sign > args.rate * 0.3 and t[j + 1] - t[i] < 1.0:
+            while j + 1 < seg_hi[i] and r[j + 1] * sign > args.rate * 0.3 and t[j + 1] - t[i] < 1.0:
                 j += 1
-            k0 = bisect.bisect_left(t, t[i] - 0.2)
-            k1 = bisect.bisect_right(t, t[j] + args.window)
+            k0 = bisect.bisect_left(t, t[i] - 0.2, seg_lo[i], i + 1)
+            k1 = bisect.bisect_right(t, t[j] + args.window, j, seg_hi[i])
             ev = {"t": t[i], "kind": "tip-in" if sign > 0 else "tip-out",
                   "tps_from": tps[max(i - 1, 0)], "tps_to": tps[j], "max_rate": max(abs(x) for x in r[i:j + 1]),
                   "rpm": rpm[i] if rpm else None, "map_from": mp[i] if mp else None,
@@ -2575,7 +2605,7 @@ def cmd_tipin(args) -> int:
                 ev["wall_corr_max"] = max(wall[i:k1]) if k1 > i else None
             if sign > 0 or args.tipout:
                 events.append(ev)
-            i = max(j + 1, bisect.bisect_right(t, t[j] + args.window / 2))
+            i = max(j + 1, bisect.bisect_right(t, t[j] + args.window / 2, j, seg_hi[i]))
         else:
             i += 1
     if args.json:

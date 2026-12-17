@@ -427,5 +427,17 @@ class ColdStartGapTests(unittest.TestCase):
         self.assertAlmostEqual(pts[0]["dp_kpa"], 300 + bm.STD_ATM - pts[0]["map_kpa"], places=0)
 
 
+
+class InjectorSizingTests(unittest.TestCase):
+    def test_fixed_rail_need_matches_duty(self):
+        """The needed size must agree with the duty check, both at the reduced drop at peak boost."""
+        code, out, _ = run(BASE[:-8] + ["--injector-flow", "550cc", "--aspiration", "turbo", "--max-boost", "1bar",
+                                        "--regulator", "fixed", "--target-power", "300hp", "--json"])
+        self.assertEqual(code, 0)
+        p = json.loads(out)["sizing"]["power"]
+        self.assertGreater(p["needed_cc_min_at_run_pressure"], 550)
+        self.assertAlmostEqual(p["needed_cc_min_at_run_pressure"], 550 * p["duty_at_target_pct"] / 85, delta=2)
+
+
 if __name__ == "__main__":
     unittest.main()
