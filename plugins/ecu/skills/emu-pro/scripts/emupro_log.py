@@ -991,7 +991,11 @@ class Expr:
             if len(fargs) != 2:
                 die("bit() takes (channel, bit number)")
             a, b = fargs
-            return lambda i: float(int(a(i)) >> int(b(i)) & 1) if finite(a(i)) and finite(b(i)) else NAN
+
+            def bit(i: int) -> float:
+                x, n = a(i), b(i)
+                return float(int(x) >> int(n) & 1) if finite(x) and finite(n) else NAN
+            return bit
         f = min if name == "min" else max
 
         def pick(i: int) -> float:
