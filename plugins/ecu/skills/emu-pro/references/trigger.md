@@ -337,7 +337,8 @@ trigger change [help: trigger#trigger, ignition#angle/lock].
 
 ## Flaws to look for
 
-- Pattern 0 "None" or Secondary Input 0 with Pattern not 0 (or the reverse) in a sequential project.
+- Secondary Pattern 0 "None" with a Secondary Input set, or Secondary Input 0 "None" with a Secondary Pattern
+  set, in a sequential project [def: trigger/secondary].
 - Hall sensor with `pullupdn` 0 and no external pull-up; VR with Pullup 1K (help: pull-down for VR).
 - Secondary on Digital 9 or 10 in a PRO-8 project (those inputs are PRO-16 only).
 - Pattern 9 "N: Multitooth" with Secondary pattern 0: no TDC reference is possible.

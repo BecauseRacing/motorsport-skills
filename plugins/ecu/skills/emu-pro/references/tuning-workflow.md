@@ -187,7 +187,7 @@ VVT comes before VE because cam position changes airflow [assumed]; protections 
 - Timing: Ignition lock (`ignition/angle/lock`, Lock value default 10.0 °BTDC) and a strobe at cranking and idle;
   adjust `trigger/firstTdcAngle` until the strobe reads the lock value [help: ignition#angle/lock]. Which way a change
   moves the spark is [assumed]: test with a 1.0 deg step ([trigger.md](trigger.md) sections 5, 10). A strobe cannot
-  see a 360 deg error: that is Invert engine phase.
+  see a 360 deg error; Invert engine phase fixes it.
 - Log at 50 Hz or more: `trigger/syncState`, `trigger/syncLostCount`, `trigger/primary/rejectedSpikes`,
   `trigger/secondary/syncs`, `trigger/secondary/syncFullCycleTooth`, `engine/rpm`, `engine/state`,
   `ignition/coils/dwellTime/errorMax`.

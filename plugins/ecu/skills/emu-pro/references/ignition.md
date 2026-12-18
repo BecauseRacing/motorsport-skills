@@ -300,7 +300,7 @@ Not recommendations [maps]:
 - Charge temperature correction: B48 0 to -6.0° from 50 to 120 °C; LT4 -1.0° at 60 °C to -8.0° at
   100 °C; N14 -1.0° at 60 to -4.0° at 90 °C; S54 uses IAT (`sensors/iat`) on the axis, down to -3.0°.
   CLT correction is 0 in all maps.
-- RPM limiter ignition: LT maps -1.0, -2.0, -4.0, -6.0° at error -200, -100, 0, +100 with Automatic cut,
+- RPM limiter ignition: LT maps 0, -1.0, -2.0, -4.0, -6.0° at error -300, -200, -100, 0, +100 with Automatic cut,
   Only ignition, Rate max 20 %/rev; S54 -6.0° at -100 to -20.0° at +50, Only fuel, no cut mode stored
   (default 0 "Percent").
 

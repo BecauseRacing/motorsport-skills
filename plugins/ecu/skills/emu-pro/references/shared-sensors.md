@@ -270,6 +270,8 @@ How the receiving device turns voltage into position:
 The Lambda to CAN controller drives a Bosch LSU 4.9 and has 0-5 V analog outputs (two on rev. 1, one on
 rev. 2), lambda range 0.5 to 8.0 [pdf: lambda-can p3, p4, p5, p7]. Each output is a two-point line set in Light
 Client; the manual's example is lambda 0 = 1 V and lambda 5 = 4 V, interpolated between [pdf: lambda-can p7].
+Lambda 0 is only a point that sets the line (0.6 V per lambda): a real reading of 0.5 gives 1.3 V, and the line
+passes 5 V near lambda 6.7 [assumed: linear past the upper point]. Output above 5 V is not documented.
 There is no fixed factory transfer function: read the device's configured points before calibrating the
 receiving input. CAN frame layout: [shared-can-modules.md](shared-can-modules.md).
 

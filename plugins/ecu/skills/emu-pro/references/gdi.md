@@ -193,7 +193,8 @@ Same struct as port injectors, `fuel/rail1/injSetup` (eFuelInjectorSetup) [def: 
   finish 217 deg BTDC, 44.9 bar, 32.8 % duty [pdf: howto-gdi p42]. Typical per help: End min 200-140, Start max
   420-360 deg BTDC.
 - Long injection: 0 cuts the cylinder (reported in Engine / Cylinders cut / Source); 1 shortens the pulse (lean,
-  reported in Fuel / Corrections / Source); 2 lets injection run past the window [help: vvt#eGDILongInjBehavior].
+  reported in Fuel / Corrections / Source); 2 lets injection run past the window [help: fuel#rail1/injectionAngle/longInjectionBehavior]
+  [help: vvt#eGDILongInjBehavior].
   `eFuelCorrectionSource` has bit 15 "Direct injection too long" [enum: eFuelCorrectionSource];
   `eCylindersCutSource` has no DI item (nearest: 12 "Injector duty cycle high"); which one mode 0 reports is not
   documented [enum: eCylindersCutSource]. Adjustable since 215.0, also with two pumps [pdf: changelog p21].

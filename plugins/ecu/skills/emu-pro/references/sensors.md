@@ -161,7 +161,9 @@ CAN modules: [shared-sensors.md](shared-sensors.md).
   from throttle change; `samplingMode` "Regular interval" 0 or "Synchronous to engine cycle" 1 with table
   `samplingAngle` (default 300 deg BTDC over rpm). [def: sensors/map/estimateRatio], [def: sensors/map/samplingMode],
   [enum: eMapSamplingMode], [help: sensors#map/estimate]
-- Baro `sensors/baroPress`: absolute only, 0 to 110 shown, calibration kPa x 10, fail-safe 100.0 kPa. Camaro LT4
+- Baro `sensors/baroPress`: absolute only; the value channel's gauge display range is overridden to 0 to 110 kPa
+  (`gaugeMin`/`gaugeMax`), while calibration and fail-safe keep the 0 to 1200.0 kPa range (kPa x 10); fail-safe
+  100.0 kPa. Camaro LT4
   example: Analog 7, 0 V = 0 and 5 V = 128.0 kPa. Baro feeds boost and the estimate. [def: sensors/baroPress],
   [maps: Camaro Gen6 LT1 LT4], [help: sensors#baroPress]
 - Fuel pump mode "PWM closed loop" has a pressure target in kPa g and a PID; the feedback sensor is presumably Fuel
@@ -177,10 +179,13 @@ CAN modules: [shared-sensors.md](shared-sensors.md).
 - Precision analog hardware: `ecu/precisionAnalogChipA` (inputs 1 to 4) and `ecu/precisionAnalogChipB` (5 to 8, PRO-16)
   each have `mode` "Single ended" 0 or "Differential" 1, `voltageRange` with only " 512" (mV) left and `sampleRate`
   with only "250" (sps) left in 261 (other options are removed items), and channels `state` and `temperature`.
+  `sampleRate` is one setting per chip (4 inputs), not per input.
   [def: ecu/precisionAnalogChipA], [enum: ePrecisionAnalogRange], [enum: ePrecisionAnalogRate]
 - The pinouts list 16 bit, 40 Hz, 0-512 mV or 0-5 V range, 10k pull-up or pull-down option, differential between
   adjacent pairs (1+2, 3+4, 5+6, 7+8) and cold-junction compensation for type K. The 0-5 V range is not selectable
-  in the 261 definition. [pdf: pinout8 p3], [pdf: pinout16 p3]
+  in the 261 definition. [pdf: pinout8 p3], [pdf: pinout16 p3] The pinouts call 40 Hz the "Measurement
+  frequency"; how it relates to the chip's 250 sps (converter rate shared by 4 inputs, filtering, or update rate
+  of each input) is not documented. [def: ecu/precisionAnalogChipA/sampleRate]
 - Flex fuel `sensors/flexFuel`: source "None" 0, "Digital input" 1 (any digital input 2 to 8, plus 9, 10 on a PRO-16;
   Continental digital protocol) or "Custom value channels" 2 (ethanol, fuel temperature and error channels, for
   example from CAN). `maxDBWTargetSensorRead` "Max TPS sensor read", default 200 (divider 2, 100 %, range 10 to 100):
@@ -292,7 +297,8 @@ CAN modules: [shared-sensors.md](shared-sensors.md).
 - A sensor at source "None" or in error whose channel sits on its constant (20.0 C, 100.0 kPa, 0 kPa g): the value is
   a fail-safe, not a measurement. [help: sensors#clt/failSafe]
 - Gauge sensor configured as Absolute (or the reverse): fuel or oil pressure off by about baro (roughly 100 kPa);
-  check the `absolute` and `gauge` channels at rest. [help: sensors#oilPress]
+  check the value channel (kPa g) and its `absolute` channel at rest. [help: sensors#oilPress],
+  [help: sensors#oilPress/absolute]
 - Thermistor on a 10k pull input (Analog 1 to 8, 17, 18) when the table was built for a 2k2 pull: the wizard's `Rx
   value (pullup)` must equal the input's pull. [pdf: guide p26], [pdf: pinout16 p2]
 - Calibration X values outside `validVoltageMin` to `validVoltageMax`, or a table whose voltages are not rising.

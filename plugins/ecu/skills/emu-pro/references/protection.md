@@ -349,8 +349,9 @@ EMU stream: 0 ERR_CLT, 1 ERR_IAT, 2 ERR_MAP, 3 ERR_WBO, 4 ERR_EGT1, 5 ERR_EGT2, 
 - Lambda guard on with `lambdaGuardErrorMax` 0.10 and no axis: one value for all loads. Blocked whenever any cut is
   active (state -6/-5), so it never covers launch, ALS or gear shifts.
 - Injector DC protection off on a car whose injectors reach high duty cycle; or `injDcMax` 100 %, which never trips.
-- Overboost `protectMAPLimit` below the boost target plus margin, or above the MAP sensor range (a 250 kPa sensor
-  never reads 250.0 kPa plus); `protectLimitRelative` 50.0 kPa g on a low-boost car.
+- Overboost `protectMAPLimit` below the boost target plus margin, or at or above the MAP sensor's full scale: the cut
+  needs pressure above the limit, so the default 250.0 kPa never trips on a 250 kPa sensor [help: boost#protectMAPLimit];
+  `protectLimitRelative` 50.0 kPa g on a low-boost car.
 - Overboost on with boost mode Disabled (group hidden in the client): behaviour not documented, values unchecked.
 - Check light `checkLightKnock` = 0 and no custom channel: knock action and protections give no driver warning.
 - `resetCount` increasing in a log, or `resetCause` with BOD/BOD33 bits: supply dips or wiring; with WDT: firmware or

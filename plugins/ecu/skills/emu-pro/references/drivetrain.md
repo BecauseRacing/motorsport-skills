@@ -348,8 +348,9 @@ R56 use 0 [maps: BMW S54B32] [maps: BMW S65B40] [maps: Camaro Gen6 LT1 LT4] [map
   2=Gearbox strategy, 8 gears, selector 2=Gearbox CAN stream. The Camaro description says 6-speed manual while the
   part sets 7 forward gears [maps: Camaro Gen6 LT1 LT4].
 - Torque estimation is enabled in B48 (max 350 Nm), LT1 (650 Nm, base peak 599 Nm, x axis rebinned to ignition load)
-  and LT4 (900 Nm, peak 868 Nm); the LT maps turn both "Torque 0" options off [maps: BMW B48B20A Gen 1]
-  [maps: Camaro Gen6 LT1 LT4].
+  and LT4 (900 Nm, peak 868 Nm) [maps: BMW B48B20A Gen 1] [maps: Camaro Gen6 LT1/LT4]. Of the "Torque 0" options
+  (default on/on), B48 keeps "when engine inactive" on and "when overrun active" off; the LT1 and LT4 projects in
+  both LT maps turn both off [maps: BMW B48B20A Gen 1] [maps: LT1_Base_v1.3, LT4_Base_v1.3].
 - Speed limiter, cruise control and center differential are off in all seven.
 
 ## 13. Source conflicts and gaps

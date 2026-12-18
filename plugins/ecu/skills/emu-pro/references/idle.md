@@ -68,7 +68,9 @@ Scope `idle/activation` [def: idle/activation/acceleratorThreshold]:
   value. Below target - margin below: open loop anti-stall, ignition at Max and air flow 100%
   [help: idle#activation/closedLoopMarginAbove, idle#activation/closedLoopMarginBelow]. The help image
   shows the same states, plus the Armed state before RPM falls into the window [help: idle#idle]. The help
-  link for "ignition is set to the ... value" points to `idle/target`; the image says "ignition = target".
+  link for "ignition is set to the ... value" points to `idle/target` (the RPM target); the image says
+  "ignition = target" beside "ignition = max", so the ignition Target angle (`idle/ignition/angleTarget`)
+  is meant [assumed: an angle cannot take an RPM value] [help: idle#ignition/angleTarget].
 - Idle deactivates when RPM exceeds base target + ramp down offset + margin above (232.0)
   [pdf: changelog p7]. Between pedal release and that RPM the state is Armed.
 - Afterstart: since 232.0 the cranking air flow value is kept during the delay [pdf: changelog p8]
@@ -246,7 +248,7 @@ opening at 100% air flow [help: idle#airFlow/actuator/s65ThrottleMaxBlend]. The 
 ## 9. Flaws to look for
 
 - `idle/airFlow/enable` off on an engine that needs more air when cold: only ignition can act, so RPM sags
-  and the ignition PID sits at Max (section 1).
+  and the idle ignition angle sits at Max (section 1).
 - Air flow enabled but actuator type None: state -2 (section 1).
 - DBW blend point at or below DBW target max: the pedal takes over before idle has its full range (section 6).
 - Accelerator threshold below the APS noise or idle-position reading: idle never activates or drops out.
@@ -255,8 +257,9 @@ opening at 100% air flow [help: idle#airFlow/actuator/s65ThrottleMaxBlend]. The 
 - Air flow base table far from the real need: the air flow PID integral sits at a limit in steady idle.
 - Air flow P and I high: the air loop fights the ignition loop (slow air must stay slow) [help: idle#idle].
 - Closed loop margins so tight that normal RPM wobble switches CL and OL every second (state toggles 5/9 or 6/10).
-- Afterstart target offset or ramp down offset larger than margin above allows: idle stays deactivated or Armed
-  (section 2, deactivation rule).
+- Afterstart target offset above ramp down offset + margin above: RPM held at the raised target may exceed the
+  deactivation limit, so idle stays Armed [assumed: the rule in section 2 names only the base target; whether
+  target corrections count is not documented].
 - Stepper Step frequency faster than the motor: Current step drifts from the real position.
 - A project from before 232 still holding `highestTorqueAngle` / `correctionLimit`: check the converted
   Max/Target/Min values after load.

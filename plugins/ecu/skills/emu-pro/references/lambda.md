@@ -164,7 +164,8 @@ names, units and ranges are from the definition.
   so which state shows the recovery wait is not documented [pdf: changelog p8].
 - The trim returns to 0 % when blocked (98.1) [pdf: changelog p41]. Since 232.0 switching short or long term trim on
   or off no longer resets the fuel model [pdf: changelog p8].
-- Sign: a positive trim adds fuel (state 2 "Positive trim" when lean is the expected reading) [assumed]. Test: log
+- Sign: a positive trim adds fuel, so state 2 "Positive trim" should show while the sensor reads leaner than the
+  target [assumed]. Test: log
   `correction1` against `sensors/lambda1 - shortTermTrim/lambdaTarget`.
 
 ## 7. Long term trim

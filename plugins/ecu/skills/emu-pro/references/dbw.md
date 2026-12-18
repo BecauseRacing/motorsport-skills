@@ -44,7 +44,8 @@ below are displayed values. Array ids: the definition has `dbw/throttles` (2 ite
   [pdf: pinout16 p3].
 - Current limit is set per bridge in `resources/hbridges/currentLimit` [enum: eHbridgeMaxCurrent]: 0 = 1.5A,
   1 = 4.0A, 2 = 6.6A (default), 3 = 8.6A [def: resources/hbridges/currentLimit]. If the current stays over the limit for
-  more than 11 µs, the low side switches high; it reconnects once the current falls and 100 µs have passed. The limit works
+  more than 11 µs, the low-side output is switched high, so both bridge outputs are high; it reconnects to ground
+  once the current is below the limit and 100 µs have passed since that switch. The limit works
   only in full bridge use [help: resources#hbridges0/currentLimit]. Before 115.0 the limit was always 6.6A
   [pdf: changelog p26]. Base maps hold 8.6A on the throttle bridge (H-bridge 1) in B48, LT1, LT4 and Mini,
   6.6A in B58TU [maps: BMW B48B20A, BMW B58TU, LT1_Base_v1.3, Mini R56 N14].
@@ -159,8 +160,8 @@ Tools / DBW Tuner. Calibrates TPS voltages and the H-bridge control parameters, 
   [pdf: howto-dbw p5, p6, p7, p8].
 - Sets: Invert motor direction, TPS limp position voltage, Spring force duty cycle base, friction bases, all six
   PID gains [help: dbw#throttles0/invertMotor, dbw#throttles0/tpsLimpVoltage, dbw#throttles0/springBaseDc,
-  dbw#throttles0/kPAboveLimp]. Resets to default and calibrates with: Integrator reset threshold and friction
-  Correction table. Resets Disable when no RPM (set it again afterwards). Leaves alone: Deadband, Filter
+  dbw#throttles0/kPAboveLimp]. Integrator reset threshold and the friction Correction table are reset to default
+  and the calibration runs with those default values. Resets Disable when no RPM (set it again afterwards). Leaves alone: Deadband, Filter
   strength, Rate calculation interval [help: dbw#throttles0, dbw#throttles0/disableIfNoRPM,
   dbw#throttles0/integratorResetThreshold, dbw#throttles0/frictionCorrection] [pdf: howto-dbw p5].
   The help says Deadband "must be configured before running the DBW Tuner" [help: dbw#throttles0/deadband].
@@ -170,8 +171,9 @@ Tools / DBW Tuner. Calibrates TPS voltages and the H-bridge control parameters, 
   free table memory for Check signal Expected voltage"; spring errors ("did NOT reach back the limp position");
   "Could not reach DBW Target" (PID, throttle friction, or ITB blade sync); "resource is duplicated" (bridge used
   twice, see Tools / Assigned outputs) [pdf: howto-dbw p6, p7].
-- Since 222.0 the tuner supports a falling main signal and throttles whose limp position is 0% [pdf: changelog
-  p16]. The 2024 how-to still requires a rising main signal [pdf: howto-dbw p6].
+- Since client 222.0 the tuner supports a TPS with a falling (inverted) main signal and throttles whose limp
+  position is 0% [pdf: changelog p16]; on 261.5 this newer entry applies. The how-to's rule that the main signal
+  must rise, and its "Main signal inverted" error above, date from client 102.0 (2024) [pdf: howto-dbw p6]. The rising rule for the pedal (section 2) is separate [help: sensors#aps/Groupmainsignal].
 
 ## 6. BMW S65 individual throttles
 

@@ -36,7 +36,7 @@ PRO-8 and PRO-16 have the same CAN, LIN and USB pins (A31 to A34, C26 LIN, B10/B
 Sources: [help: communication#communication], [def: communication/can2/busSpeed], [enum: eCanBusSpeed],
 [def: communication/can2/terminationRes], [pdf: pinout8 p2], [pdf: manual p4].
 
-- The PC interface can be Ecumaster USBtoCAN, Peak PCAN-USB or Kvaser; the client status field shows which. [pdf: guide p15]
+- The PC interface can be ECUMaster USBtoCAN, Peak PCAN-USB or Kvaser; the client status field shows which. [pdf: guide p15]
 - The status field shows CAN 1 as seen from the PC interface. USBtoCAN codes: stuff and form = devices on the bus at
   different speeds; bitrec = no terminator; bitdom = CAN L and CAN H shorted; bit = two devices send one ID with different
   DLC or data; ack = interface alone on the bus, or a wire open or swapped. [pdf: guide p15], [pdf: guide p16]
@@ -45,7 +45,7 @@ Sources: [help: communication#communication], [def: communication/can2/busSpeed]
 - CAN 1 can carry other traffic but every device on it must run 1 Mbps. [help: communication#communication]
 - Bus and stub length per bit rate: not in the EMU PRO manual or guide; the PMU, ADU and switch board manuals give
   1 Mbps 40 m, 500 kbps 100 m, stubs 30 cm, nothing for 250 or 125 kbps ([shared-can-io.md](shared-can-io.md) section 1).
-- Ecumaster keypads default to 500 kbps, so CAN 2 at its default speed suits them; use CAN 1 only for keypads running 1 Mbps.
+- ECUMaster keypads default to 500 kbps, so CAN 2 at its default speed suits them; use CAN 1 only for keypads running 1 Mbps.
   [pdf: guide p52]
 - The vehicle-stream help: on CAN 1 the 1 Mbps speed cannot be changed, so CAN 1 does not work with a vehicle bus at another
   speed; most cars run 500 kbps on CAN 2. [help: vehicle#canStream/canBus]
@@ -160,7 +160,7 @@ Struct `eCanbusTransmitFrame`: `canbusID` (u32), `dlc` (0 to 8, default 8), `fre
 - Cyclic: pick a frequency. Triggered: the frame is sent when the chosen edge appears on the trigger channel. Which field
   marks the mode in the file is not documented (an unused `triggerChannel` is stored empty in the maps). [pdf: guide p49],
   [maps: BMW S65B40]
-- IDs: the guide recommends 0x500 to 0x50F and 0x520 to 0x57F and says Ecumaster devices will have no default CAN ID in
+- IDs: the guide recommends 0x500 to 0x50F and 0x520 to 0x57F and says ECUMaster devices will have no default CAN ID in
   future; two devices must not send one ID. [pdf: guide p48]
 - Data type per channel (`eCanbusTransmitChannelFormat`): 8bit unsigned 0x07, 8bit signed 0x27, 16bit unsigned 0x0F, 16bit
   signed 0x2F, 32bit unsigned 0x1F, 32bit signed 0x3F. The pattern is low 5 bits = bit count minus 1, bit 5 = signed; this is
@@ -188,12 +188,12 @@ Struct `eCanbusTransmitFrame`: `canbusID` (u32), `dlc` (0 to 8, default 8), `fre
   [pdf: changelog p14], [pdf: changelog p45]
 - A keyboard's settings also save to .CANX; loading that file builds the receive frames. [pdf: guide p54]
 - HTML export of CAN streams: not documented for EMU PRO in the guide or changelog.
-- Internals of .CANX and the module files shipped by Ecumaster: [shared-can-modules.md](shared-can-modules.md). Imported frames
+- Internals of .CANX and the module files shipped by ECUMaster: [shared-can-modules.md](shared-can-modules.md). Imported frames
   carry `importStream` 1 (S54 ABS frame); other maps have 0. Its use is not documented. [maps: BMW S54B32]
 
 ## 7. CANbus Keyboard
 
-- Up to two keypads, Ecumaster and Grayhill (CANopen); since 98.0. Add via Project Tree, Add, CANbus Keyboard.
+- Up to two keypads, ECUMaster and Grayhill (CANopen); since 98.0. Add via Project Tree, Add, CANbus Keyboard.
   6x1 and 5x3MT (two encoders) keypads were added in 111.0. [pdf: guide p51], [pdf: changelog p28]
 - Size / type: `eCanbusKeyboardType`: Ecumaster RGB with encoders = 12, Ecumaster RGB = 11, Ecumaster RG (old-style) = 10,
   Grayhill = 20. Sizes (token values): 6x1, 2x2, 3x2, 4x2, 5x2, 6x2, 5x3, 5x3MT (RGB, 7 colours); 2x2, 4x2, 6x2 (RG, 3
@@ -245,7 +245,7 @@ Struct `eCanbusTransmitFrame`: `canbusID` (u32), `dlc` (0 to 8, default 8), `fre
   [pdf: guide p79], [pdf: guide p80]
 - The guide's bit 2 text reads "Intake air temperature sensor failed"; the help links it to the MAP sensor and the enum is
   MAP. [pdf: guide p79], [enum: eEmuBlackStreamErrorFlags]
-- BT stream: `emuBtCanStreamEnable` (bool, default 0), CAN bus fixed to CAN 2, base ID fixed 0x7DB (2011); for the Ecumaster
+- BT stream: `emuBtCanStreamEnable` (bool, default 0), CAN bus fixed to CAN 2, base ID fixed 0x7DB (2011); for the ECUMaster
   Bluetooth module. [def: communication/emuBtCanStreamEnable], [help: communication#emuBtCanStreamBaseID]
 - Stored base ID is decimal and the client shows hex (`radix` 16): raw 1536 = 0x600. [def: communication/emuBlackStreamBaseID]
 
@@ -264,7 +264,7 @@ Everything below is a project setting, not a user frame. Module details (IDs, wi
 | BMW S65 CAN (throttle) | throttle `output` = 101 | no CAN ID settings; scope `dbw/bmwS65` holds clutch outputs and diagnostics [enum: eDbwOutputIdx] |
 | Fuel pump over CAN | `outputs/fuelPump/output` = CAN (71), `canType` | None, BMW EKP E90, GM pressure based, GM duty cycle based [enum: eFuelPumpCanType] |
 | CAN outputs | main relay, starter relay, fuel pump, start lock, shift light, alternator, both coolant fans, A/C clutch, nitrous jet and bottle heater, gearbox up-shift, down-shift, shift pump and cable blipper outputs, center diff actuator and oil pump accept output "CAN" (71); full id list in [shared-pmu-adu.md](shared-pmu-adu.md) section 4 | the CAN option hides Invert output [def: outputs/mainRelay/output], [enum: eCanOutputIdx] |
-| CAN-controlled gearboxes | `drivetrain/gearbox/type` and `canBus` | DSG (`dsgVwCanVersion` default 54, engine code 51, gearbox code 11, custom coding models only), Shiftec (default frame IDs: torque out 0x760, torque driver 0x780, gear 0x770), GM 8L [def: drivetrain/gearbox] |
+| CAN-controlled gearboxes | `drivetrain/gearbox/type` and `canBus` | DSG (`dsgVwCanVersion` default 54, `dsgVwEngineCode` 51, `dsgVwGearboxCode` 11, custom coding models only; separate from the vehicle stream's `vwGearboxCode`), Shiftec (default frame IDs: torque out 0x760, torque driver 0x780, gear 0x770), GM 8L [def: drivetrain/gearbox] |
 | External lambda controller | sensors lambda source | "External controller custom value channel" accepts a CAN rx channel [enum: eLambdaSource] |
 | Any CAN channel as a sensor source | custom voltage and custom value channel sources | lambda (external controller), EGT, wastegate position, turboshaft speed [pdf: changelog p37]; accelerator [pdf: changelog p16]; flex fuel (Custom value channels) [enum: eFlexFuelSource] |
 
@@ -277,8 +277,10 @@ Everything below is a project setting, not a user frame. Module details (IDs, wi
   3; Polaris RZR 20; Renault Clio 24, Clio 3 25; Seat Leon Cupra III (MQB) 27; Subaru Impreza III (GH) 29; Suzuki Jimny IV
   28; Toyota GT86/Subaru BRZ 22; VW Golf MK4 R32 8, VW PQ35 9. Sea-Doo (17, 18) and Ski-Doo (19) entries are disabled in the list.
   [enum: eVehicleCANStreamType], [def: vehicle/canStream]
-- Per type settings: VW (ABS, steering position, airbag, gateway emulation; CAN version 54, engine code 51, gearbox code 15
-  defaults), Can-Am Maverick X3 Turbo RR production year (2021, 2022, 2023) and, for 2023, a belt temperature channel,
+- Per type settings: VW (ABS, steering position, airbag, gateway emulation; `vwCanVersion` 54, `vwEngineCode` 51,
+  `vwGearboxCode` 15 defaults, shown for VW PQ35 only when the gearbox is not DSG or the DSG is on another bus; a
+  separate setting from the DSG gearbox's `dsgVwGearboxCode`, default 11 [def: vehicle/canStream/vwGearboxCode]), Can-Am Maverick X3 Turbo RR production year (2021, 2022,
+  2023) and, for 2023, a belt temperature channel,
   Mazda RX8 ABS type and power steering, Lotus TPMS emulation (frame 0x402, 2.2 bar), Polaris RZR model (Before 2023, 2023
   Turbo RR with Dynamix DX; the 2023 model adds AWD 0 2WD / 1 4WD, front diff lock 0 / 1 and a drive mode channel, help values
   0 Sport, 1 Rock, 2 Race), Renault Clio 3 IMMO code on 0x511, BMW E90 / Mini R56 ABS, CAS, airbag and comfort module

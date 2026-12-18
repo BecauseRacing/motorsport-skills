@@ -51,10 +51,10 @@ Settings are in the Smart Grid, category Logger [pdf: howto-usblog p4]. All thre
 
 | Setting | id | Unit | Range | Default | Meaning |
 | --- | --- | --- | --- | --- | --- |
-| Enable channel | `logger/enableChannel` | channel | | `1` ("one", constant) | logging runs while the channel is not zero [def: logger/enableChannel] [help: logger#enableChannel] |
-| Custom profile enable channel | `logger/customProfileEnableChan` | channel | | `2` (project files store an empty value) | while non-zero, the Custom profile rates replace the Base rates [def: logger/customProfileEnableChan] [help: logger#customProfileEnableChan] |
+| Enable channel | `logger/enableChannel` | channel | | `1` = constant channel `one` (help default 'one'; base maps store `one`) | logging runs while the channel is not zero [def: logger/enableChannel] [help: logger#enableChannel] |
+| Custom profile enable channel | `logger/customProfileEnableChan` | channel | | `2`: no list or help names this code; base maps store an empty value (no channel) [maps] | while non-zero, the Custom profile rates replace the Base rates [def: logger/customProfileEnableChan] [help: logger#customProfileEnableChan] |
 | Single file length max | `logger/singleFileLenMax` | min | 1 to 300 | 60 | a new file starts after this time [def: logger/singleFileLenMax] [pdf: howto-usblog p4] |
-| User marker channel | `logger/userMarkerChannel` | channel | | `2` | `logger/userMarker` is 1 while this channel is non-zero, else 0; the marker is a logged channel (5 Hz) [def: logger/userMarker] [help: logger#userMarker] |
+| User marker channel | `logger/userMarkerChannel` | channel | | `2`, stored empty like the row above [maps] | `logger/userMarker` is 1 while this channel is non-zero, else 0; the marker is a logged channel (5 Hz) [def: logger/userMarker] [help: logger#userMarker] |
 
 - The Custom profile condition is evaluated 25 times per second [pdf: guide p73].
 - Start: logging starts by itself when a drive is detected (default Enable channel `one`) [pdf: howto-usblog p6].

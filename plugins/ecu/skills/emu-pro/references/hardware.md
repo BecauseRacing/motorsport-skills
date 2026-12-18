@@ -42,9 +42,12 @@ sensors and CAN modules: [shared-sensors.md](shared-sensors.md), GDI strategy: [
   to CAN interface. [pdf: manual p4-5], [pdf: comparison p1]
 - The catalogue says up to 12 cylinders and table sizes up to 32x32x15; the manual describes the PRO-8 as intended for
   engines up to 8 cylinders. [pdf: catalogue p9], [pdf: manual p3]
-- The maker's I/O counts reproduce as: inputs = digital + analog (precision, knock and WBO not counted); outputs =
-  injectors + ignition + auxiliary + H-bridges, minus the 2 shared pins on the PRO-16 (8+8+12+3 = 31; 16+12+16+4-2 =
-  46). The arithmetic is mine; the sheets do not say how they count. [pdf: manual p4]
+- The maker's I/O counts reproduce as: inputs = digital + analog (precision, knock and WBO not counted), each
+  function counted, so the PRO-16's 2 shared input pins (Digital 9/10 = Analog 19/20) count twice (8+16 = 24;
+  10+20 = 30, from 28 pins); outputs = injectors + ignition + auxiliary + H-bridges, with the PRO-16's 2 shared
+  output pins (Ignition 11/12 = H-bridge 4A/4B) counted once (8+8+12+3 = 31; 16+12+16+4-2 = 46). So the two totals
+  count shared pins differently. The arithmetic is mine; the sheets do not say how they count. [pdf: manual p4],
+  [pdf: pinout16 p7]
 - The client enforces PRO-8 limits in a PRO-8 project (client 91.1) and fixed a leftover in 91.2. "File / Change
   target device" switches between them offline. [pdf: changelog p46], [pdf: guide p8]
 - The PRO-8 needs EMU PRO firmware 261.2 or later for all 8 channels of an EGT to CAN module. [pdf: changelog p3]

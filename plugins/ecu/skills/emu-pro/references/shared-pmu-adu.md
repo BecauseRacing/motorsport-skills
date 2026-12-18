@@ -225,8 +225,9 @@ PMU-24 only [pdf: pmu p102-103]
   brand. Importing the ECU's .CANX fills them; channels without an ecu.* equivalent get their own names. [pdf: adu
   p70-71] A custom CANbus Input can "Override existing" an ecu.* channel; decimal places and unit must match the
   target. [pdf: adu p127]
-- Every ecu.* channel keeps a min and max in non-volatile memory; reset per firmware upgrade, per power-off, or
-  by a button channel. [pdf: adu p175]
+- Every ecu.* channel keeps a min and max in non-volatile memory. `Reset min / max mode` (Configuration, Min / Max
+  reset) picks one: Every firmware upgrade or Every power off; independently, a `Reset min / max data channel`
+  (Buttons) clears them on demand. [pdf: adu p175]
 - The default ADU project pg_page1 contains MOBs m_emublack and m_pmu1. [pdf: adu p61]
 - ECU streams named in the ADU and PMU manuals: EMU BLACK and MoTeC M1 as import examples; the ECU-specific
   application notes are on the product pages, not in the manuals. [pdf: adu p28, p47; pmu p42, p56] No EMU PRO

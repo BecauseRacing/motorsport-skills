@@ -175,9 +175,9 @@ shift blip override", -1 "Blocked: idle override", 0 "Disabled", 1 "Inactive", 2
   [def: engine/rpmLimiter/hardFuelCutTarget] [help: engine#rpmLimiter/hardFuelCutTarget]. Shown in `fuel/cutSource`
   bit 2 "Hard RPM limit". It has no enable switch. The default soft limiter target `engine/rpmLimiter/targetBase` is
   5000 rpm between 71 and 104 °C CLT (3500 outside) [def: engine/rpmLimiter/targetBase], so on definition defaults
-  the hard cut at 4000 acts below the warm soft limit. All nine base map projects set 6700-8350 rpm [maps: BMW S54B32]
-  [maps: Camaro Gen6 LT1 LT4].
-- Soft limiting is a cylinder cut with `cylinderCutType` 0 "Ignition and fuel", 1 "Only fuel", 2 "Only ignition"
+  the hard cut at 4000 acts below the warm soft limit. All nine base map projects set 6700-8350 rpm (LT 6700, Mini 6900,
+  B48 and B58 7200, S54 and S65 8350) [maps].
+- Soft limiting is a cylinder cut with `engine/rpmLimiter/cylinderCutType` 0 "Ignition and fuel", 1 "Only fuel", 2 "Only ignition"
   [enum: eCylindersCutType]. Sources in `engine/cylinderCutSource` include 12 "Injector duty cycle high" and
   13 "Overrun" [enum: eCylindersCutSource]. Details: [protection.md](protection.md).
 - Other fuel cut bits (`eFuelCutSource`): 3 Boost limit, 4 DBW safety check, 5 Stop engine switch, 6 Oil pressure

@@ -56,8 +56,9 @@ Codes used in the tables of section 4. Limits are the vendor figures for the who
   (PRO-16). [pdf: pinout16 p2]
 - ANA: 0 to 5 V measured, 12 bit, 500 Hz, max input 20 V, between input and analog GND. Pull per pin (Note column):
   disabled, up or down; analog 15 and 16 have no pull-down. Analog 1 is the MAP input. [pdf: pinout16 p2]
-- PREC: 16 bit, 40 Hz, max input 5 V. The PDFs give a range of 0-512 mV or 0-5 V, but the 261 definition offers only
-  " 512" (mV) and a sample rate of only "250" (sps); the other options are removed items, so 0-5 V is not selectable
+- PREC: 16 bit, 40 Hz "measurement frequency", max input 5 V. The PDFs give a range of 0-512 mV or 0-5 V, but the
+  261 definition offers only " 512" (mV) and a per-chip sample rate of only "250" (sps; how it relates to the 40 Hz is
+  not documented, see [sensors.md](sensors.md)); the other options are removed items, so 0-5 V is not selectable
   (contradiction, see [hardware.md](hardware.md) section 10). Pull: disabled, 10 kOhm up or 10 kOhm down. Type K
   thermocouple with cold junction compensation. Differential between adjacent inputs 1+2, 3+4, 5+6, 7+8 (PRO-8: 1+2,
   3+4). [pdf: pinout16 p3], [pdf: pinout8 p3], [enum: ePrecisionAnalogRange], [enum: ePrecisionAnalogRate]

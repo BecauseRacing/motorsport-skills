@@ -111,8 +111,9 @@ times the corrections, then the minimum of the limits gives `boost/target/pressu
 
 ## 4. Control: activation window, feed-forward, PID
 
-`boost/control/minEngineRPM`: below it the solenoid gets duty min; default 1400 rpm
-[help: boost#control/minEngineRPM] [def: boost/control/minEngineRPM].
+`boost/control/minEngineRPM`: default 1400 rpm [def: boost/control/minEngineRPM]. Its help says the solenoid
+gets Duty cycle Min below it (default 10%) [help: boost#control/minEngineRPM], but state -4 "Below min RPM -
+0%DC" says the duty is forced to 0% [help: boost#eBoostState]; which one the firmware applies is not documented.
 
 Activation for pressure targets, `boost/control/pressure` [def: boost/control/pressure/minPressure]:
 

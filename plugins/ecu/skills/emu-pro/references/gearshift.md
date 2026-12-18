@@ -418,9 +418,9 @@ Observations of what ECUMaster shipped, not recommendations. Both BMW maps are p
 
 ## 16. Source conflicts and gaps
 
-- The help names the cut type enum eCylinderCutType; the definition uses eCylindersCutType for every gearbox cut type
+- The help names the cut type enum eCylinderCutType; the definition uses eCylindersCutType for all gearbox cut types
   [help: drivetrain#gearbox/torqueReduction/cylinderCutType]. `downMaxRPM` has unit "%" in the definition.
-- Help names differ from the definition; the client and a project show the definition text: help "Up-shift valve
+- Help names differ from the definition (the client shows the definition text): help "Up-shift valve
   output" = "Up-shift actuator output", "Strategy success feedback" = "Shift finished feedback", "Reject if gear
   uknown" = "Reject if gear unknown", "Requeust method" = "Request method", "Level" = "Blip", load cell "Shift up/down
   reference voltage" = "Shift up/down activation voltage". Help "Stage" under Down shift has time-out text.
@@ -434,11 +434,11 @@ Observations of what ECUMaster shipped, not recommendations. Both BMW maps are p
 ## 17. Flaws to look for
 
 - Type 1 with `sensors/gearLeverLoadCell/source` = 0: the manual-lever strategy cannot leave Idle (section 2).
-- In-gear voltages left at definition defaults (raw 400, 900, 1400 ... 3900): gear decoding, and so every shift
-  decision, runs on uncalibrated bands; state stuck at -14/-3 or wrong stage ends.
+- In-gear voltages left at definition defaults (raw 400, 900, 1400 ... 3900): gear decoding runs on
+  uncalibrated bands; state stuck at -14/-3 or wrong stage ends.
 - `torqueReduction` tables all zero while stage tables request 80 %: no retard, cut or DBW closing.
 - Load detection None with up-shift blip tables tuned: negative-torque groups are hidden, likely unused [assumed].
-- Torque corrections on with the default -90 % at 0 Nm: blip and reduction cut hard near zero torque [assumed].
+- Corrections on with default tables (-90 % at 0 Nm, all maps): near 0 Nm, blip and reduction lose 90 % if the correction scales them [assumed] [maps].
 - Valve outputs None (paddle): -42/-43. Duplicate switch inputs: -44..-50. DBW blip without DBW: -40.
 - `downMaxRPM` left at 4000 on a high-revving engine: down-shifts refused (-7).
 - Post-shift cut base left at 0 while `downPostShiftMinRpm` and max APS are set: cut never acts.

@@ -67,7 +67,7 @@ arbitrated, and how long the client waits before it writes a changed cell.
 | Devices / Restart project in the EMU PRO (F5) | Sends the whole project and re-initialises all strategies; the guide likens it to saving the project to a file and loading it back. Whether it also writes flash is not documented | [pdf: guide p10, p82] |
 | Devices / Reboot device (Ctrl+Shift+R) | Resets the ECU | [pdf: guide p10] |
 | Devices / Kill engine (Ctrl+Shift+K) | Stops the engine by disabling ignition and fuel; needs firmware 261.1 | [pdf: guide p10] [pdf: changelog p4] |
-| Devices / Disconnect (Ctrl+Shift+D) | Stops communication until Reconnect (Ctrl+Shift+B); added in client 261.2.1 | [pdf: guide p10] [pdf: changelog p3] |
+| Devices / Disconnect (Shift+Ctrl+D) | Stops communication until Reconnect (Ctrl+Shift+B); added in client 261.2.1 | [pdf: guide p10] [pdf: changelog p3] |
 | File / Restore to defaults | Sets the device to defaults, deletes all settings | [pdf: guide p8] |
 | File / Save project (Ctrl+S) | Writes the `.emupro` file on the PC only | [pdf: guide p8] |
 | Edit / Undo (Ctrl+Z), Show undo list | Undo history of the session | [pdf: guide p8-p9] |
@@ -98,8 +98,9 @@ These live in ECU memory and can differ from any saved file:
   inactive for projects older than 261.0 [pdf: changelog p4] [pdf: guide p75].
 - `ecu/meters/memoryWriteCount` counts flash writes (Meters / Diagnostics) [def: ecu/meters/memoryWriteCount].
 - VIN (Devices / Set vehicle VIN), needed for OBD [pdf: guide p10].
-- Stored DTCs, also in factory modules on the CAN bus; Tools / Clear all DTC codes. They may appear
-  when CAN traffic stops while a project or firmware loads [pdf: guide p11].
+- Tools / Clear all DTC codes clears all stored DTCs, including those in factory modules on the CAN bus. Such
+  codes may appear when CAN communication with the ECU is briefly interrupted, for example while the client
+  loads a project or firmware [pdf: guide p11].
 
 ## 5. Connecting to an ECU that holds another project
 

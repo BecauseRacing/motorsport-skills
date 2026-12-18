@@ -176,8 +176,9 @@ Boost target [help: knock#action/Groupboost]:
 | Correction limit (`boostCorrLimit`) | %, divider 10, -100.0 to 0, default -30.0 | largest reduction |
 | Correction restore rate (`boostCorrRestoreRate`) | %/rev, divider 10, 0 to 500.0, default 5.0 | decay |
 
-- The rate units say the response is proportional to Level (% over Threshold). Whether the rate is
-  applied once per knock event or accumulates per event is not documented; a log of `levelCylinder$`
+- The rate units say the response is proportional to Level (% over Threshold). Whether the correction equals Rate × Level
+  (and falls back as Level drops) or Rate × Level is added again on every knock event up to the limit is not
+  documented [help: knock#action/fuelCorrRate]; a log of `levelCylinder$`
   against `retardCylinder$` settles it.
 - Defaults are not off: the Fuel and Boost target groups have no enable of their own (Action Enable shows
   all groups) and default to fuel 1.0 %/% up to 10% and boost -2.0 %/% down to -30% [def: knock/action].

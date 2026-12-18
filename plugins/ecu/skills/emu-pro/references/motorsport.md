@@ -15,7 +15,7 @@ Contents (read only the section you need):
 - 9. Contradictions in the vendor files
 - Flaws to look for
 
-Everything in help file `sport.xml` (scope `sport` of `project0_261_05.xml`). Gear shift strategies live in
+All settings here are in scope `sport` of `project0_261_05.xml`, with help in `sport.xml`. Gear shift strategies live in
 [gearshift.md](gearshift.md), traction control in [traction.md](traction.md), the rev limiter and the cut
 priority list in [protection.md](protection.md), DBW in [dbw.md](dbw.md), boost in [boost.md](boost.md).
 

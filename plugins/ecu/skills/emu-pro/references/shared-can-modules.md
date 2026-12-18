@@ -138,9 +138,9 @@ connected. Connector markings may differ from the manual; the manual's numbering
 
 Control model [pdf: hbridge p9, p10, p11]: per bridge `DIR#A`, `DIR#B` (each half-bridge to VBat or GND) and
 `PWM#` (low-side duty, capped by `Duty cycle limit`, default 100 %). Protection per bridge, checked every 50 ms:
-`Inrush current` 1-30 A (instant off), `Continuous current` 0.5-10 A (allowed only for `Inrush time`
-0.05-12.75 s), `Retry time` 0.05-12.75 s; `Reset Method`: Power cycle, Retry time, DIR change, DIR change or
-Retry time. Duty below about 0.56 % at 3.9 kHz (1.4 % at 10 kHz, 2.9 % at 20 kHz) gives no pulse. Both bridges of
+`Inrush current` 1-30 A (instant off), `Continuous current` 0.5-10 A (current above it but below `Inrush current`
+switches the bridge off after `Inrush time` 0.05-12.75 s; the timer restarts whenever current drops below it),
+`Retry time` 0.05-12.75 s; `Reset Method`: Power cycle, Retry time, DIR change, DIR change or Retry time. Duty below about 0.56 % at 3.9 kHz (1.4 % at 10 kHz, 2.9 % at 20 kHz) gives no pulse. Both bridges of
 one unit can be paralleled (same DIR and PWM sources); bridges of two units cannot [pdf: hbridge p10].
 
 Source mapping [pdf: hbridge p12, p13]:

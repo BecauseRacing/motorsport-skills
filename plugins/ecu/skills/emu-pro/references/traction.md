@@ -109,11 +109,12 @@ channels computed from tables [def: tractionCtrl/differential] [def: tractionCtr
 | P correction `pidPGainCorrection` | 0 % (-100 to +150) | same | X `sensors/gear` (1-6) |
 | I gain `pidIGainBase` | 1.50 %/(km/h*s) | 1.50 | X RPM |
 | D gain `pidDGainBase` | 0.020 %/(km/h/s) | 0.020 | X RPM |
-| Integral term limit `pidIntegralTLimit` | 50.00 % | 50.0 % | |
+| Integral term limit `pidIntegralTLimit` | 50.00 % (0 to 100.00, divider 100) | 50.0 % (0 to 1000.0, divider 10) | |
 | Slip error below to integral reset `pidIntegralResetThreshold` | -1.50 km/h (to -25.00) | -1.50 % (to -50.00) | |
 
 - The relative gains carry the unit %/(km/h) in the definition although relative slip is in %
-  [def: tractionCtrl/relative/pidPGainBase].
+  [def: tractionCtrl/relative/pidPGainBase]. The two integral limits differ in divider and range: the relative one
+  allows up to 1000.0 % [def: tractionCtrl/differential/pidIntegralTLimit] [def: tractionCtrl/relative/pidIntegralTLimit].
 - Integral reset: once the slip error falls below the (negative) threshold the integral is reset; the help gives
   no text beyond the name. Fixed in firmware 99.0 ("Integrator reset threshold work correctly") [pdf: changelog p40].
 - Diagnostic P/I/D term channels have `freq="0"` (not logged unless enabled) [def: tractionCtrl/differential].
@@ -172,8 +173,8 @@ no fixed order; the order comes from the shape of the three tables.
 -4=Inactive - below min RPM; -3=Inactive - gear shift activation delay; -2=Inactive - custom channel false;
 -1=Inactive - traction control off switch active; 0=Disabled; 1=Armed - differential mode; 2=Armed -
 differential/relative blend; 3=Armed - relative mode; 4=Active - differential mode; 5=Active -
-differential/relative blend; 6=Active - relative mode; 7=Restore [enum: eTractionCtrlState]. Negative inactive
-states since 99.0 [pdf: changelog p40].
+differential/relative blend; 6=Active - relative mode; 7=Restore [enum: eTractionCtrlState]. Since firmware 99.0
+the inactive states have values below zero (a fix; the earlier numbering is not documented) [pdf: changelog p40].
 
 Minimum log set: `tractionCtrl/state`, `blend`, `torqueReduction`, `torqueReduction/requestedValue`,
 `.../ignCorrection`, `.../cylinderCut`, `.../dbwCorrection`, both `slip`, `slip/target`, `slip/targetError`,
