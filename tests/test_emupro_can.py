@@ -379,6 +379,16 @@ class DbcTest(CanCase):
         code, out = self.run_tool("dbc", str(self.dbc), "--decode", "0x400", "00 F6 FF")
         self.assertIn("ValA: raw -10 -> -1 V", out)
 
+    def test_decode_short_frame_flags_missing_bytes(self):
+        # Temp sits in byte 3; Lambda (Motorola) needs bytes 4-5, which are not given.
+        code, out = self.run_tool("dbc", str(self.dbc), "--decode", "0x664", "00 00 00 C8")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Temp: raw 200 -> 800 C", out)
+        self.assertIn("Lambda: raw - -> -  (bits outside the data given)", out)
+        # Intel signal past the bytes given
+        code, out = self.run_tool("dbc", str(self.dbc), "--decode", "0x664", "00 00")
+        self.assertIn("Temp: raw - -> - C (bits outside the data given)", out)
+
     def test_against_project(self):
         p = self.write("l.emupro", project(rx=rx_frame("lam", 0x664, [rx_channel("l", 16, 16, 0)])))
         code, out = self.run_tool("dbc", str(self.dbc), "--project", p, "--client", self.client)

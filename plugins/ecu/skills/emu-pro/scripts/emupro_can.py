@@ -698,18 +698,17 @@ def read_dbc(path: str) -> List[DbcMessage]:
 
 
 def dbc_raw(sig: DbcSignal, data: bytes) -> Optional[int]:
-    padded = data + bytes(max(0, 8 - len(data)))
-    total = len(padded) * 8
+    total = len(data) * 8         # only the bytes given: a signal past them is not read as zeros
     if sig.little:
         if sig.start + sig.length > total:
             return None
-        raw = int.from_bytes(padded, "little") >> sig.start & ((1 << sig.length) - 1)
+        raw = int.from_bytes(data, "little") >> sig.start & ((1 << sig.length) - 1)
     else:
         msb = (sig.start // 8) * 8 + (7 - sig.start % 8)      # counted from the first bit sent
         lsb = msb + sig.length - 1
         if lsb >= total:
             return None
-        raw = int.from_bytes(padded, "big") >> (total - 1 - lsb) & ((1 << sig.length) - 1)
+        raw = int.from_bytes(data, "big") >> (total - 1 - lsb) & ((1 << sig.length) - 1)
     return signed_of(raw, sig.length) if sig.signed else raw
 
 
