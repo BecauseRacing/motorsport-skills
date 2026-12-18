@@ -1500,7 +1500,10 @@ def plan_table(ctx: Ctx, path: str, e: ed.Entry, change: dict, edits, ignore_lim
                 flat += row
         values = [raw_number(path, it, float(v), ignore_limits) if isinstance(v, (int, float)) and not isinstance(v, bool)
                   else die(f"{path}: table values must be numbers") for v in flat]
-    for cell in change.get("cells", []):
+    cells, axes = change.get("cells") or [], change.get("axis") or {}
+    if not isinstance(cells, list) or not isinstance(axes, dict):
+        die(f"{path}: 'cells' must be a list and 'axis' an object")
+    for cell in cells:
         if not isinstance(cell, dict) or "value" not in cell:
             die(f"{path}: each cell needs row, col (and z) and value")
         z, r, c = (cell_index(path, cell, k) for k in ("z", "row", "col"))
@@ -1514,7 +1517,7 @@ def plan_table(ctx: Ctx, path: str, e: ed.Entry, change: dict, edits, ignore_lim
         if t.v_order < 0:
             die(f"{path}: table has no <v> element")
         edits[(t.v_order, "data")] = " ".join(map(str, values))
-    for name, vals in (change.get("axis") or {}).items():
+    for name, vals in axes.items():
         ax = t.axes.get(name)
         if ax is None:
             die(f"{path}: no {name} axis")

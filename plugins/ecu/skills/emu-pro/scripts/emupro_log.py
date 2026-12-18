@@ -1855,7 +1855,7 @@ def cmd_decode(args) -> int:
         pl, where = defs.paramlist(it.type), f"{name} ({it.display_path}, list {it.type})"
     try:
         v = int(float(args.value))
-    except ValueError:
+    except (ValueError, OverflowError):
         die(f"value '{args.value}' is not a number")
     kind = "bit field" if pl.bitfield else "list"
     lines = [f"note: {UNTESTED}"] + [f"note: {n}" for n in dict.fromkeys(notes)]

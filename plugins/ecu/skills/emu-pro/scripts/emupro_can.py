@@ -67,6 +67,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import struct
 import sys
@@ -438,7 +439,7 @@ def parse_bytes(parts: List[str]) -> bytes:
 
 
 def signed_of(raw: int, bits: int) -> int:
-    return raw - (1 << bits) if raw >> (bits - 1) & 1 else raw
+    return raw - (1 << bits) if bits > 0 and raw >> (bits - 1) & 1 else raw
 
 
 def rx_raw(ch: RxChannel, data: bytes) -> Optional[float]:
@@ -850,7 +851,7 @@ def cmd_decode(args) -> int:
             mux = rx_raw(chans[0], data)
             lines.append(f"  compound frame: MUX from the first channel = {fmt(mux)} [pdf: guide p44]; the storage of "
                          f"sub-frames was not seen in any sample")
-            chans = [chans[0]] + [c for c in chans[1:] if mux is not None and c.mux == int(mux)]
+            chans = [chans[0]] + [c for c in chans[1:] if mux is not None and math.isfinite(mux) and c.mux == int(mux)]
         for c in chans:
             raw = rx_raw(c, data)
             v = None if raw is None else raw * c.factor + c.offset
@@ -915,8 +916,11 @@ def cmd_dbc(args) -> int:
         lines.append(f"IDs the project {s.label} already uses:")
         n = 0
         uses = all_uses(s)
+        by_id: Dict[int, List[Use]] = {}
+        for u in uses:
+            by_id.setdefault(u.can_id, []).append(u)
         for m in msgs:
-            for u in [u for u in uses if u.can_id == m.can_id]:
+            for u in by_id.get(m.can_id, []):
                 n += 1
                 # Two senders on one ID [pdf: guide p48]
                 lines.append(f"  0x{m.can_id:03X} {m.name}: {u.owner} ({u.direction}, {bus_text(u.bus)})"
