@@ -131,6 +131,16 @@ LogError = ed.ToolError
 die = ed.die
 
 
+def truth(v: float) -> bool:
+    """A --where value as a condition: an empty (NaN) cell is false, never true."""
+    return bool(v) and finite(v)
+
+
+def not_(v: float) -> float:
+    """--where 'not': an empty (NaN) cell stays empty, so neither 'x' nor 'not x' selects it."""
+    return v if v != v else (0.0 if v else 1.0)
+
+
 def finite(v: float) -> bool:
     return v == v and v not in (math.inf, -math.inf)
 
@@ -409,6 +419,8 @@ HEADER_UNIT = re.compile(r"^(.*?)\s*[\[(]([^\])]*)[\])]\s*$")
 
 
 def split_unit(header: str) -> Tuple[str, str]:
+    if re.search(r"\S\[\d+\]$", header.strip()):
+        return header.strip(), ""  # 'sensors/lambda[1]': an array index, not a unit
     m = HEADER_UNIT.match(header)
     if m and m.group(1):
         return m.group(1).strip(), m.group(2).strip()
@@ -620,6 +632,8 @@ def _read_rows(fh, path: str, encoding: str, ctx: Context, rate: Optional[float]
             c.values.extend(parse_column(cells, decimal, pl, c))
         chunk.clear()
 
+    # h:mm:ss time cells are already seconds once parsed: never read them as ms below
+    t_clock = t_idx is not None and any(len(r) > t_idx and CLOCK.match(r[t_idx]) for r in rows[data_start:])
     for source in (rows[data_start:], reader):
         for r in source:
             if not r or not (r[0].strip() or any(c.strip() for c in r)):
@@ -642,7 +656,9 @@ def _read_rows(fh, path: str, encoding: str, ctx: Context, rate: Optional[float]
         good = [x for x in t if finite(x)]
         steps = sorted(b - a for a, b in zip(good, good[1:]) if b > a)
         guess = ""
-        if not tc.unit and steps and steps[len(steps) // 2] >= 1 and all(x == int(x) for x in good[:500]):
+        if t_clock:
+            scale, guess = 1.0, ", h:mm:ss clock time"
+        elif not tc.unit and steps and steps[len(steps) // 2] >= 1 and all(x == int(x) for x in good[:500]):
             scale, guess = 1e-3, ", no unit: whole numbers with steps of 1 or more read as ms [assumed]"
         log.time = [x * scale for x in t]
         log.time_header = tc.header
@@ -877,16 +893,16 @@ class Expr:
         return a
 
     def _or(self):
-        return self._binary(self._and, ("or",), lambda o, a, b: lambda i: float(bool(a(i)) or bool(b(i))))
+        return self._binary(self._and, ("or",), lambda o, a, b: lambda i: float(truth(a(i)) or truth(b(i))))
 
     def _and(self):
-        return self._binary(self._not, ("and",), lambda o, a, b: lambda i: float(bool(a(i)) and bool(b(i))))
+        return self._binary(self._not, ("and",), lambda o, a, b: lambda i: float(truth(a(i)) and truth(b(i))))
 
     def _not(self):
         if self._peek() == ("op", "not"):
             self._take()
             a = self._not()
-            return lambda i: 0.0 if a(i) else 1.0
+            return lambda i: not_(a(i))
         return self._cmp()
 
     def _cmp(self):
@@ -962,7 +978,7 @@ class Expr:
                 v = self.fn(i)
             except (ValueError, OverflowError, TypeError, ZeroDivisionError):
                 v = 0.0
-            out.append(bool(v) and finite(v))
+            out.append(truth(v))
         return out
 
 

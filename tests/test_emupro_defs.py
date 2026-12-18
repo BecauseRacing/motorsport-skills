@@ -727,6 +727,14 @@ class ProjectTest(unittest.TestCase):
             ed.open_project(path, "nothing")
         self.assertEqual(ed.split_selector(f"{path}#B"), (str(path), "B"))
 
+    def test_basemap_exact_member_name_wins_over_substring(self):
+        other = PROJECT.replace('value="2000" type="u16"', 'value="3000" type="u16"')
+        path = self.write("Overlap - v1.0.emupro-basemap",
+                          basemap_bytes({"E85 Race.emupro": other, "Race.emupro": PROJECT}, MANIFEST))
+        self.assertEqual(ed.open_project(path, "Race.emupro").raw("engine/displacement"), 2000)
+        self.assertEqual(ed.open_project(path, "race.EMUPRO").member, "Race.emupro")
+        self.assertEqual(ed.open_project(path, "E85").raw("engine/displacement"), 3000)
+
     def test_encrypted_block(self):
         xml = PROJECT.replace(PROJECT[PROJECT.index('        <variable id="injSetup"'):
                                       PROJECT.index("        <arrayVariable id=\"injOutputs\"")], ENCRYPTED_SETUP + "\n")

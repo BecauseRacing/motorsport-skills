@@ -805,5 +805,35 @@ class SecondReviewTest(LogCase):
         self.assertEqual(code, 2, out)
 
 
+
+class ThirdReviewTest(LogCase):
+    def test_array_index_header_is_not_a_unit(self):
+        header = ["Time [s]", "engine/rpm", "sensors/lambda[1]", "sensors/lambda[2] [λ]"]
+        path = write_rows(self.dir / "array.csv", header,
+                          [[0, 1000, 0.9, 1.1], [0.1, 1000, 0.9, 1.1], [0.2, 1000, 0.9, 1.1]])
+        code, out = self.run_tool("stats", str(path), "--client", self.client, "-c", "lambda1,lambda2", "--json")
+        self.assertEqual(code, 0, out)
+        stats = {s["channel"]: s["mean"] for s in json.loads(out)["stats"]}
+        self.assertEqual(stats, {"sensors/lambda1": 0.9, "sensors/lambda2": 1.1})
+
+    def test_clock_time_in_whole_seconds_is_not_ms(self):
+        path = write_rows(self.dir / "clock.csv", ["Time", "engine/rpm"],
+                          [[f"0:00:0{k}", 1000] for k in range(1, 5)])
+        code, out = self.run_tool("info", str(path))
+        self.assertEqual(code, 0, out)
+        self.assertIn("time: column 'Time', h:mm:ss clock time", out)
+        self.assertIn("median time step: 1 s", out)
+
+    def test_where_empty_cell_is_false_inside_and_or_not(self):
+        path = write_rows(self.dir / "gaps.csv", ["Time [s]", "engine/rpm", "engine/cylinderCut"],
+                          [[0, 4000, ""], [1.5, 4000, ""], [3, 4000, ""], [4.5, 4000, 0], [6, 4000, 5]])
+        expected = {'"engine/cylinderCut"': 1, '"engine/cylinderCut" and rpm > 3000': 1,
+                    '"engine/cylinderCut" or rpm > 9000': 1, 'not "engine/cylinderCut"': 1,
+                    'not "engine/cylinderCut" and rpm > 3000': 1}
+        for where, rows in expected.items():
+            code, out = self.run_tool("show", str(path), "--where", where)
+            self.assertEqual(code, 0, out)
+            self.assertIn(f"rows: {rows} ", out, where)
+
 if __name__ == "__main__":
     unittest.main()

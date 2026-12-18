@@ -1228,7 +1228,8 @@ def open_project(path, select: Optional[str] = None) -> Project:
     if "manifest.xml" in z.namelist() or (inner and not any(n == "project.emupro" for n in z.namelist())):
         if not inner:
             raise ProjectError(f"{label}: a base map without a .emupro inside")
-        chosen = [n for n in inner if select and select.lower() in n.lower()] if select else inner
+        exact = [n for n in inner if select and n.lower() == select.lower()]
+        chosen = exact or ([n for n in inner if select.lower() in n.lower()] if select else inner)
         if not chosen:
             raise ProjectError(f"{label}: no project matching '{select}'; inside: {', '.join(inner)}")
         member = chosen[0]
