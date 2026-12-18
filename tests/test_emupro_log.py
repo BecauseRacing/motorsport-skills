@@ -835,5 +835,43 @@ class ThirdReviewTest(LogCase):
             self.assertEqual(code, 0, out)
             self.assertIn(f"rows: {rows} ", out, where)
 
+
+class FourthReviewTest(LogCase):
+    def test_where_not_of_a_comparison_skips_empty_cells(self):
+        path = write_rows(self.dir / "rpm_gaps.csv", ["Time [s]", "engine/rpm", "sensors/map"],
+                          [[0, "", 50], [1.5, "", 50], [3, "", 50], [4.5, 2000, 50], [6, 4000, 50]])
+        expected = {"rpm > 3000": 1, "rpm <= 3000": 1, "not rpm > 3000": 1, "not (rpm > 3000)": 1,
+                    "not (rpm > 3000 and rpm > 0)": 1, "not (rpm > 3000 or rpm < 0)": 1,
+                    # a known side decides: false 'and' anything is false, true 'or' anything is true
+                    '"sensors/map" > 10 or rpm > 3000': 5, 'not ("sensors/map" < 10 and rpm > 3000)': 5,
+                    '"sensors/map" > 10 and rpm > 3000': 1}
+        for where, rows in expected.items():
+            code, out = self.run_tool("show", str(path), "--where", where)
+            self.assertEqual(code, 0, out)
+            self.assertIn(f"rows: {rows} ", out, where)
+
+    def test_events_kind_all_keeps_the_standard_kinds(self):
+        code, out = self.with_project("events", "comma", "--kind", "all")
+        self.assertEqual(code, 1, out)          # the sync loss counter still counts
+        self.assertIn("+Hard limit", out)
+        self.assertIn("0 None -> 9 Limiter", out)
+        self.assertIn("5 Synced -> 3 Looking", out)
+        self.assertIn("0 -> 1 (+1)", out)
+
+    def test_bitfield_texts_with_a_comma_decimal_mark(self):
+        lines = ["Time;engine/rpm;fuel/cutSource", "0;1000,5;None"] + \
+                [f"{k / 10:.1f}".replace(".", ",") + ";1000,5;Coast, Hard limit" for k in range(1, 6)]
+        path = self.dir / "bits_comma.csv"
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        code, out = self.run_tool("info", str(path), "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("decimal mark: ','", out)
+        self.assertIn("5 option texts mapped to numbers", out)
+        code, out = self.run_tool("stats", str(path), "--client", self.client, "-c", "fuel/cutSource,rpm", "--json")
+        stats = {s["channel"]: s for s in json.loads(out)["stats"]}
+        self.assertEqual(stats["fuel/cutSource"]["max"], 6)
+        self.assertEqual(stats["engine/rpm"]["mean"], 1000.5)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -141,6 +141,25 @@ def not_(v: float) -> float:
     return v if v != v else (0.0 if v else 1.0)
 
 
+def cmp_(f, a: float, b: float) -> float:
+    """--where comparison: empty (NaN) if either side is empty, so 'not' cannot turn it true."""
+    return NAN if (a != a or b != b) else float(f(a, b))
+
+
+def and_(a: float, b: float) -> float:
+    """--where 'and': false if either side is false; else empty if either side is empty."""
+    if (a == a and not a) or (b == b and not b):
+        return 0.0
+    return NAN if (a != a or b != b) else 1.0
+
+
+def or_(a: float, b: float) -> float:
+    """--where 'or': true if either side is true; else empty if either side is empty."""
+    if truth(a) or truth(b):
+        return 1.0
+    return NAN if (a != a or b != b) else 0.0
+
+
 def finite(v: float) -> bool:
     return v == v and v not in (math.inf, -math.inf)
 
@@ -464,10 +483,9 @@ def parse_column(cells: Sequence[str], decimal: str, pl: Optional[ed.Paramlist],
     """Cells of one column -> floats. A block of plain numbers goes through float() in one call;
     otherwise each cell is read as to_float() reads it: empty -> NaN (counted), h:mm:ss, option
     texts of the column's drop-down list (counted), anything else NaN (counted)."""
-    if decimal == ",":
-        cells = [c.replace(",", ".") for c in cells]
+    fast = [c.replace(",", ".") for c in cells] if decimal == "," else cells
     try:
-        out = array("d", map(float, cells))
+        out = array("d", map(float, fast))
         if math.isfinite(sum(out)):
             return out
     except ValueError:
@@ -486,7 +504,7 @@ def parse_column(cells: Sequence[str], decimal: str, pl: Optional[ed.Paramlist],
             out.append(NAN)
             col.empty += 1
             continue
-        v = to_float(c, ".")
+        v = to_float(c, decimal)
         if not finite(v) and pl is not None:
             v = text_to_value(pl, c)
             if finite(v):
@@ -893,10 +911,10 @@ class Expr:
         return a
 
     def _or(self):
-        return self._binary(self._and, ("or",), lambda o, a, b: lambda i: float(truth(a(i)) or truth(b(i))))
+        return self._binary(self._and, ("or",), lambda o, a, b: lambda i: or_(a(i), b(i)))
 
     def _and(self):
-        return self._binary(self._not, ("and",), lambda o, a, b: lambda i: float(truth(a(i)) and truth(b(i))))
+        return self._binary(self._not, ("and",), lambda o, a, b: lambda i: and_(a(i), b(i)))
 
     def _not(self):
         if self._peek() == ("op", "not"):
@@ -905,10 +923,10 @@ class Expr:
             return lambda i: not_(a(i))
         return self._cmp()
 
-    def _cmp(self):
+    def _cmp(self):  # a comparison with an empty (NaN) side is empty, not false
         cmp = {"<": lambda x, y: x < y, "<=": lambda x, y: x <= y, ">": lambda x, y: x > y,
                ">=": lambda x, y: x >= y, "==": lambda x, y: abs(x - y) < 1e-9, "!=": lambda x, y: abs(x - y) >= 1e-9}
-        return self._binary(self._sum, tuple(cmp), lambda o, a, b: lambda i: float(cmp[o](a(i), b(i))))
+        return self._binary(self._sum, tuple(cmp), lambda o, a, b: lambda i: cmp_(cmp[o], a(i), b(i)))
 
     def _sum(self):
         return self._binary(self._prod, ("+", "-"),
@@ -1186,7 +1204,8 @@ def cmd_events(args) -> int:
             kind = "counter"
         elif c.cid == "engine/checkLight":
             kind = "checklight"
-        if kind is None or (kinds and kind not in kinds) or (kind == "all" and not (kinds and "all" in kinds)):
+        if kind is None or (kind == "all" and not (kinds and "all" in kinds)) \
+                or (kinds and "all" not in kinds and kind not in kinds):
             continue
         prev, changes, total = None, [], 0  # changes: the first --per-channel only; total: all of them
         for t, v in zip(log.time, c.values):
