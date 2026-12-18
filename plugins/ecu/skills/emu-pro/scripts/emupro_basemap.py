@@ -167,7 +167,7 @@ def project_facts(path: Path, member: str, client: Optional[Path]) -> ProjectFac
 
 
 def find_basemaps(client: Optional[Path], folders: List[str]) -> List[Path]:
-    dirs = [client / "Resources/Content/BASE_MAPS"] if client else []
+    dirs = [client / ed.BASEMAP_DIR] if client else []
     dirs += [Path(f).expanduser() for f in folders]
     files: List[Path] = []
     for d in dirs:

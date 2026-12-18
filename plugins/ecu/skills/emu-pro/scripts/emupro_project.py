@@ -1107,7 +1107,7 @@ def cmd_origin(args) -> int:
     ctx = Ctx(args.file, client)
     mine = comparable(ctx)
     results = []
-    for f in ed.basemap_files(client / "Resources/Content/BASE_MAPS"):
+    for f in ed.basemap_files(client / ed.BASEMAP_DIR):
         try:
             with zipfile.ZipFile(f) as z:
                 members = ed.basemap_projects(z)
@@ -1123,7 +1123,7 @@ def cmd_origin(args) -> int:
             equal = sum(1 for k in common if mine[k] == theirs[k])
             results.append((equal / len(common) if common else 0, equal, len(common), f, m, other.p.version))
     if not results:
-        die(f"no base maps found in {client / 'Resources/Content/BASE_MAPS'}")
+        die(f"no base maps found in {client / ed.BASEMAP_DIR}")
     results.sort(key=lambda r: -r[0])
     print(f"{ctx.p.label()} (version {ctx.p.version}) against {len(results)} base map projects; "
           f"share of equal raw values among the settings and table cells both have:")
@@ -1288,6 +1288,8 @@ def to_raw(ctx: Ctx, path: str, entry_type: str, value, it: Optional[ed.Item], i
 
 def raw_number(path: str, it: ed.Item, shown: float, ignore_limits: bool) -> int:
     """Raw integer of a displayed value: a multiple of the step, or the text show prints."""
+    if not math.isfinite(shown):
+        die(f"{path}: not a finite number")
     raw = it.raw_for(shown)
     if raw is None:
         step = it.multiplier / it.divider
@@ -1372,6 +1374,8 @@ def plan_changes(ctx: Ctx, changes: list, ignore_limits: bool) -> Dict[Tuple[int
             raw = to_raw(ctx, path, arr.type, change["value"], ctx.item(arr.path), ignore_limits)
             edits[(arr.item_orders[n - 1], "value")] = raw
             continue
+        if e is None:
+            die(f"{path}: not in the project (use show to find ids)")
         if e.kind == "variable":
             if "value" not in change:
                 die(f"{path}: give 'value'")
