@@ -1318,9 +1318,9 @@ def axis_raw(ctx: Ctx, path: str, axis: ed.Axis, values) -> List[int]:
                 die(f"{path}: axis channel {axis.channel} unknown; give raw integers")
             out.append(int(v))
         else:
-            out.append(raw_number(f"{path} axis {axis.name}", ed.Item(ch.path, "channel", "", (), divider=ch.divider,
-                                                                        multiplier=ch.multiplier, offset=ch.offset,
-                                                                        unit=ch.unit), float(v), True))
+            out.append(raw_number(f"{path} axis {axis.name}", ch, float(v), True))
+        if not axis.signed and out[-1] < 0:
+            die(f"{path}: axis {axis.name} is unsigned; {ed.fmt_number(v)} is raw {out[-1]}")
     if any(b <= a for a, b in zip(out, out[1:])):
         print(f"warning: {path} axis {axis.name} does not rise {cite('pdf', 'guide p25')}")
     return out

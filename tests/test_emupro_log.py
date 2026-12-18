@@ -850,6 +850,17 @@ class FourthReviewTest(LogCase):
             self.assertEqual(code, 0, out)
             self.assertIn(f"rows: {rows} ", out, where)
 
+    def test_where_bit_min_max_skip_empty_cells(self):
+        path = write_rows(self.dir / "cut_gaps.csv", ["Time [s]", "engine/rpm", "fuel/cutSource"],
+                          [[0, 4000, ""], [1.5, 4000, ""], [3, 4000, ""], [4.5, 4000, 0], [6, 4000, 2]])
+        expected = {'bit("fuel/cutSource", 1)': 1, 'not bit("fuel/cutSource", 1)': 1,
+                    'max(1, "fuel/cutSource") == 1': 1, 'max("fuel/cutSource", 1) == 1': 1,
+                    'min(5, "fuel/cutSource") == 0': 1, 'not min(1, "fuel/cutSource")': 1}
+        for where, rows in expected.items():
+            code, out = self.run_tool("show", str(path), "--where", where)
+            self.assertEqual(code, 0, out)
+            self.assertIn(f"rows: {rows} ", out, where)
+
     def test_events_kind_all_keeps_the_standard_kinds(self):
         code, out = self.with_project("events", "comma", "--kind", "all")
         self.assertEqual(code, 1, out)          # the sync loss counter still counts

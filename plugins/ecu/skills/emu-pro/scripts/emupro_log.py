@@ -985,9 +985,13 @@ class Expr:
             if len(fargs) != 2:
                 die("bit() takes (channel, bit number)")
             a, b = fargs
-            return lambda i: float(int(a(i)) >> int(b(i)) & 1) if finite(a(i)) else 0.0
+            return lambda i: float(int(a(i)) >> int(b(i)) & 1) if finite(a(i)) and finite(b(i)) else NAN
         f = min if name == "min" else max
-        return lambda i: f(x(i) for x in fargs)
+
+        def pick(i: int) -> float:
+            vals = [x(i) for x in fargs]
+            return NAN if any(v != v for v in vals) else f(vals)
+        return pick
 
     def mask(self) -> List[bool]:
         out = []

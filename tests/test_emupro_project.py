@@ -639,5 +639,31 @@ class LaterFixesTest(ToolCase):
         self.assertNotIn("lambdaGuardMapMin", out)
 
 
+class AxisRangeTest(ToolCase):
+    def changes(self, name: str, spec) -> str:
+        path = self.dir / name
+        path.write_text(json.dumps(spec), encoding="utf-8")
+        return str(path)
+
+    def refused(self, name: str, xml: str, change: dict) -> str:
+        out = self.dir / f"{name}-out.emupro"
+        code, text = self.run_tool("apply", self.project(f"{name}.emupro", xml),
+                                   self.changes(f"{name}.json", {"changes": [change]}), "-o", str(out),
+                                   "--client", self.client)
+        self.assertEqual(code, 2, text)
+        self.assertFalse(out.exists())
+        return text
+
+    def test_axis_value_outside_the_channel_type_is_refused(self):
+        text = self.refused("ax-u16", PROJECT, {"path": "fuel/lambdaTarget/base", "axis": {"y": [1000, 70000]}})
+        self.assertIn("outside the range of type u16", text)
+
+    def test_negative_value_on_an_unsigned_axis_is_refused(self):
+        xml = PROJECT.replace('<x size="2" signed="1" channel="sensors/clt"', '<x size="2" signed="0" channel="sensors/clt"')
+        self.assertNotEqual(xml, PROJECT)
+        text = self.refused("ax-unsigned", xml, {"path": "engine/rpmLimiter/targetBase", "axis": {"x": [-10, 95]}})
+        self.assertIn("axis x is unsigned", text)
+
+
 if __name__ == "__main__":
     unittest.main()
