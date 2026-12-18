@@ -1718,8 +1718,10 @@ def cmd_ve(args) -> int:
     times = log.time
     later = [bisect.bisect_left(times, t + shift) for t in times] if shift else list(range(log.n))
     if shift:
-        drop(f"lambda {fmt(shift)} s later (--delay) past the end of the log or not a number",
-             [j >= log.n or not finite(lamv[j]) for j in later])
+        drop(f"lambda {fmt(shift)} s later (--delay) past the end of the log, not a number or outside "
+             f"--lambda-min/--lambda-max",
+             [j >= log.n or not (finite(lamv[j]) and args.lambda_min <= lamv[j] <= args.lambda_max)
+              for j in later])
     weights = [(cell_weights(xs, a), cell_weights(ys, b)) for a, b in zip(x_l, y_l)]
     drop("no VE table cell for the load or RPM (not a number)", [cx is None or cy is None for cx, cy in weights])
     # --- accumulate per cell (bilinear weights)

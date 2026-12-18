@@ -763,6 +763,25 @@ class SecondReviewTest(LogCase):
         self.assertGreater(data["excluded"][late[0]], 0)
         self.assertIn("no VE table cell for the load or RPM (not a number)", data["excluded"])
 
+    def test_ve_range_checks_the_delayed_lambda(self):
+        """With --delay the correction uses lambda read later, so that reading must pass
+        --lambda-min/--lambda-max too, not only the reading at the row's own time."""
+        rows = synthetic_rows()
+        for r in rows:                     # lean cell: on target for half a second, then 3.0 (fuel cut)
+            if abs(r["rpm"] - LEAN_CELL[0]) < 100 and abs(r["load"] - LEAN_CELL[1]) < 5:
+                r["lam"] = 3.0 if r["t"] % 1 >= 0.5 else r["tgt"]
+        keep = [("fuel/lambdaTarget",) + c[1:] if c[0] == "fuel/shortTermTrim/lambdaTarget" else c for c in COLUMNS]
+        path = write_rows(self.dir / "late_spike.csv", ["Time [s]"] + [c[0] for c in keep],
+                          [[f"{r['t']:.3f}"] + [round(r[c[1]], 5) for c in keep] for r in rows])
+        data = self.ve_json(path, "--delay", "0.5")
+        late = [k for k in data["excluded"] if k.startswith("lambda 0.5 s later")]
+        self.assertEqual(len(late), 1, data["excluded"])
+        self.assertIn("--lambda-max", late[0])
+        self.assertGreater(data["excluded"][late[0]], 0)
+        r, c = RPMS.index(LEAN_CELL[0]), LOADS.index(LEAN_CELL[1])
+        cells = {(x["row"], x["col"]) for x in data["changes"]["changes"][0]["cells"]}
+        self.assertNotIn((r, c), cells)    # no lean correction from the 3.0 readings
+
     def test_show_every_must_be_positive(self):
         for step in ("0", "-1", "nan"):
             code, out = self.with_project("show", "comma", "--every", step)
