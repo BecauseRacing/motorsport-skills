@@ -183,7 +183,7 @@ Struct `fuel/rail1/injSetup` (same for rails 2 and 3; rail 2/3 `type` max is 1) 
   [assumed: differential].
 - Injector presets (`injSetup/preset`): ECUMaster-measured data for direct injectors only; choosing one fills the
   setup and hides the fields. The data is encrypted; GDI Driver settings in the description must be entered by hand
-  in Light Client [help: fuel#rail1/injSetup/preset]. The 15 presets are listed in [gdi.md](gdi.md). Rails 2-3 have
+  in Light Client [help: fuel#rail1/injSetup/preset]. The 15 presets are listed in [base-map.md](base-map.md) section 6. Rails 2-3 have
   no preset selector (`assetSelector="0"`) [def: fuel/rail2/injSetup].
 - `Xml/PRO/sensors.xml` also holds an `<injectors>` list of 127 port injectors, each with 12 hex values (for example
   "Bosch 0 280 150 431 {352ccm} [@3bar@348ccm]") [client: Xml/PRO/sensors.xml]. No help item, guide page or definition

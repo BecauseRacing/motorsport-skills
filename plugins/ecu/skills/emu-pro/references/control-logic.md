@@ -301,9 +301,9 @@ to -120.0 to 0 [def: engine/rpmLimiter/ignAngleCorrectionBase].
   Delay true/false, Flash, Pulse, Set-Reset Latch, Toggle, Changed, Hysteresis. Time on = 0 gives
   a 2 ms pulse [pdf: guide p65-p68].
 - Limits shown in the status bar: one memory pool for standard and user tables, functions,
-  numbers, CAN channels and names; 200 x 8-bit, 100 x 16-bit, 20 x 32-bit channels; 20 CAN IDs
-  received. Logical functions are 8-bit [pdf: guide p69]. The guide says 100 x 8-bit; the definition
-  (`unified8Channels$` count 200) and firmware 111.0 ("increased from 100") say 200, and both are newer
+  numbers, CAN channels and names; 100 x 8-bit, 100 x 16-bit, 20 x 32-bit channels; 20 CAN IDs
+  received. Logical functions are 8-bit [pdf: guide p69]. The 8-bit limit is now 200: the definition
+  (`unified8Channels$` count 200) and firmware 111.0 ("increased from 100") are newer than the guide
   [def: custom/unified8Channels$] [pdf: changelog p28]. Tools / Memory report shows use [pdf: guide p11].
 - User channels can be used as axes and inputs anywhere a channel is chosen; system tables can also
   take any channel on an axis [pdf: guide p24] (the `Custom` correction tables have no default

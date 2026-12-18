@@ -303,7 +303,7 @@ DATA_MASTER.exe -csv-export "<config_file>" "<log_files>"
 - Channel renames across versions change CSV headers: `trigger/primary/unexpectedMissingTeeth` became
   `trigger/syncLostCount` ("Trigger Sync lost count") and "Rejected spikes" became "Rejected pulses" in 232.0;
   "Trigger Diagnostics Angle" and "Tooth" were removed [pdf: changelog p8]. Trigger Sync state "Fully synced" was renamed "Synced" in
-  98.0.1 [pdf: changelog p42]; the guide's status-bar text still says "Fully synced" [pdf: guide p15].
+  client 98.0.1 [pdf: changelog p42]; the guide's status-bar text still says "Fully synced" [pdf: guide p15].
 
 ## 11. Logger help and channels
 
@@ -318,7 +318,7 @@ Resources/Help/Content/262/logger.xml].
 
 - `flashDrive/state` not 6 for long stretches in a field log: no data was written; read `memoryTooSlow`,
   `memoryFull`, state -1 [enum: eFlashDriveState].
-- A drive over 32 GB or exFAT/NTFS: state -1 [pdf: howto-usblog p7].
+- A drive formatted exFAT or NTFS (Windows may not offer FAT32 above 32 GB): state -1 [pdf: howto-usblog p7].
 - `Enable channel` set to anything but `one` without a reason: logging only while that channel is non-zero
   [help: logger#enableChannel].
 - A Custom profile enable channel set while the Custom column holds the old defaults or empty cells: rates jump

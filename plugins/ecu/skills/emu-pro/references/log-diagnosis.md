@@ -42,7 +42,7 @@ causes ranked, next test. Tool: `emupro_log.py` (see SKILL.md).
   reset channels 1 Hz. Maximum 500 Hz per channel [pdf: howto-usblog p2].
 - **Events shorter than the log step are invisible** (a dropped tooth, a misfire); trigger edges: Scope [pdf: guide p39].
 - **States are numbers** in the ECU data; decode each through its paramlist (`emupro_log.py decode`). Data Master shows
-  text labels for EMU PRO enums since firmware 98.0.1 [pdf: changelog p41]; whether an exported CSV holds the text or
+  text labels for enums since firmware 98.0.1 [pdf: changelog p41]; whether an exported CSV holds the text or
   the number is not documented.
 - **Bit fields** (`fuel/cutSource`, `ignition/corrections/source`, `fuel/corrections/source`, `dbw/errorFlags` ...)
   list bit numbers and several can be set at once [enum: eFuelCutSource]. Raw value = sum of 2^bit is [assumed]
@@ -61,7 +61,7 @@ Judge the data before the engine:
 | Trim acting | `fuel/shortTermTrim/state1` 1 to 5 [enum: eShortTermFuelTrimState] | a correction of 0 may mean blocked |
 | Warm | `sensors/clt` above the warm-up table's end | warm-up hides VE error |
 | No cut | `engine/cylinderCut` 0, `fuel/cutSource` 0 | a cut row is not a steady row |
-| Sensors healthy | every `.../diagnostics` 1 "OK" | value is a fail-safe constant |
+| Sensors healthy | every other `.../diagnostics` 1 "OK" | value is a fail-safe constant |
 
 ## 2. Reading why power or timing changed
 
@@ -411,9 +411,9 @@ Read the strategy's state first: negative = inactive or blocked with the reason,
   log paramlist ([protection.md](protection.md) section 11).
 - `boost/pressure` is kPa g, `sensors/map` kPa absolute; the overboost MAP limit is absolute.
 - Knock retard is not in `ignition/angle`; it is in `ignition/angle/cylinderN` [help: ignition#angle].
-- Rev limiter error sign: unsettled until a log shows it (section 3.1).
+- Rev limiter error sign: unsettled until a log shows it (3.1).
 - Renamed channels change CSV headers: `unexpectedMissingTeeth` became `syncLostCount`, "Rejected spikes" became
-  "Rejected pulses" (232.0), "Fully synced" became "Synced" (98.0) [pdf: changelog p8, p42].
+  "Rejected pulses" (232.0), "Fully synced" became "Synced" (client 98.0.1) [pdf: changelog p8, p42].
 - "Same as channel" exports keep each rate; their row alignment is not documented: state the export setting with every
   number [pdf: datamaster p41]. Data Master applies a time correction to EMU PRO logs since 2026.3
   [pdf: datamaster-changelog p1].

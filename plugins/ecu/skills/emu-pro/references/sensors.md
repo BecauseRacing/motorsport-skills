@@ -125,7 +125,7 @@ CAN modules: [shared-sensors.md](shared-sensors.md).
   [maps: Camaro Gen6 LT1 LT4]
 - The flex fuel sensor's fuel temperature is not copied automatically to the fuel temperature sensor; choose the "Flex
   fuel sensor" source there. [help: sensors#flexFuel/fuelTemperature]
-- IAT fed from a thermocouple, CAN or SENT is allowed (source 7 and 5); the oil temperature sensor on a digital PULS
+- IAT fed from a thermocouple, vehicle CAN stream or SENT is allowed (source 7, 4 and 5) [def: sensors/iat/source]; the oil temperature sensor on a digital PULS
   or TOLS signal uses a digital input. [def: sensors/oilTemp/digitalInput]
 
 ## 4. Pressure sensors, MAP and baro

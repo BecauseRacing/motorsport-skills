@@ -234,9 +234,9 @@ Dates are the entry dates. Entries marked F are firmware, C client.
 pump position sensor.
 
 **216.1 public, 2025-02-27** [pdf: changelog p19]: fixed random log corruption on USB flash logging of some units.
-**216.0.1 public 2025-01-23** (client, p20): GDI support is public and fully functional since 216.0.
-**216.0.2 beta 2025-02-07** (client): CANX and DBC compound/multiplexed streams and DBC units; VE Tuner with
-external lambda controllers.
+**216.0.1 public 2025-01-23**, client only [pdf: changelog p20]: GDI support is public and fully functional since 216.0.
+**216.0.2 beta 2025-02-07**, client only [pdf: changelog p19]: CANX and DBC compound/multiplexed streams
+and DBC units; VE Tuner with external lambda controllers.
 
 **216.0 public, 2025-01-16 (215.0 RC1, 2025-01-10)** [pdf: changelog p20]
 - F: default Ignition Latency 40 us for new projects (and the Ignition Latency unit typo corrected); Air
@@ -265,8 +265,8 @@ external lambda controllers.
 
 **116.2 beta 2024-11-29 and 116.2.1 public 2024-12-17** [pdf: changelog p24]
 - F: Lamborghini Gallardo 36-1-1-1-1; user element memory +10 percent; max Boost pressure target 10 bar; GPS speed
-  channel; Custom DC motor duty channel minimum -100 (was 0). C 116.2.1: project memory corruption when moving
-  or deleting user elements.
+  channel; Custom DC motor duty channel minimum -100 (was 0); H-bridge reinitialisation no longer causes a watchdog
+  reset (second fix after 115.2). C 116.2.1: project memory corruption when moving or deleting user elements.
 
 **115.2 and 115.0 experimental, 2024-10** [pdf: changelog p25]
 - F 115.0: H-bridge current limit now works (earlier versions always used 6.6 A); CO2 dome boost control; Toyota

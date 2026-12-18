@@ -346,5 +346,6 @@ images).
   returns to +12 V. [pdf: pinout16 p3], [pdf: wiring-4cyl p1]
 - Digital sensor on an analog GND or analog sensor on digital GND; grounds from sensors tied to chassis.
   [pdf: pinout16 p1]
-- Project for a PRO-8 that references Injector 9 to 16, Auxiliary 13 to 16 or H-bridge 4. [enum: eInjectorOutputIdx]
+- Project for a PRO-8 that references Injector 9 to 16, Ignition 9 to 12, Auxiliary 13 to 16 or H-bridge 4.
+  [enum: eInjectorOutputIdx]
 - Battery voltage channel below 6 V in a log: outside the stated operating range. [pdf: manual p4]

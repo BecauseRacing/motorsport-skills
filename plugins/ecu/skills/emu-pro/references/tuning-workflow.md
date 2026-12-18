@@ -167,7 +167,7 @@ VVT comes before VE because cam position changes airflow [assumed]; protections 
   ([fuel.md](fuel.md) section 6). Gear, wheel speed and clutch inputs when used ([drivetrain.md](drivetrain.md)).
 - Log key-on, engine off, 60 s: `sensors/map` equals `sensors/baroPress` and the day's pressure; `sensors/clt` and
   `sensors/iat` equal ambient on a cold engine; `sensors/oilPress` near 0 kPa g; `ecu/batteryVoltage` matches a meter;
-  every `.../diagnostics` 1 "OK" [enum: eSensorDiagnostics].
+  every `.../diagnostics` 1 "OK" [enum: eSensorDiagnostics], lambda 2, switches 0 "In use" [enum: eSwitchDiagnostics].
 - Done: no channel sitting on its fail-safe constant, no diagnostics below 0.
 
 ### 4. Pedal and throttle (DBW cars)
