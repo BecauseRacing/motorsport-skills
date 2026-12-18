@@ -165,8 +165,21 @@ From the help schematic [help: ignition#angle] (image `ignition/Ignition_schemat
   schematic, so where they enter is not documented. Their names suggest the corrections sum.
 - The help does not give the order of the additions; all are sums, so order matters only around the
   limits and the selector.
-- Flex fuel: no ignition correction vs ethanol exists in the definition. Use the Custom table with
-  `sensors/flexFuel/ethanolContent` on an axis [def: ignition/corrections/custom].
+- Different fuels: the 261.5 definition, help and Software Guide have no octane, RON or fuel quality setting and
+  no switchable table set or map switch function (searched for those terms). Only trace: the guide's CAN stream
+  bit OUTFLAGS4 bit 6 "BOOST MAP SET", "Current set of boost parameters" [pdf: guide p80]; no setting in the
+  definition selects such a set, so what drives that bit is not documented. What exists:
+  - Fuel side: `fuel/rail1/fuelType` plus ethanol content, fixed or from the flex sensor, and the %
+    correction `fuel/corrections/ethanolContent` ([fuel.md](fuel.md) section 4); boost target correction
+    `boost/target/corrFlexFuel` ([boost.md](boost.md)).
+  - Ignition: no correction vs ethanol exists. Use Custom with `sensors/flexFuel/ethanolContent` or a switch
+    channel on an axis [def: ignition/corrections/custom] [help: ignition#corrections/custom], or make Base 4D
+    (Ignition Angle Base, Lambda target Base and Boost Target Base were converted for 4D in 96.0)
+    [pdf: changelog p43]. A 4D Z axis on a discrete channel (for example a rotary switch, `switches/customRotarySwitch`,
+    4 of them) returns one slice without interpolation; a continuous one such as ethanol % interpolates between
+    slices [pdf: guide p31] [def: switches/customRotarySwitch].
+  - Knock: no fuel or ethanol setting; the threshold table defaults to ignition load x RPM
+    [def: knock/detection/threshold] ([knock.md](knock.md)).
 
 ## 7. Corrections, one by one
 

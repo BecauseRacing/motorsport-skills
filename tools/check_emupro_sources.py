@@ -37,6 +37,7 @@ from xml.etree import ElementTree as ET
 from repo import ROOT, ConfigError, report
 
 SKILL = ROOT / "plugins/ecu/skills/emu-pro"
+sys.dont_write_bytecode = True  # no __pycache__ in the skill's scripts folder
 sys.path.insert(0, str(SKILL / "scripts"))
 
 KINDS = ("help", "def", "enum", "logdef", "client", "pdf", "maps", "preset")

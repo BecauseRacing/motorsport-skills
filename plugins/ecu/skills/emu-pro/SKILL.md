@@ -80,7 +80,7 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 
 | The user wants | Do this |
 | --- | --- |
-| A base map or a new engine set up | `emupro_basemap.py list`, `rank`, `show`; then [base-map.md](references/base-map.md), `emupro_project.py pins` and `check`, and the first-start checklist |
+| A base map or a new engine set up | `emupro_basemap.py list`, `rank`, `show`; then [base-map.md](references/base-map.md), `emupro_project.py pins` and `check`, and the first-start checklist. Check the project's own variant, not the base map's description |
 | A project reviewed | Ask for engine, fuel, boost, coils, injectors and sensors. `info`, `check`, `pins`, then `origin` to find the base map it came from and `diff` against it: that shows what the last tuner did. Then the tables with `show`, judged for the fuel in the tank. Then "Red flags in a project" in [tuning-workflow.md](references/tuning-workflow.md) and "Flaws to look for" at the end of each subject file that applies |
 | A log explained, or a fault found | `emupro_log.py info` (check what the reader assumed), `match`, `events`, `clipped`, then [log-diagnosis.md](references/log-diagnosis.md), or [log-diagnosis-start.md](references/log-diagnosis-start.md) for no start, no sync, stalls and resets |
 | VE corrected from a log | [lambda.md](references/lambda.md) section 11 first: every step of the correction is [assumed]. Then `emupro_log.py ve` with the matching project |
@@ -93,6 +93,7 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 | A dash, keypad, module, PMU or OEM bus connected | [can.md](references/can.md), the `shared-can-*` files, [shared-pmu-adu.md](references/shared-pmu-adu.md), `emupro_can.py project` and `conflicts` |
 | A sequential, paddle shift or automatic gearbox | [gearshift.md](references/gearshift.md), [drivetrain.md](references/drivetrain.md) |
 | A light, pump, fan or custom logic | [outputs-custom.md](references/outputs-custom.md). The EMU PRO has no scripting language |
+| A function a script would do on another ECU (boost by gear, a custom limiter, a latch) | First the built-in correction tables in the subject file (boost, ignition, fuel, protection), then [outputs-custom.md](references/outputs-custom.md): logic, numbers, timers, custom tables |
 | Wiring or pin help | [pinouts.md](references/pinouts.md), [hardware.md](references/hardware.md) |
 
 Work the same way each time: **evidence, mechanism, change, test.** What does the file show?
@@ -142,7 +143,15 @@ are displayed values and option texts, and `row` and `col` count from zero in fi
 ```
 
 - `check` finds contradictions with the definition and inside the file, not a bad tune. A
-  clean result does not mean the calibration is right.
+  clean result does not mean the calibration is right. It does not check CAN IDs and frames:
+  run `emupro_can.py conflicts`. User CAN frames and the path of each receive channel are
+  listed by `emupro_can.py project`; `show FILE 'user/*'` lists all user elements.
+- A FILE can also be a base map named by its file name or a unique part of it, looked up in
+  the client's `Resources/Content/BASE_MAPS`.
+- `diff A B` prints each changed line as "A value -> B value".
+- `emupro_log.py clipped` skips channels resting at their own end stops; `--all` lists them
+  too. `ve` drops samples where the load sensor is clipped or fuel delivery is at a limit,
+  prints how many each exclusion removed, and ends with a verdict line.
 - `apply` writes the zip the way the shipped files are written, and an empty change list gives
   a byte-identical file. Whether the client checks anything more in a project is not
   documented, and no file written by `apply` has been loaded into a client yet: say so when
@@ -164,7 +173,8 @@ Read this before advising. Details and sources are in the linked files.
 - The axes of a table can be changed per table. The definition gives only the default: read
   the axis channel stored in the project. Every shipped base map changes some table axes.
 - Cells are stored with X running fastest. Axis values are raw values of the axis channel.
-- A base map manifest can name another variant than the project inside it. Trust the project.
+- A base map manifest can name another variant than the project inside it (B48, B58TU). Which
+  one the client uses on load is not documented: check the project's `variant` and run `check`.
 - An older project lacks settings added later and keeps names that were renamed since.
 
 **Defaults that act** ([protection.md](references/protection.md), [knock.md](references/knock.md))
@@ -189,6 +199,12 @@ Read this before advising. Details and sources are in the linked files.
 
 **Direct injection** ([gdi.md](references/gdi.md))
 - Several pump pressure settings use dividers of 0.5 and 2: a raw number is not bar.
+- With injector `type` 2 (GDI Driver), electrical data (boost, peak, hold) lives only in the driver, set in Light Client;
+  a preset lists it in plain text but does not set it. With a preset, `fuel/rail1/injSetup`
+  (flow, dead time, short pulse adder) is one encrypted block (gdi.md sections 3 and 6).
+- `fuel/rail1/injectionAngle/longInjectionBehavior` decides what happens when the pulse needs more
+  than the angle window: "Cylinder fuel cut", "Shorten injection" (runs lean; a log shows it as
+  "Direct injection too long" in the fuel corrections source) or "Execute long injection".
 - The Diesel Driver appears only in the 2026 catalogue. No setting, help page or manual for it
   exists in client 261.5.
 

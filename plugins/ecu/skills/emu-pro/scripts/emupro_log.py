@@ -12,8 +12,9 @@ Subcommands
   channels  FILE [PATTERN]          columns matched to definition ids, with unit, enum and min/mean/max
   stats     FILE [-c CH,..] [--where EXPR]
                                     min, mean, percentiles of channels where a condition holds
-  show      FILE [--at T | --where EXPR] [-c CH,..]
-                                    rows around a time, or rows where a condition holds
+  show      FILE [--at T] [--from T --to T] [--where EXPR] [--every S] [-c CH,..]
+                                    rows around a time, in a time window or where a condition holds
+                                    (the conditions combine); --every thins them to one row per S s
   events    FILE                    state changes and flags behind a cut or fault: RPM limiter state,
                                     cylinder cut source, fuel cut source, protection states, sync state
                                     and sync loss counter, check light source, DBW and sensor error
@@ -25,7 +26,10 @@ Subcommands
                                     section 11), and a changes JSON for emupro_project.py apply;
                                     leaves out samples with a clipped MAP, load or RPM beyond the
                                     table, or fuel delivery at a limit (duty, rail pressure, trims)
-  decode    ENUM VALUE              text of a value of a drop-down list or channel (no log needed)
+  decode    ENUM VALUE [--project P]
+                                    text of a value of a drop-down list or channel (no log needed); the
+                                    definition comes from the project's version, else --version, else
+                                    the newest, and is printed
   match     FILE --project P        does this log plausibly come from this project
 
 Examples
@@ -104,6 +108,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+sys.dont_write_bytecode = True  # no __pycache__ next to the skill scripts
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import emupro_defs as ed  # noqa: E402
@@ -243,9 +248,9 @@ def preset_ids(client: Path) -> List[str]:
 
 def make_context(args) -> Context:
     client = ed.client_of(args)
-    project = ed.open_selected(args.project) if getattr(args, "project", None) else None
+    project = ed.open_selected(args.project, client) if getattr(args, "project", None) else None
     defs = None
-    notes: List[str] = []
+    notes: List[str] = [project.resolved] if project is not None and project.resolved else []
     if client is not None:
         if project is not None:
             defs, more = ed.defs_for(client, project)
@@ -808,6 +813,7 @@ class Out:
 
     def __init__(self, args, log: Optional[Log] = None):
         self.args, self.lines, self.data = args, [f"note: {UNTESTED}"], {"untested": UNTESTED}
+        self.tail: List[str] = []   # printed after the notes (a verdict that must come last)
         if log is not None:
             self.lines.append(f"log: {log.path}, {log.n} rows, {fmt(log.time[-1] - log.time[0], 2)} s, "
                               f"{len(log.columns)} channel columns")
@@ -818,7 +824,7 @@ class Out:
             self.data["notes"] = notes
             print(json.dumps(ed.clean(self.data, 6), indent=1, ensure_ascii=False))
         else:
-            print("\n".join(self.lines + [f"note: {n}" for n in dict.fromkeys(notes)]))
+            print("\n".join(self.lines + [f"note: {n}" for n in dict.fromkeys(notes)] + self.tail))
 
 
 # ============================================================================ filter expressions
@@ -1084,23 +1090,36 @@ def cmd_stats(args) -> int:
     return 0
 
 
+def every(time: Sequence[float], idx: List[int], step: Optional[float]) -> List[int]:
+    """The first row in each step-wide slot counted from the first selected row. Slots, not the gap
+    to the last kept row: with a gap test, float sums (36.2 + 0.1 > 36.3) drop rows and the kept
+    rows drift off the requested grid."""
+    if not step or step <= 0 or not idx:
+        return idx
+    t0, kept, last = time[idx[0]], [], -1
+    for i in idx:
+        slot = math.floor((time[i] - t0) / step + 1e-6)
+        if slot > last:
+            kept.append(i)
+            last = slot
+    return kept
+
+
 def cmd_show(args) -> int:
+    if args.every is not None and not (math.isfinite(args.every) and args.every > 0):
+        die(f"--every {fmt(args.every)}: give a step of more than 0 s")
     ctx, log = load(args)
     cols = pick(ctx, log, args.channels, CORE)
+    mask = select(ctx, log, args)
     if args.at is not None:
-        mask = [abs(t - args.at) <= args.window for t in log.time]
-    else:
-        mask = select(ctx, log, args)
-    idx = [i for i, m in enumerate(mask) if m]
-    if args.every:
-        kept, last = [], -math.inf
-        for i in idx:
-            if log.time[i] - last >= args.every:
-                kept.append(i)
-                last = log.time[i]
-        idx = kept
+        mask = [m and abs(t - args.at) <= args.window for m, t in zip(mask, log.time)]
+    idx = every(log.time, [i for i, m in enumerate(mask) if m], args.every)
     o = Out(args, log)
-    o.lines.append(f"rows: {len(idx)}" + (f" (first {args.max_rows} shown)" if len(idx) > args.max_rows else ""))
+    span = [f"{fmt(log.time[idx[0]], 3)} to {fmt(log.time[idx[-1]], 3)} s"] if idx else []
+    if args.every:
+        span.append(f"one row per {fmt(args.every)} s")
+    o.lines.append(f"rows: {len(idx)}" + (f" ({', '.join(span)})" if span else "")
+                   + (f"; first {args.max_rows} shown (--max-rows)" if len(idx) > args.max_rows else ""))
     rows, data = [], []
     for i in idx[:args.max_rows]:
         cells = [value_text(ctx, c.cid, c.values[i]) if finite(c.values[i]) else "." for c in cols]
@@ -1394,15 +1413,19 @@ def load_sensor_clipped(ctx: Context, log: Log, load_type: Optional[str], warn: 
     return [finite(v) and any(abs(v - level) <= tol for level in levels) for v in log.held(c)]
 
 
-def delivery_masks(ctx: Context, log: Log, args, warn: List[str]) -> List[Tuple[str, List[bool]]]:
+def delivery_masks(ctx: Context, log: Log, args, warn: List[str]) -> List[Tuple[str, Optional[List[bool]]]]:
     """(reason, rows) where the fuel system is at a limit: injector duty near 100 %, a fuel correction
     source bit that names a limit ('too long'), rail pressure well below its target, or a short term
-    trim state at its maximum or minimum. Texts are read from the client's lists."""
+    trim state at its maximum or minimum. Texts are read from the client's lists. A None mask: the
+    check could not run (its channel is not logged)."""
     H, out = log.held, []
     duty = [c for c in log.columns if re.fullmatch(r"fuel/rail\d+/injDutyCycle\w*", c.cid)]
     for c in duty:
         out.append((f"injector duty {fmt(args.max_duty)} % or more ({c.cid}) [assumed]",
                     [finite(v) and v >= args.max_duty for v in H(c)]))
+    if not duty:
+        out.append((f"injector duty {fmt(args.max_duty)} % or more (fuel/railN/injDutyCycleAvg or Max not logged)",
+                    None))
     src, pl = col(log, "fuel/corrections/source"), ctx.paramlist("fuel/corrections/source")
     bits = {b: o.name for b, o in pl.options.items() if re.search(r"too long|limit", o.name, re.I)} if pl else {}
     if src is not None and bits:
@@ -1547,16 +1570,25 @@ def cmd_ve(args) -> int:
         warn.append("long term trim is enabled in the project and its correction is not logged: results are biased "
                     "by the learned values [pdf: howto-ve p6]")
     # --- filters, each with its basis
-    excluded: Dict[str, int] = {}
+    excluded: Dict[str, int] = {}       # rows a check removed that no earlier check had removed
+    flagged: Dict[str, Optional[int]] = {}   # rows a check flags on its own; None: not checked
     keep = [True] * log.n
 
-    def drop(name: str, mask: Sequence[bool]) -> Sequence[bool]:
-        cnt = 0
+    def drop(name: str, mask: Optional[Sequence[bool]]) -> Optional[Sequence[bool]]:
+        """Remove the rows of mask; None (the check could not run) is listed as not checked."""
+        if mask is None:
+            flagged.setdefault(name, None)
+            excluded.setdefault(name, 0)
+            return None
+        cnt = alone = 0
         for i, bad in enumerate(mask):
-            if bad and keep[i]:
-                keep[i] = False
-                cnt += 1
+            if bad:
+                alone += 1
+                if keep[i]:
+                    keep[i] = False
+                    cnt += 1
         excluded[name] = excluded.get(name, 0) + cnt
+        flagged[name] = (flagged.get(name) or 0) + alone
         return mask
 
     def enum_filter(cid: str, name: str, ok: Callable[[int], bool], missing: str = "") -> None:
@@ -1564,13 +1596,14 @@ def cmd_ve(args) -> int:
         if c is None:
             if missing:
                 warn.append(missing)
+            drop(name, None)
             return
         drop(name, [not (finite(v) and ok(int(v))) for v in H(c)])
 
     st = col(log, "engine/state")
     run_val = option_value(ctx.paramlist("engine/state"), "Running")
-    if st is not None and run_val is not None:
-        drop("engine not Running (cranking, stopped) [enum: eEngineState]", [v != run_val for v in H(st)])
+    drop("engine not Running (cranking, stopped) [enum: eEngineState]",
+         [v != run_val for v in H(st)] if st is not None and run_val is not None else None)
     # load and RPM beyond the VE table: the edge cells would absorb an error they do not cause
     high = xs[0] + 0.75 * (xs[-1] - xs[0])  # high load: the top quarter of the load axis [assumed]
     high_rows = [i for i in range(log.n) if keep[i] and finite(x_l[i]) and x_l[i] >= high]
@@ -1579,17 +1612,17 @@ def cmd_ve(args) -> int:
     beyond = drop("load or RPM beyond the ends of the VE table axes",
                   [not (finite(a) and finite(b) and xs[0] <= a <= xs[-1] and ys[0] <= b <= ys[-1])
                    for a, b in zip(x_l, y_l)])
-    lost = sum(1 for i in high_rows if beyond[i] or clipped_rows[i])
+    lost = sum(1 for i in high_rows if beyond[i] or (clipped_rows is not None and clipped_rows[i]))
     if high_rows and lost / len(high_rows) >= 0.2:
         warn.append(f"{lost} of {len(high_rows)} high-load samples (load {fmt(high)} or more) removed because the "
                     f"load sensor is clipped or the load is beyond the table: the fuel error at high load cannot be "
                     f"attributed to VE from this log")
     limited = [(name, drop(name, mask)) for name, mask in delivery_masks(ctx, log, args, warn)]
-    hits = {name: excluded[name] for name, _ in limited if excluded[name]}
+    hits = {name: (excluded[name], flagged[name]) for name, mask in limited if mask is not None and flagged[name]}
     if hits:
-        warn.append(f"fuel delivery at a limit in {sum(hits.values())} sample(s) the VE estimate would otherwise "
-                    f"use ({'; '.join(f'{k}: {v}' for k, v in hits.items())}): excluded, the fuel error there is not a "
-                    f"VE error")
+        warn.append(f"fuel delivery at a limit in {sum(r for r, _ in hits.values())} sample(s) the VE estimate would "
+                    f"otherwise use ({'; '.join(f'{k}: {r} removed, {f} flagged' for k, (r, f) in hits.items())}): "
+                    f"excluded, the fuel error there is not a VE error")
     lam_ids = [1, 2] if n == "avg" else [int(n)]
     for k in lam_ids:
         ok = option_value(ctx.paramlist(f"sensors/lambda{k}/diagnostics"), "OK")
@@ -1627,10 +1660,12 @@ def cmd_ve(args) -> int:
               for i, v in enumerate(H(film))])
     else:
         warn.append("fuel/film/state not logged: film transients not removed")
+        drop("fuel film active and film corrections not near 0 [enum: eFuelFilmState]", None)
     for cid, name in (("engine/cylinderCut", "cylinders cut"), ("fuel/cutSource", "fuel cut [enum: eFuelCutSource]")):
         c = col(log, cid)
         if c is None:
             warn.append(f"{cid} not logged: {name} samples not removed")
+            drop(name, None)
         else:
             drop(name, [not finite(v) or v != 0 for v in H(c)])
     src = col(log, "fuel/corrections/source")
@@ -1643,13 +1678,15 @@ def cmd_ve(args) -> int:
              [not finite(v) or int(v) & ~mask_ok != 0 for v in H(src)])
     else:
         warn.append("fuel/corrections/source not logged: samples with other fuel corrections are kept")
+        drop("other fuel corrections active (after-start, warm-up, knock, launch ...) [enum: eFuelCorrectionSource]",
+             None)
     vsrc = col(log, "engine/volumetricEff/correctionsSource")
     if vsrc is not None:
         drop("VE corrections active (switched VVT adder is inside the logged VE) [assumed, lambda.md section 11]",
              [finite(v) and v != 0 for v in H(vsrc)])
     clt = col(log, "sensors/clt")
-    if clt is not None:
-        drop(f"coolant below {fmt(args.min_clt)} C [assumed]", [not finite(v) or v < args.min_clt for v in H(clt)])
+    drop(f"coolant below {fmt(args.min_clt)} C [assumed]",
+         [not finite(v) or v < args.min_clt for v in H(clt)] if clt is not None else None)
     # transients: rates within the trim limits, then the recovery delay
     rpm_rate_max = project_value(ctx, "fuel/shortTermTrim/engRpmRateMax") if args.rpm_rate is None else args.rpm_rate
     load_rate_max = (project_value(ctx, "fuel/shortTermTrim/engLoadRateMax") if args.load_rate is None
@@ -1679,6 +1716,12 @@ def cmd_ve(args) -> int:
                     f"{fmt(shift)} s "
                     f"later (--delay) [pdf: howto-ve p5]")
     times = log.time
+    later = [bisect.bisect_left(times, t + shift) for t in times] if shift else list(range(log.n))
+    if shift:
+        drop(f"lambda {fmt(shift)} s later (--delay) past the end of the log or not a number",
+             [j >= log.n or not finite(lamv[j]) for j in later])
+    weights = [(cell_weights(xs, a), cell_weights(ys, b)) for a, b in zip(x_l, y_l)]
+    drop("no VE table cell for the load or RPM (not a number)", [cx is None or cy is None for cx, cy in weights])
     # --- accumulate per cell (bilinear weights)
     rows_n, cols_n = len(ys), len(xs)
     wsum = [[0.0] * cols_n for _ in range(rows_n)]
@@ -1687,18 +1730,11 @@ def cmd_ve(args) -> int:
     for i in range(log.n):
         if not keep[i]:
             continue
-        j = i
-        if shift:
-            j = bisect.bisect_left(times, times[i] + shift)
-            if j >= log.n or not finite(lamv[j]):
-                continue
-        lm = lamv[j]
+        lm = lamv[later[i]]
         stt_v = sttv[i] if finite(sttv[i]) else 0.0
         ltt_v = lttv[i] if finite(lttv[i]) else 0.0
         factor = (lm / tgt[i]) * (1 + args.stt_sign * stt_v / 100) * (1 + ltt_v / 100)
-        cx, cy = cell_weights(xs, x_l[i]), cell_weights(ys, y_l[i])
-        if cx is None or cy is None:
-            continue
+        cx, cy = weights[i]
         used += 1
         for r, wr in cy:
             for cc, wc in cx:
@@ -1708,15 +1744,22 @@ def cmd_ve(args) -> int:
     o.lines.append(f"table: {table_path} ({mode if args.bank == 2 else 'base'}), {rows_n} x {cols_n}, X "
                    f"{ax_x.channel}, Y {ax_y.channel}; lambda {n}, STT {stt.cid if stt else 'not logged'}, VE_used "
                    f"{ve_id}, target {target.cid}{' (delayed by the trim lambda delay)' if delayed else ''}")
-    o.lines.append(f"samples: {log.n} rows, {used} used; excluded (first reason only):")
-    o.lines += [f"  {cnt:>7}  {name}" for name, cnt in excluded.items() if cnt]
-    o.lines += [f"warning: {w}" for w in warn]
+    o.lines.append(f"samples: {log.n} rows, {used} used. Exclusions, each counted separately: 'flagged' = rows the "
+                   f"check flags on its own, 'removed' = rows no earlier check had removed; '-' = not checked:")
+    o.lines.append(f"  {'flagged':>7}  {'removed':>7}  exclusion")
+    o.lines += [f"  {'-' if flagged.get(name) is None else flagged[name]:>7}  "
+                f"{'-' if flagged.get(name) is None else cnt:>7}  {name}" for name, cnt in excluded.items()]
     layers, _, _ = tbl.shape
+    if layers > 1:
+        warn.append(f"{table_path} has {layers} layers; only layer z=0 is proposed")
+    o.lines += [f"warning: {w}" for w in warn]
     cells, rows_out = [], []
+    thin = small = 0
     for r in range(rows_n):
         for cc in range(cols_n):
             w = wsum[r][cc]
             if w < args.min_samples:
+                thin += w > 0
                 continue
             f = fsum[r][cc] / w
             cur = item.display(tbl.cell(0, r, cc)) if item else tbl.cell(0, r, cc)
@@ -1732,6 +1775,7 @@ def cmd_ve(args) -> int:
                 new_v = cur + max(-lim, min(lim, new_v - cur))
                 pct_change = (new_v / cur - 1) * 100 if cur else NAN
             if abs(pct_change) < args.min_change:
+                small += 1
                 continue
             raw, shown = item.raw_value(new_v) if item else (round(new_v), new_v)
             cells.append({"row": r, "col": cc, "z": 0, "value": round(shown, 6)})
@@ -1743,8 +1787,6 @@ def cmd_ve(args) -> int:
     if rows_out:
         o.lines.append(table(rows_out, ["Y (row)", "X (col)", "samples", "current", "computed", "proposed",
                                         "change" if not table_path.endswith("bank2Corr") else "change pts"]))
-    if layers > 1:
-        warn.append(f"{table_path} has {layers} layers; only layer z=0 is proposed")
     changes = {"title": f"VE from {Path(log.path).name} (emupro_log.py ve, untested reader)",
                "changes": [{"path": table_path, "cells": cells,
                             "reason": "lambda / target x trims, lambda.md section 11; every step assumed"}]}
@@ -1757,7 +1799,17 @@ def cmd_ve(args) -> int:
         with open(out, "x", encoding="utf-8") as fh:
             json.dump(changes, fh, indent=1)
         o.lines.append(f"wrote {out}: emupro_project.py apply {args.project} {out} -o NEW.emupro --client DIR")
-    o.data.update({"table": table_path, "used": used, "excluded": excluded, "warnings": warn, "changes": changes})
+    if cells:
+        verdict = f"verdict: {len(cells)} cells changed"
+    else:
+        why = [f"{small} cell(s) with enough samples changed less than {fmt(args.min_change)} %"] if small else []
+        why += [f"{thin} cell(s) with fewer than {fmt(args.min_samples)} weighted samples"] if thin else []
+        verdict = "verdict: no usable VE change in this log" + (f" ({'; '.join(why)})" if why else
+                                                                 " (no samples left after the exclusions)")
+    o.tail.append(verdict)
+    o.data.update({"table": table_path, "used": used, "excluded": excluded, "flagged": flagged, "warnings": warn,
+                   "changes": changes, "cells_below_min_change": small, "cells_below_min_samples": thin,
+                   "verdict": verdict})
     o.done(ctx, log)
     return 0
 
@@ -1780,7 +1832,19 @@ def cell_weights(axis: List[float], v: float) -> Optional[List[Tuple[int, float]
 
 def cmd_decode(args) -> int:
     client = ed.client_of(args, "option texts are read from the client's definition files")
-    defs = ed.load(client, args.version or ed.newest_key(client))
+    if args.project and args.version:
+        die("give --project or --version, not both")
+    if args.project:
+        project = ed.open_selected(args.project, client)
+        defs, notes = ed.defs_for(client, project)
+        notes = ([project.resolved] if project.resolved else []) + notes
+        why = (f"from project version {project.version} of {project.label()}" if project.version
+               else f"the newest; {project.label()} has no version attribute")
+    else:
+        defs = ed.load(client, args.version or ed.newest_key(client))
+        notes = list(defs.notes)
+        why = (f"from --version {args.version}" if args.version else
+               "the newest in the client; give --project or --version for a log from older firmware")
     name = args.enum
     pl = defs.paramlist(name)
     where = name
@@ -1794,8 +1858,10 @@ def cmd_decode(args) -> int:
     except ValueError:
         die(f"value '{args.value}' is not a number")
     kind = "bit field" if pl.bitfield else "list"
-    lines = [f"note: {UNTESTED}", f"{where}, definition project0_{defs.key}.xml, {kind}"]
-    data: dict = {"untested": UNTESTED, "list": pl.name, "value": v}
+    lines = [f"note: {UNTESTED}"] + [f"note: {n}" for n in dict.fromkeys(notes)]
+    lines += [f"definition used: project0_{defs.key}.xml ({why})", f"{where}, {kind}"]
+    data: dict = {"untested": UNTESTED, "list": pl.name, "value": v, "definition": f"project0_{defs.key}.xml",
+                  "definition_source": why, "notes": list(dict.fromkeys(notes))}
     if pl.bitfield:
         named, rest = pl.bits(v)
         bits = [(b, o.name) for b, o in named]
@@ -1951,7 +2017,8 @@ def build_parser() -> argparse.ArgumentParser:
     logargs = argparse.ArgumentParser(add_help=False)
     logargs.add_argument("file", help="CSV exported by Data Master or the EMU PRO client")
     logargs.add_argument("--project", metavar="FILE",
-                         help="project the log was recorded with (#TEXT inside a base map)")
+                         help="project the log was recorded with (#TEXT inside a base map); with --client a "
+                              "shipped base map name or a unique part of it (S54B32) also works")
     logargs.add_argument("--version", help="definition version when there is no --project (0.261.5 or 261_05)")
     logargs.add_argument("--rate", type=float, help="Hz to assume when there is no time column (default 10)")
     logargs.add_argument("--values", choices=("auto", "shown", "raw"), default="auto",
@@ -1985,9 +2052,9 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--from", dest="t_from", type=float, help="start time s")
         p.add_argument("--to", dest="t_to", type=float, help="end time s")
         if name == "show":
-            p.add_argument("--at", type=float, help="time s to show rows around")
+            p.add_argument("--at", type=float, help="time s to show rows around (combined with --from, --to and --where)")
             p.add_argument("--window", type=float, default=1.0, help="s either side of --at (default 1)")
-            p.add_argument("--every", type=float, help="at most one row per this many s")
+            p.add_argument("--every", type=float, help="one row per this many s, on a grid from the first selected row")
             p.add_argument("--max-rows", type=int, default=60)
     p = add("events", "state changes and flags behind cuts and faults, decoded from the client's lists",
             "emupro_log.py events run.csv --client DIR", cmd_events)
@@ -2039,6 +2106,8 @@ def build_parser() -> argparse.ArgumentParser:
                        epilog="example: emupro_log.py decode eFuelCutSource 130 --client DIR")
     p.add_argument("enum", help="list name (eFuelCutSource) or channel id (fuel/cutSource)")
     p.add_argument("value")
+    p.add_argument("--project", metavar="FILE", help="take the definition version from this project (FILE or "
+                   "BASEMAP#NAME), as the other subcommands do")
     p.add_argument("--version", help="definition version (default the newest)")
     p.set_defaults(func=cmd_decode)
     return ap

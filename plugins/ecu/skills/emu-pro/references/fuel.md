@@ -189,6 +189,32 @@ Struct `fuel/rail1/injSetup` (same for rails 2 and 3; rail 2/3 `type` max is 1) 
   "Bosch 0 280 150 431 {352ccm} [@3bar@348ccm]") [client: Xml/PRO/sensors.xml]. No help item, guide page or definition
   entry refers to it, and the meaning of the 12 values (breakpoints, units) is not documented. Do not convert them
   into the dead time table without a test.
+
+Changing injectors: what in `fuel/railN/injSetup` (menu Fuel / Rail N / Injectors / Setup [pdf: howto-gdi p12]) belongs
+to the injector, so changes with it:
+- `refFlow` (or `refFlowL` per `refFlowUnit`): flow of one injector fully open; `refPressure`: the pressure that flow
+  was stated at. Enter them as one pair from the same data point [help: fuel#rail1/injSetup/refFlow]
+  [help: fuel#rail1/injSetup/refPressure]. One point is enough, the ECU computes flow at other pressures [pdf: howto-gdi p12].
+- `deadTime`, the whole table: output on, injector still closed [help: fuel#rail1/injSetup/deadTime]. For DI it depends
+  on differential pressure, not on supply voltage; the how-to has the default X axis (battery voltage) changed to
+  fuel high pressure [pdf: howto-gdi p13] [def: fuel/rail1/injSetup/deadTime]. No decoded port injector data exists
+  (the `sensors.xml` list above is undecoded).
+- `shortPulseAdder`: opening non-linearity [help: fuel#rail1/injSetup/shortPulseAdder]. The GDI how-to has it depend on
+  effective pulse width and fuel pressure, set on a running engine after dead time and flow are known: change lambda
+  target, fuel pressure or injection count in open loop and correct where lambda leaves target [pdf: howto-gdi p14].
+  A port injector procedure is not documented.
+- `fuelVolMin`: smallest volume the injector delivers reliably; a smaller command is raised to it
+  [help: fuel#rail1/injSetup/fuelVolMin]. `peakCurr`, `peakTime`, `holdCurr`, `pwmFreq` are shown
+  only for `type` 1 "Peak and hold" [help: fuel#rail1/injSetup/peakCurr] [def: struct eFuelInjectorSetup]; with
+  type 2 "Boost, peak, hold - GDI Driver" the currents are set in the driver ([gdi.md](gdi.md) section 3).
+- Preset (DI, rail 1 only): the preset fills the setup with encrypted data and hides the fields; "(Custom)" makes
+  them editable again for another injector [help: fuel#rail1/injSetup/preset]. Whether the hidden values carry over
+  to Custom is not documented. GDI Driver currents and times from the preset description go into Light Client by
+  hand ([gdi.md](gdi.md) section 6). Flow, dead time and short pulse adder also feed the DI pump feed forward
+  [pdf: howto-gdi p19].
+- VE and lambda target are not injector data in the section 1 chain, so they need no rescaling [assumed]; confirm
+  with lambda against target after the change.
+
 - `fuel/railN/injOutputs` assigns an output to each cylinder: 0 "None", 11-26 "Injector 1"-"Injector 16"
   [enum: eInjectorOutputIdx]. Diagnostic override `diagInjPwOverride` with "Fixed injector pulse width" (ms, /100)
   forces a pulse for tests [def: fuel/rail1/diagInjPwOverride/diagInjPw].
@@ -241,14 +267,14 @@ Low-pressure pump `outputs/fuelPump` [def: outputs/fuelPump/mode] [help: outputs
 - `fuel/stagedInj` shows only with `railsCount` 2 or more. `mode` (`eStagedInjMode`): 0 "Automatic" (default, since
   212.0), 1 "Split weight tables" [def: fuel/stagedInj/mode] [enum: eStagedInjMode] [pdf: changelog p23].
 - Split weight tables: rail share = its weight / sum of weights; weights 10 and 2 give 83 % / 17 %
-  [help: fuel#stagedInj/mode]. `stagedInj/railN/splitWeight`: /10, 0-25.5, default 0, X RPM (1000, 8000)
+  [help: fuel#stagedInj/mode]. `fuel/stagedInj/railN/splitWeight`: /10, 0-25.5, default 0, X RPM (1000, 8000)
   [def: fuel/stagedInj/rail1/splitWeight]. "Rail activate threshold" (/10, default 1.0) and "Rail deactivate
   threshold" (0.9) show in this mode; unit and meaning are not documented [def: fuel/stagedInj/railActiveThreshold].
 - Automatic: `fuel/stagedInj/rail1/dcMax` "Duty cycle max", %, /2, 0-100, default 80 %; Rail 2 has its own only with
   3 rails, Rail 3 none [def: fuel/stagedInj/rail1/dcMax] [def: fuel/stagedInj/rail2/dcMax]. The help has no text for
   Automatic mode: that the next rail takes the fuel above this duty is [assumed] from the name. Test: log
   `injDutyCycleMax` and `fuelPercent` of each rail through a full-load pull.
-- `stagedInj/railN/fuelPercent` ("Fuel percent average", %) shows each rail's share; the definition gives it log rate
+- `fuel/stagedInj/railN/fuelPercent` ("Fuel percent average", %) shows each rail's share; the definition gives it log rate
   `freq="0"` (check that it is logged) [help: fuel#stagedInj/rail1/fuelPercent] [def: fuel/stagedInj/rail1/fuelPercent].
 - Each rail has its own injector setup, injection angle (since 212.0) and outputs [pdf: changelog p23].
 - Since 219.0 fuel film stays on when staging switches Rail 1 off [pdf: changelog p18]. GDI with port injection

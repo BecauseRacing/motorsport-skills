@@ -197,7 +197,7 @@ VVT comes before VE because cam position changes airflow [assumed]; protections 
 ### 6. Injectors, fuel basics, GDI
 - Set: rails, fuel type and ethanol content, injector type, reference flow and pressure, dead time (battery voltage x
   differential pressure), short pulse adder, regulator model, outputs per cylinder, injection angle, load types
-  ([fuel.md](fuel.md) sections 2-8). GDI in the vendor order: wiring, Light Client, ECU sensors, measured pump data,
+  ([fuel.md](fuel.md) sections 2-8; injector swap: "Changing injectors" in section 5). GDI in the vendor order: wiring, Light Client, ECU sensors, measured pump data,
   then tuning [pdf: howto-gdi p6]; Rail 1 type, injector type 2, pump system type, displacement, delivery angle table,
   first lobe TDC offset, pressure max, cranking behaviour ([gdi.md](gdi.md) sections 5-12).
 - Log: `fuel/rail1/injDiffPressure` against `sensors/map` and `sensors/fuelPress` with the pump primed. GDI:

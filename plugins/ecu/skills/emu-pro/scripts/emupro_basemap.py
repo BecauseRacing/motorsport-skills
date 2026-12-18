@@ -19,7 +19,8 @@ Base maps are read from <client>/Resources/Content/BASE_MAPS; --folder adds anot
 A .emupro-basemap is a zip: manifest.xml, description.td, one or more .emupro projects (zips
 themselves), optional .emupropart files (plain XML) and add-on device files (GDI Driver, Gateway
 Lite). The manifest's variants attribute and the variant attribute of the project inside can
-differ; both are printed. Base map values are what ECUMaster shipped for one car, not
+differ; both are printed, with a line saying that which one the client uses on load is not
+documented (Software Guide p7-p8). Base map values are what ECUMaster shipped for one car, not
 recommendations.
 
 Injector presets (.emupropreset-Injector) hold their values as <encrypted data>. Only the
@@ -39,6 +40,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
+sys.dont_write_bytecode = True  # no __pycache__ next to the skill scripts
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import emupro_defs as ed  # noqa: E402
@@ -207,6 +209,16 @@ def summary(m: BaseMap) -> List[str]:
     return lines
 
 
+def variant_note(m: BaseMap, f: ProjectFacts) -> Optional[str]:
+    """One line when the manifest's variants and the project's variant attribute differ."""
+    manifest, project = m.device.get("variants", ""), f.variant
+    if not manifest or not project or manifest == project:
+        return None
+    named = f"PRO-{manifest}" if manifest in ("8", "16") else f"variants {manifest}"
+    return (f"variant: manifest says {named}, project says variant {project}; which one the client uses on load is "
+            f"not documented [pdf: guide p7-p8], check with emupro_project.py check")
+
+
 def facts_lines(m: BaseMap) -> List[str]:
     out = []
     for f in m.facts:
@@ -214,10 +226,11 @@ def facts_lines(m: BaseMap) -> List[str]:
             out.append(f"  {f.member}: {f.error}")
             continue
         disp = f"{ed.fmt_number(f.displacement)} {f.displacement_unit}" if f.displacement is not None else "-"
-        out.append(f"  {f.member}: project version {f.version}, variant {f.variant or '-'}"
-                   + (f" (manifest says {m.device.get('variants')})" if m.device.get("variants") and f.variant
-                      and f.variant != m.device.get("variants") else "")
-                   + f", {f.cylinders or '-'} cylinders, {disp}")
+        out.append(f"  {f.member}: project version {f.version}, variant {f.variant or '-'}, "
+                   f"{f.cylinders or '-'} cylinders, {disp}")
+        note = variant_note(m, f)
+        if note:
+            out.append(f"    {note}")
         if f.firing:
             out.append(f"    firing order: {', '.join(f.firing)}")
         for path_id, label in TEXT_FACTS.items():
@@ -316,6 +329,9 @@ def cmd_rank(args) -> int:
     for score, m, f, notes in rows[:args.top]:
         print(f"{score:4.1f}  {m.name} :: {f.member}")
         print("      " + "; ".join(notes))
+        note = variant_note(m, f)
+        if note:
+            print(f"      {note}")
     if ed.client_of(args) is None:
         print("note: no --client: option texts (firing order, engine type, trigger) not looked up")
     print("Base map values are what ECUMaster shipped for one car, not recommendations.")

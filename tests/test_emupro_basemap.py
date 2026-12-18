@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+sys.dont_write_bytecode = True  # no __pycache__ in the skill's scripts folder
 SCRIPTS = Path(__file__).resolve().parent.parent / "plugins/ecu/skills/emu-pro/scripts"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -38,7 +39,9 @@ class BasemapTest(unittest.TestCase):
         self.assertIn("project: A -> A/A_Base.emupro + parts Vehicle\\Car", out)
         self.assertIn("option Gearbox: Manual (Manual_v1)", out)
         self.assertIn("add-on device: Helper Box firmware 2.0", out)
-        self.assertIn("variant 8 (manifest says 16), 4 cylinders, 2000 ccm", out)
+        self.assertIn("variant 8, 4 cylinders, 2000 ccm", out)
+        self.assertNotIn("(manifest says", out)
+        self.assertEqual(out.count("variant: manifest says PRO-16, project says variant 8"), 2)  # one per project
         self.assertIn("firing order: Cyl 1, Cyl 3, Cyl 4, Cyl 2", out)
         self.assertIn("rail 1 injection: Manifold", out)
 
@@ -88,6 +91,30 @@ class BasemapTest(unittest.TestCase):
             code, out = self.run_tool("list", "--client", self.client)
         self.assertEqual(code, 2, out)
         self.assertIn("member manifest.xml larger than", out)
+
+    def test_variant_mismatch_line(self):
+        line = ("variant: manifest says PRO-16, project says variant 8; which one the client uses on load is not "
+                "documented [pdf: guide p7-p8], check with emupro_project.py check")
+        for args in (("list",), ("show", "four"), ("rank", "--variant", "8")):
+            code, out = self.run_tool(*args, "--client", self.client)
+            self.assertEqual(code, 0, out)
+            self.assertIn(line, out, args)
+            self.assertNotIn("project decides", out)
+        m = tool.BaseMap(Path("x"), {}, "", {"variants": "8"}, "", [], [], [], "", [])
+        self.assertIsNone(tool.variant_note(m, tool.ProjectFacts("p", variant="8")))
+        self.assertIsNone(tool.variant_note(m, tool.ProjectFacts("p", variant="")))
+
+    def test_script_writes_no_bytecode(self):
+        import shutil
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("emupro_basemap.py", "emupro_defs.py"):
+                shutil.copy(SCRIPTS / name, d)
+            env = {k: v for k, v in __import__("os").environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
+            run = subprocess.run([sys.executable, str(Path(d) / "emupro_basemap.py"), "--help"], env=env,
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertFalse((Path(d) / "__pycache__").exists())
 
 
 if __name__ == "__main__":

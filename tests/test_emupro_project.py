@@ -13,9 +13,97 @@ from unittest import mock
 SCRIPTS = Path(__file__).resolve().parent.parent / "plugins/ecu/skills/emu-pro/scripts"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.dont_write_bytecode = True  # no __pycache__ in the skill's scripts folder
 
 import emupro_project as tool  # noqa: E402
-from test_emupro_defs import PROJECT, build_client, run_tool, zip_project  # noqa: E402
+from test_emupro_defs import DEFINITION, PROJECT, build_client, run_tool, zip_project  # noqa: E402
+
+# Manifold pressure sensor, boost and lambda guard in the layout of the 261.5 definition. The option
+# texts the check rule matches (Sensor, Disabled, CO2 dome pressure target, Manifold boost pressure,
+# Standard pressure) are the vendor's; the rest is made up.
+MAP_BOOST_DEFS = DEFINITION.replace(
+    '<scope name="Sensors" id="sensors">', '''<scope name="Sensors" id="sensors">
+      <scope name="Manifold pressure" id="map">
+        <channel name="Value" id="^" type="u16" divider="10" unit="kPa"/>
+        <variable name="Source" id="source" type="eMapSourceT" default="0"/>
+        <variable name="Sensor" id="sensor" type="eMapSensorT"/>
+      </scope>''').replace(
+    '<scope name="Fuel" id="fuel">', '''<scope name="Boost" id="boost">
+      <variable name="Mode" id="mode" type="eBoostModeT"/>
+      <scope name="Pressure" id="pressure">
+        <variable name="Reference" id="reference" type="eBoostRefT" default="0"/>
+      </scope>
+      <scope name="Target" id="target">
+        <variable name="Base type" id="baseType" type="eBoostTypeT" default="0"/>
+        <scope name="Pressure" id="pressure">
+          <table name="Base" id="base" type="u16" divider="10" unit="kPa g" min="0" max="10000" default="0"
+                 xBins="engine/rpm"/>
+        </scope>
+      </scope>
+      <group name="Overboost" id="groupOver">
+        <variable name="Enable" id="protectEnable" type="bool" default="1"/>
+        <variable name="Limit" id="protectMAPLimit" type="u16" divider="10" unit="kPa" min="0" max="7000" default="2500"/>
+        <control>protectEnable: protectMAPLimit</control>
+      </group>
+      <control> mode!=DISABLED: target groupOver </control>
+    </scope>
+    <scope name="Fuel" id="fuel">''').replace(
+    '<variable name="Displacement"', '''<scope name="Protection" id="protection">
+        <variable name="Guard on" id="lambdaGuardEnable" type="bool" default="0"/>
+        <variable name="Guard MAP min" id="lambdaGuardMapMin" type="u16" unit="kPa" min="0" max="1500" default="100"/>
+      </scope>
+      <variable name="Displacement"''').replace(
+    '<struct name="eAnalogRes">', '''<struct name="eMapSensorT">
+      <variable name="Input" id="input" type="eAnalogInputIdx"/>
+      <channel name="Voltage" id="voltage" type="u16" divider="819" unit="V"/>
+      <table name="Calibration" id="calibration" type="u16" divider="10" unit="kPa" min="0" max="12000" default="1000"
+             xBins="sensors/map/sensor/voltage"/>
+      <control>input!=0: calibration voltage</control>
+    </struct>
+    <struct name="eAnalogRes">''').replace(
+    '<paramlist name="eCutMode" type="u8">', '''<paramlist name="eMapSourceT"><item name="Sensor" value="0"/>
+      <item name="Estimate" value="1"/></paramlist>
+    <paramlist name="eBoostModeT"><item name="Disabled" value="0"/><item name="Solenoid" value="1"/>
+      <item name="CO2 dome pressure target" value="4"/></paramlist>
+    <paramlist name="eBoostRefT"><item name="Standard pressure" value="0"/><item name="Baro sensor" value="1"/></paramlist>
+    <paramlist name="eBoostTypeT"><item name="Manifold boost pressure" value="0"/>
+      <item name="Turbospeed" value="2"/></paramlist>
+    <paramlist name="eCutMode" type="u8">''')
+
+
+def map_boost_project(limit=3000, top=2600, target="1000 1750", mode=1, reference=0, source=0, guard_on=0,
+                      guard_min=100, protect=1) -> str:
+    """PROJECT with a MAP sensor calibration ending at `top` (raw, kPa x 10), boost and lambda guard."""
+    return PROJECT.replace('''<scope id="sensors">''', f'''<scope id="sensors">
+      <variable id="map" type="eMap">
+        <variable id="source" value="{source}" type="eMapSourceT"/>
+        <variable id="sensor" type="eMapSensorT">
+          <variable id="input" value="11" type="eAnalogInputIdx"/>
+          <table id="calibration" type="u16">
+            <x size="2" signed="0" channel="sensors/map/sensor/voltage" data="328 3809"/>
+            <v data="150 {top}"/>
+          </table>
+        </variable>
+      </variable>''').replace('''<scope id="fuel">''', f'''<scope id="boost">
+      <variable id="mode" value="{mode}" type="eBoostModeT"/>
+      <variable id="pressure" type="eP"><variable id="reference" value="{reference}" type="eBoostRefT"/></variable>
+      <variable id="target" type="eT">
+        <variable id="baseType" value="0" type="eBoostTypeT"/>
+        <variable id="pressure" type="eP">
+          <table id="base" type="u16">
+            <x size="2" signed="0" channel="engine/rpm" data="2000 6000"/>
+            <v data="{target}"/>
+          </table>
+        </variable>
+      </variable>
+      <variable id="protectEnable" value="{protect}" type="bool"/>
+      <variable id="protectMAPLimit" value="{limit}" type="u16"/>
+    </scope>
+    <scope id="fuel">''').replace('''<variable id="displacement"''', f'''<variable id="protection" type="eProt">
+        <variable id="lambdaGuardEnable" value="{guard_on}" type="bool"/>
+        <variable id="lambdaGuardMapMin" value="{guard_min}" type="u16"/>
+      </variable>
+      <variable id="displacement"''')
 
 
 class ToolCase(unittest.TestCase):
@@ -394,6 +482,150 @@ class ReviewFixesTest(ApplyTest):
         code, text = self.run_tool("check", self.project("borrow2.emupro", xml), "--client", self.client)
         self.assertIn("engine/old/cutRate: value 999.99 %/rev outside min 0.00, max 100.00 (definition taken from "
                       "engine/rpmLimiter/cutRate)", text)
+
+
+class LaterFixesTest(ToolCase):
+    """Base map names as FILE, diff header, show cut-off and user elements, table defaults in explain,
+    check: CAN pointer and sensor range, apply on user CAN receive channels."""
+
+    def map_client(self) -> str:
+        import emupro_defs as ed
+        folder = self.dir / "map-client"
+        if not folder.exists():
+            build_client(folder)
+            (folder / "Xml/PRO/Project/project0_261_05.xml").write_text(MAP_BOOST_DEFS, encoding="utf-8")
+            ed._CACHE.clear()
+        return str(folder)
+
+    def test_base_map_name_as_file_in_diff_and_show(self):
+        mine = self.project("bm.emupro")
+        code, out = self.run_tool("diff", mine, "Test Four - v1.1.emupro-basemap#B_Base", "--only", "engine/*",
+                                  "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("B: " + str(self.dir / "client/Resources/Content/BASE_MAPS/Test Four - v1.1.emupro-basemap")
+                      + " [B/B_Base.emupro] (version 0.261.5)", out)
+        self.assertIn("2000 ccm -> 2500 ccm", out)
+        code, out = self.run_tool("show", "Four", "engine/displacement", "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("= 2000 ccm", out)                      # first project of the base map (A)
+        code, out = self.run_tool("info", "No such map", "--client", self.client)
+        self.assertEqual(code, 2)
+        self.assertIn("base maps in", out)
+        self.assertIn("Test Four - v1.1.emupro-basemap", out)
+
+    def test_diff_header_names_a_and_b(self):
+        a, b = self.project("ha.emupro"), self.project("hb.emupro", PROJECT.replace('value="2000"', 'value="2100"'))
+        code, out = self.run_tool("diff", a, b, "--client", self.client)
+        lines = out.splitlines()
+        self.assertEqual(lines[0], f"A: {a} (version 0.261.5)")
+        self.assertEqual(lines[1], f"B: {b} (version 0.261.5)")
+        self.assertEqual(lines[2], "each changed line reads 'A value -> B value'; + only in B, - only in A")
+
+    def test_show_cut_off_says_so_last(self):
+        code, out = self.run_tool("show", self.project("cut.emupro"), "engine/*", "--max", "2", "--client", self.client)
+        self.assertEqual(code, 0)
+        body = [x for x in out.splitlines() if not x.startswith("note:")]
+        self.assertRegex(body[-1], r"^\d+ more matches not shown, use --max \d+$")
+        code, out = self.run_tool("show", self.project("cut2.emupro"), "engine/*", "--client", self.client)
+        self.assertNotIn("more matches not shown", out)
+
+    def test_show_user_elements(self):
+        code, out = self.run_tool("show", self.project("u.emupro"), "user/*", "--client", self.client)
+        self.assertIn('custom/frames[1]/name = "My frame"  (user element)', out)
+        self.assertNotIn("engine/", out)
+        code, out = self.run_tool("show", self.project("u2.emupro"), "user/frames[1]/frameId", "--client", self.client)
+        self.assertIn("custom/frames[1]/frameId", out)
+        hint = "note: this project has user elements (u-prefixed in the XML, stored under custom/): show FILE 'user/*' lists them"
+        code, out = self.run_tool("show", self.project("u3.emupro"), "nothing/here", "--client", self.client)
+        self.assertIn("note: nothing in the project matches 'nothing/here'", out)
+        self.assertNotIn(hint, out)
+        for pattern in ("user/nothing", "custom/nothing", "can/nothing", "My fr*", "my frame"):
+            code, out = self.run_tool("show", self.project("u4.emupro"), pattern, "--client", self.client)
+            if "nothing in the project matches" in out:
+                self.assertIn(hint, out, pattern)
+
+    def test_show_cut_off_header_is_the_total(self):
+        code, out = self.run_tool("show", self.project("cut3.emupro"), "engine/*", "--max", "2", "--client", self.client)
+        lines = out.splitlines()
+        self.assertRegex(lines[0], r"^\d+ matches$")
+        self.assertEqual(sum("--max" in x for x in lines), 1)
+
+    def test_missing_path_with_folder_is_not_a_base_map(self):
+        code, out = self.run_tool("show", "/nonexistent/dir/Four", "engine/displacement", "--client", self.client)
+        self.assertEqual(code, 2, out)
+        self.assertIn("/nonexistent/dir/Four: no such file", out)
+        self.assertNotIn("2000 ccm", out)
+
+    def test_base_map_lookup_says_what_it_read(self):
+        maps = self.dir / "client/Resources/Content/BASE_MAPS/Test Four - v1.1.emupro-basemap"
+        for cmd in (["show", "Four", "engine/displacement"], ["info", "Four"], ["check", "Four"], ["pins", "Four"],
+                    ["origin", "Four"], ["diff", "Four", "Four"]):
+            code, out = self.run_tool(*cmd, "--client", self.client)
+            self.assertIn(f"note: Four resolved to {maps}", out, cmd)
+        code, out = self.run_tool("show", str(maps), "engine/displacement", "--client", self.client)
+        self.assertNotIn("resolved to", out)
+
+    def test_explain_table_default_cells(self):
+        import emupro_defs as ed
+        folder = self.dir / "cells-client"
+        build_client(folder, basemaps=False)
+        (folder / "Xml/PRO/Project/project0_261_05.xml").write_text(
+            DEFINITION.replace('<x data="0 1000"/>', '<v data="3500 5000"/><x data="700 1000"/>'), encoding="utf-8")
+        ed._CACHE.clear()
+        code, out = self.run_tool("explain", "engine/rpmLimiter/targetBase", "--client", str(folder))
+        self.assertEqual(code, 0, out)
+        self.assertIn("default 4000; displayed min 1000, max 20000, default 4000 (value of cells without default data)",
+                      out)
+        self.assertIn("default cell data rpm (definition <v data>, X running fastest)", out)
+        self.assertIn("    3500 5000", out)
+        code, out = self.run_tool("explain", "fuel/lambdaTarget/base", "--client", self.client)
+        self.assertNotIn("default cell data", out)
+
+    def test_check_points_to_can_conflicts(self):
+        code, out = self.run_tool("check", self.project("c0.emupro"), "--client", self.client)
+        self.assertNotIn("emupro_can.py conflicts", out)
+        frames = PROJECT.replace('<uarrayVariable id="frames" type="eUserFrame">',
+                                 '<uarrayVariable id="canbusReceiveFrames" type="eUserFrame">')
+        code, out = self.run_tool("check", self.project("c1.emupro", frames), "--client", self.client)
+        self.assertIn("info  -: CAN IDs and frames are not checked here: run emupro_can.py conflicts", out)
+
+    def test_check_threshold_above_map_sensor_range(self):
+        client = self.map_client()
+        code, out = self.run_tool("check", self.project("m1.emupro", map_boost_project()), "--client", client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("warn  boost/protectMAPLimit: Overboost protection 'Manifold pressure limit' (absolute) 300.0 kPa "
+                      "(fuel cut above it) is above the highest point of the MAP sensor calibration, 260.0 kPa", out)
+        self.assertIn("[def: boost/protectMAPLimit] [help: boost#protectMAPLimit] [def: sensors/map/sensor/calibration]",
+                      out)
+        self.assertIn("warn  boost/target/pressure/base: boost target reaches 175.0 kPa g, 275.0 kPa absolute with "
+                      "Reference 'Standard pressure'", out)
+        self.assertIn("[help: boost#eBoostPressureReference]", out)
+        self.assertNotIn("[help: boost#target/pressure/base]", out)
+
+    def test_check_threshold_rule_stays_quiet(self):
+        client = self.map_client()
+        quiet = {
+            "in range": map_boost_project(limit=2500, target="1000 1500"),
+            "boost off": map_boost_project(mode=0),
+            "protection off": map_boost_project(protect=0, target="0 0"),
+            "estimate source": map_boost_project(source=1),
+            "baro reference": map_boost_project(reference=1, limit=2500),
+            "CO2 dome target": map_boost_project(mode=4, limit=2500),
+        }
+        for name, xml in quiet.items():
+            code, out = self.run_tool("check", self.project(f"q-{name}.emupro", xml), "--client", client)
+            self.assertNotIn("MAP sensor calibration", out, name)
+
+    def test_check_lambda_guard_minimum(self):
+        client = self.map_client()
+        xml = map_boost_project(limit=2500, target="0 0", guard_on=1, guard_min=280)
+        code, out = self.run_tool("check", self.project("lg.emupro", xml), "--client", client)
+        self.assertIn("warn  engine/protection/lambdaGuardMapMin: Lambda guard 'Manifold pressure min' 280 kPa (the guard "
+                      "is blocked below it) is above", out)
+        self.assertIn("[help: engine#protection/lambdaGuardMapMin]", out)
+        xml = map_boost_project(limit=2500, target="0 0", guard_on=0, guard_min=280)
+        code, out = self.run_tool("check", self.project("lg0.emupro", xml), "--client", client)
+        self.assertNotIn("lambdaGuardMapMin", out)
 
 
 if __name__ == "__main__":

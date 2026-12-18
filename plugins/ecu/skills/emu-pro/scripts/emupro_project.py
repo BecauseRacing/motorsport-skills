@@ -19,11 +19,18 @@ Subcommands
 
 FILE is a .emupro (zip with one XML member, project.emupro), a .emupropart, a plain XML project,
 or a .emupro-basemap; add #TEXT to pick one project inside a base map that holds several
-("Camaro Gen6 LT1 LT4 - v1.3.emupro-basemap#LT4").
+("Camaro Gen6 LT1 LT4 - v1.3.emupro-basemap#LT4"). With --client, a FILE that is not an existing
+path is looked up among the shipped base maps (Resources/Content/BASE_MAPS) by file name, name
+without suffix or a part of the name only one base map has: "BMW S54B32 - v1.0.emupro-basemap",
+"S54B32", "Camaro#LT4". When nothing or several match, the base map names are printed.
 
 PATTERN is an id path (fuel/lambdaTarget/base), a glob on id or display path
 ('*lambdaTarget*', 'Ignition / Angle / *'), or a substring of either. Array elements are
 written path[n] with n counted from 1 (fuel/rail1/injOutputs[3]).
+User elements (u-prefixed in the XML: CAN receive and transmit frames, keyboards, logic, timers,
+tables) are stored under custom/. show takes 'user/*' for all of them, or user/REST for the user
+elements matching custom/REST ('user/canbusReceiveFrames[1]/*'). emupro_can.py project prints the
+CAN frames as frames, with the path of each receive channel.
 
 --client DIR is the EMU PRO client folder (the one holding Xml/PRO), or set EMUPRO_CLIENT.
 Without it the scripts show raw values and ids only and say what they could not look up.
@@ -54,6 +61,17 @@ Changes file (apply):
      {"path": "fuel/lambdaTarget/base", "cells": [{"row": 0, "col": 3, "z": 0, "value": 0.95}]},
      {"path": "ignition/angle/base", "table": [[...], ...]},          # rows x cols (FILE order)
      {"path": "engine/rpmLimiter/targetBase", "axis": {"x": [70, 71, 104, 105]}}]}
+  User CAN receive channel fields, addressed by the channel path emupro_can.py project prints:
+     {"path": "custom/canbusReceiveFrames[1]/subFrames[1]/channels[2]/startBit", "value": 16},
+     .../bitCount (1-32, stored as bitCountMinus1), .../byteOrder ("big" or "little", stored as
+     isLittleEndian 0/1), .../factor and .../offset (numbers, stored as text), .../isSigned (0/1),
+     and the other fields of struct eCanbusReceiveChannel by id (bitCountMinus1, isLittleEndian,
+     format, isFloat, holdPrevious, isCustom, defaultValue, timeoutValue), checked against the
+     min/max of that struct (--ignore-limits skips it) and the range of the field's type
+     (defaultValue and timeoutValue: s32). Whether defaultValue and timeoutValue are stored raw
+     (before factor and offset) or scaled is not documented; they are written as given. A field
+     the channel does not store is refused. Names, units and adding or removing frames or
+     channels: edit in the client.
   Values are displayed values (units as show prints them). "name" may replace "path" when it
   matches one display path exactly. Values are checked against min/max and the option list
   of the definition (--ignore-limits skips min/max). Table sizes cannot change. Settings
@@ -70,6 +88,7 @@ Exit codes: 0 ok, 1 check found error-severity findings or explain matched nothi
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import datetime
 import fnmatch
 import io
@@ -81,9 +100,11 @@ import sys
 import zipfile
 from collections import Counter
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
+sys.dont_write_bytecode = True  # no __pycache__ next to the scripts; set before emupro_defs is imported
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import emupro_defs as ed  # noqa: E402
@@ -117,14 +138,13 @@ class Ctx:
     """A project and, when a client folder is given, its definitions."""
 
     def __init__(self, file_arg: str, client: Optional[Path]):
-        path = ed.split_selector(file_arg)[0]
         try:
-            self.project = ed.open_selected(file_arg)
+            self.project = ed.open_selected(file_arg, client)
         except ed.ProjectError as error:
             die(str(error))
         self.defs: Optional[ed.Defs] = None
-        self.notes: List[str] = []
-        suffix = Path(path).suffix.lower()
+        self.notes: List[str] = [self.project.resolved] if self.project.resolved else []
+        suffix = self.project.file.suffix.lower()
         if suffix not in KNOWN_SUFFIXES:
             self.notes.append(f"'{suffix or 'no extension'}' files are not described in the Software Guide; "
                               f"read here because the content is a project")
@@ -184,11 +204,7 @@ class Ctx:
 
     def hidden(self) -> Dict[str, str]:
         if self._hidden is None:
-            values = {}
-            for path, e in self.p.entries.items():
-                if e.kind == "variable" and ed.integer(e.value) is not None:
-                    values[path] = int(e.value)
-            self._hidden = ed.inactive_paths(self.defs, values) if self.defs else {}
+            self._hidden = ed.inactive_paths(self.defs, ed.project_values(self.p)) if self.defs else {}
         return self._hidden
 
     def inactive(self, path: str) -> Optional[str]:
@@ -272,14 +288,26 @@ def glob_match(text: str, pattern: str) -> bool:
 
 
 
+def user_pattern(pattern: str) -> Optional[str]:
+    """'user/*' -> 'custom/*', 'user/REST' -> 'custom/REST', 'user' -> 'custom'; else None."""
+    pat = pattern.strip()
+    if pat.lower() == "user" or pat.lower().startswith("user/"):
+        return "custom" + pat[4:]
+    return None
+
+
 def match_entries(ctx: Ctx, patterns: Iterable[str], kinds=("variable", "array", "table")) -> List[ed.Entry]:
     out: Dict[str, ed.Entry] = {}
-    entries = [e for e in ctx.p.entries.values() if e.kind in kinds]
+    every = [e for e in ctx.p.entries.values() if e.kind in kinds]
     for pattern in patterns:
         pat = pattern.strip()
+        user = user_pattern(pat)
+        entries = [e for e in every if e.user] if user else every
+        if user:
+            pat = "custom/*" if user == "custom" else user
         low = pat.lower()
         exact = ctx.p.get(pat)
-        if exact is not None:
+        if exact is not None and (not user or exact.user):
             if exact.kind in kinds:
                 out[exact.path] = exact
             else:
@@ -302,7 +330,30 @@ def match_entries(ctx: Ctx, patterns: Iterable[str], kinds=("variable", "array",
                 found = True
         if not found:
             print(f"note: nothing in the project matches '{pattern}'")
+            if any(e.user for e in every) and may_target_user(ctx, pat):
+                print(f"note: {user_hint(ctx)}")
     return list(out.values())
+
+
+def may_target_user(ctx: Ctx, pattern: str) -> bool:
+    """A pattern that could be meant for a user element: it says user, custom or can, or it
+    matches the name of a user element (a CAN channel, logic block or timer name)."""
+    low = pattern.lower()
+    if any(word in low for word in ("user", "custom", "can")):
+        return True
+    names = [e.value.lower() for path, e in ctx.p.entries.items()
+             if e.user and path.endswith("/name") and isinstance(e.value, str) and e.value]
+    if any(ch in low for ch in "*?"):
+        return any(glob_match(n, low) for n in names)
+    return any(low in n for n in names)
+
+
+def user_hint(ctx: Ctx) -> str:
+    """Where user elements are, for a pattern that matched nothing in a project that has some."""
+    can = any(re.match(r"custom/canbus\w+\[\d+\]$", p) for p in ctx.p.entries)
+    return ("this project has user elements (u-prefixed in the XML, stored under custom/): show FILE 'user/*' "
+            "lists them" + ("; emupro_can.py project FILE prints its CAN frames and the path of each receive "
+                            "channel" if can else ""))
 
 
 # --------------------------------------------------------------------------- rendering
@@ -443,10 +494,12 @@ def cmd_show(args) -> int:
         print_notes(ctx)
         return 0
     if len(found) > args.max:
-        print(f"{len(found)} matches; showing the first {args.max} (--max N for more)")
+        print(f"{len(found)} matches")
     for e in found[:args.max]:
         for line in render_entry(ctx, e):
             print(line)
+    if len(found) > args.max:
+        print(f"{len(found) - args.max} more matches not shown, use --max {len(found)}")
     print_notes(ctx)
     return 0
 
@@ -500,9 +553,10 @@ def explain_item(defs: ed.Defs, it: ed.Item, ctx: Optional[Ctx]) -> List[str]:
     elif it.minimum is not None or it.maximum is not None or it.default:
         dflt = ed.integer(it.default)
         dtext = ed.fmt_number(it.display(dflt), it.decimals()) if dflt is not None and not defs.paramlist(it.type) else it.default
+        what = " (value of cells without default data)" if it.kind == "table" else ""
         lines.append(f"  raw min {ed.fmt_number(it.minimum) if it.minimum is not None else '-'}, "
                      f"max {ed.fmt_number(it.maximum) if it.maximum is not None else '-'}, "
-                     f"default {it.default or '-'}; displayed {it.range_text() or '-'}, default {dtext or '-'}")
+                     f"default {it.default or '-'}; displayed {it.range_text() or '-'}, default {dtext or '-'}{what}")
     if it.kind == "channel" or it.attrs.get("autochannel") == "1":
         rate = it.attrs.get("freq") if it.kind == "channel" else it.attrs.get("channelFreq")
         lines.append(f"  default log rate: {rate + ' Hz' if rate else 'not set in the definition'}"
@@ -518,6 +572,7 @@ def explain_item(defs: ed.Defs, it: ed.Item, ctx: Optional[Ctx]) -> List[str]:
         dshown = " ".join(ed.fmt_number(c.display(v), c.decimals()) for v in default) if (default and c) else ""
         lines.append(f"  {axis.upper()} axis: {ch}" + (f" ({c.display_path}, {c.unit})" if c else " (channel not found)")
                      + (f"; default points {dshown}" if dshown else ""))
+    lines += default_table_lines(defs, it)
     if it.kind == "struct" and it.own_channel is not None:
         ch = it.own_channel
         lines.append(f"  value channel: unit {ch.unit or '-'}, divider {ed.fmt_number(ch.divider)}")
@@ -540,6 +595,31 @@ def explain_item(defs: ed.Defs, it: ed.Item, ctx: Optional[Ctx]) -> List[str]:
         lines += ["    " + x for x in text.splitlines()] if text else ["    (empty)"]
     else:
         lines.append("  help: none found")
+    return lines
+
+
+def default_table_lines(defs: ed.Defs, it: ed.Item) -> List[str]:
+    """The default cell data of a table (<v data> in the definition, with its <x>/<y> data), as a
+    new project gets it; rows of X values when the definition gives a Y axis."""
+    if it.kind != "table" or not it.default_cells:
+        return []
+    cells = [ed.fmt_number(it.display(v), it.decimals()) for v in it.default_cells]
+    unit = f" {it.unit}" if it.unit else ""
+    lines = [f"  default cell data{unit} (definition <v data>, X running fastest)  {cite('def', it.path)}:"]
+    axes = {}
+    for axis in ("x", "y"):
+        raw, ch = it.default_axes.get(axis), defs.channel(it.bins.get(axis, ""))
+        if raw:
+            axes[axis] = [ed.fmt_number(ch.display(v), ch.decimals()) if ch else str(v) for v in raw]
+            axes[axis + "u"] = (ch.unit if ch else "raw")
+    xs, ys = axes.get("x"), axes.get("y")
+    if xs and len(cells) == len(xs) * len(ys or [""]):
+        rows = [cells[r * len(xs):(r + 1) * len(xs)] for r in range(len(ys or [""]))]
+        lines.append(f"    X {' '.join(xs)} {axes['xu']}")
+        for r, row in enumerate(rows):
+            lines.append(f"    {('Y ' + ys[r] + ' ' + axes['yu'] + ': ') if ys else ''}{' '.join(row)}")
+    else:
+        lines.append(f"    {' '.join(cells)}" + (" (definition axis data does not give the shape)" if it.bins else ""))
     return lines
 
 
@@ -686,7 +766,10 @@ def diff_lines(a: Ctx, b: Ctx, only: Optional[List[str]] = None, cells: int = 20
 def cmd_diff(args) -> int:
     a, b = ctx_for(args, args.a), ctx_for(args, args.b)
     lines = diff_lines(a, b, args.only, args.cells)
-    print(f"A: {a.p.label()} (version {a.p.version})\nB: {b.p.label()} (version {b.p.version})")
+    for name, c in (("A", a), ("B", b)):
+        member = f" [{c.p.member}]" if c.p.container == "basemap" else ""
+        print(f"{name}: {c.p.file}{member} (version {c.p.version})")
+    print("each changed line reads 'A value -> B value'; + only in B, - only in A")
     if a.defs and b.defs and a.defs.key != b.defs.key:
         print(f"note: A uses project0_{a.defs.key}.xml, B uses project0_{b.defs.key}.xml; ids are compared, "
               f"settings renamed between versions show as only in A / only in B")
@@ -813,6 +896,8 @@ def check_findings(ctx: Ctx) -> List[Finding]:
     if defs is not None:
         check_engine(ctx, f)
         check_min_max_pairs(ctx, f)
+        check_sensor_range(ctx, f)
+        check_can_note(ctx, f)
         for (kind, raw), paths in sorted(output_users(ctx).items()):
             active = [x for x in paths if not ctx.inactive(x)]
             if kind == "output" and len(active) > 1 and defs.resource_slot(kind, raw):
@@ -897,6 +982,89 @@ def check_min_max_pairs(ctx: Ctx, f: List[Finding]) -> None:
         if b <= a:
             f.append(Finding("error", path, f"Duty cycle max {ctx.value_text(other, o.value, o.type)} is not above "
                              f"Duty cycle min {ctx.value_text(path, e.value, e.type)}", cite("pdf", "guide p120")))
+
+
+def option_of(ctx: Ctx, path: str) -> Optional[str]:
+    """Option text of a drop-down setting in the project (from the definition), else None."""
+    e = ctx.p.get(path)
+    raw = ed.integer(e.value) if e is not None and e.kind == "variable" else None
+    plist = ctx.enum(e.type, ctx.item(path)) if raw is not None else None
+    return plist.text(raw) if plist else None
+
+
+def is_on(ctx: Ctx, path: str) -> bool:
+    return ctx.p.raw(path) == 1 and not ctx.inactive(path)
+
+
+# Absolute-pressure thresholds compared with the MAP sensor calibration: (path, label, what happens
+# above the threshold, the setting's unit in the definition, the switch that must be on, help item).
+MAP_THRESHOLDS = (
+    ("boost/protectMAPLimit", "Overboost protection 'Manifold pressure limit' (absolute)", "fuel cut above it",
+     "kPa", "boost/protectEnable", "boost#protectMAPLimit"),
+    ("engine/protection/lambdaGuardMapMin", "Lambda guard 'Manifold pressure min'", "the guard is blocked below it",
+     "kPa", "engine/protection/lambdaGuardEnable", "engine#protection/lambdaGuardMapMin"),
+)
+
+
+def check_sensor_range(ctx: Ctx, f: List[Finding]) -> None:
+    """Thresholds on manifold pressure above the highest pressure of the MAP sensor calibration
+    (sensors/map/sensor/calibration, absolute kPa [help: sensors#map/sensor]). Only for Source
+    'Sensor': the Estimate source does not use the calibration [help: sensors#map]. Whether the
+    ECU reads beyond the last calibration point is not documented, hence warn.
+    Pairs: the overboost MAP limit (absolute, fuel cut above it [help: boost#protectMAPLimit]); the
+    lambda guard MAP minimum (blocked below it [help: engine#protection/lambdaGuardMapMin]); the boost
+    target table (kPa g) when Base type is 'Manifold boost pressure' and Reference is 'Standard
+    pressure', where boost = MAP - 100 kPa [help: boost#eBoostPressureReference]. Not in a Mode whose
+    option text names a dome pressure target ('CO2 dome pressure target'): there the table is the
+    wastegate dome pressure target [help: boost#eBoostMode]. With Reference 'Baro sensor' the target
+    depends on the baro reading and is not checked."""
+    p = ctx.p
+    cal_path = "sensors/map/sensor/calibration"
+    cal, it = p.get(cal_path), ctx.item(cal_path)
+    if (option_of(ctx, "sensors/map/source") != "Sensor" or cal is None or cal.kind != "table" or it is None
+            or it.unit != "kPa" or not cal.table.values or ctx.inactive(cal_path)):
+        return
+    t = cal.table
+    n = max(range(len(t.values)), key=lambda i: t.values[i])
+    top = it.display(t.values[n])
+    at = ""
+    if "x" in t.axes and len(t.axes["x"].values) == len(t.values):
+        xs, xu, _ = ctx.axis_info(t.axes["x"])
+        at = f" at {xs[n]} {xu}".rstrip()
+    cal_text = (f"the highest point of the MAP sensor calibration, {ed.fmt_number(top, it.decimals())} kPa{at}; "
+                f"whether the ECU reads beyond the last calibration point is not documented")
+    sources = f"{cite('def', cal_path)} {cite('help', 'sensors#map/sensor')}"
+    for path, label, effect, unit, switch, where in MAP_THRESHOLDS:
+        e, tit = p.get(path), ctx.item(path)
+        value = ctx.scalar(path)
+        if e is None or tit is None or tit.unit != unit or value is None or ctx.inactive(path) or not is_on(ctx, switch):
+            continue
+        if value > top:
+            f.append(Finding("warn", path, f"{label} {ctx.value_text(path, e.value, e.type)} ({effect}) is above "
+                             f"{cal_text}", f"{cite('def', path)} {cite('help', where)} {sources}"))
+    base = "boost/target/pressure/base"
+    e, tit = p.get(base), ctx.item(base)
+    mode = option_of(ctx, "boost/mode")
+    if (e is None or e.kind != "table" or tit is None or tit.unit != "kPa g" or not e.table.values
+            or ctx.inactive(base) or mode in (None, "Disabled") or "dome" in mode.lower()
+            or ctx.inactive("boost/target/baseType")
+            or option_of(ctx, "boost/target/baseType") != "Manifold boost pressure"
+            or option_of(ctx, "boost/pressure/reference") != "Standard pressure"):
+        return
+    peak = tit.display(max(e.table.values))
+    if peak + 100 > top:
+        f.append(Finding("warn", base, f"boost target reaches {ed.fmt_number(peak, tit.decimals())} kPa g, "
+                         f"{ed.fmt_number(peak + 100, tit.decimals())} kPa absolute with Reference 'Standard pressure' "
+                         f"(boost = MAP - 100 kPa); above {cal_text}",
+                         f"{cite('def', base)} {cite('def', 'boost/mode')} {cite('def', 'boost/pressure/reference')} "
+                         f"{cite('help', 'boost#eBoostPressureReference')} {sources}"))
+
+
+def check_can_note(ctx: Ctx, f: List[Finding]) -> None:
+    """One info line when the project has user CAN frames or built-in CAN functions in use."""
+    user = any(re.fullmatch(r"custom/canbus(ReceiveFrames|TransmitFrames|Keyboards)\[\d+\]", x) for x in ctx.p.entries)
+    if user or ed.can_device_groups(ctx.p, ctx.defs, ctx.hidden()):
+        f.append(Finding("info", "", "CAN IDs and frames are not checked here: run emupro_can.py conflicts"))
 
 
 def cmd_check(args) -> int:
@@ -1126,8 +1294,12 @@ def raw_number(path: str, it: ed.Item, shown: float, ignore_limits: bool) -> int
         exact = (shown - it.offset) / step
         lo, hi = sorted({it.exact_text(math.floor(exact)), it.exact_text(math.ceil(exact))}, key=float)
         die(f"{path}: {shown} is not a multiple of the step {ed.fmt_number(step)} {it.unit}; nearest {lo} or {hi}")
+    text = f"{ed.fmt_number(shown)}{' ' + it.unit if it.unit else ''}"
     if not ignore_limits and ((it.minimum is not None and raw < it.minimum) or (it.maximum is not None and raw > it.maximum)):
-        die(f"{path}: {shown} {it.unit} outside {it.range_text()} (--ignore-limits to force)")
+        die(f"{path}: {text} outside {it.range_text()} (--ignore-limits to force)")
+    bounds = ed.int_type_range(it.type)
+    if bounds and not bounds[0] <= raw <= bounds[1]:
+        die(f"{path}: {text} is raw {raw}, outside the range of type {it.type} ({bounds[0]}..{bounds[1]})")
     return raw
 
 
@@ -1180,6 +1352,9 @@ def plan_changes(ctx: Ctx, changes: list, ignore_limits: bool) -> Dict[Tuple[int
         raw_path = str(change.get("path", ""))
         if raw_path and inside_encrypted(ctx, raw_path):
             die(f"{raw_path}: inside an encrypted block (injector preset); cannot change")
+        if RX_FIELD.fullmatch(raw_path.strip()):
+            plan_rx_field(ctx, raw_path.strip(), change, edits, ignore_limits)
+            continue
         path = resolve_change(ctx, change)
         if inside_encrypted(ctx, path):
             die(f"{path}: inside an encrypted block; cannot change")
@@ -1212,6 +1387,83 @@ def plan_changes(ctx: Ctx, changes: list, ignore_limits: bool) -> Dict[Tuple[int
         else:
             die(f"{path}: a {e.kind}; change its settings one by one")
     return edits
+
+
+RX_CHANNEL = r"custom/canbusReceiveFrames\[\d+\]/subFrames\[\d+\]/channels\[\d+\]"
+RX_FIELD = re.compile(rf"({RX_CHANNEL})/(\w+)")
+RX_STRUCT = "eCanbusReceiveChannel"
+RX_FLOATS = ("factor", "offset")    # uvariable type float: written as decimal text
+
+
+def plan_rx_field(ctx: Ctx, path: str, change: dict, edits: Dict[Tuple[int, str], str], ignore_limits: bool) -> None:
+    """One field of a user CAN receive channel. bitCount and byteOrder are written as the stored
+    bitCountMinus1 and isLittleEndian; struct fields go through to_raw (whole numbers, the min/max
+    of struct eCanbusReceiveChannel unless --ignore-limits, the range of the field's type);
+    factor/offset must be finite numbers, isSigned 0/1."""
+    m = RX_FIELD.fullmatch(path)
+    chan, field = m.group(1), m.group(2)
+    if ctx.p.get(chan) is None:
+        die(f"{chan}: no such receive channel in the project (emupro_can.py project lists them)")
+    if set(change) - {"path", "value", "reason"} or "value" not in change:
+        die(f"{path}: give 'path' and 'value' only")
+    value = change["value"]
+    if change.get("reason"):
+        print(f"{path}: {change['reason']}")
+    stored = field
+    if field == "bitCount":
+        stored = "bitCountMinus1"
+    elif field == "byteOrder":
+        if not isinstance(value, str) or value.strip().lower() not in ("big", "little"):
+            die(f"{path}: give \"big\" or \"little\"")
+        stored, value = "isLittleEndian", int(value.strip().lower() == "little")
+    e = ctx.p.get(f"{chan}/{stored}")
+    if e is None or e.kind != "variable":
+        die(f"{chan}: has no stored field '{stored}'")
+    if stored in RX_FLOATS:
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
+                or abs(value) > 3.4e38:
+            die(f"{path}: give a finite number")
+        text = format(Decimal(repr(float(value))), "f")
+        text = text.rstrip("0").rstrip(".") if "." in text else text
+        edits[(e.order, "value")] = text or "0"
+        return
+    if isinstance(value, bool):
+        value = int(value)
+    if stored == "isSigned":
+        if value not in (0, 1):
+            die(f"{path}: give 0 (unsigned) or 1 (signed), or true/false")
+        edits[(e.order, "value")] = str(int(value))
+        return
+    if ctx.defs is None:
+        die(f"{path}: needs --client (the field's limits come from struct {RX_STRUCT})")
+    it = ctx.defs.struct_field(RX_STRUCT, stored, f"{chan}/{stored}")
+    if it is None:
+        die(f"{path}: '{stored}' is not a field of struct {RX_STRUCT} in {ctx.defs.project_file.name}; "
+            f"edit it in the client")
+    if not isinstance(value, (int, float)):
+        die(f"{path}: give a whole number")
+    if field == "bitCount":
+        it = dataclasses.replace(it, offset=it.offset + 1)   # shown as the bit count: raw + 1
+    edits[(e.order, "value")] = to_raw(ctx, path, e.type, value, it, ignore_limits)
+
+
+def rx_span_warnings(ctx: Ctx, edits: Dict[Tuple[int, str], str]) -> List[str]:
+    """Receive channels whose start bit plus bit count pass bit 63 after the edits (the frame is read
+    as one 64-bit number [pdf: guide p47])."""
+    by_order = {e.order: path for path, e in ctx.p.entries.items()}
+    touched = {m.group(1) for (order, _) in edits if (m := RX_FIELD.fullmatch(by_order.get(order, "")))}
+    out = []
+    for chan in sorted(touched):
+        def now(field: str) -> Optional[int]:
+            e = ctx.p.get(f"{chan}/{field}")
+            if e is None:
+                return None
+            return ed.integer(edits.get((e.order, "value"), e.value))
+        start, minus1 = now("startBit"), now("bitCountMinus1")
+        if start is not None and minus1 is not None and start + minus1 + 1 > 64:
+            out.append(f"warning: {chan}: start bit {start} + {minus1 + 1} bits passes bit 63 of the 8-byte frame "
+                       f"{cite('pdf', 'guide p47')}")
+    return out
 
 
 def plan_table(ctx: Ctx, path: str, e: ed.Entry, change: dict, edits, ignore_limits: bool) -> None:
@@ -1315,6 +1567,8 @@ def cmd_apply(args) -> int:
     if isinstance(spec, dict) and spec.get("title"):
         print(f"title: {spec['title']}")
     edits = plan_changes(ctx, changes, args.ignore_limits)
+    for line in rx_span_warnings(ctx, edits):
+        print(line)
     xml = patch_xml(ctx.p.xml, edits) if edits else ctx.p.xml
     try:
         root, entries, _, _ = ed.parse_project(xml, "patched project")
@@ -1349,7 +1603,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("show", parents=[common], help="settings and tables by id path, glob or substring",
                        epilog="example: emupro_project.py show car.emupro fuel/lambdaTarget/base 'engine/rpmLimiter/*' "
-                              "--client DIR")
+                              "--client DIR; 'user/*' lists the user elements (CAN frames, logic, timers)")
     s.add_argument("file")
     s.add_argument("pattern", nargs="+")
     s.add_argument("--max", type=int, default=200, help="most entries to print (default 200)")

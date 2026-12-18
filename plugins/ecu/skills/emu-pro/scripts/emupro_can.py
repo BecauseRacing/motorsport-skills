@@ -25,7 +25,9 @@ Examples
   emupro_can.py dbc module.dbc --project car.emupro --client DIR
 
 FILE is a .emupro, .emupropart, plain XML project or .emupro-basemap (FILE#TEXT picks one project
-inside a base map). --client DIR is the EMU PRO client folder (holds Xml/PRO), or set EMUPRO_CLIENT;
+inside a base map). A FILE that is not an existing path is looked up among the client's shipped base
+maps by file name or a unique part of it ("S65B40", "Camaro#LT4"); on no or several matches the base
+map names are printed. --client DIR is the EMU PRO client folder (holds Xml/PRO), or set EMUPRO_CLIENT;
 project, conflicts and decode need it, because which built-in function is active and what its
 settings are called comes from the definition. IDs: 0x640 or 640h is hex, plain digits are decimal
 (the reply shows both). BYTES: hex, as "0F A0 0B", "0FA00B", "0F:A0" or "0x0F,0xA0".
@@ -38,11 +40,14 @@ What the project file holds (base maps of client 261.5 and the definition XML):
   * A receive frame has no bus field: the bus is picked in the frame dialog and where it is stored
     is not documented. Receive IDs are therefore checked against both buses.
   * Receive channel: physical = raw x factor + offset [pdf: guide p46]. Bit count is stored minus 1.
-    Bit positions [inferred from the base maps against the device manuals, not documented]: the frame
-    is padded to 8 bytes and read as one 64-bit number, big endian (byte 0 most significant) when
-    isLittleEndian is 0, little endian when 1; startBit counts from bit 0 of that number. This puts
-    the CAN Switch Board V3 analog 1 (bytes 0-1, big endian) at startBit 48, as the S65 and S54 maps
-    store it, and the GPS to CAN latitude (bytes 0-3) at 32. [maps: BMW S65B40] [pdf: switchboard p10-12]
+    Bit positions [pdf: guide p47]: the frame is padded to 8 bytes and read as one 64-bit number, big
+    endian (byte 0 most significant) when isLittleEndian is 0, little endian when 1; startBit is the
+    lowest bit of the field, counted from bit 0 of that number. The guide's examples on frame
+    17 2F 43 65 13 27 4B 2E: big endian StartBit 44 BitCount 16 gives 0x72F4, little endian StartBit 12
+    BitCount 16 gives 0x5432. The base maps agree: CAN Switch Board V3 analog 1 (bytes 0-1, big endian)
+    at startBit 48 [maps: BMW S65B40] [pdf: switchboard p10-12].
+  * project prints the path of each receive channel; emupro_project.py apply changes its start bit,
+    bit count, byte order, factor, offset and signedness by that path (see its --help).
   * Transmit slots follow each other in channel order; slot size from the format (0x07/0x27 8 bit,
     0x0F/0x2F 16, 0x1F/0x3F 32, bit 5 = signed); a sent value is channel value x multiplier
     [enum: eCanbusTransmitChannelFormat] [pdf: guide p50]. Other format codes (Custom) are not
@@ -69,6 +74,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+sys.dont_write_bytecode = True  # no __pycache__ next to the scripts; set before emupro_defs is imported
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import emupro_defs as ed  # noqa: E402
@@ -176,6 +182,7 @@ class Setup:
     devices: List[dict]
     uses: List[DeviceUse]
     notes: List[str] = field(default_factory=list)
+    resolved: str = ""        # 'NAME resolved to PATH' when FILE was a base map name
 
 
 def value(p: ed.Project, path: str) -> Optional[str]:
@@ -200,33 +207,8 @@ def option_text(defs: ed.Defs, type_name: str, raw: Optional[int]) -> str:
     return f"{text} ({raw})" if text else str(raw)
 
 
-def collect_values(p: ed.Project) -> Dict[str, int]:
-    out = {k: ed.integer(e.value) for k, e in p.entries.items() if e.kind == "variable"}
-    out = {k: v for k, v in out.items() if v is not None}
-    for k, e in p.entries.items():
-        if e.kind == "array" and e.items:
-            for n, v in enumerate(e.items, 1):
-                if ed.integer(v) is not None:
-                    out[f"{k}[{n}]"] = ed.integer(v)
-    return out
-
-
-def setting_active(defs: ed.Defs, p: ed.Project, path: str, hidden: Dict[str, str]) -> bool:
-    """Not hidden by a rule, and not nested in a bool setting that is off or a channel setting that
-    is empty (gpsToCan/hrIMUCanID under useHRIMU; the APS 'Source CAN frame ID' under its channel)."""
-    if ed.is_inactive(path, hidden):
-        return False
-    it = defs.item(path)
-    if it is not None and it.help_path.count("/") >= 2:
-        parent = path.rsplit("/", 1)[0] + "/" + it.help_path.rsplit("/", 2)[-2]
-        pit = defs.item(parent)
-        if pit is not None and pit.kind == "variable":
-            v = value(p, parent)
-            if pit.type == "bool" and ed.integer(v) == 0:
-                return False
-            if pit.type == "channel" and not (v or "").strip():
-                return False
-    return True
+collect_values = ed.project_values
+setting_active = ed.setting_active
 
 
 def rx_frames(p: ed.Project, defs: ed.Defs) -> List[RxFrame]:
@@ -365,35 +347,14 @@ TX_RATE_LIMIT = 500       # frames per second per bus [pdf: guide p48]
 
 
 def device_uses(p: ed.Project, defs: ed.Defs, hidden: Dict[str, str]) -> Tuple[List[dict], List[DeviceUse]]:
-    """Built-in CAN functions, found in the definition by type: a bus setting (eCanBus,
-    eCanBusOrBoth) or an ID setting (radix 16) outside the user scope, that is in use here."""
-    cand = {path: it for path, it in defs.items.items() if it.kind == "variable" and it.scope != "custom"
-            and (it.type in ("eCanBus", "eCanBusOrBoth") or it.attrs.get("radix") == "16")}
-    # One device per definition group: a container can hold several (Communication holds the EMU
-    # Black stream and the BT stream, each with its own bus setting).
-    groups: Dict[Tuple[str, str], List[str]] = {}
-    by_container: Dict[str, List[str]] = {}
-    for path in p.entries:
-        if ed.strip_index(path) in cand:
-            container = path.rsplit("/", 1)[0]
-            shown = defs.display(path, defs.item(path) or cand[ed.strip_index(path)])
-            label = shown.rsplit(" / ", 1)[0] if " / " in shown else (defs.display(container) or container)
-            groups.setdefault((container, label), []).append(path)
-            by_container.setdefault(container, []).append(path)
-
-    def is_bus(x: str) -> bool:
-        return cand[ed.strip_index(x)].type in ("eCanBus", "eCanBusOrBoth")
-
+    """Built-in CAN functions in use (ed.can_device_groups) with their settings and frames."""
     devices, uses = [], []
-    for (container, label), paths in sorted(groups.items()):
-        bus_paths = ([x for x in paths if is_bus(x)] or [x for x in by_container[container] if is_bus(x)]
-                     # the bus setting one level up (Shiftec frame IDs)
-                     or [x for x in by_container.get(container.rsplit("/", 1)[0], []) if is_bus(x)])
-        if bus_paths and not any(setting_active(defs, p, b, hidden) for b in bus_paths):
-            continue
-        active = [x for x in paths if setting_active(defs, p, x, hidden)]
-        if not active:
-            continue
+    for g in ed.can_device_groups(p, defs, hidden):
+        container, label, bus_paths, active, cand = g.container, g.label, g.bus_paths, g.active, g.candidates
+
+        def is_bus(x: str) -> bool:
+            return cand[ed.strip_index(x)].type in ("eCanBus", "eCanBusOrBoth")
+
         bus = ival(p, bus_paths[0]) if bus_paths else None
         bus_type = cand[ed.strip_index(bus_paths[0])].type if bus_paths else ""
         rows = []
@@ -424,7 +385,7 @@ def device_uses(p: ed.Project, defs: ed.Defs, hidden: Dict[str, str]) -> Tuple[L
 def load_setup(file_arg: str, args) -> Setup:
     client = ed.client_of(args, "setting names, option texts and which built-in function is active come from the "
                                 "client's definition files")
-    project = ed.open_selected(file_arg)
+    project = ed.open_selected(file_arg, client)
     defs, notes = ed.defs_for(client, project)
     hidden = ed.inactive_paths(defs, collect_values(project))
     speed = ival(project, "communication/can2/busSpeed")
@@ -435,6 +396,9 @@ def load_setup(file_arg: str, args) -> Setup:
              f"{'on' if term == 1 else 'off' if term == 0 else '-'} [def: communication/can2/terminationRes]"]
     setup = Setup(project.label(), project.version, defs, buses, rx_frames(project, defs),
                   tx_frames(project, defs), keyboards(project, defs), devices, uses, notes)
+    if project.resolved:
+        setup.resolved = project.resolved
+        setup.notes.insert(0, project.resolved)
     if project.others:
         setup.notes.append(f"base map holds other projects too: {', '.join(project.others)} (FILE#TEXT picks one)")
     return setup
@@ -789,6 +753,7 @@ def rx_lines(f: RxFrame) -> List[str]:
                      f"{kind}, x {fmt(c.factor)} + {fmt(c.offset)}{' ' + c.unit if c.unit else ''}, default "
                      f"{fmt(c.default)}, on timeout {'hold last value' if c.hold else 'set ' + fmt(c.timeout_value)}"
                      f"{f', mux 0x{c.mux:X}' if c.mux is not None else ''}; {rate}")
+        lines.append(f"       path {c.path}")
     return lines
 
 
@@ -831,8 +796,8 @@ def cmd_project(args) -> int:
     for f in s.rx:
         lines += rx_lines(f)
     if s.rx:
-        lines.append("  bytes and bits: read the way the base maps store them (inferred, see --help); "
-                     "physical = raw x factor + offset [pdf: guide p46]")
+        lines.append("  bytes and bits: 8 data bytes read as one 64-bit number in the channel's byte order, start bit = "
+                     "lowest bit of the field [pdf: guide p47]; physical = raw x factor + offset [pdf: guide p46]")
     lines.append(f"user transmit frames: {len(s.tx)}")
     for f in s.tx:
         lines += tx_lines(f)
@@ -878,7 +843,8 @@ def cmd_decode(args) -> int:
     hits = 0
     for f in [f for f in s.rx if f.can_id == cid]:
         hits += 1
-        lines.append(f"receive frame {f.index} '{f.name}' (bit positions inferred, see --help):")
+        lines.append(f"receive frame {f.index} '{f.name}' (bit positions as the Software Guide shows them "
+                     f"[pdf: guide p47]):")
         chans = f.channels
         if f.compound and chans:
             mux = rx_raw(chans[0], data)
@@ -907,6 +873,9 @@ def cmd_decode(args) -> int:
             out["devices"].append(asdict(u))
     if not hits:
         lines.append("no frame of this project uses this ID")
+    if s.resolved:
+        lines.append(f"note: {s.resolved}")
+        out["resolved"] = s.resolved
     emit(args, out, lines)
     return 0
 
@@ -953,6 +922,9 @@ def cmd_dbc(args) -> int:
                              f"{'; two senders if on one bus [pdf: guide p48]' if u.direction == 'tx' else ''}")
         lines += [] if n else ["  none"]
         out["project"] = s.label
+        if s.resolved:
+            lines.append(f"note: {s.resolved}")
+            out["resolved"] = s.resolved
     emit(args, out, lines)
     return 0
 

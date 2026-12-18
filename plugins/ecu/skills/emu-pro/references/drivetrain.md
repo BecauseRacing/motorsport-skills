@@ -34,15 +34,19 @@ Throttle: [dbw.md](dbw.md). CAN: [can.md](can.md). Outputs: [outputs-custom.md](
 - `source` (Source), eGearSource: 0=Calculated; 1=Gear position sensor; 2=Gearbox strategy; default 0
   [enum: eGearSource]. With 1 (or a CAN source) the calculated gear is used while that source reports an error
   [help: sensors#gear]. "Gearbox strategy" was renamed from "Vehicle Specific CAN Stream" in 92.5 and serves DSG and
-  Shiftec [pdf: changelog p45].
+  Shiftec [pdf: changelog p45]; the 261 help adds automatic transmissions and rules it out for sequential and
+  manual gearboxes [help: sensors#gear/source].
 - `count` (Forward gears count) 6, 1..10; neutral, reverse and park do not count [help: sensors#gear/count].
+  Maximum 10 forward gears: `count` max 10 and `eGear` ends at 10=Tenth [def: sensors/gear/count] [enum: eGear].
 - Calculated: `calculated` picks the gear whose ratio is nearest to `ratioValue` = `sensors/vehicleSpeed` /
   `engine/rpm` x 1000, in km/h/1000rpm; it shows Unknown while `switches/clutchDisengaged` is active
   [help: sensors#gear/calculated]. `ratioDelay` (Change delay) 500 ms (0..1000): after a ratio change the calculated
   channel shows Unknown and `sensors/gear` keeps the old gear for this time [help: sensors#gear/ratioDelay].
 - Ratios `ratioReverse` .. `ratioTenth`, km/h per 1000 rpm, 0..200.0; defaults R 100.0, 1st 8.5, 2nd 14.0, 3rd 20.0,
   4th 26.6, 5th 33.4, 6th 41.5, 7th 50.0, 8th 60.0, 9th 70.0, 10th 80.0 [def: sensors/gear/ratioFirst]. Enter each as
-  the vehicle speed at 1000 rpm in that gear.
+  the vehicle speed at 1000 rpm in that gear. They are eleven single variables (group Ratio), not an array; the
+  client shows Second..Tenth only up to `count` (`count≻=2: ratioSecond` .. `count≻=10: ratioTenth`), Reverse and
+  First always [def: sensors/gear]. These are not the gearbox ratios of section 6.
 
 Position sensor `sensors/gear/gearPos` (struct eGearPositionSensor) [def: sensors/gear/gearPos]:
 
@@ -144,9 +148,20 @@ cruise control (section 10), `cranking/requiresClutch` (hidden for DSG, Automati
 
 ## 6. Automatic planetary gearbox
 
-Gearbox type 6. `drivetrain/gearbox/autoModel` (Model), eGearboxAutoModel: 0=Toyota A340E; 1=GM 4L60E; 2=GM 4L80E;
-default 0 [def: drivetrain/gearbox/autoModel] [enum: eGearboxAutoModel]. A340 support came as experimental in 115.0;
-GM 4L60E/4L80E, torque reduction and blip in 219.0 [pdf: changelog p26] [pdf: changelog p18].
+Gearbox type 6 "Automatic planetary". `drivetrain/gearbox/autoModel` (Model), eGearboxAutoModel, exactly three
+options: 0="Toyota A340E"; 1="GM 4L60E"; 2="GM 4L80E"; default 0 [def: drivetrain/gearbox/autoModel]
+[enum: eGearboxAutoModel]. A340 support came as experimental in 115.0; GM 4L60E/4L80E, torque reduction and blip in
+219.0 [pdf: changelog p26] [pdf: changelog p18]. Type 7 "GM 8L" is a separate CAN-controlled type
+([gearshift.md](gearshift.md)); a `gmModel` variable and a paramlist eGearboxGmModel with the single option
+"GM 8L90" are commented out in the 261.5 definition, so there is no model choice [def: drivetrain/gearbox/type]. DSG models:
+[gearshift.md](gearshift.md).
+
+- Type 6 shows `autoModel`, `automatic`, `torqConverter` and `gearRatios` [def: drivetrain/gearbox]. The control
+  covers four forward gears: states and shifts go up to 4th (5th to 8th commented out) [enum: eGearboxAutoState], `gearRatios` has
+  `first`..`fourth` only [def: drivetrain/gearbox/gearRatios]. Those are
+  gearbox ratios without unit (divider 1000), used for internal slip [help: drivetrain#gearbox/automatic/slip].
+  `sensors/gear/source` 2 "Gearbox strategy" gives the gear the strategy has engaged [help: sensors#gear/source];
+  with source 0 the gear is calculated from `count` and the km/h/1000rpm ratios of section 1.
 
 - State `automatic/state`, eGearboxAutoState: 0=Idle: park; 1=Idle: reverse; 2=Idle: neutral; 3=Idle: 1st gear;
   4=Idle: 2nd gear; 5=Idle: 3rd gear; 6=Idle: 4th gear; 19=Shifting from park/neutral; 20=Downshift: 2 -> 1;

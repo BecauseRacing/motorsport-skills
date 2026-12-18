@@ -17,13 +17,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # no __pycache__ in the skill's scripts folder
 SCRIPTS = Path(__file__).resolve().parent.parent / "plugins/ecu/skills/emu-pro/scripts"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import emupro_log as tool  # noqa: E402
 import emupro_project  # noqa: E402
-from test_emupro_defs import build_client, run_tool, zip_project  # noqa: E402
+from test_emupro_defs import MANIFEST, basemap_bytes, build_client, run_tool, zip_project  # noqa: E402
 
 DEFINITION = """<?xml version="1.0" encoding="utf-8"?>
 <project>
@@ -654,6 +655,135 @@ class ReviewFixesTest(LogCase):
         self.assertEqual(code, 0, out)
         self.assertIn("Throttle: at 0 = its minimum", out)
         self.assertIn("Throttle: at 100 = its maximum", out)
+
+
+class ChangesTest(LogCase):
+    def test_script_writes_no_bytecode(self):
+        import os
+        import shutil
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("emupro_log.py", "emupro_defs.py"):
+                shutil.copy(SCRIPTS / name, d)
+            env = {k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"}
+            run = subprocess.run([sys.executable, str(Path(d) / "emupro_log.py"), "--help"], env=env,
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertFalse((Path(d) / "__pycache__").exists())
+
+    def test_decode_takes_the_definition_from_the_project(self):
+        old = Path(self.client) / "Xml/PRO/Project/project0_232.xml"
+        old.write_text(DEFINITION.replace('name="Coast"', 'name="Coast 232"'), encoding="utf-8")
+        self.addCleanup(old.unlink)
+        p = self.dir / "v232.emupro"
+        p.write_bytes(zip_project(project_xml().replace('version="0.261.5" family="0.261"',
+                                                        'version="0.232" family="0.230"')))
+        code, out = self.run_tool("decode", "eFuelCutSource", "2", "--client", self.client, "--project", str(p))
+        self.assertEqual(code, 0, out)
+        self.assertIn("definition used: project0_232.xml (from project version 0.232 of", out)
+        self.assertIn("bit 1: Coast 232", out)
+        code, out = self.run_tool("decode", "eFuelCutSource", "2", "--client", self.client)
+        self.assertIn("definition used: project0_261_05.xml (the newest in the client", out)
+        self.assertIn("bit 1: Coast\n", out)
+        code, out = self.run_tool("decode", "eFuelCutSource", "2", "--client", self.client, "--version", "0.232")
+        self.assertIn("definition used: project0_232.xml (from --version 0.232)", out)
+        code, out = self.run_tool("decode", "eFuelCutSource", "2", "--client", self.client, "--version", "0.232",
+                                  "--project", str(p))
+        self.assertEqual(code, 2, out)
+
+    def test_show_lists_a_time_window_every_step(self):
+        code, out = self.with_project("show", "comma", "--from", "36.0", "--to", "38.0", "--every", "0.1", "-c",
+                                      "rpm", "--json")
+        self.assertEqual(code, 0, out)
+        times = [r["t"] for r in json.loads(out)["rows"]]
+        self.assertEqual(len(times), 21, times)            # 36.0, 36.1 ... 38.0: float sums must not drop rows
+        for k, t in enumerate(times):
+            self.assertAlmostEqual(t, 36.0 + 0.1 * k, delta=0.011)
+        code, out = self.with_project("show", "comma", "--from", "36.0", "--to", "38.0", "--every", "0.1", "-c",
+                                      "rpm")
+        self.assertIn("rows: 21 (36 to 38 s, one row per 0.1 s)", out)
+        # --at keeps --from/--to: the window is the overlap
+        code, out = self.with_project("show", "comma", "--at", "37", "--window", "1", "--from", "37.5", "-c", "rpm",
+                                      "--json")
+        times = [r["t"] for r in json.loads(out)["rows"]]
+        self.assertTrue(times and min(times) >= 37.5 and max(times) <= 38.0, times)
+
+    def test_ve_lists_every_exclusion_and_ends_with_a_verdict(self):
+        code, out = self.with_project("ve", "comma", "--min-clt", "60")
+        self.assertEqual(code, 0, out)
+        lines = out.rstrip("\n").splitlines()
+        self.assertRegex(lines[-1], r"^verdict: \d+ cells changed$")
+        self.assertIn("  flagged  removed  exclusion", out)
+        self.assertRegex(out, r"\n +- +- +injector duty 95 % or more \(fuel/railN/injDutyCycleAvg or Max not "
+                              r"logged\)")
+        self.assertRegex(out, r"\n +\d+ +\d+ +load sensor at a calibration end")
+        code, out = self.with_project("ve", "comma", "--min-clt", "60", "--min-change", "50")
+        self.assertEqual(code, 0, out)
+        self.assertRegex(out.rstrip("\n").splitlines()[-1],
+                         r"^verdict: no usable VE change in this log \(\d+ cell\(s\) with enough samples changed "
+                         r"less than 50 %")
+        code, out = self.with_project("ve", "comma", "--min-samples", "1e9")
+        self.assertIn("verdict: no usable VE change in this log", out.splitlines()[-1])
+
+    def test_ve_counts_a_check_hidden_by_an_earlier_one(self):
+        rows = synthetic_rows()
+        names = [c[0] for c in COLUMNS] + ["fuel/rail1/injDutyCycleAvg"]
+        out_rows = [[f"{r['t']:.3f}"] + [round(r[c[1]], 5) for c in COLUMNS] + [99.0 if r["map"] == 250.0 else 40.0]
+                    for r in rows]
+        csv_path = write_rows(self.dir / "hidden.csv", ["Time [s]"] + names, out_rows)
+        code, out = self.run_tool("ve", str(csv_path), "--client", self.client, "--project", str(self.project),
+                                  "--min-clt", "60", "--json")
+        self.assertEqual(code, 0, out)
+        data = json.loads(out)
+        duty = "injector duty 95 % or more (fuel/rail1/injDutyCycleAvg) [assumed]"
+        self.assertEqual(data["excluded"][duty], 0)          # the clipped-MAP check removed those rows first
+        self.assertEqual(data["flagged"][duty], sum(1 for r in rows if r["map"] == 250.0))
+        self.assertTrue(data["verdict"].startswith("verdict: "))
+
+
+class SecondReviewTest(LogCase):
+    def ve_json(self, csv_path: Path, *extra: str) -> dict:
+        code, out = self.run_tool("ve", str(csv_path), "--client", self.client, "--project", str(self.project),
+                                  "--min-clt", "60", "--json", *extra)
+        self.assertEqual(code, 0, out)
+        return json.loads(out)
+
+    def test_ve_rows_add_up(self):
+        """Every row is used or removed by exactly one listed check, also the rows whose delayed lambda
+        falls past the end of the log (fuel/shortTermTrim/lambdaTarget not logged, --delay applies)."""
+        rows = synthetic_rows()
+        keep = [("fuel/lambdaTarget",) + c[1:] if c[0] == "fuel/shortTermTrim/lambdaTarget" else c for c in COLUMNS]
+        undelayed = write_rows(self.dir / "undelayed.csv", ["Time [s]"] + [c[0] for c in keep],
+                               [[f"{r['t']:.3f}"] + [round(r[c[1]], 5) for c in keep] for r in rows])
+        for path, extra in ((self.csv["comma"], ()), (undelayed, ("--delay", "0.5"))):
+            data = self.ve_json(path, *extra)
+            self.assertEqual(len(rows), data["used"] + sum(data["excluded"].values()), path)
+        late = [k for k in data["excluded"] if k.startswith("lambda 0.5 s later")]
+        self.assertEqual(len(late), 1, data["excluded"])
+        self.assertGreater(data["excluded"][late[0]], 0)
+        self.assertIn("no VE table cell for the load or RPM (not a number)", data["excluded"])
+
+    def test_show_every_must_be_positive(self):
+        for step in ("0", "-1", "nan"):
+            code, out = self.with_project("show", "comma", "--every", step)
+            self.assertEqual(code, 2, out)
+            self.assertIn("give a step of more than 0 s", out)
+
+    def test_project_may_be_a_base_map_name(self):
+        maps = Path(self.client) / "Resources/Content/BASE_MAPS"
+        maps.mkdir(parents=True, exist_ok=True)
+        bm = maps / "Car Nine - v1.0.emupro-basemap"
+        bm.write_bytes(basemap_bytes({"N/Nine.emupro": project_xml()}, MANIFEST))
+        self.addCleanup(bm.unlink)
+        note = f"note: nine resolved to {bm}"
+        csv = str(self.csv["comma"])
+        for cmd in (["events", csv], ["clipped", csv], ["match", csv], ["ve", csv, "--min-clt", "60"],
+                    ["decode", "eFuelCutSource", "2"]):
+            code, out = self.run_tool(*cmd, "--client", self.client, "--project", "nine")
+            self.assertIn(code, (0, 1), out)
+            self.assertIn(note, out, cmd)
+        code, out = self.run_tool("events", csv, "--client", self.client, "--project", "/nonexistent/nine")
+        self.assertEqual(code, 2, out)
 
 
 if __name__ == "__main__":

@@ -166,14 +166,12 @@ Same struct as port injectors, `fuel/rail1/injSetup` (eFuelInjectorSetup) [def: 
   injections; if lambda leaves target, adjust the adder; repeat at other pulse widths and pressures
   [pdf: howto-gdi p12, p14].
 - Injector presets: 15 `*.emupropreset-Injector` files, all DI injectors measured by Ecumaster
-  [pdf: changelog p15]; data encrypted, description readable [client: Resources/Content]. By pn (engine):
-  026150001H (VW EA888 Gen 3), 026150002P (Porsche 992.2 GT3), 0261500073 (Mini N14), 0261500109 (BMW N55),
-  0261500136 (BMW S55), 0261500155 (Ford 1.6 EcoBoost), 0261500176 (Alfa Giulia 2.9 V6), 0261500437 (BMW B58
-  Gen 2), 0261500484 (BMW B58 Gen 1), 0261500502 (BMW S58), 0261500506 (Ford Coyote gen 3), 06F906036A (VW EA113
-  BWA), 06F906036F (VW EA113 CDL), 12709473 (GM LT4), 19420316 (GM LT1). All but 0261500176, 12709473 and
-  19420316 list equivalent part numbers [preset: 0261500484] [preset: 12709473]. A project using a preset
-  stores `injSetup` as one `<encrypted>` element, so flow, dead time and adder cannot be read or diffed
-  [maps: BMW B48B20A Gen 1]. Light Client values are not in a preset.
+  [pdf: changelog p15]; data encrypted, description readable [client: Resources/Content]. List by part number
+  and engine: [base-map.md](base-map.md) section 6. A project using a preset stores `injSetup` as one
+  `<encrypted>` element, so flow, dead time and adder cannot be read or diffed [maps: BMW B48B20A Gen 1].
+- The preset file also lists the GDI Driver injector values (boost voltage, current, duration; peak current,
+  duration; hold current) as plain properties [preset: 0261500437]. Selecting the preset does not set them in the
+  driver: they are entered by hand in the Light Client [help: fuel#rail1/injSetup/preset].
 
 ## 7. Injection angle and DI duty cycle
 

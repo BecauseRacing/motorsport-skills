@@ -35,6 +35,7 @@ Public API (other scripts import this module)
   open_project(path, select=None) -> Project   .emupro, .emupropart, .emupro-basemap, plain XML
   parse_project(xml_bytes, label) -> (root, entries, channels, encrypted paths)
   basemap_projects(zipfile) -> list[str]  .emupro members of a base map
+  Item.default_cells                      a table's default cell data (<v data> of the definition, raw)
   Project.entries (id path -> Entry), Project.channels (log rates), Project.header
   split_selector(arg) -> (path, select)   "FILE#LT4" selects a project inside a base map
   strip_index(path) -> str                "a/b[2]/c" -> "a/b/c"
@@ -45,7 +46,14 @@ Shared by the command-line scripts
   ToolError, die(msg)                     bad input: run_main prints one line and returns 2
   run_main(build_parser, argv)            stdout set-up, exit codes 0/1/2 and 3 (internal error)
   add_client_arg(parser), client_of(args, needed="")   --client DIR / EMUPRO_CLIENT
-  open_selected("FILE#TEXT")              open_project with the #TEXT selector split off
+  open_selected("FILE#TEXT", client=None) open_project with the #TEXT selector split off; with a
+                                          client, FILE may be a shipped base map name or part of it
+  resolve_file_arg(arg, client) -> str    that lookup alone: 'PATH[#TEXT]' or ProjectError
+  Project.resolved                        'NAME resolved to PATH' when open_selected looked FILE up, else ''
+  int_type_range(type) -> (lo, hi) | None the range of an integer type (u8, s16, s32a2 ...)
+  project_values(project) -> dict         raw integers of variables and array elements, for inactive_paths
+  setting_active(defs, p, path, hidden)   not hidden by a rule nor under a switch that is off
+  can_device_groups(p, defs, hidden)      built-in CAN functions in use (emupro_can.py, check)
   basemap_files(folder)                   the .emupro-basemap files of a folder
   clean(obj, digits=None)                 JSON-safe copy: NaN/inf -> null, floats rounded
 
@@ -277,6 +285,7 @@ class Item:
     count_limit: str = ""     # countLimitId: the setting that limits how many elements are used
     bins: Dict[str, str] = field(default_factory=dict)        # x/y/z -> channel id path
     default_axes: Dict[str, List[int]] = field(default_factory=dict)
+    default_cells: List[int] = field(default_factory=list)   # table <v data> of the definition (raw)
     precision: Optional[int] = None
     allowed: str = ""         # "0..7" / "0..5,7": the options allowed here
     help_path: str = ""       # id inside Resources/Help/Content/<family>/<scope>.xml, with the scope
@@ -468,6 +477,9 @@ class Defs:
             if sub is not None and sub.get("data"):
                 it.default_axes[axis] = int_tokens(sub.get("data", ""), f"{self.project_file.name}: {path} <{axis} data>",
                                                    DefsError)
+        v = e.find("v")
+        if kind == "table" and v is not None and v.get("data", "").strip():
+            it.default_cells = int_tokens(v.get("data", ""), f"{self.project_file.name}: {path} <v data>", DefsError)
         return it
 
     def _overrides(self, e: ET.Element) -> Tuple[Dict[str, dict], Dict[int, Dict[str, dict]]]:
@@ -572,7 +584,7 @@ class Defs:
     def _item_with(self, it: Item, attrs: dict) -> Item:
         e = ET.Element("x", {**it.attrs, **attrs})
         new = self._item(e, it.kind, it.path, it.names[:-1] if it.name else it.names, it.help_path)
-        new.bins, new.default_axes = it.bins, it.default_axes
+        new.bins, new.default_axes, new.default_cells = it.bins, it.default_axes, it.default_cells
         return new
 
     def _control(self, e: ET.Element, container: str) -> Optional[ControlRule]:
@@ -1030,6 +1042,7 @@ class Project:
     zipinfo: Optional[zipfile.ZipInfo] = None
     others: List[str] = field(default_factory=list)   # other projects in the same base map
     comment: str = ""
+    resolved: str = ""        # 'NAME resolved to PATH' when open_selected looked the name up
 
     @property
     def version(self) -> str:
@@ -1147,10 +1160,48 @@ def basemap_files(folder: Path) -> List[Path]:
     return sorted(folder.glob("*.emupro-basemap")) if folder.is_dir() else []
 
 
-def open_selected(file_arg: str) -> Project:
-    """open_project on 'FILE' or 'FILE#TEXT' (a project inside a base map)."""
+BASEMAP_DIR = "Resources/Content/BASE_MAPS"
+
+
+def resolve_file_arg(file_arg: str, client: Optional[Path] = None) -> str:
+    """'FILE' or 'FILE#TEXT' with FILE an existing path, returned as given. Otherwise, with a client
+    folder, FILE may name a shipped base map: its file name ("BMW S54B32 - v1.0.emupro-basemap"),
+    the name without suffix, or a part of the name that only one base map has (case ignored),
+    looked up in <client>/Resources/Content/BASE_MAPS. Only a FILE without a directory separator
+    is looked up: a path that does not exist is an error, not a base map. Returns the resolved
+    'PATH[#TEXT]'. ProjectError (naming the base maps that exist) when nothing or several match."""
     path, select = split_selector(file_arg)
-    return open_project(path, select)
+    if Path(path).expanduser().exists():
+        return file_arg
+    tail = f"#{select}" if select else ""
+    if any(sep and sep in path for sep in ("/", os.sep, os.altsep)):
+        raise ProjectError(f"{path}: no such file")
+    if client is None:
+        raise ProjectError(f"{path}: no such file (with --client DIR a base map name, or a unique part of it, "
+                           f"is looked up in {BASEMAP_DIR})")
+    folder = find_client(client) / BASEMAP_DIR
+    maps = basemap_files(folder)
+    want = Path(path).name.strip().lower()
+    hits = [m for m in maps if want in (m.name.lower(), m.stem.lower())] or \
+        [m for m in maps if want and want in m.name.lower()]
+    if len(hits) == 1:
+        return f"{hits[0]}{tail}"
+    names = "; ".join(m.name for m in (hits or maps)) or "none"
+    why = f"matches {len(hits)} base maps" if hits else "is neither a file nor the name of a base map"
+    raise ProjectError(f"{path}: {why}; base maps in {folder}: {names}")
+
+
+def open_selected(file_arg: str, client: Optional[Path] = None) -> Project:
+    """open_project on 'FILE' or 'FILE#TEXT' (a project inside a base map). With a client folder,
+    FILE may also be a base map name or a unique part of it (resolve_file_arg); the project's
+    resolved field then says what the name was resolved to."""
+    given = file_arg
+    file_arg = resolve_file_arg(file_arg, client)
+    path, select = split_selector(file_arg)
+    project = open_project(path, select)
+    if file_arg != given:
+        project.resolved = f"{split_selector(given)[0]} resolved to {path}"
+    return project
 
 
 def open_project(path, select: Optional[str] = None) -> Project:
@@ -1344,6 +1395,94 @@ def is_inactive(path: str, hidden: Dict[str, str]) -> Optional[str]:
                 return why
     return None
 
+
+
+INT_TYPE = re.compile(r"([us])(8|12|16|32)(a\d+)?")
+
+
+def int_type_range(type_name: str) -> Optional[Tuple[int, int]]:
+    """(lowest, highest) raw value of an integer type: u8 0..255, s32a2 -2^31..2^31-1; None for
+    other types (bool, enums, strings, float)."""
+    m = INT_TYPE.fullmatch(type_name or "")
+    if not m:
+        return None
+    bits = int(m.group(2))
+    return (-(1 << (bits - 1)), (1 << (bits - 1)) - 1) if m.group(1) == "s" else (0, (1 << bits) - 1)
+
+
+def project_values(p: "Project") -> Dict[str, int]:
+    """Raw integers of a project's variables and array elements (path[n], 1-based), the input of
+    inactive_paths()."""
+    out = {k: integer(e.value) for k, e in p.entries.items() if e.kind == "variable"}
+    out = {k: v for k, v in out.items() if v is not None}
+    for k, e in p.entries.items():
+        if e.kind == "array" and e.items:
+            for n, v in enumerate(e.items, 1):
+                if integer(v) is not None:
+                    out[f"{k}[{n}]"] = integer(v)
+    return out
+
+
+def setting_active(defs: Defs, p: "Project", path: str, hidden: Dict[str, str]) -> bool:
+    """Not hidden by a rule, and not nested in a bool setting that is off or a channel setting that
+    is empty (gpsToCan/hrIMUCanID under useHRIMU; the APS 'Source CAN frame ID' under its channel)."""
+    if is_inactive(path, hidden):
+        return False
+    it = defs.item(path)
+    if it is not None and it.help_path.count("/") >= 2:
+        parent = path.rsplit("/", 1)[0] + "/" + it.help_path.rsplit("/", 2)[-2]
+        pit = defs.item(parent)
+        if pit is not None and pit.kind == "variable":
+            e = p.entries.get(parent)
+            v = e.value if e is not None else None
+            if pit.type == "bool" and integer(v) == 0:
+                return False
+            if pit.type == "channel" and not (v or "").strip():
+                return False
+    return True
+
+
+@dataclass
+class CanDevice:
+    """A built-in CAN function in use: its definition group, bus settings and active settings."""
+    container: str
+    label: str
+    bus_paths: List[str]
+    active: List[str]
+    candidates: Dict[str, Item]     # plain id path -> definition item of each bus / ID setting
+
+
+def can_device_groups(p: "Project", defs: Defs, hidden: Dict[str, str]) -> List[CanDevice]:
+    """Built-in CAN functions, found in the definition by type: a bus setting (eCanBus,
+    eCanBusOrBoth) or an ID setting (radix 16) outside the user scope, that is in use here. One
+    device per definition group: a container can hold several (Communication holds the EMU Black
+    stream and the BT stream, each with its own bus setting)."""
+    cand = {path: it for path, it in defs.items.items() if it.kind == "variable" and it.scope != "custom"
+            and (it.type in ("eCanBus", "eCanBusOrBoth") or it.attrs.get("radix") == "16")}
+    groups: Dict[Tuple[str, str], List[str]] = {}
+    by_container: Dict[str, List[str]] = {}
+    for path in p.entries:
+        if strip_index(path) in cand:
+            container = path.rsplit("/", 1)[0]
+            shown = defs.display(path, defs.item(path) or cand[strip_index(path)])
+            label = shown.rsplit(" / ", 1)[0] if " / " in shown else (defs.display(container) or container)
+            groups.setdefault((container, label), []).append(path)
+            by_container.setdefault(container, []).append(path)
+
+    def is_bus(x: str) -> bool:
+        return cand[strip_index(x)].type in ("eCanBus", "eCanBusOrBoth")
+
+    out = []
+    for (container, label), paths in sorted(groups.items()):
+        bus_paths = ([x for x in paths if is_bus(x)] or [x for x in by_container[container] if is_bus(x)]
+                     # the bus setting one level up (Shiftec frame IDs)
+                     or [x for x in by_container.get(container.rsplit("/", 1)[0], []) if is_bus(x)])
+        if bus_paths and not any(setting_active(defs, p, b, hidden) for b in bus_paths):
+            continue
+        active = [x for x in paths if setting_active(defs, p, x, hidden)]
+        if active:
+            out.append(CanDevice(container, label, bus_paths, active, cand))
+    return out
 
 # --------------------------------------------------------------------------- command-line helpers
 

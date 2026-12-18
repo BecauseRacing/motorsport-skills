@@ -215,6 +215,17 @@ kPa) [def: boost/protectMAPLimit] [help: boost#protectMAPLimit, boost#protectLim
 (Disabled) the group is hidden but stays enabled; whether it acts then is not documented [def: boost].
 Full behaviour: [protection.md](protection.md).
 
+MAP sensor range against these limits. The MAP value comes from the calibration table, pressure over voltage
+[help: sensors#map/sensor/calibration]. What the ECU reads for a voltage past the table's last point (held at the
+last value or extended) is not documented. Above `Valid voltage max` (default 4.900 V) the sensor counts as faulty
+and the fail-safe pressure is used, default 100.0 kPa [help: sensors#map/sensor/validVoltageMax]
+[help: sensors#map/sensor/failSafe] [def: struct ePressureSensorMAP]. Above that voltage MAP therefore drops to the
+fail-safe value; with the default the limit cannot trip. Between the last calibration point and `Valid voltage max`: if the
+value is held, a MAP log flat at the calibration's top pressure is a sensor or calibration limit, not a boost
+plateau, and a `Manifold pressure limit` or a target (gauge + 100 kPa with Reference "Standard pressure") above that
+pressure can never be reached [assumed: test by logging `sensors/map` with the input voltage above the last
+calibration point]. `emupro_project.py check` warns on both (MAP Source "Sensor" only).
+
 ## 8. Other air path sensors
 
 `boost.xml` has no blow-off, intercooler spray or water injection items. Related sensors exist:

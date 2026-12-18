@@ -18,6 +18,7 @@ from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "plugins/ecu/skills/emu-pro/scripts"
 sys.path.insert(0, str(SCRIPTS))
+sys.dont_write_bytecode = True  # no __pycache__ in the skill's scripts folder
 
 import emupro_defs as ed  # noqa: E402
 
@@ -741,6 +742,80 @@ class ProjectTest(unittest.TestCase):
             ed.open_project(self.write("f.emupro", b"<notaproject/>"))
         with self.assertRaises(ed.ProjectError):
             ed.open_project(self.dir / "missing.emupro")
+
+
+class LaterFixesTest(unittest.TestCase):
+    """Base map names as FILE, default table data, no bytecode."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.client = build_client(Path(cls.temp.name) / "client")
+        maps = cls.client / "Resources/Content/BASE_MAPS"
+        cls.four = maps / "Test Four - v1.1.emupro-basemap"
+        (maps / "Test Five - v1.0.emupro-basemap").write_bytes(cls.four.read_bytes())
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def test_scripts_do_not_write_bytecode(self):
+        """Importing a script switches bytecode writing off before emupro_defs is imported; the
+        library leaves the flag to the scripts."""
+        import subprocess
+        self.assertNotIn("dont_write_bytecode", (SCRIPTS / "emupro_defs.py").read_text(encoding="utf-8"))
+        for module in ("emupro_project", "emupro_can", "emupro_log", "emupro_basemap"):
+            code = (f"import sys; sys.path.insert(0, {str(SCRIPTS)!r}); import {module}; "
+                    f"print(sys.dont_write_bytecode)")
+            # pycache_prefix: whatever the import itself caches goes to the temp folder, not the skill
+            prefix = f"pycache_prefix={self.temp.name}/pyc"
+            out = subprocess.run([sys.executable, "-X", prefix, "-c", code], capture_output=True, text=True, check=True)
+            self.assertEqual(out.stdout.strip(), "True", module)
+            text = (SCRIPTS / f"{module}.py").read_text(encoding="utf-8")
+            self.assertLess(text.index("sys.dont_write_bytecode = True"), text.index("import emupro_defs"))
+
+    def test_base_map_by_name_stem_and_part(self):
+        for arg in ("Test Four - v1.1.emupro-basemap", "Test Four - v1.1", "test four", "Four"):
+            self.assertEqual(ed.resolve_file_arg(arg, self.client), str(self.four), arg)
+        self.assertEqual(ed.resolve_file_arg("Four#B_Base", self.client), f"{self.four}#B_Base")
+        project = ed.open_selected("Four#B_Base", self.client)
+        self.assertEqual(project.member, "B/B_Base.emupro")
+        self.assertEqual(project.resolved, f"Four resolved to {self.four}")
+        self.assertEqual(ed.open_selected(str(self.four), self.client).resolved, "")
+
+    def test_path_with_a_folder_is_never_looked_up(self):
+        for arg in ("BASE_MAPS/Test Four - v1.1.emupro-basemap", "/nonexistent/dir/Four", "./Four"):
+            with self.assertRaises(ed.ProjectError) as cm:
+                ed.resolve_file_arg(arg, self.client)
+            self.assertEqual(str(cm.exception), f"{arg}: no such file")
+
+    def test_existing_path_is_kept(self):
+        self.assertEqual(ed.resolve_file_arg(str(self.four), self.client), str(self.four))
+        self.assertEqual(ed.resolve_file_arg(f"{self.four}#A", None), f"{self.four}#A")
+
+    def test_ambiguous_or_unknown_name_lists_base_maps(self):
+        with self.assertRaises(ed.ProjectError) as cm:
+            ed.resolve_file_arg("Test", self.client)
+        self.assertIn("matches 2 base maps", str(cm.exception))
+        self.assertIn("Test Five - v1.0.emupro-basemap; Test Four - v1.1.emupro-basemap", str(cm.exception))
+        with self.assertRaises(ed.ProjectError) as cm:
+            ed.resolve_file_arg("Nine", self.client)
+        self.assertIn("neither a file nor the name of a base map", str(cm.exception))
+        self.assertIn("Test Five - v1.0.emupro-basemap", str(cm.exception))
+        with self.assertRaises(ed.ProjectError) as cm:
+            ed.resolve_file_arg("Four", None)
+        self.assertIn("with --client DIR a base map name", str(cm.exception))
+
+    def test_default_table_cells(self):
+        defs = ed.load(self.client, "0.261.5")
+        base = defs.item("engine/rpmLimiter/targetBase")
+        self.assertEqual(base.default_cells, [])
+        text = DEFINITION.replace('<x data="0 1000"/>', '<v data="3500 5000"/><x data="700 1000"/>')
+        folder = Path(self.temp.name) / "cells"
+        build_client(folder, basemaps=False)
+        (folder / "Xml/PRO/Project/project0_261_05.xml").write_text(text, encoding="utf-8")
+        base = ed.load(folder, "0.261.5").item("engine/rpmLimiter/targetBase")
+        self.assertEqual((base.default_cells, base.default_axes["x"], base.default), ([3500, 5000], [700, 1000], "4000"))
 
 
 if __name__ == "__main__":

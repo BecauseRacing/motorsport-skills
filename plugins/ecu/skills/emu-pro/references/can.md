@@ -43,6 +43,8 @@ Sources: [help: communication#communication], [def: communication/can2/busSpeed]
 - Reserved IDs, CAN 1 only and not configurable: 0x012 to 0x017 for the EMU PRO Client, 0x032 to 0x035 for the Light Client.
   Keep user IDs out of them. [pdf: guide p51]
 - CAN 1 can carry other traffic but every device on it must run 1 Mbps. [help: communication#communication]
+- Bus and stub length per bit rate: not in the EMU PRO manual or guide; the PMU, ADU and switch board manuals give
+  1 Mbps 40 m, 500 kbps 100 m, stubs 30 cm, nothing for 250 or 125 kbps ([shared-can-io.md](shared-can-io.md) section 1).
 - Ecumaster keypads default to 500 kbps, so CAN 2 at its default speed suits them; CAN 1 only for keypads running 1 Mbps.
   [pdf: guide p52]
 - The vehicle-stream help: on CAN 1 the 1 Mbps speed cannot be changed, so CAN 1 does not work with a vehicle bus at another
@@ -126,13 +128,18 @@ Channel settings (struct `eCanbusReceiveChannel` plus `uvariable` items):
 | Default | `defaultValue` (s32a2) | used from power-up until the first frame; guide calls it a physical value [pdf: guide p46] |
 | On timeout | `holdPrevious` 0/1, `timeoutValue` (s32a2) | 1 = keep last value (or Default if none yet), 0 = use `timeoutValue` [pdf: guide p47] |
 
-- Bit positions, inferred from the base maps and not documented: the frame is read as one 64-bit number in the
-  channel's byte order, and `startBit` counts from bit 0 (least significant) of that number. Little endian: byte 0 is the
-  low byte, so a field starting at byte k has startBit 8k (S54 ABS frame 0x1F0: wheel speeds at 0, 16, 32, 48). Big endian:
-  byte 0 is the high byte, so bit b of byte k is startBit 8 x (7 - k) + b, and a 16-bit value in bytes k and k+1 has
-  startBit 8 x (6 - k). The CAN Switch Board V3 stream bears this out: analog 1 to 4 in bytes 0-1, 2-3, 4-5, 6-7 (big
-  endian) are stored as startBit 48, 32, 16, 0; switch 1 (byte 4, bit 0) as 24; rotary 1 (byte 0, bits 4-7) as 60; the
-  heartbeat (byte 7) as 0. [maps: BMW S54B32] [maps: BMW S65B40] [pdf: switchboard p10-12]
+- Bit positions: the 8 data bytes are read as one 64-bit number in the channel's byte order and
+  `startBit` (0 to 63) counts from bit 0, the least significant bit of that number; the field is the `startBit` bit and
+  the next bit count - 1 bits upward, so `startBit` is the field's LSB. Big endian: byte 0 is the high byte, so bit b
+  of byte k is 8 x (7 - k) + b, and a 16-bit value in bytes k and k+1 has startBit 8 x (6 - k).
+  Little endian: byte 0 is the low byte, bit b of byte k is 8k + b. The guide's diagrams on frame 17 2F 43 65 13 27 4B 2E:
+  big, StartBit 44, BitCount 16 gives 0x72F4; little, StartBit 12, BitCount 16 gives 0x5432 [pdf: guide p47]. Its single-bit
+  example: mask 0x80 = bit count 1, position 7 [pdf: guide p46]. Bit count is 1 to 32, stored minus 1
+  [def: struct eCanbusReceiveChannel]. The base maps agree: S54 ABS 0x1F0 (little) wheel speeds at 0, 16, 32, 48; CAN
+  Switch Board V3 (big) analog 1 to 4 in bytes 0-1 .. 6-7 at 48, 32, 16, 0, switch 1 (byte 4, bit 0) at 24, rotary 1
+  (byte 0, bits 4-7) at 60 [maps: BMW S54B32] [maps: BMW S65B40] [pdf: switchboard p10-12].
+- Test a frame against a project with `emupro_can.py decode FILE ID BYTES` (it applies this convention, the scaling and
+  the transmit frames); the client's Test data field shows the result for typed or live data [pdf: guide p47].
 - The order is physical = raw x Factor + Offset. The guide shows only Factor 0.001 and Offset 0 for Lambda-to-CAN
   (raw 1000 = lambda 1.0). The Camaro GDI Driver frame supports it: Sensor_voltage 8-bit, factor 0.011764706, offset 3
   reads 3.0 to 6.0 V over raw 0 to 255; Board_temp 8-bit, factor 1, offset -40. [maps: Camaro Gen6 LT1 LT4]

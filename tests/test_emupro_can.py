@@ -15,10 +15,12 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parent.parent / "plugins/ecu/skills/emu-pro/scripts"
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.dont_write_bytecode = True  # no __pycache__ in the skill's scripts folder
 
 import emupro_can as tool  # noqa: E402
 import emupro_defs as ed  # noqa: E402
-from test_emupro_defs import build_client, run_tool, zip_project  # noqa: E402
+import emupro_project as ptool  # noqa: E402
+from test_emupro_defs import MANIFEST, basemap_bytes, build_client, run_tool, zip_project  # noqa: E402
 
 DEFINITION = """<?xml version="1.0" encoding="utf-8"?>
 <project>
@@ -81,6 +83,20 @@ DEFINITION = """<?xml version="1.0" encoding="utf-8"?>
       <variable id="timeout" type="u16" divider="100" default="100"/>
       <variable id="numSubFrames" type="u8" default="0"/>
       <variable id="type" type="eCanbusReceiveFrameType" default="0"/>
+    </struct>
+    <struct name="eCanbusReceiveSubFrame">
+      <variable id="muxValue" type="u16" default="0" radix="16"/>
+    </struct>
+    <struct name="eCanbusReceiveChannel">
+      <variable id="defaultValue" type="s32a2" default="0"/>
+      <variable id="timeoutValue" type="s32a2" default="0"/>
+      <variable id="format" type="u8" default="0" min="0" max="2"/>
+      <variable id="isFloat" type="u8" default="0" min="0" max="1"/>
+      <variable id="bitCountMinus1" type="u8" default="0" min="0" max="31"/>
+      <variable id="isLittleEndian" type="u8" default="0" min="0" max="1"/>
+      <variable id="holdPrevious" type="u8" default="0" min="0" max="1"/>
+      <variable id="startBit" type="u8" default="0" min="0" max="63"/>
+      <variable id="isCustom" type="u8" default="0" min="0" max="1"/>
     </struct>
   </structures>
   <paramlists>
@@ -437,6 +453,144 @@ class ReviewFixesTest(CanCase):
         code, out = self.run_tool("project", self.write("nover.emupro", xml), "--client", self.client)
         self.assertEqual(code, 0, out)
         self.assertIn("no version attribute; read with project0_261_05.xml", out)
+
+
+GUIDE = rx_frame("guide", 0x123, [rx_channel("big", 44, 16, 0), rx_channel("little", 12, 16, 1)])
+CHANNEL1 = "custom/canbusReceiveFrames[1]/subFrames[1]/channels[1]"
+
+
+class LaterFixesTest(CanCase):
+    """Bit positions from the Software Guide, channel paths, base map names, apply on rx channels."""
+
+    def test_guide_examples_decode(self):
+        p = self.write("guide.emupro", project(rx=GUIDE))
+        code, out = self.run_tool("decode", p, "0x123", "17 2F 43 65 13 27 4B 2E", "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("big: raw 29428 ->", out)       # 0x72F4 [pdf: guide p47]
+        self.assertIn("little: raw 21554 ->", out)    # 0x5432 [pdf: guide p47]
+        self.assertIn("(bit positions as the Software Guide shows them [pdf: guide p47])", out)
+        self.assertNotIn("inferred", out)
+
+    def test_wording_cites_the_guide(self):
+        self.assertNotIn("inferred", tool.__doc__)
+        self.assertIn("Bit positions [pdf: guide p47]", tool.__doc__)
+        code, out = self.run_tool("project", self.write("w.emupro", project(rx=BOARD)), "--client", self.client)
+        self.assertIn("start bit = lowest bit of the field [pdf: guide p47]", out)
+        self.assertNotIn("inferred", out)
+
+    def test_project_prints_channel_paths(self):
+        code, out = self.run_tool("project", self.write("paths.emupro", project(rx=BOARD + LITTLE)), "--client",
+                                  self.client)
+        self.assertIn(f"       path {CHANNEL1}", out)
+        self.assertIn("       path custom/canbusReceiveFrames[2]/subFrames[1]/channels[2]", out)
+
+    def test_base_map_name_as_file(self):
+        maps = Path(self.client) / "Resources/Content/BASE_MAPS"
+        (maps / "Car Seven - v1.0.emupro-basemap").write_bytes(
+            basemap_bytes({"S/Seven.emupro": project(rx=BOARD)}, MANIFEST))
+        try:
+            code, out = self.run_tool("project", "Car Seven - v1.0.emupro-basemap", "--client", self.client)
+            self.assertEqual(code, 0, out)
+            self.assertIn("rx 1 'board'", out)
+            code, out = self.run_tool("conflicts", "seven", "--client", self.client)
+            self.assertIn("Car Seven - v1.0.emupro-basemap", out)
+            note = f"note: seven resolved to {maps / 'Car Seven - v1.0.emupro-basemap'}"
+            for cmd in (["project", "seven"], ["conflicts", "seven"], ["decode", "seven", "0x640", "00"]):
+                code, out = self.run_tool(*cmd, "--client", self.client)
+                self.assertIn(note, out, cmd)
+            dbc = self.dir / "n.dbc"
+            dbc.write_text(DBC, encoding="utf-8")
+            code, out = self.run_tool("dbc", str(dbc), "--project", "seven", "--client", self.client)
+            self.assertIn(note, out)
+            code, out = self.run_tool("project", self.write("plain.emupro", project(rx=BOARD)), "--client", self.client)
+            self.assertNotIn("resolved to", out)
+            code, out = self.run_tool("project", "Eight", "--client", self.client)
+            self.assertEqual(code, 2)
+            self.assertIn("base maps in", out)
+            self.assertIn("Car Seven - v1.0.emupro-basemap", out)
+        finally:
+            (maps / "Car Seven - v1.0.emupro-basemap").unlink()
+
+    def apply(self, name: str, changes: list, src: str = "") -> tuple:
+        src = src or self.write(f"{name}-in.emupro", project(rx=BOARD))
+        spec = self.dir / f"{name}.json"
+        spec.write_text(json.dumps({"changes": changes}), encoding="utf-8")
+        out = self.dir / f"{name}-out.emupro"
+        code, text = run_tool(ptool.main, "apply", src, str(spec), "-o", str(out), "--client", self.client)
+        return code, text, out
+
+    def test_apply_rx_channel_fields(self):
+        code, text, out = self.apply("rxok", [
+            {"path": f"{CHANNEL1}/startBit", "value": 32},
+            {"path": f"{CHANNEL1}/bitCount", "value": 12},
+            {"path": f"{CHANNEL1}/byteOrder", "value": "little"},
+            {"path": f"{CHANNEL1}/factor", "value": 0.0000001},
+            {"path": f"{CHANNEL1}/offset", "value": -40},
+            {"path": f"{CHANNEL1}/isSigned", "value": True}])
+        self.assertEqual(code, 0, text)
+        self.assertIn("6 element(s) changed", text)
+        p = ed.open_project(out)
+        self.assertEqual([p.get(f"{CHANNEL1}/{k}").value for k in
+                          ("startBit", "bitCountMinus1", "isLittleEndian", "factor", "offset", "isSigned")],
+                         ["32", "11", "1", "0.0000001", "-40", "1"])
+        code, listing = self.run_tool("project", str(out), "--client", self.client)
+        self.assertIn("a1: bytes 4-5, bits 32..43 (12 bit, format 16), little endian, signed, x 1e-07 + -40", listing)
+
+    def test_apply_rx_channel_refusals(self):
+        bad = [({"path": f"{CHANNEL1}/startBit", "value": 64}, "startBit: 64 outside min 0, max 63 (--ignore-limits"),
+               ({"path": f"{CHANNEL1}/bitCount", "value": 33}, "bitCount: 33 outside min 1, max 32"),
+               ({"path": f"{CHANNEL1}/bitCount", "value": 0}, "bitCount: 0 outside min 1, max 32"),
+               ({"path": f"{CHANNEL1}/defaultValue", "value": 99999999999},
+                "defaultValue: 99999999999 is raw 99999999999, outside the range of type s32a2 "
+                "(-2147483648..2147483647)"),
+               ({"path": f"{CHANNEL1}/timeoutValue", "value": -2147483649}, "outside the range of type s32a2"),
+               ({"path": f"{CHANNEL1}/format", "value": 1.5}, "not a multiple of the step 1"),
+               ({"path": f"{CHANNEL1}/byteOrder", "value": "middle"}, 'give "big" or "little"'),
+               ({"path": f"{CHANNEL1}/factor", "value": "x"}, "give a finite number"),
+               ({"path": f"{CHANNEL1}/isSigned", "value": 2}, "give 0 (unsigned) or 1 (signed)"),
+               ({"path": f"{CHANNEL1}/name", "value": "y"}, "'name' is not a field of struct eCanbusReceiveChannel"),
+               ({"path": f"{CHANNEL1}/startBit", "value": 1.5}, "not a multiple of the step 1"),
+               ({"path": f"{CHANNEL1}/startBit", "value": "8"}, "give a whole number"),
+               ({"path": "custom/canbusReceiveFrames[1]/subFrames[1]/channels[9]/startBit", "value": 1},
+                "no such receive channel")]
+        for n, (change, message) in enumerate(bad):
+            code, text, out = self.apply(f"rxbad{n}", [change])
+            self.assertEqual(code, 2, text)
+            self.assertIn(message, text)
+            self.assertFalse(out.exists())
+
+    def test_apply_rx_type_range_and_ignore_limits(self):
+        code, text, out = self.apply("rxrange", [{"path": f"{CHANNEL1}/defaultValue", "value": 2147483647},
+                                                 {"path": f"{CHANNEL1}/timeoutValue", "value": -2147483648}])
+        self.assertEqual(code, 0, text)
+        p = ed.open_project(out)
+        self.assertEqual([p.get(f"{CHANNEL1}/{k}").value for k in ("defaultValue", "timeoutValue")],
+                         ["2147483647", "-2147483648"])
+        src = self.write("rxforce-in.emupro", project(rx=BOARD))
+        spec = self.dir / "rxforce.json"
+        spec.write_text(json.dumps({"changes": [{"path": f"{CHANNEL1}/format", "value": 3}]}), encoding="utf-8")
+        code, text = run_tool(ptool.main, "apply", src, str(spec), "-o", str(self.dir / "rxforce-out.emupro"),
+                              "--client", self.client, "--ignore-limits")
+        self.assertEqual(code, 0, text)
+        self.assertEqual(ed.open_project(self.dir / "rxforce-out.emupro").get(f"{CHANNEL1}/format").value, "3")
+        spec.write_text(json.dumps({"changes": [{"path": f"{CHANNEL1}/format", "value": 256}]}), encoding="utf-8")
+        code, text = run_tool(ptool.main, "apply", src, str(spec), "-o", str(self.dir / "rxforce-out2.emupro"),
+                              "--client", self.client, "--ignore-limits")
+        self.assertEqual(code, 2, text)
+        self.assertIn("outside the range of type u8 (0..255)", text)
+        self.assertIn("Whether defaultValue and timeoutValue are stored raw", " ".join(ptool.__doc__.split()))
+
+    def test_apply_rx_warns_past_bit_63(self):
+        code, text, out = self.apply("rxspan", [{"path": f"{CHANNEL1}/startBit", "value": 56}])
+        self.assertEqual(code, 0, text)
+        self.assertIn(f"warning: {CHANNEL1}: start bit 56 + 16 bits passes bit 63 of the 8-byte frame "
+                      f"[pdf: guide p47]", text)
+
+    def test_apply_empty_list_keeps_user_frames_byte_identical(self):
+        src = self.write("rxsame.emupro", project(rx=BOARD + LITTLE, tx=tx_frame("out", 0x510, 1)))
+        code, text, out = self.apply("rxsame", [], src)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(out.read_bytes(), Path(src).read_bytes())
 
 
 if __name__ == "__main__":

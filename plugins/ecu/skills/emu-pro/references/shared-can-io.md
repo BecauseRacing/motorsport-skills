@@ -35,9 +35,9 @@ Byte numbers below are 0-based. "BE" = big endian. ECU-side settings: the ECU sk
   permanently change..." changes only the adapter rate. Third-party devices are not changed and should be disconnected
   first. Fixed-rate devices (ADU, Switch Board V3 with SPEED jumper closed) lose the connection if the rate is
   changed; the program prompts [pdf: lightclient p12].
-- CAN rules from the switch board manual: 120 ohm at both bus ends, twisted pair throughout, the same rate for every
-  device on one bus. 1 Mbps: stub up to 30 cm, bus up to 40 m, up to 30 nodes. 500 kbps: stub up to 30 cm, bus up to
-  100 m, up to 30 nodes [pdf: switchboard p6].
+- CAN rules (switch board, PMU and ADU manuals agree): 120 ohm at both bus ends, twisted pair, one rate per bus. Per rate,
+  stub (node to bus), bus length, nodes: 1 Mbps 30 cm, 40 m, 30; 500 kbps 30 cm, 100 m, 30; 250 and 125 kbps not documented
+  (250 kbps is only named as typical) [pdf: switchboard p6] [pdf: pmu p39-40] [pdf: adu p25-26]. On EMU PRO: no length in guide or manual.
 - Reserved IDs on CAN1: 0x012-0x017 for the PC client of PMU, fixed and not movable [pdf: pmu p97]. On EMU PRO,
   0x012-0x017 are reserved for the EMU PRO client and 0x032-0x035 for Light Client communication [pdf: guide p51].
   The Gateway Lite will not transmit frames remapped to 0x34 or 0x35 on its CAN1 (would block Light Client) [pdf: gateway p9].

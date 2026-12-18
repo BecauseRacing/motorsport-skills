@@ -79,6 +79,17 @@ Header of the inner `project.emupro` (what the project itself says):
   their project header says `variant="16"`; the manifest `firmware` 261.0 differs from the project family 0.230.
   S65B40's manifest `createdAt` is 2025-01-17 while its description records v1.0 on 2026/06/09. The GDI Driver
   project of the B58TU map is "v1.0" inside a v2.0 map. Which value the client acts on is not documented.
+- What the sources say about the variant: without a device the client asks at start whether the project is for
+  EMU PRO 8 or EMU PRO 16, and selects it by itself when a device is connected [pdf: guide p7]; offline, File /
+  Change target device switches between the two [pdf: guide p8]; the Status field shows Device type
+  [pdf: guide p15]; client 91.1 added the PRO-8 limits and 91.2 applied them everywhere in the client
+  [pdf: changelog p45-46]. The hardware manual only describes the two units [pdf: manual p3].
+- Not documented (guide, hardware manual, changelog, How-to texts, help): whether the project's `variant` or the
+  connected unit sets those limits, whether the client changes `variant` when it loads a project, and what
+  happens when a variant 16 project is opened on or written to a PRO-8, or the reverse. Proxy check: 30 options
+  in the definition carry `hardware="PRO16"` (Injector 9 to 16 among them) [enum: eInjectorOutputIdx];
+  `emupro_project.py check` flags them in a variant 8 project. The B48B20A and B58TU projects with `variant` set
+  to 8 by hand gave no such finding [maps: BMW B48B20A Gen 1] [maps: BMW B58TU Gen 2].
 - In every map `minimumClientVersion` is 0.090 and the base maps keep Logger defaults (see
   [logging.md](logging.md) section 3).
 - Camaro and Corvette add options, each applied as a part file on top of the base project:
@@ -98,27 +109,45 @@ Header of the inner `project.emupro` (what the project itself says):
 Hardware assumed, what the map controls, what it does not. Description text condensed [maps: <name>].
 
 **BMW B48B20A Gen 1 v1.0** [maps: BMW B48B20A Gen 1]
-- Engine only, no vehicle settings: the low-pressure fuel pump, cooling fans, starter and other auxiliaries must
-  be configured by the user. Engine: higher compression B48B20A from the F20 120i (184 HP).
+- Engine only: higher compression B48B20A from the F20 120i (184 HP).
 - Dyno result stated: 252 HP, 342 Nm, boost 90 kPa (0.9 bar); gauge or absolute is not stated.
-- Hardware: EMU PRO-8 with GDI Driver; downpipe LSU 4.9 wideband, exhaust without catalytic converters; the OEM
-  oxygen sensor is not supported.
+- Hardware: EMU PRO-8 with GDI Driver; downpipe LSU 4.9 wideband, exhaust without catalytic converters.
 - Controls: GDI injectors, GDI high-pressure pump, LIN alternator, closed-loop oil pressure, electronic throttle,
   knock control, VVT solenoids, electronic thermostat with closed-loop temperature target (position over SENT
   sensor), electronic wastegate.
-- Not supported: Valvetronic (needs a fixed lock at maximum intake valve opening).
+- Variant: description and manifest say EMU PRO-8, the project inside says `variant="16"` (section 2).
+- Limits of the map (description, "Non-mapped or unsupported features" and modifications): no Valvetronic
+  control, the valves must be locked at maximum intake opening; no vehicle settings, so low-pressure fuel pump,
+  fans, starter and other auxiliaries are not configured; OEM oxygen sensor not supported. The project matches
+  this for the low-pressure pump (`outputs/fuelPump/output` 0 "None") but not for fans: coolant fan 1 is set to
+  "PWM" on "Auxiliary 3" [maps: BMW B48B20A Gen 1] [enum: eCoolantFanMode].
 - Wiring given: EMU injector outputs 1 to 4 (pins A02 to A05) to GDI Driver injector controls A, C, E, G; EMU
-  injector output 5 (A06) to Pump 1 control; thermostat position sensor on SENT 1 (A24).
+  injector output 5 (A06) to Pump 1 control (A08); thermostat position sensor on SENT 1 (A24). The project's
+  Rail 1 Pump 1 Valve output is "Injector 5", in line with this [maps: BMW B48B20A Gen 1]
+  [enum: eInjectorOutputIdx].
 
 **BMW B58TU Gen 2 v2.0** [maps: BMW B58TU Gen 2]
-- Engine only, same exclusion list as the B48. Boost control uses the pre-turbocharger sensor.
+- Engine only. Boost control uses the pre-turbocharger sensor.
+- Variant: description and manifest say EMU PRO-8, the project inside says `variant="16"` (section 2).
+- Limits of the map (description): no Valvetronic control, valves locked at maximum intake opening; no vehicle
+  settings (low-pressure fuel pump, fans, starter and other auxiliaries not configured); OEM oxygen sensor not
+  supported. In the project the low-pressure pump output is "None" and coolant fan 1 is "Disabled"
+  [maps: BMW B58TU Gen 2] [enum: eCoolantFanMode].
 - The 3-wire valve in the Heat Management Module needs ignition-switched +12 V and ground; unpowered it stops
   coolant flow to the cylinder water jacket, and with no PWM it is fully open when only power is applied.
 - Dyno result stated: 315 HP, 450 Nm, boost 40 kPa (0.4 bar). EMU PRO-8, GDI Driver, same LSU 4.9 and exhaust note.
 - Controls: the B48 list without the electronic wastegate line (the v2.0 revision note still mentions EWG control), plus
-  the fuel rail pressure sensor on SENT; Valvetronic is listed as unsupported, as in the B48 text.
+  the fuel rail pressure sensor on SENT.
 - Wiring given: EMU injector outputs 1 to 6 (A02 to A07) to GDI injector controls A, D, E, F, C, B; output 7 (A08)
   to Pump 2 control (B13); SENT 1 (A24) thermostat position, SENT 2 (A25) rail pressure.
+- Pump naming conflict: Rail 1 type is 1 "Direct - 1 fuel line, 1 pump", and the project sets
+  `fuel/rail1/highPressPump/configPump1/controlValveOutput` (Pump 1, Valve output) to "Injector 7", Pump 2's at
+  "None", while the description wires Injector 7 to the GDI Driver's Pump 2 control (B13) and Pump 2 high and low
+  side (B08, B01) [maps: BMW B58TU Gen 2] [def: fuel/rail1/highPressPump/configPump1] [enum: eFuelRail1Type]. So
+  ECU Pump 1 drives driver channel Pump 2 (the B48 uses driver Pump 1). The driver's Pump 1 control input is A8,
+  Pump 2 is B13 [pdf: gdi-pinout p3] [pdf: gdi-pinout p4]. Which driver channel the shipped `.ltc-GDIDriver`
+  configures cannot be read (binary file). Resolve against the wiring: Tools / Assigned outputs on the ECU side,
+  the pump pins on the driver side.
 - Revisions: v1.1 corrected GDI Driver pinout (Injector D and E low side); v2.0 changed pinout (sensors, added
   outputs), full thermostat control, better high-pressure pump control, EWG, VVT and knock detection.
 
@@ -329,6 +358,11 @@ does not give a single numbered commissioning list.
   client or ECU accepts it; the definition of the project's own family is the one to read it with [client:
   Xml/PRO/Project].
 - Base map `createdAt` or `variants` taken as the project's real age or hardware; the files disagree
-  (section 2).
+  (section 2). A B48 or B58 project kept at `variant="16"` for a PRO-8: what the client does with it is not
+  documented; set the target device and run `emupro_project.py check` [pdf: guide p8].
+- B58TU wired to GDI Driver Pump 1 (A8) because the ECU item is called Pump 1: the map uses driver Pump 2
+  (B13, B08, B01) [maps: BMW B58TU Gen 2].
+- B48 coolant fan 1 on "Auxiliary 3" left active although the description says fans are not configured
+  [maps: BMW B48B20A Gen 1].
 - Dyno figures in the description read as limits: they are the result on one car with exhaust without
   catalytic converters.
