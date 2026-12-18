@@ -315,6 +315,17 @@ class ApplyTest(ToolCase):
         changed = [a for a, b in zip(PROJECT.splitlines(), xml.splitlines()) if a != b]
         self.assertEqual(len(changed), 8)  # one line per edited element, nothing else
 
+    def test_table_entries_accumulate(self):
+        src = self.project("acc.emupro")
+        out = self.dir / "acc-out.emupro"
+        spec = {"changes": [
+            {"path": "fuel/lambdaTarget/base", "cells": [{"row": 0, "col": 0, "value": 0.99}]},
+            {"path": "fuel/lambdaTarget/base", "cells": [{"row": 1, "col": 2, "value": 0.85}]}]}
+        code, text = self.run_tool("apply", src, self.changes("acc.json", spec), "-o", str(out), "--client", self.client)
+        self.assertEqual(code, 0, text)
+        xml = zipfile.ZipFile(out).read("project.emupro").decode()
+        self.assertIn('<v data="990 950 900 970 940 850"/>', xml)
+
     def test_refusals(self):
         src = self.project("r.emupro")
         cases = [

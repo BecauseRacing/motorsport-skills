@@ -1478,7 +1478,9 @@ def plan_table(ctx: Ctx, path: str, e: ed.Entry, change: dict, edits, ignore_lim
     layers, rows, cols = t.shape
     if len(t.values) != layers * rows * cols:
         die(f"{path}: the file's cell count does not match its axes; not editing")
-    values = list(t.values)
+    key = (t.v_order, "data")
+    # later entries for the same table build on earlier ones instead of replacing them
+    values = [int(x) for x in edits[key].split()] if key in edits else list(t.values)
     known = {"path", "name", "reason", "cells", "table", "axis"}
     if set(change) - known:
         die(f"{path}: unknown keys {sorted(set(change) - known)}")
@@ -1513,10 +1515,10 @@ def plan_table(ctx: Ctx, path: str, e: ed.Entry, change: dict, edits, ignore_lim
         if not isinstance(v, (int, float)) or isinstance(v, bool):
             die(f"{path}: cell values must be numbers")
         values[(z * rows + r) * cols + c] = raw_number(path, it, float(v), ignore_limits)
-    if values != t.values:
+    if values != t.values or key in edits:
         if t.v_order < 0:
             die(f"{path}: table has no <v> element")
-        edits[(t.v_order, "data")] = " ".join(map(str, values))
+        edits[key] = " ".join(map(str, values))
     for name, vals in axes.items():
         ax = t.axes.get(name)
         if ax is None:
