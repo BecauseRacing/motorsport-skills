@@ -393,7 +393,7 @@ def is_unresolved_id(src: Sources, ident: str, skill: Path, path: Path) -> bool:
         return False
     if (skill / ident).exists() or (path.parent / ident).exists() or (src.client / ident).exists():
         return False
-    if src.client_exists(ident, False) or src.help_ids(first) and ident.split("/", 1)[-1] in (src.help_ids(first) or ()):
+    if src.client_exists(ident, False) or ident.split("/", 1)[-1] in (src.help_ids(first) or ()):
         return False
     return first in src.scopes or first[0].islower() and ident.count("/") >= 2 and "." not in ident \
         and not ident.startswith(("sensors.", "usr"))

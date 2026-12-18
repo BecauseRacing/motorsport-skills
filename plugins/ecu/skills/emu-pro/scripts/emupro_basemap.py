@@ -310,7 +310,10 @@ def cmd_rank(args) -> int:
                                  f"({share * 100:.0f}% close)")
             if "firing_order" in given:
                 # raw values of the firing order list: value n is 'Cylinder n' [enum: eFiringCylinder]
-                want = [int(x) for x in re.split(r"[-, ]+", args.firing_order.strip()) if x]
+                try:
+                    want = [int(x) for x in re.split(r"[-, ]+", args.firing_order.strip()) if x]
+                except ValueError:
+                    die(f"--firing-order {args.firing_order!r}: expected cylinder numbers like 1-3-4-2")
                 mark(f.firing_raw == want if f.firing_raw else None,
                      f"firing order {'-'.join('?' if v is None else str(v) for v in f.firing_raw) or '-'}")
             if "engine_type" in given:
