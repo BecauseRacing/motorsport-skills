@@ -96,6 +96,18 @@ installs. If you change it and have MTune, check that every citation still exist
 python tools/check_maxxecu_sources.py --mtune <MTune program folder>
 ```
 
+The `emu-pro` skill cites the built-in help, the definition files, the base maps and the
+presets of the EMU PRO client, and the vendor's PDFs. If you change it and have the client
+(and, for page numbers, the PDFs as text made by `pdftotext -layout`), check that every
+citation still exists:
+
+```shell
+python tools/check_emupro_sources.py --client <EMU PRO program folder> --pdf <folder of .txt files>
+```
+
+Add `--datamaster <Data Master program folder>` to check the `[client:]` paths in
+`shared-data-master.md` too.
+
 ## Release
 
 Raise the plugin's `version` in [tools/catalog.toml](tools/catalog.toml) and run
