@@ -13,8 +13,8 @@ Contents (read only the section you need):
 - 7. Flaws to look for
 
 Faults from key-on to the first minute of running, sync loss at any speed, supply voltage, ECU resets, CAN bus errors
-and USB logger states. Running
-faults and the general method are in [log-diagnosis.md](log-diagnosis.md): read its sections 1 and 2 first. Trigger
+and USB logger states. Running faults and the general method are in [log-diagnosis.md](log-diagnosis.md): read its
+sections 1 and 2 first. Trigger
 set-up: [trigger.md](trigger.md). Start fuel: [fuel-start.md](fuel-start.md). Idle after start: [idle.md](idle.md).
 Each block: look, states, tell apart, likely causes ranked, next test. Log reading is untested against a real file.
 
@@ -90,7 +90,7 @@ Each block: look, states, tell apart, likely causes ranked, next test. Log readi
 - Tell apart:
   - 0 with `primary/samples` flat: no crank signal. Crank input is Digital 1 only; Hall uses a fixed 2.5 V threshold;
     VR on Digital 1 sets its threshold automatically [help: trigger#primary/sensorInput] ([trigger.md](trigger.md) section 2).
-  - 3 "Searching" for ever with `primary/samples` rising: pattern, teeth count or edge wrong, or the gap not seen while
+  - 3 "Searching" forever with `primary/samples` rising: pattern, teeth count or edge wrong, or the gap not seen while
     the crank slows on compression; gap detection 1 "High compression ratio decoder" exists for N-1, N-2, N-3 and
     FA24DIT [help: trigger#primary/pattern/gapDetection].
   - 4 without 5: the cam is not recognised. `secondary/samples` flat: input, sensor type, pull, VR threshold table
@@ -181,7 +181,7 @@ Each block: look, states, tell apart, likely causes ranked, next test. Log readi
   4 Stuffing, 5 Bit, 6 Passive mode, 7 Bus off mode; `transmissionErrors`, `receptionErrors` (1 Hz) [def: communication/can1].
   Client status words: `ack` adapter alone on the bus or CANH/CANL broken or swapped; `bitrec` no terminator; `bitdom`
   CANH and CANL shorted; `stuff`/`form` devices at different bit rates; `bit` two devices sending one ID with different
-  data [pdf: guide p16]. CAN1 is fixed at 1 Mbps; CAN2 defaults to 500 kbps [pdf: manual p4].
+  data [pdf: guide p16]. CAN 1 is fixed at 1 Mbps; CAN 2 defaults to 500 kbps [pdf: manual p4].
 - Device side: APS -11 "Error: CAN communication timeout", sensors -8 "Error: CAN IO error", SENT -2 "Error: CAN
   communication timeout" [enum: eApsDiagnostics] [enum: eSentInterfaceDiag]. A receive channel with `holdPrevious` keeps
   its last value after a timeout ([can.md](can.md)). ID conflicts: `emupro_can.py conflicts`.

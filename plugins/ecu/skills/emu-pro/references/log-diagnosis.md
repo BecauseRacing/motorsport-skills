@@ -235,8 +235,8 @@ cylinder 1) [help: trigger#executedSparkCut]. A cut with no source: sync loss or
   blip override; -1=Blocked: idle override; 0=Disabled; 1=Inactive; 2=Enter ignition ramp; 3=Active; 4=Exit ignition ramp.
 - Tell apart:
   - State toggling 5 and 9 (or 6 and 10): closed loop margins (300/300 rpm default) narrower than the RPM wobble.
-  - Idle angle swinging between Min and Max at a steady period: ignition PID gains; or the air flow PID (P, I) fast
-    enough to fight the ignition loop, which the help wants slow [help: idle#idle].
+  - Idle angle swinging between Min and Max at a steady period: ignition PID gains; or the air flow PID (P, I), which
+    the help wants slow, fast enough to fight the ignition loop [help: idle#idle].
   - Idle angle pinned at Max with RPM low: not enough air; air flow control off (default) or base table low.
   - State 8 "Armed" long after lift-off: RPM above target + ramp down offset + margin [pdf: changelog p7].
   - Stall on return from overrun: state 3 "Active" still at low RPM: "Absolute" threshold under hot idle plus

@@ -71,8 +71,8 @@ Activation (all must hold; shown defaults) [def: sport/launchControl]:
 | RPM min (`minRPM`) | 2000 rpm | |
 | Recovery delay (`recoveryDelay`) | 200 ms | Blocks re-activation after exit (raw 20, divider 0.1) |
 
-RPM target: `rpmTarget/base` table, 1000-20000 rpm, default 3000, no default axis in the definition (user
-assigns, e.g. a rotary switch) [def: sport/launchControl/rpmTarget/base]. Channel `rpmTarget` is the live target,
+RPM target: `rpmTarget/base` table, 1000-20000 rpm, default 3000, no default axis in the definition (the user
+assigns one, e.g. a rotary switch) [def: sport/launchControl/rpmTarget/base]. Channel `rpmTarget` is the live target,
 `rpmTarget/error` the difference used by the PIDs [help: sport#launchControl/rpmTarget/error]. The sign of this
 error is not stated for launch control; rolling launch defines its error as RPM minus target
 [help: sport#rollingLC/rpmTarget/error].
@@ -121,8 +121,8 @@ Torque means [def: sport/launchControl]:
 - VVT: `vvtTimingEnableIntakeOverride` / `...Exhaust...` with fixed targets in °ADV (-100 to +100), replacing the
   VVT map while active [help: sport#launchControl/vvtTimingEnableIntakeOverride].
 
-Exit transition [def: sport/launchControl]: `exitIgnAngleMin` -5.0 °BTDC (angle jumps to this first if launch ran
-later), `advIgnAngleRate` 3.00 °/rev, `retardIgnAngleRate` 1.00 °/rev (entry), `exitCylinderCutPercMax` 40 %
+Exit transition [def: sport/launchControl]: `exitIgnAngleMin` -5.0 °BTDC (the angle jumps to this first if launch ran
+more retarded), `advIgnAngleRate` 3.00 °/rev, `retardIgnAngleRate` 1.00 °/rev (entry), `exitCylinderCutPercMax` 40 %
 (cut drops to this at once), `cylinderCutRestoreRate` 1.00 %/rev [help: sport#launchControl/exitIgnAngleMin]
 [help: sport#launchControl/exitCylinderCutPercMax].
 
@@ -330,8 +330,8 @@ control channels (ALS, rolling launch and nitrous entries have no rate)
 
 ## 9. Contradictions in the vendor files
 
-- Help names enum `eCylinderCutType` for ALS, pit limiter and launch; the definition uses `eCylindersCutType`
-  (0 Ignition and fuel, 1 Only fuel, 2 Only ignition); `eCylinderCutType` last exists in `project0_100.xml`. Help
+- The help names enum `eCylinderCutType` for ALS, pit limiter and launch; the definition uses `eCylindersCutType`
+  (0 Ignition and fuel, 1 Only fuel, 2 Only ignition); `eCylinderCutType` last exists in `project0_100.xml`. The help
   also names `eLaunchCtrlRpmControlMode`; the definition uses `eLaunchCtrlRpmControlPID`, whose numbers are not in
   display order (6 = Cylinders cut (automatic) is listed second) [help: sport#als/cylinderCutType]
   [def: sport/als/cylinderCutType] [enum: eLaunchCtrlRpmControlPID].
@@ -347,20 +347,20 @@ control channels (ALS, rolling launch and nitrous entries have no rate)
 - Names differ between help and definition; the client and a project show the definition text: "Deactivate when clutch switch inactive" (help) versus "Deactivate when
   clutch engaged" (definition); ALS "Max exhaust temperature", "Max duration time", "Min exit const angle" (help)
   versus "Exhaust temperature max", "Duration time max", "Exit angle min" (definition).
-- Launch `ignAngle/pidOutMaxRate`: help describes it as the integral rate limit, same text as `pidIntegralMaxRate`
+- Launch `ignAngle/pidOutMaxRate`: the help describes it as the integral rate limit, same text as `pidIntegralMaxRate`
   [help: sport#launchControl/ignAngle/pidOutMaxRate].
 
 ## Flaws to look for
 
 - Launch enabled with `useLCSwitch` = 1 but no source on `switches/launchControlActivation`: state stays -2.
 - Launch `deactivationAPS` >= `activationAPS`, or ALS `activationBelowAPS` >= `armingAboveAPS`: the help
-  requires the opposite order (section 2, 3).
+  requires the opposite order (sections 2, 3).
 - `deactivateWhenNoClutch` = 1 without a configured clutch switch: launch is likely held at state -3 "clutch
   released" [assumed]; the log state settles it.
 - Launch `ignAngle/base` or ALS `ignAngle` written as a retard correction (e.g. -15 meaning "15° less") although
   the unit is absolute °BTDC (section 1).
 - Launch `rpmTarget/base` left at 3000 rpm with no axis, or below `minRPM`.
-- `maxVss` left at 5.0 km/h: launch ends as soon as the car rolls, ignition and cut snap through the exit
+- `maxVss` left at 5.0 km/h: launch ends as soon as the car rolls, and ignition and cut snap through the exit
   transition.
 - ALS on with `maxDurationTime` near its 25.0 s maximum, or `maxEgt` above the range the EGT sensors can read.
   How the EGT condition behaves with no EGT sensor configured is not documented; check `sensors/egtMax` in the log.

@@ -19,8 +19,8 @@ Only changes that alter ECU behaviour, defaults, units, table shapes or file com
   may have extra patch numbers with the firmware unchanged: firmware 261.2 is byte-identical in clients 261.2,
   261.2.1 and 261.2.2 [pdf: changelog p2].
 - Release labels used: experimental, beta, release candidate (RC), public release [pdf: changelog p1].
-  Numbering is a series: 90 to 116, then 200 to 232, then 261. The jump 116 to 200 and 232 to 261 is not
-  explained in the sources.
+  Numbering is a series: 90 to 116, then 200 to 232, then 261. The jumps from 116 to 200 and from 232 to 261 are
+  not explained in the sources.
   The changelog has no 261.4 entry although `project0_261_04.xml` exists [pdf: changelog p1].
 - Definition files: `Xml/PRO/Project/project0_<ver>.xml`, `Log/log0_<ver>.xml`, `Units/units0_<ver>.xml`; 50 of
   each, the same names in all three folders [client: Xml/PRO/Project]. Names: 090 to 093, 095 to 099,
@@ -60,7 +60,7 @@ Only changes that alter ECU behaviour, defaults, units, table shapes or file com
 - Firmware images in `Resources/Firmware/EMU_PRO/`: `emupro_102_0`, `110_6`, `116_2`, `216_7`, `225_7`, `226_7`,
   `261_2`, `261_5` (`.bin`), and `Resources/Firmware/EUSBtoCAN/EUSB2CAN_FW_v15.1.0.bin` for the USB to CAN
   interface [client: Resources/Firmware/EMU_PRO]. Only the file names are used here.
-- Legacy firmware is kept in the client for compatibility: 216.6 and 225.4 and 226.4 in March 2026, then 216.7,
+- Legacy firmware is kept in the client for compatibility: 216.6, 225.4 and 226.4 in March 2026, then 216.7,
   225.7, 226.7 in 261.2.2 [pdf: changelog p11] [pdf: changelog p2].
 - Document versions: Software Guide 261.2.2; hardware manual "firmware 216.1 or later"; the USB logging how-to
   "216.1.1 or later"; merge how-to "230.5 or later"; base map how-to "261.2 or later" [pdf: guide p1]
@@ -97,7 +97,7 @@ Only changes that alter ECU behaviour, defaults, units, table shapes or file com
   [pdf: changelog p48].
 - Client features with a minimum firmware: APS tuner 81.0, DBW tuner 83.0 [pdf: guide p96] [pdf: guide p104];
   project comment and engine kill 261.1 [pdf: changelog p4].
-- Base map loader programs firmware and settings of peripherals (GDI Driver 4.0, Gateway Lite 2.2) as well as the
+- The base map loader programs firmware and settings of peripherals (GDI Driver 4.0, Gateway Lite 2.2) as well as the
   EMU PRO [pdf: howto-basemaps p4]; see [base-map.md](base-map.md).
 
 ## 3. Changelog, newest first
@@ -196,7 +196,7 @@ Dates are the entry dates. Entries marked F are firmware, C client.
 
 **226.4.1, 226.4 public, 2026-03-25 and 2026-02-06; 225.4 and 216.6 legacy** [pdf: changelog p11]
 - F: primary trigger decoder more resistant to noise; fixed a rare short activation of the high-pressure pump
-  output; USB interrupt handling fixed; 216.6 raises the maximal Custom output frequency to 8 kHz.
+  output; USB interrupt handling fixed; 216.6 raises the maximum Custom output frequency to 8 kHz.
 - Injector presets added: BMW B58 Gen 1 (0261500484), BMW N55 (0261500109), VW EA113 CDL (06F906036F).
 
 **226.0 public, 2025-12-08** [pdf: changelog p13]
@@ -207,7 +207,7 @@ Dates are the entry dates. Entries marked F are firmware, C client.
 - F 225.0: "Wait for synchronization" for high-pressure pump cranking (disabled: the pump runs asynchronously
   before synchronisation when the measured rail pressure is below the startup minimum); Mini R56 N14 PWM pump; BMW EKP E90; "Bore and stroke" mode for pump displacement; "Engine revolutions after
   delay" channel for the Cranking Fuel Volume correction table; the VE adder and lambda target adder corrections
-  in VVT renamed; Fuel compression compensation disabled no longer interrupts pump Control; faster start
+  in VVT renamed; disabling Fuel compression compensation no longer interrupts pump Control; faster start
   with the "Signal level" secondary trigger (synchronises on odd or even phase).
 - F 225.1: a rare ECU restart fixed; "CAN" option in Fuel Pump Output restored (lost in 225.0 beta).
 - C 225.0: injector presets; logging presets export/import. C 225.1: table copy/paste to and from spreadsheets.

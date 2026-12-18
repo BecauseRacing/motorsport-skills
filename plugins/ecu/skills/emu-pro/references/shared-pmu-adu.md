@@ -35,7 +35,7 @@ PDF keys used here beyond the common ones: `pmu` (PMU_Manual 122.3.1), `adu` (ad
   PMU-16AS: 14 x 25 A and 2 x 40 A outputs, plus low-side outputs. [pdf: pmu p29]
 - PMU and ADU each have two CAN buses. CAN1 carries the PC link (through a USBtoCAN, PCAN-USB or Kvaser interface)
   and other devices. [pdf: pmu p38, p68; adu p25]
-- CAN1 runs only at 1 Mbps on both PMU and ADU; an ECU on CAN1 must therefore run 1 Mbps. Any other rate, or an ECU
+- CAN1 runs only at 1 Mbps on both PMU and ADU; an ECU on CAN1 must therefore run at 1 Mbps. Any other rate, or an ECU
   isolated from the PC bus, goes on CAN2, whose speed is set in the CANbus Setup panel. [pdf: pmu p40-42, p134;
   adu p27, p205]
 - Termination: CAN1 has no internal terminator on PMU or ADU (external 120 ohm needed); CAN2 has a
@@ -77,7 +77,7 @@ All 11-bit IDs. Reserved and default IDs collected from the sources; "fixed" mea
 
 - For an ADU or another PMU to see a PMU, "Send standard messages to CAN" must be ticked in that PMU, with bus and
   base ID set per unit. [pdf: pmu p44; adu p122]
-- PMU-16 steps by 8 IDs, PMU-24 by 16 IDs. Mixing PMU-16 and PMU-24 on one bus at defaults collides (PMU-24 #1 uses
+- PMU-16 steps by 8 IDs, PMU-24 by 16 IDs. PMU-16 and PMU-24 units on one bus at default bases collide (PMU-24 #1 uses
   0x668-0x673 for its documented frames, PMU-16 #2 starts at 0x670); the manuals say to move a base ID. [pdf: pmu
   p44, p46, p102-103; adu-pmu p3-4]
 - The keyboard IDs follow CANopen: BASE = 0x180 + node, RCV = 0x600 + node, STATUS = 0x700 + node; factory node
@@ -89,7 +89,7 @@ All 11-bit IDs. Reserved and default IDs collected from the sources; "fixed" mea
 
 ## 3. ECU stream to PMU: switching outputs
 
-The documented method (tech note written for EMU Black and classic EMU, 2017): the ECU broadcasts its standard stream;
+The documented method (tech note written for EMU Black and EMU Classic, 2017): the ECU broadcasts its standard stream;
 the PMU decodes it and uses the state bits as conditions for its power outputs. [pdf: pmu-can p2-5]
 
 1. ECU side: enable the stream ("Send EMU stream over CAN-Bus" on EMU Black), base ID 0x600 by default, and set the
@@ -97,7 +97,7 @@ the PMU decodes it and uses the state bits as conditions for its power outputs. 
 2. Bus: the example uses PMU CAN2 at 500 kbps with termination on both devices; the PC stays on PMU CAN1.
    [pdf: pmu-can p2] Versions named: EMU Black firmware 2.045 or later, EMU 1.188 or later, PMU firmware 0.0265.0 or
    later. [pdf: pmu-can p2]
-3. PMU side: Import .CANX, choose EMU_BLACK.canx (used for classic EMU and EMU Black), select the bus, enter the
+3. PMU side: Import .CANX, choose EMU_BLACK.canx (used for EMU Classic and EMU Black), select the bus, enter the
    same base ID as the ECU, tick the channels. Example channels: c_ecu_rpm, c_ecu_fuelPumpSt, c_ecu_coolantFanSt.
    [pdf: pmu-can p3] The import creates CANbus Inputs plus a MOB named m_emublack. [pdf: pmu-changelog p29]
 4. Use the channel as the Power Output activation, or in a formula (example shift light `c_ecu_rpm > 9000`).
@@ -131,21 +131,21 @@ the PMU decodes it and uses the state bits as conditions for its power outputs. 
 | Virtual parametric output 1..3 channel | communication/emuBlackStreamVirtualParamOut1..3 | any channel | none |
 
 - A parametric output bit is 1 when its linked channel is non-zero, else 0. [client:
-  Resources/Help/Content/261/communication.xml] They are the free on/off flags for switching a PMU output:
-  base+6 byte 4 (OUTFLAGS1) bit 0-4 = PO1-PO5, bit 5-7 = VPO1-VPO3. [pdf: guide p78-80]
+  Resources/Help/Content/261/communication.xml] Parametric outputs are the free on/off flags for switching a PMU output:
+  base+6 byte 4 (OUTFLAGS1) bits 0-4 = PO1-PO5, bits 5-7 = VPO1-VPO3. [pdf: guide p78-80]
 - Fixed state bits: base+6 byte 7 (OUTFLAGS4) bit 0 FPS fuel pump, bit 1 CF coolant fan, bit 2 ACCLUTCH,
   bit 3 ACFAN, bit 4 NITROUS, bit 5 STARTER_REQ, bit 6 BOOST MAP SET. [pdf: guide p80] EMU PRO has two coolant
   fans [client: Xml/PRO/Project/project0_261_05.xml]; which one drives CF is not documented.
-- On EMU PRO 261.5 these output selectors list a "CAN" option (value 71) besides pins, and no others:
-  `outputs/mainRelay/output`, `outputs/starterRelay/output`, `outputs/fuelPump/output`, `outputs/startLock/output`,
-  `outputs/shiftLight/output`, `outputs/alternator/output`, `outputs/coolantFan1` and `2` (`output`, `outputPWM`,
-  `outputSlow`), `vehicle/ac/clutchOutput`, `sport/nitrous/jetOutput`, `sport/nitrous/bottleHeater/output`,
+- On EMU PRO 261.5 only these output selectors list a "CAN" option (value 71) besides pins: `outputs/mainRelay/output`,
+  `outputs/starterRelay/output`, `outputs/fuelPump/output`, `outputs/startLock/output`, `outputs/shiftLight/output`,
+  `outputs/alternator/output`, `outputs/coolantFan1` and `2` (`output`, `outputPWM`, `outputSlow`),
+  `vehicle/ac/clutchOutput`, `sport/nitrous/jetOutput`, `sport/nitrous/bottleHeater/output`,
   `drivetrain/gearbox/upShiftValveOutput`, `downShiftValveOutput`, `shiftPumpOutput`, `blipLevel/cableBlipperOutput`,
-  `drivetrain/centerDiff/actuatorOutput` and `drivetrain/centerDiff/oilPressurePump/output` (every variable whose list includes
-  `eCanOutputIdx`). Custom outputs A to J do not offer it. [def: outputs/fuelPump/output; enum: eCanOutputIdx] The 225.1
-  changelog restored "CAN" in the Fuel Pump Output list. [pdf: changelog p14] What the "CAN" choice transmits is not
-  documented; assumed to be the counterpart of EMU Black's CAN bus output (set the bit, drive no pin). Test: set the
-  fuel pump Output to "CAN" and watch base+6 byte 7 bit 0.
+  `drivetrain/centerDiff/actuatorOutput` and `drivetrain/centerDiff/oilPressurePump/output` (every variable whose list
+  includes `eCanOutputIdx`). Custom outputs A to J do not offer it. [def: outputs/fuelPump/output; enum: eCanOutputIdx]
+  The 225.1 changelog restored "CAN" in the Fuel Pump Output list. [pdf: changelog p14] What the "CAN" choice transmits
+  is not documented; assumed to be the counterpart of EMU Black's CAN bus output (set the bit, drive no pin). Test: set
+  the fuel pump Output to "CAN" and watch base+6 byte 7 bit 0.
 - .CANX files saved from the EMU PRO CANbus Transmit dialog: symbols are cut to 30 characters since client 93.0 so the
   ADU can load them; 225.1 fixed a case where the ADU/PMU Client still refused such a file (30 character limit).
   [pdf: changelog p14, p45]
@@ -255,13 +255,12 @@ are for receivers that require them [assumed].
 - Packing: 8-bit channels fill bytes 0-7 in order, 16-bit ones byte pairs (0,1), (2,3), ...; after a custom
   width that is not a multiple of 8, the next channel follows without byte alignment. A checksum must start on bit
   0 or a multiple of 8, so pad before it. [pdf: pmu-checksum p3-4, p7-8]
-- Checksum engine (PMU 120.0 or later): an accumulator starting at 0, operations run top to bottom. Actions:
-  apply/set (=), add (+), xor (^). Operations for add/xor: constant, sum of data bytes, xor of data bytes, sum of
-  data nibbles (123.0 beta), crc8 of data bytes (Poly, Seed, Final XOR, Reflection in/out), CAN ID shift left/right by arg
-  (arg 0 to 8, i.e. x1..x256 or /1../256), counter shift by arg, acc shift by arg, (counter + arg1) * arg2 (arg2 = 1 only
-  adds, arg1 = 0 only multiplies), table value[counter]. Operations for apply/set:
-  crc8 of accumulator, crc8 of table val(seed: acc), mask, acc shift. Checksum bytes are excluded from the data
-  sums. [pdf: pmu-checksum p1-2, p9-13]
+- Checksum engine (PMU 120.0 or later): an accumulator starting at 0, operations run top to bottom. Actions: apply/set
+  (=), add (+), xor (^). Operations for add/xor: constant, sum of data bytes, xor of data bytes, sum of data nibbles
+  (123.0 beta), crc8 of data bytes (Poly, Seed, Final XOR, Reflection in/out), CAN ID shift left/right by arg (arg 0 to
+  8, i.e. x1..x256 or /1../256), counter shift by arg, acc shift by arg, (counter + arg1) * arg2 (arg2 = 1 only adds,
+  arg1 = 0 only multiplies), table value[counter]. Operations for apply/set: crc8 of accumulator, crc8 of table
+  val(seed: acc), mask, acc shift. Checksum bytes are excluded from the data sums. [pdf: pmu-checksum p1-2, p9-13]
 - Lookup table: up to 16 values 0-255, indexed by (counter - start) modulo 16 counting up, (start - counter)
   modulo 16 counting down; a counter range smaller than 16 limits the table to that range. [pdf: pmu-checksum p13]
 - ADU CANbus Export data types differ: 8bit unsigned, 8bit signed, 16bit big/little endian, 32bit big/little endian
@@ -289,7 +288,7 @@ are for receivers that require them [assumed].
   500 kbps only. [pdf: keypad p6]
 - Sharing one keyboard: the device that owns it ticks "Export keyboard state and buttons to CAN". For a PMU or
   EMU PRO receiver, save the keyboard as .CANX and import it there; for an EMU Black receiver the export ID must
-  be 0x662 and "PMU Keyboard" selected on the EMU Black. [pdf: pmu p106; adu p137] On EMU PRO the same export
+  be 0x662 and "PMU Keyboard" must be selected on the EMU Black. [pdf: pmu p106; adu p137] On EMU PRO the same export
   option exists in the keyboard settings. [pdf: guide p54]
 - Encoder keyboards (5x3MT: 13 buttons, 2 encoders; RacePad: 8 buttons, 4 encoders) from PMU/ADU firmware 120.0.
   Encoder modes: encoder, changer (ADU page change), parameter controller with parameter selector buttons.

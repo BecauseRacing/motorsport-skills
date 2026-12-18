@@ -59,9 +59,9 @@ sensors and CAN modules: [shared-sensors.md](shared-sensors.md), GDI strategy: [
   [pdf: pinout16 p1], [pdf: manual p8]
 - Bench minimum: one supply pin (B8 or B14), one ground (A11, A17, A19, B19 or C30), +12V switched B15, CAN 1 high A31
   and low A32. A full installation connects all supply and ground pins. [pdf: manual p8]
-- Grounds: PRO-8 five power grounds (A11, A17, A19, B19, C30), PRO-16 six (plus D18). All go to one main ground point;
-  the current of every output switched to ground flows through them. Digital GND (A20, B9) and analog GND (C29, and
-  D17 on the PRO-16) are for sensors only and must not be tied to chassis or other grounds. [pdf: pinout16 p1]
+- Grounds: the PRO-8 has five power grounds (A11, A17, A19, B19, C30), the PRO-16 six (plus D18). All go to one main
+  ground point; the current of every output switched to ground flows through them. Digital GND (A20, B9) and analog GND
+  (C29, and D17 on the PRO-16) are for sensors only and must not be tied to chassis or other grounds. [pdf: pinout16 p1]
 - Example installation: supply fused 30 A, +12V switched on any fuse (signal input below 1 mA), power grounds to a
   single point on the engine with 16 gauge wire minimum; coils and injectors are fed from switched +12 V through a
   fuse. [pdf: wiring-4cyl p1]
@@ -74,7 +74,7 @@ sensors and CAN modules: [shared-sensors.md](shared-sensors.md), GDI strategy: [
   4095 V). The scaling order (multiplier, divider, offset) is read from the attribute names, not documented; check
   against a log. [def: ecu/batteryVoltage], [def: ecu/boardTemperature], [def: ecu/fiveVoltSourceA]
 - 5 V sources: A on A12 and B12, B on C27 and C28. Sensors can reference "5V absolute", "5V output A" or "5V output
-  B"; "5V absolute" means no compensation, the A and B options compensate using that output. [pdf: pinout16 p1],
+  B"; "5V absolute" means no compensation; the A and B options compensate using the selected output. [pdf: pinout16 p1],
   [enum: eSensorReference], [help: sensors#clt/voltageReference]
 - Current per 5 V source: 2 A in both pinout PDFs, 2x 500 mA in the comparison sheet (section 10). [pdf: pinout16 p1],
   [pdf: comparison p1]
@@ -114,9 +114,9 @@ sensors and CAN modules: [shared-sensors.md](shared-sensors.md), GDI strategy: [
 
 ## 4. H-bridge outputs
 
-- Each H-bridge has an A and a B output. Use as a full bridge (motor, throttle: A and B), or as two single push-pull
-  outputs. In single mode only the B outputs accept PWM; the PWM output lists contain B outputs only. Max 8000 Hz, 7 A
-  constant. [pdf: pinout16 p3], [enum: ePwmOutputIdx]
+- Each H-bridge has an A and a B output. Use it as a full bridge (motor or throttle, on A and B) or as two single
+  push-pull outputs. In single mode only the B outputs accept PWM; the PWM output lists contain B outputs only. Max
+  8000 Hz, 7 A constant. [pdf: pinout16 p3], [enum: ePwmOutputIdx]
 - Single output active state (`resources/hbridgesA/activeState`, `hbridgesB/activeState`): "Low side (GND)" 1
   (default) or "High side (12V)" 2. [enum: eActiveState]
 - Current limit per full bridge `resources/hbridges/currentLimit`: "1.5A" 0, "4.0A" 1, "6.6A" 2 (default), "8.6A" 3.
@@ -156,9 +156,9 @@ sensors and CAN modules: [shared-sensors.md](shared-sensors.md), GDI strategy: [
 - Precision analog: two converters, chip A for inputs 1 to 4 and chip B for 5 to 8 (PRO-16). Settings
   `ecu/precisionAnalogChipA/mode` "Single ended" 0 or "Differential" 1 (pairs 1+2, 3+4, 5+6, 7+8), `voltageRange` only
   " 512" (mV, value 5, older ranges removed), `sampleRate` only "250" (sps, value 5). The pinout PDFs promise 0-512 mV
-  or 0-5 V; the 0-5 V range is not selectable in the 261 definition (section 10). Input `pullupdn` as the 10k
-  analog list. Channel `voltage` is s16, raw / 128 = mV. Thermocouple K is a source of the temperature sensors and
-  EGT. [def: ecu/precisionAnalogChipA/mode], [enum: ePrecisionAnalogMode], [enum: ePrecisionAnalogRange],
+  or 0-5 V; the 0-5 V range is not selectable in the 261 definition (section 10). Input `pullupdn` has the same options
+  as the 10k analog list. Channel `voltage` is s16, raw / 128 = mV. Thermocouple K is a source of the temperature
+  sensors and EGT. [def: ecu/precisionAnalogChipA/mode], [enum: ePrecisionAnalogMode], [enum: ePrecisionAnalogRange],
   [enum: ePrecisionAnalogRate], [def: resources/precisionAnalogInputs/voltage]
 - Knock: two inputs (B16, B17), max 14 V, gain and input-filter frequency selectable; setup in [knock.md](knock.md).
   [pdf: pinout16 p2]
@@ -167,8 +167,8 @@ sensors and CAN modules: [shared-sensors.md](shared-sensors.md), GDI strategy: [
 
 ## 6. CAN, LIN, USB logging and the PC link
 
-- CAN 1: fixed 1 Mbps, no termination resistor inside; the PC software connects here only. CAN 2: 1 Mbps, 500 kbps
-  (default), 250 kbps, 125 kbps with a software termination resistor. [pdf: manual p4], [pdf: pinout16 p2]
+- CAN 1: fixed 1 Mbps, no termination resistor inside; the PC software connects here only. CAN 2: software termination
+  resistor; 1 Mbps, 500 kbps (default), 250 kbps or 125 kbps. [pdf: manual p4], [pdf: pinout16 p2]
 - Project settings: `communication/can2/busSpeed` default 1 ("500 kbps"; options "1 Mbps" 0, "500 kbps" 1, "250 kbps"
   2, "125 kbps" 3), `communication/can2/terminationRes` default 1 (termination on). CAN 1 has no speed or termination
   setting. Error channels `communication/can1/errors`, `can2/errors`: Bus off, Acknowledge, Form, CRC, Stuffing, Bit,
@@ -177,8 +177,8 @@ sensors and CAN modules: [shared-sensors.md](shared-sensors.md), GDI strategy: [
 - Termination: 120 Ohm at both ends of the twisted-pair bus, a linear bus, no branches. CAN 1 always needs external
   120 Ohm; the USBtoCAN has a switchable 120 Ohm terminator and, if no external terminator is fitted, its terminator
   must be on or communication will not work. [pdf: manual p9], [pdf: usb-can p3]
-- PC link: a USB to CAN interface on CAN 1: Ecumaster USBtoCAN, Peak PCAN-USB or Kvaser (the client shows which one in
-  the status field). USBtoCAN: DB9 pin 2 CAN low, pin 7 CAN high, powered from USB, LED states in its manual; EMU
+- PC link: a USB to CAN interface on CAN 1, either Ecumaster USBtoCAN, Peak PCAN-USB or Kvaser (the client shows which
+  one in the status field). USBtoCAN: DB9 pin 2 CAN low, pin 7 CAN high, powered from USB, LED states in its manual; EMU
   Black and Classic cannot use it. [pdf: manual p4], [pdf: guide p15], [pdf: usb-can p3-5]
 - Client CAN status for the USBtoCAN: OK; stuff or form = devices on the bus at different speeds; bitrec = no
   terminator; bitdom = CANL and CANH shorted; bit = two devices send the same ID with different DLC or data; ack = the
@@ -202,12 +202,12 @@ sensors and CAN modules: [shared-sensors.md](shared-sensors.md), GDI strategy: [
   [def: communication/sentOverCAN/canDriverOutBaseId], [enum: eSentMsgFormat]
 - USB logging port: B10 D-, B11 D+, B9 digital GND, B12 +5 V (source A) feed a USB receptacle (drawn as a type A
   receptacle in the wiring example). Shield the cable and ground the shield at one end only (best: to a power ground on
-  the ECU side, with no connection between USB ground and shield in the socket or drive); swapped D+ and D- shows
-  Disconnected, Accessing USB, Disconnected. Drive: FAT32 only, 8 to 32 GB recommended, empty, about 11 h per GB; files
-  in the root folder, split every 60 min by default (`logger/singleFileLenMax`). Status in `logger/flashDrive/state`:
-  Disconnected 0, Accessing USB 1, Testing memory 2, Memory not ready 3, Mounting file system 4, Waiting 5, Saving 6,
-  Unrecognized file system -1, Memory is full -2, Memory too slow -3. Log contents are untested here; see
-  [logging.md](logging.md). [pdf: howto-usblog p2-3], [pdf: howto-usblog p7-9], [pdf: wiring-4cyl p1], [def:
+  the ECU side, with no connection between USB ground and shield in the socket or drive); with D+ and D- swapped, the
+  status shows Disconnected, Accessing USB, Disconnected. Drive: FAT32 only, 8 to 32 GB recommended, empty, about 11 h
+  per GB; files in the root folder, split every 60 min by default (`logger/singleFileLenMax`). Status in
+  `logger/flashDrive/state`: Disconnected 0, Accessing USB 1, Testing memory 2, Memory not ready 3, Mounting file system
+  4, Waiting 5, Saving 6, Unrecognized file system -1, Memory is full -2, Memory too slow -3. Log contents are untested
+  here; see [logging.md](logging.md). [pdf: howto-usblog p2-3], [pdf: howto-usblog p7-9], [pdf: wiring-4cyl p1], [def:
   logger/flashDrive/state], [enum: eFlashDriveState]
 
 ## 7. External hardware: GDI Driver, Diesel Driver, others
@@ -224,7 +224,7 @@ sensors and CAN modules: [shared-sensors.md](shared-sensors.md), GDI strategy: [
 - Pairing rule: paired injectors share a high side and the module refuses overlapping pulses, so pair cylinders half a
   cycle apart: split the firing order in two halves and pair first with first, second with second (4 cyl 1-3-4-2: 1&4,
   3&2; 6 cyl 1-5-3-6-2-4: 1&6, 5&2, 3&4; 8 cyl 1-5-4-8-6-3-7-2: 1&6, 5&3, 4&7, 8&2). [pdf: gdi-driver p9-11]
-- The module's control inputs are active low with 2k2 pull-ups, so they take the PRO's low-side injector outputs (or
+- The GDI Driver's control inputs are active low with 2k2 pull-ups, so they take the PRO's low-side injector outputs (or
   an H-bridge output for the pump control). Low-side pump mode needs an external flyback diode. [pdf: gdi-driver p6],
   [pdf: gdi-driver p33], [pdf: wiring-gdi8 p1]
 - Diesel Driver: only in the 2026 catalogue (release Q4 2026): 8 solenoid injectors, boost 40 to 70 V, up to 26 A, 4
@@ -284,12 +284,12 @@ images).
   harnesses, a USBtoCAN DB9 to DTM2 harness, a flying-lead connector D and two LSU 4.9 sensors that replace the
   sensors ahead of the catalytic converters. The adapter specification is 9 to 16 V, AEC-Q100 grade 3 (-40 to +85 C),
   1537 g, 180 x 250 x 42 mm. [pdf: lt1-adapter p4-5], [pdf: lt1-adapter p14], [pdf: catalogue p10-11]
-- Install needs no change to factory wiring; the ECU wakes on vehicle wake-up signals (door, brake) and switches off
-  when they end. Base maps: Camaro Gen6 LT1/LT4 v1.3 and Corvette C7 LT1/LT4 v1.3 (client 261.2.2 or later); the load
-  step asks engine, transmission, rail pressure sensor (SENT for 2017 and later, analog for up to 2016), fuel pump
-  (Camaro only; duty cycle based with eLSD, target based with a mechanical LSD) and oil sump (dry or wet, both cars).
-  Not supported: cylinder deactivation, skip shift. [pdf: lt1-adapter p12], [pdf: lt1-adapter p30-33], [pdf: lt1-camaro
-  p19], [pdf: lt1-corvette p22-23], [pdf: changelog p1]
+- Installation needs no change to factory wiring; the ECU wakes on vehicle wake-up signals (door, brake) and switches
+  off when they end. Base maps: Camaro Gen6 LT1/LT4 v1.3 and Corvette C7 LT1/LT4 v1.3 (client 261.2.2 or later); the
+  load step asks for engine, transmission, rail pressure sensor (SENT for 2017 and later, analog for up to 2016), fuel
+  pump (Camaro only; duty cycle based with eLSD, target based with a mechanical LSD) and oil sump (dry or wet, both
+  cars). Not supported: cylinder deactivation, skip shift. [pdf: lt1-adapter p12], [pdf: lt1-adapter p30-33], [pdf:
+  lt1-camaro p19], [pdf: lt1-corvette p22-23], [pdf: changelog p1]
 - Pin use (PRO connectors A, B, C): Ignition 1 to 8 and Injector 1 to 8 on coils and injectors; Digital 1 crank, 2
   cam, 5 MAF signal, 7 brake switch, 8 run/crank signal, 3 and 4 gear lever Y and X (manual), 6 transmission output
   shaft (manual); Analog 1 MAP, 3 and 4 pedal 1 and 2, 5 brake (auto) or clutch (manual) pedal, 6 oil pressure, 8 low
@@ -302,9 +302,9 @@ images).
 - GDI Driver in the kit: pairs A,B injectors 1 and 6; C,D 5 and 8; E,F 4 and 7; G,H 2 and 3; pump 1 is the high
   pressure pump; SENT 1 throttle body position sensor, SENT 2 rail pressure (SENT variant). [pdf: lt1-adapter p9-10]
 - Data received from the vehicle bus: wheel speeds, GPS, accelerometer, yaw rate, steering angle, and for automatic
-  transmissions transmission temperature and shaft speeds. An automatic can go into limp mode if CAN is interrupted by
-  a firmware update, project upload or ECU replacement; selector in M with the cluster still showing D means limp mode
-  is active. [pdf: lt1-adapter p33]
+  transmissions transmission temperature and shaft speeds. An automatic transmission can go into limp mode if CAN is
+  interrupted by a firmware update, project upload or ECU replacement; selector in M with the cluster still showing D
+  means limp mode is active. [pdf: lt1-adapter p33]
 
 ## 10. Conflicts between the sources
 
@@ -331,8 +331,8 @@ images).
 
 ## Flaws to look for
 
-- CAN 2 left at the default termination (on) while the bus already has two terminators, or CAN 1 used for a peripheral
-  that must coexist with the PC link without a terminator at both ends. [def: communication/can2/terminationRes]
+- CAN 2 left at the default termination (on) while the bus already has two terminators, or CAN 1 shared by a peripheral
+  and the PC link without a terminator at each end of the bus. [def: communication/can2/terminationRes]
 - A device on CAN 2 at a speed other than `communication/can2/busSpeed`; CAN 1 devices not at 1 Mbps.
   [pdf: pinout16 p2]
 - H-bridge current limit left at 6.6 A for a load that needs more, or a full-bridge limit expected on single outputs.

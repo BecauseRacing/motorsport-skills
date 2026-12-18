@@ -28,7 +28,7 @@ Which channel means what: [log-channels.md](log-channels.md). Project file eleme
   separators or time column of a CSV written by the client's Export to CSV, and the file extension used by
   the client's Save log. Do not assume them; read the first lines of a real export and let the log script
   report what it finds.
-- Data Master (not the client) documents its CSV export options, see section 9.
+- Data Master (not the client) documents its CSV export options; see section 9.
 
 ## 2. Ways to get data out
 
@@ -42,7 +42,7 @@ Which channel means what: [log-channels.md](log-channels.md). Project file eleme
 - The "Logged Channels" rates are one setting for both routes: the same frequencies serve the USB log and
   the PC log via USBtoCAN [pdf: guide p73].
 - Shift+F4 is listed twice in the guide as "Load log > Browse PC connected flash drive..." (File menu, p8)
-  and "Browse PC connected flash drive..." (Devices menu, p10) [pdf: guide p10]. Which menu actually holds
+  and "Browse PC connected flash drive..." (Devices menu, p10) [pdf: guide p10]. Which menu holds
   it was not checked in the running client.
 
 ## 3. USB flash drive logging
@@ -60,13 +60,13 @@ Settings are in the Smart Grid, category Logger [pdf: howto-usblog p4]. All thre
 - Start: logging starts by itself when a drive is detected (default Enable channel `one`) [pdf: howto-usblog p6].
 - Stop or interruption: Enable channel at zero, drive removed, `Memory full`, `Memory too slow` (section 4).
   Behaviour of an open file when power is lost is not documented. Firmware 215.0 and 216.1 fixed random log
-  corruption on USB logging; 261.3 added reliability work and an USB reset after a communication drop
+  corruption on USB logging; 261.3 added reliability work and a USB reset after a communication drop
   [pdf: changelog p21] [pdf: changelog p19] [pdf: changelog p1].
 - The only documented split is by time (`singleFileLenMax`, default 60 min); a split by size or by engine event is not
   mentioned anywhere [pdf: howto-usblog p6] [def: logger/singleFileLenMax].
 - Base maps keep the defaults: Enable channel `one`, Custom profile enable channel empty, file length 60
-  (all 7 maps, checked in each project) [maps: BMW S54B32] [maps: Camaro Gen6 LT1/LT4] [maps: Mini R56 N14]. With the custom enable empty, the
-  Custom column of the rates is never used there.
+  (all 7 maps, checked in each project) [maps: BMW S54B32] [maps: Camaro Gen6 LT1/LT4] [maps: Mini R56 N14]. With
+  the custom enable empty, the Custom column of the rates is never used there.
 
 Drive and wiring (as documented):
 
@@ -112,8 +112,8 @@ Channel `logger/flashDrive/state`, type `s8`, default rate 10 Hz [def: logger/fl
 | default | Unknown | any other number |
 
 - The guide's status-bar list names only Disconnected, Accessing USB, Saving, Memory Is Full, Memory Too Slow
-  and Unrecognized File System; it spells three with other capitals than the enum (Memory Is Full, Memory Too Slow, Unrecognized File System) [pdf: howto-usblog p9].
-  The states 2 to 5 are not mentioned there.
+  and Unrecognized File System; it capitalises three differently from the enum (Memory Is Full, Memory Too Slow,
+  Unrecognized File System) [pdf: howto-usblog p9]. The states 2 to 5 are not mentioned there.
 - Healthy start-up per the guide: Disconnected, Accessing USB, Saving. D+ and D- swapped gives Disconnected,
   Accessing USB, Disconnected, and then no change [pdf: howto-usblog p9].
 - Related channels in scope `logger/flashDrive` [def: logger/flashDrive]: `bufferUsageMax` (u8, shown as
@@ -166,7 +166,7 @@ Rates are chosen per channel from a fixed list, set by the Logged Channels panel
 - Definition attributes per channel [def: engine/rpm]: of the 718 `<channel>` elements, 647 carry `freq` (the default rate in
   Hz of a new project: `engine/rpm` 50, `engine/state` 10), 75 of them `freq="0"` (off by default), 71 carry none;
   30 carry `minFreq`, the lowest rate the client allows. The `minFreq` meaning is [assumed] from the how-to sentence
-  that critical channels such as engine RPM have a minimum rate [pdf: howto-usblog p4]; no shipped preset or base
+  that critical channels such as engine rpm have a minimum rate [pdf: howto-usblog p4]; no shipped preset or base
   map breaks it.
 - `minFreq` values [def: engine/rpm] [def: boost/pressure] [def: ecu/resetCause]: 25 Hz for engine/rpm, rpmRate,
   efficiencyLoad, ignitionLoad, volumetric efficiency (average, bank 1, bank 2), ignition/angle, the dwell-time
@@ -225,7 +225,7 @@ outputs 82, sport 72, boost 56 [client: Resources/LogPresets/default.emuprologpr
     `drivetrain/gearbox/state` 10 to 500, `drivetrain/gearbox/torqueReduction` 10 to 500,
     `drivetrain/gearbox/rpmMatchingState` 10 to 500, `switches/paddleShiftUp` and `paddleShiftDown`
     5 to 250, `sensors/gear` 10 to 250, `sensors/gear/gearPos` and its voltage 10 to 500, knock level and
-    signal channels for cylinders 1 to 6 5 to 100, idle state, target and air flow 5 to 50.
+    signal channels (cylinders 1 to 6) 5 to 100, idle state, target and air flow 5 to 50.
   - Lowered: `boost/pressure` and `boost/target/pressure` 25 to 1, `ecu/cpuLoad` 500 to 25, RTC fields.
   - 570 rows differ, counting the one row (`engine/revolutionsAfterDelay`) that exists only in the default file.
     No other preset exists.
@@ -294,15 +294,15 @@ DATA_MASTER.exe -csv-export "<config_file>" "<log_files>"
 | 98.0 | new log format V24; Data Master 2023.4 required | [pdf: changelog p42] |
 | 100.0 (firmware) | analog sensors sourced from custom channels use the physical value, not the raw value (old projects are converted on load) | [pdf: changelog p38] |
 | 110.0 (client) | crash when loading a log from a different firmware configuration fixed | [pdf: changelog p31] |
-| 215.0 (client) | pressure values of baro, pre-throttle, exhaust, wastegate dome shown right in logs from firmware below 200.0 | [pdf: changelog p21] |
+| 215.0 (client) | pressure values of baro, pre-throttle, exhaust, wastegate dome shown correctly in logs from firmware below 200.0 | [pdf: changelog p21] |
 | 212.0 (firmware) | more precise baro, pre-throttle, exhaust and dome pressure; TPS main max range 110 % | [pdf: changelog p23] |
 | 261.2.2 (client) | logs holding Fuel Volume cylinder 7 to 12 channels did not load correctly; fixed | [pdf: changelog p2] |
 
-- A log is read with the definition of its own family, the client picks `Xml/PRO/Log/log0_<ver>.xml` by
+- A log is read with the definition of its own family; the client picks `Xml/PRO/Log/log0_<ver>.xml` by
   version [def: family] (file naming only; the selection rule is not documented).
 - Channel renames across versions change CSV headers: `trigger/primary/unexpectedMissingTeeth` became
-  `trigger/syncLostCount` ("Trigger Sync lost count") and "Rejected spikes" became "Rejected pulses" in 232.0; "Trigger Diagnostics Angle"
-  and "Tooth" were removed [pdf: changelog p8]. Trigger Sync state "Fully synced" was renamed "Synced" in
+  `trigger/syncLostCount` ("Trigger Sync lost count") and "Rejected spikes" became "Rejected pulses" in 232.0;
+  "Trigger Diagnostics Angle" and "Tooth" were removed [pdf: changelog p8]. Trigger Sync state "Fully synced" was renamed "Synced" in
   98.0.1 [pdf: changelog p42]; the guide's status-bar text still says "Fully synced" [pdf: guide p15].
 
 ## 11. Logger help and channels
@@ -327,8 +327,8 @@ Resources/Help/Content/262/logger.xml].
 - `boost/pressure` or `engine/cylinderCutSource` rates copied from a preset built for another job
   (`sequential_gearbox`: boost 1 Hz) [client: Resources/LogPresets/sequential_gearbox.emuprologpreset].
 - RTC never set: file names with a wrong date; sorting by name misorders sessions [pdf: howto-usblog p8].
-- Rates all reset to defaults after an Import Part or Merge Project in a client older than 232.0.1: that fix
-  is listed there [pdf: changelog p9].
+- Rates all reset to defaults after an Import Part or Merge Project in a client older than 232.0.1: the fix
+  is listed in that release [pdf: changelog p9].
 - A CSV exported with "Same as channel" compared with another exported at a fixed rate: row counts differ;
   never compare cell by cell.
 - `logger/singleFileLenMax` below the length of a pull: the pull is split over two files [pdf: howto-usblog p6].

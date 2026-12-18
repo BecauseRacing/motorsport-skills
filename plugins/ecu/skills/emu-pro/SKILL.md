@@ -1,8 +1,8 @@
 ---
 name: emu-pro
 description: >-
-  Tune and configure an ECUMaster EMU PRO-8 or EMU PRO-16, with the GDI Driver add-on,
-  with a human checking everything. Review a .emupro project for flaws, analyse logs
+  Tune and configure an ECUMaster EMU PRO-8 or EMU PRO-16, including the GDI Driver add-on,
+  with a human checking every change. Review a .emupro project for flaws, analyse logs
   exported to CSV from Data Master, pick and adapt a base map, propose exact changes as
   a diff, and set up triggers, port and direct injection, lambda, ignition, knock, idle,
   drive-by-wire, boost, VVT, launch, anti-lag, traction, gear shift strategies,
@@ -13,7 +13,8 @@ description: >-
 license: MIT
 compatibility: >-
   Scripts need Python 3.9 or later, standard library only. No network or ECU
-  connection needed. The user's EMU PRO client folder makes them much more useful.
+  connection needed. With the user's EMU PRO client folder they can also show names, units
+  and option texts.
 metadata:
   status: draft
 ---
@@ -30,15 +31,15 @@ proposal so it can be checked.
 ## 1. Start here
 
 1. **Find the hardware and versions.** The project holds them: `emupro_project.py info FILE`
-   prints PRO-8 or PRO-16, project version, the definition file used and what is enabled. Ask
+   prints PRO-8 or PRO-16, the project version, the definition file used and what is enabled. Ask
    which add-ons are fitted: GDI Driver, CAN Dual H-Bridge, CAN lambda, switch board, keypad.
 2. **Ask for the EMU PRO client folder**, the program folder that contains `Xml/PRO`, and pass
    it as `--client DIR` (or set `EMUPRO_CLIENT`). It holds the exact dictionary for every
    firmware version: names, units, scaling, limits, defaults, the text of every drop-down
    option, the built-in help, the base maps and the injector presets. Without it the scripts
-   show raw numbers and ids only: say what you could not look up.
-3. **Compare versions.** This skill describes 261.5. A project names its own version and the
-   scripts load the matching definition. For what changed between versions read
+   show only raw numbers and ids: say what you could not look up.
+3. **Compare versions.** This skill describes 261.5. A project names its own version, and the
+   scripts load the matching definition. For what changed between versions, read
    [references/firmware-versions.md](references/firmware-versions.md).
 4. **Get the log as CSV, and the project that made it.** The ECU writes `.emuprolog` to a USB
    flash drive, and the layout of that file is not documented. Ask for a CSV export from Data
@@ -68,7 +69,7 @@ Ask for what is missing in one short list. Do not block on facts you do not need
   `maps`, ...) means [documented]. Everything else is [assumed]: say what would confirm it.
   Only what the user's own log or gauge shows is [measured]. The vendor's sources contradict
   each other in places; the references name each case, so do not settle one silently.
-- **Base map values are observations**, what ECUMaster shipped for one car, not targets.
+- **Base map values are observations** of what ECUMaster shipped for one car, not targets.
 - **No generic warnings.** The user is a professional and knows the risks. Answer what was
   asked. Raise a risk only when it is specific: the user's files or data show it, or a
   requested change would likely cause damage (knock, low oil pressure, lean under boost,
@@ -101,7 +102,7 @@ Why would this ECU do that? What is the smallest change? Which log would prove i
 
 ## 4. Scripts
 
-Run them with Python from any folder. Each has full `--help`; use it instead of reading the
+Run them with Python from any folder. Each has a full `--help`: use it instead of reading the
 source. They only read files and never overwrite an input.
 
 | Script | Subcommands |
@@ -181,14 +182,14 @@ Read this before advising. Details and sources are in the linked files.
 - A new project has the hard fuel cut at 4000 rpm, below the default warm soft target of
   5000 rpm, and the soft limiter cut and retard tables at zero: the hard fuel cut is the only
   rev limit.
-- Overboost protection is on by default and in all 9 base map projects, also the 4 with boost
-  mode Disabled, where the client hides the group. Its limit is absolute pressure; the other
+- Overboost protection is on by default and in all 9 projects of the 7 shipped base maps,
+  including the 4 with boost mode Disabled, where the client hides the group. Its limit is absolute pressure; the other
   boost pressures are gauge ([boost.md](references/boost.md)).
 - Oil pressure protection, lambda guard and injector duty cycle protection are off by default.
 - With knock Action enabled, the fuel and boost responses act too at their default rates: they
   have no enable of their own. That a rate of 0 turns one off is assumed.
-- The help and the defaults disagree on the sign of the rev limiter error. It is unsettled
-  until a log shows it: judge no limiter table before that. The pit and speed limiter help
+- The help and the defaults disagree on the sign of the rev limiter error. Until a log settles
+  it, do not judge a limiter table. The pit and speed limiter help
   gives two readings of the minimum activation error.
 
 **Fuel and lambda** ([fuel.md](references/fuel.md), [lambda.md](references/lambda.md))
@@ -199,14 +200,14 @@ Read this before advising. Details and sources are in the linked files.
 
 **Direct injection** ([gdi.md](references/gdi.md))
 - Several pump pressure settings use dividers of 0.5 and 2: a raw number is not bar.
-- With injector `type` 2 (GDI Driver), electrical data (boost, peak, hold) lives only in the driver, set in Light Client;
-  a preset lists it in plain text but does not set it. With a preset, `fuel/rail1/injSetup`
+- With injector `type` 2 (GDI Driver), the electrical data (boost, peak, hold) is stored only
+  in the driver and set in Light Client; a preset lists it in plain text but does not set it. With a preset, `fuel/rail1/injSetup`
   (flow, dead time, short pulse adder) is one encrypted block (gdi.md sections 3 and 6).
 - `fuel/rail1/injectionAngle/longInjectionBehavior` decides what happens when the pulse needs more
   than the angle window: "Cylinder fuel cut", "Shorten injection" (runs lean; a log shows it as
   "Direct injection too long" in the fuel corrections source) or "Execute long injection".
-- The Diesel Driver appears only in the 2026 catalogue. No setting, help page or manual for it
-  exists in client 261.5.
+- The Diesel Driver appears only in the 2026 catalogue. Client 261.5 has no setting or help
+  page for it, and no manual for it exists.
 
 **CAN** ([can.md](references/can.md), [shared-can-modules.md](references/shared-can-modules.md))
 - The EMU PRO default input ID for the Dual H-Bridge (0x773) is not the module's own default
@@ -223,7 +224,7 @@ Read this before advising. Details and sources are in the linked files.
   pin tables here follow the PDFs.
 
 **Client and logs** ([control-logic.md](references/control-logic.md), [logging.md](references/logging.md))
-- A channel is in a log only at the rate its log setting gives it. The default preset does not
+- A channel is logged only at the rate its log setting gives it. The default preset does not
   log everything: PID terms, for example, are missing.
 - The shipped log presets still name channels that 261.5 has renamed (the `dsg` gearbox
   channels, the missing teeth counter), so those are not logged until the rates are set.
@@ -271,10 +272,10 @@ Shared across ECUMaster products (these files describe the products, not one ECU
 
 ## 7. Known limitations
 
-- This skill covers the EMU PRO, not engines in general. For the right approach to an engine,
-  fuel or boost system, use the `engine-tuning` skill too, if it is installed.
+- This skill covers the EMU PRO, not engines in general. For the approach to an engine, fuel
+  or boost system, also use the `engine-tuning` skill if it is installed.
 - Nothing here has been tested on an engine or an ECU. The project scripts were run on the
-  seven shipped base maps. The log reader has never seen a real log.
+  7 shipped base maps. The log reader has never seen a real log.
 - `.emuprolog` and `.canx` files cannot be read: no description and no sample of either exists.
 - Best spark timing cannot be found from logs alone. It needs a dyno or torque measurement,
   and knock detection.

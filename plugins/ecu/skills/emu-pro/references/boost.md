@@ -31,8 +31,8 @@ Value 2 "Dual solenoids" and 5 "CO2 boost target" are commented out in the defin
 
 - `boost/control` (%) is the actuator command. For a solenoid it is the percent of the range between duty
   min and duty max; for an electronic wastegate it is the desired wastegate position [help: boost#control].
-- 100% control builds boost: the states "Below pressure target margin - 100% control" and "Below pressure min -
-  100% control" force 100% "to build boost", 0% control reduces it [help: boost#state].
+- 100% control builds boost and 0% control reduces it: the states "Below pressure target margin - 100% control"
+  and "Below pressure min - 100% control" force 100% "to build boost" [help: boost#state].
 - CO2 dome mode does not use `boost/control`: it controls the wastegate dome pressure directly, and the
   boost target table then defines the dome pressure target [help: boost#mode]
   [def: boost/control].
@@ -177,8 +177,8 @@ in 103.0 [pdf: changelog p41, p32] [def: boost/actuator/ewg/type]:
 - Type [enum: eDCActuatorType]: 0 Without return spring, 1 With return spring. Only type 1 shows the
   feed-forward table `ewgBaseDc` (%DC -100 to 100, X `sensors/exhaustPressureAvg`, Y `boost/control`)
   [def: boost/actuator/ewg/ewgBaseDc].
-- Output: H-bridge 1 to 4 (4 is PRO-16 only) [enum: eHbridgeOutputIdx]. Synced output (H-bridge 2 to 4) only when Output is
-  H-bridge 1; pairing disables the current limit of both bridges [help: boost#actuator/ewg/output,
+- Output: H-bridge 1 to 4 (4 is PRO-16 only) [enum: eHbridgeOutputIdx]. Synced output (H-bridge 2 to 4) is available only when
+  Output is H-bridge 1; pairing disables the current limit of both bridges [help: boost#actuator/ewg/output,
   boost#actuator/ewg/syncedOutput] [enum: eHbridgeSyncedOutputIdx].
 - Position feedback: `sensors/wastegatePos` (%, analog, custom channel, vehicle CAN stream or SENT, with Min/Max
   position voltage and Fail safe value) [def: sensors/wastegatePos] [enum: eSensorSource].
@@ -197,7 +197,7 @@ in 103.0 [pdf: changelog p41, p32] [def: boost/actuator/ewg/type]:
 - Pressure source output (valve from the CO2 bottle) and Vent output (to atmosphere), each with invert;
   frequency 10 to 2000 Hz, default 20. Only one valve works at a time; duty channel positive = source,
   negative = vent [help: boost#actuator/dualSolenoids/dc].
-- Single solenoid min/max: duty below min does not open the valve, above max adds nothing
+- Single solenoid min/max: duty below min does not open the valve; duty above max adds nothing
   [help: boost#actuator/dualSolenoids/dcMin, boost#actuator/dualSolenoids/dcMax].
 - CO2 bottle regulated pressure (default 700 kPa g) caps the dome target [def: boost/actuator/dualSolenoids/co2BottleRegPressure]
   [enum: eBoostTargetCorrectionsSource].
@@ -220,7 +220,7 @@ MAP sensor range against these limits. The MAP value comes from the calibration 
 last value or extended) is not documented. Above `Valid voltage max` (default 4.900 V) the sensor counts as faulty
 and the fail-safe pressure is used, default 100.0 kPa [help: sensors#map/sensor/validVoltageMax]
 [help: sensors#map/sensor/failSafe] [def: struct ePressureSensorMAP]. Above that voltage MAP therefore drops to the
-fail-safe value; with the default the limit cannot trip. Between the last calibration point and `Valid voltage max`: if the
+fail-safe value; with the default fail-safe value the limit cannot trip. Between the last calibration point and `Valid voltage max`: if the
 value is held, a MAP log flat at the calibration's top pressure is a sensor or calibration limit, not a boost
 plateau, and a `Manifold pressure limit` or a target (gauge + 100 kPa with Reference "Standard pressure") above that
 pressure can never be reached [assumed: test by logging `sensors/map` with the input voltage above the last
@@ -259,8 +259,8 @@ Standard pressure [maps: BMW B58TU].
 ## 11. Flaws to look for
 
 - Target table written in absolute kPa (values near 200 for "1 bar boost"): targets are kPa g (section 2).
-- Overboost `Manifold pressure limit` written as gauge: it is absolute, so 100 kPa trips at atmospheric pressure,
-  before any boost; or written absolute but far above the real target (section 7).
+- Overboost `Manifold pressure limit` written as gauge: it is absolute, so a 100 kPa limit trips at atmospheric
+  pressure, before any boost; or written absolute but far above the real target (section 7).
 - Reference Baro sensor selected without a working baro sensor.
 - PID enabled with a zero or flat base table: the integral does all the work and hits its limit.
 - Margins narrower than normal overshoot: control toggles between 0% and 100% (states -5/-6) and the PID

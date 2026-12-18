@@ -40,7 +40,7 @@ the vendor promises. A technical statement without a marker is [assumed]. Nothin
 [measured], because no fact in this skill has been checked on an ECU or an engine.
 
 The help, the definition files and the PDFs are written for different versions (software guide 261.2.2,
-hardware manual for firmware 216.1 and later, client 261.5). Where they disagree the reference file says so.
+hardware manual for firmware 216.1 and later, client 261.5). Where they disagree, the reference file says so.
 
 ## Sources
 

@@ -114,7 +114,7 @@ Per cam, `vvt/timing/<intakeCam|exhaustCam>/position` [def: vvt/timing/intakeCam
 ## 5. Actuator: solenoid types, outputs, frequency
 
 `Actuator / Type` [enum: eVvtTimingActuatorType]; 0 Single solenoid (one solenoid moves the cam both ways,
-most systems), 1 Dual solenoid (separate solenoids per direction, e.g. BMW VANOS) [def: vvt/timing/intakeCam/actuatorType]
+most systems), 1 Dual solenoid (separate solenoids per direction, for example BMW VANOS) [def: vvt/timing/intakeCam/actuatorType]
 [help: vvt#timing/intakeCam0/actuatorType].
 
 | Type | Output settings | Duty range |
@@ -127,7 +127,7 @@ most systems), 1 Dual solenoid (separate solenoids per direction, e.g. BMW VANOS
 [enum: eActiveState] [pdf: howto-vvt p5, p9]
 
 - Dual solenoid wiring sense: Output moves the cam away from the base position, Output 2 towards it; on an
-  H-bridge, positive duty moves away from base. The tuner can detect the reverse but takes longer
+  H-bridge, positive duty moves away from base. The tuner can detect reversed wiring, but takes longer
   [pdf: howto-vvt p4].
 - Frequency 10 to 2000 Hz, default 200 [def: vvt/timing/intakeCam/solenoid/frequency]. Too low or too high a
   frequency gives a noisy position [pdf: howto-vvt p10].
@@ -195,8 +195,8 @@ Tools / VVT Tuner. Procedure from the how-to [pdf: howto-vvt p4, p5, p6]:
 
 `vvt/switched` [def: vvt/switched/enable], as follows:
 
-- Mode [enum: eVvtSwitchedMode]: 0 VTEC (output on while the condition is 1), 1 AVS (on a 0 to 1 change the
-  "Active position" outputs fire, on 1 to 0 the "Inactive position" outputs fire, each for two cam revolutions;
+- Mode [enum: eVvtSwitchedMode]: 0 VTEC (output on while the condition is 1), 1 AVS (on a 0 to 1 change, the
+  "Active position" outputs fire; on 1 to 0, the "Inactive position" outputs fire, each for two cam revolutions;
   two redundant outputs each) [help: vvt#switched/mode] [def: vvt/switched/avsActiveOutput].
 - Activation: CLT min (-40 to 120 °C, default 50) and hysteresis, oil temperature min (default 50) and
   hysteresis, runtime min (default 5.0 s), `Use switched VVT oil pressure low switch`, and the `Condition`
@@ -218,7 +218,7 @@ Tools / VVT Tuner. Procedure from the how-to [pdf: howto-vvt p4, p5, p6]:
   a log. Not documented: any fail-safe action on a lost cam signal.
 - Diagnostic aids: Scope panel for the cam signal, the tuner chart of position versus duty, PID term channels
   [pdf: howto-vvt p8] [help: vvt#timing/intakeCam0/solenoid/Diagnostics].
-- How-to troubleshooting: noisy position (gains too high, wrong PWM frequency, wrong tooth angles); no following
+- How-to troubleshooting: noisy position (gains too high, wrong PWM frequency, wrong tooth angles); cam not following
   (output testing on, gains 0, wrong direction, target outside range, wiring, pull-up); slow (P or I too small);
   overshoot (P or I too large); spikes (tooth angles or start tooth) [pdf: howto-vvt p10, p11, p12].
 

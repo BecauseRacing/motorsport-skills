@@ -31,7 +31,7 @@ project; displayed value = raw / `divider` from the definition XML. `emupro_proj
 - Command path: one EMU PRO output per injector and per pump goes to a GDI Driver control input. Control inputs are
   active when pulled to ground and have a 2k2 internal pull-up to supply [pdf: gdi-driver p6]. The driver then
   applies its own boost/peak/hold profile for the commanded time.
-- CAN carries GDI Driver diagnostics and raw SENT frames to EMU PRO; configuration of the driver itself is done with
+- CAN carries GDI Driver diagnostics and raw SENT frames to EMU PRO; the driver itself is configured with
   Light Client v2.4 or later over a USB-to-CAN interface [pdf: gdi-driver p4, p12].
 - Capacity: 8 direct injectors and 2 pumps per driver; a PRO-16 runs 8 direct plus 8 port injectors. Pumps:
   synchronous Bosch and Hitachi, and PWM types. No piezo injectors (M139, N54 named) [pdf: howto-gdi p5]. 9000 RPM
@@ -86,7 +86,7 @@ time min (shorter gaps give a diagnostic error).
 
 Pump valve profile (peak and hold from 12 V) [pdf: gdi-driver p14] [pdf: howto-gdi p15, p25]: Output mode
 (high side or low side), Peak current, Peak duration, Hold current, Crank time max, On time max, Off time min.
-Crank time max allows one longer activation for cranking; after it the output must stay off as long as it was on,
+Crank time max allows one longer activation for cranking; after that the output must stay off as long as it was on,
 otherwise On time max applies [pdf: gdi-driver p14]. Crank time max and the rename of Period min to Off time min
 came with driver firmware 4.0 [pdf: gdi-driver p34].
 
@@ -153,7 +153,7 @@ Same struct as port injectors, `fuel/rail1/injSetup` (eFuelInjectorSetup) [def: 
 | `deadTime` table | ms /1000 | 1.000 | X = `ecu/batteryVoltage`, Y = `fuel/rail1/injDiffPressure` on Rail 1 |
 | `shortPulseAdder` table | ms /1000, -1.000 to 10.000 | 0 | X = `fuel/rail1/injPulseWidthEffective` |
 
-- Reference flow: one pressure point is enough, the ECU scales flow to other pressures; measure at 30-200 bar on a
+- Reference flow: one pressure point is enough; the ECU scales flow to other pressures; measure at 30-200 bar on a
   DI flow bench, because low-pressure tests distort it [pdf: howto-gdi p12]. Channel `injRefFlowCorrected` shows
   the flow at present pressure [help: fuel#rail1/injRefFlowCorrected]. The scaling law is not documented.
 - Dead time for DI depends on pressure, not battery voltage, since the driver opens the injector from a regulated
@@ -190,7 +190,7 @@ Same struct as port injectors, `fuel/rail1/injSetup` (eFuelInjectorSetup) [def: 
   [help: fuel#rail1/injectionAngle/startMax]. So DI duty in `fuel/rail1/injDutyCycleAvg`/`Max` is pulse over the
   angular window, not over the engine cycle [pdf: howto-gdi p40]. Moving the start later shrinks the window and
   raises duty; the fix for high duty is more rail pressure [pdf: howto-gdi p40-p41]. Vendor example: start 260,
-  finish 217 deg BTDC, 44.9 bar, 32.8 % duty [pdf: howto-gdi p42]. Help typical: End min 200-140, Start max
+  finish 217 deg BTDC, 44.9 bar, 32.8 % duty [pdf: howto-gdi p42]. Typical per help: End min 200-140, Start max
   420-360 deg BTDC.
 - Long injection: 0 cuts the cylinder (reported in Engine / Cylinders cut / Source); 1 shortens the pulse (lean,
   reported in Fuel / Corrections / Source); 2 lets injection run past the window [help: vvt#eGDILongInjBehavior].
@@ -352,14 +352,14 @@ Diagnostics per pump: `diagDeliveryAngleOverride` with `diagDeliveryAngle` (deg 
 [def: struct eHighPressPumpDiag]. The Scope panel draws pump events: activation, valve fully engaged, pump TDC,
 dead time; for unpowered delivery also margin angle and delay time [pdf: guide p40].
 
-Bad injector or pump calibration shows as unstable rail pressure, lean/rich spots, odd VE shape [pdf: howto-gdi p37].
+Bad injector or pump calibration shows as unstable rail pressure, lean/rich spots or an odd VE shape [pdf: howto-gdi p37].
 
 ## 13. SENT over CAN
 
 - The GDI Driver forwards raw SENT frames over CAN; EMU PRO decodes them. Decoding SENT inside the driver into its
   analog outputs is "NOT AVAILABLE YET" [pdf: gdi-driver p20]. The 2026 catalogue lists the 8 analog outputs for
   SENT conversion as a feature [pdf: catalogue p7].
-- Slow channel not supported; the EMU PRO loop runs at 500 Hz regardless of SENT rate [pdf: gdi-driver p20, p28].
+- The slow channel is not supported; the EMU PRO loop runs at 500 Hz regardless of SENT rate [pdf: gdi-driver p20, p28].
 - ECU settings `communication/sentOverCAN` [def: communication/sentOverCAN]: `sent12Enable`, `sent34Enable` (default
   0), `canChannel` (eCanBus: 0 "CAN 1", 1 "CAN 2"), `canFrameIdSent12` (default 0x004), `canFrameIdSent34` (0x005),
   `canDriverOutBaseId` (default 1776 = 0x6F0). IDs must match Light Client. Help texts for enable and ID items are
@@ -418,7 +418,7 @@ Superseal 1.0, IP65. On the ECU side it names "completely new firmware for EMU P
 injection per cycle, up to 8 cylinders, drag racing strategies. Release date: Q4 2026.
 
 Nothing else: no manual or pinout PDF, and "diesel" appears in no definition XML (`project0_090` to
-`project0_261_05`, all `log0_*`), no help family, nor the changelog, Software Guide, manual or pinouts.
+`project0_261_05`, all `log0_*`), help family, changelog, Software Guide, manual or pinouts.
 Client 261.5 has no diesel settings, so a 261.5 project cannot describe a diesel setup. Settings, channels,
 pinout and rail-pressure control of the Diesel Driver are not documented.
 

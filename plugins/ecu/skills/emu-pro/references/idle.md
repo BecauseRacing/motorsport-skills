@@ -22,9 +22,9 @@ divider below 1 multiplies (divider 0.1 means raw x 10). Defaults below are give
 
 ## 1. Strategy and states
 
-- Scope `idle`, switch `idle/enable` (default on) [def: idle/enable]. Three parts: an RPM target, ignition
-  angle control as the main, fast method, and air flow control as a slower secondary method whose job is to
-  bring the ignition angle back to its target. The ECU always regulates mainly with ignition [help: idle#idle].
+- Scope `idle`, switch `idle/enable` (default on) [def: idle/enable]. Three parts: an RPM target; ignition
+  angle control, the main and fast method; and air flow control, a slower secondary method that brings the
+  ignition angle back to its target. The ECU always regulates mainly with ignition [help: idle#idle].
 - Air flow control has its own switch `idle/airFlow/enable`, default off [def: idle/airFlow/enable]
   [help: idle#airFlow/enable]. With it off, idle is ignition only.
 - State channel `idle/state` [enum: eIdleState], texts and meanings [help: idle#state]:
@@ -63,7 +63,7 @@ Scope `idle/activation` [def: idle/activation/acceleratorThreshold]:
 | Closed loop margin below (`closedLoopMarginBelow`) | rpm, 0 to 2550 | 300 | CL window below target |
 
 - The help example: threshold 0.5% and hysteresis 0.3% give activation below 0.5% and deactivation above
-  0.8% [help: idle#activation/acceleratorThreshold]. The threshold is on the accelerator pedal (APS), not TPS.
+  0.8% [help: idle#activation/acceleratorThreshold]. The threshold applies to the accelerator pedal (APS), not TPS.
 - Above target + margin above: open loop, ignition at the target angle and air flow at the `airFlow/base`
   value. Below target - margin below: open loop anti-stall, ignition at Max and air flow 100%
   [help: idle#activation/closedLoopMarginAbove, idle#activation/closedLoopMarginBelow]. The help image
@@ -114,7 +114,7 @@ Scope `idle/ignition` [def: idle/ignition/angle]. The idle angle overrides the m
 [def: idle/ignition/pid/proportionalGain] [def: idle/ignition/advanceRate] [help: idle#ignition/angleMax,
 idle#ignition/angleTarget, idle#ignition/angleMin, idle#ignition/advanceRate]
 
-- The PID works to bring engine RPM to the RPM target and outputs °ADV; diagnostics show P and I terms; there is
+- The PID drives engine RPM to the RPM target and outputs °ADV. Diagnostics show P and I terms; there is
   no D term [help: idle#ignition/pid, idle#ignition/pid/output] [def: idle/ignition/pid/output]. The error sign
   is not documented [assumed: RPM below target gives positive output, i.e. more advance; a log of an RPM dip
   confirms it]. How the output combines with the Target table (added to it, then clamped to Min/Max) is not
@@ -178,13 +178,13 @@ Scope `idle/airFlow`; channel `idle/airFlow` (%) is the final air flow request [
 | 5 | Bipolar stepper motor | winding A/B H-bridges, inversion, steps, step rate, hold PWM, testing |
 | 7 | BMW S65 idle throttle | S65 throttle max blend |
 
-Value 6 ("Unipolar stepper motor") is commented out in the definition. All 7 base maps use 1, DBW throttle
+Value 6 ("Unipolar stepper motor") is commented out in the definition. All 7 base maps use 1 (DBW throttle)
 [maps: BMW B48B20A, BMW S65B40, Mini R56 N14].
 
 **DBW throttle** [help: idle#airFlow/actuator/dbwTargetMin, idle#airFlow/actuator/dbwTargetMax]:
 - DBW target min (0 to 10.0%, default 2.0): opening at 0% air flow. DBW target max (0 to 100.0%,
-  default 10.0): opening at 100% air flow. In between the opening is linear: the cranking help gives a 6%
-  range at 50% air flow = 3% above min [help: cranking#idleAirFlow].
+  default 10.0): opening at 100% air flow. In between the opening is linear: in the cranking help example, a 6%
+  range at 50% air flow gives 3% above min [help: cranking#idleAirFlow].
 - DBW blend point (0 to 100.0%, default 12.0): throttle opening where idle hands over to the pedal; the help
   suggests about 5% above DBW target max, i.e. 7 to 12% [help: idle#airFlow/actuator/dbwBlendPoint].
 - Base maps: min/max/blend 1.0/6.0/8.0% (B58TU), 2.0/15.0/17.0% (LT1/LT4), 0/10.0/12.0% (B48); the S54 map has
@@ -202,16 +202,16 @@ Value 6 ("Unipolar stepper motor") is commented out in the definition. All 7 bas
   other than H-bridge was added in 103.0 [pdf: changelog p32].
 - PWM type [enum: eIdleDoublePwmType]: 0 "Out 1 and out 2 inverted" (both always active; the help graph
   shows PWM 1 rising from min to max duty over 0 to 100% air flow and PWM 2 falling); 1 "Out 1 or out 2"
-  (one at a time, neutral 50% air flow with both off; PWM 1 from 100% to 0 over 0 to 50% air flow, PWM 2
+  (one at a time, both off at the neutral 50% air flow; PWM 1 from 100% to 0 over 0 to 50% air flow, PWM 2
   from 0 to 100% over 50 to 100%) [help: idle#airFlow/actuator/doublePwmType].
 
 **Bipolar stepper motor** (stepper support was added to idle in 100.0) [pdf: changelog p36]:
 - Winding A outputs and Winding B outputs each take a full H-bridge, so a stepper uses two of the ECU's
   H-bridges [def: idle/airFlow/actuator/stepperWindingAOut] [enum: eHbridgeOutputIdx].
 - Full movement steps count 1 to 10000 (default 300); Step frequency from a list, 500 Hz (value 0, default)
-  down to 10 Hz (value 49) [enum: eStepperFreq]; too fast loses steps [help: idle#airFlow/actuator/stepperStepFreq].
+  down to 10 Hz (value 49) [enum: eStepperFreq]; a frequency too fast for the motor loses steps [help: idle#airFlow/actuator/stepperStepFreq].
 - PWM hold frequency 100 to 8000 Hz (default 2000); PWM hold duty cycle 0 to 100% (default 10%): too low lets
-  the motor be moved, higher heats it [help: idle#airFlow/actuator/stepperPwmHoldDC].
+  the motor be moved; higher heats it [help: idle#airFlow/actuator/stepperPwmHoldDC].
 - Testing with a Position target in steps; channel Current step [help: idle#airFlow/actuator/stepperTesting].
   How the stepper finds its zero (homing) is not documented.
 

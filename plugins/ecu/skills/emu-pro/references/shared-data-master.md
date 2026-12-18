@@ -35,11 +35,11 @@ PDF keys used here: `datamaster` (DataMasterManual, document 2026.4), `datamaste
 - User-defined channels of a log load without the device project file [pdf: datamaster p4].
 - Two modes: the GUI, and a command-line mode that exports logs to CSV without opening the GUI
   [pdf: datamaster p4, p68].
-- The installed folder seen for this file holds `DATA_MASTER.exe`, `Xml/defaultMath.dmmath`, `Xml/colourBehaviour.xml`,
-  one `log.xml` per device folder (`Xml/EMU`, `Xml/EMU_BLACK`, `Xml/EMU_BLACK_V3`, `Xml/PRO/log`), four default
-  layouts in `Xml/PRO`, `Resources/Satellite/` (track images plus `Tracks.xml`) and
-  `Documentation/Help/Manual.chm` [client: Xml, Resources/Satellite/Tracks.xml]. Beside it, a user documents folder
-  `DATA_MASTER/` with `EXAMPLES/`, `PROJECTS/`, `TRACKS/` (holding `poznan.adureftrack`) was seen.
+- The install folder examined for this file holds `DATA_MASTER.exe`, `Xml/defaultMath.dmmath`,
+  `Xml/colourBehaviour.xml`, one `log.xml` per device folder (`Xml/EMU`, `Xml/EMU_BLACK`, `Xml/EMU_BLACK_V3`,
+  `Xml/PRO/log`), four default layouts in `Xml/PRO`, `Resources/Satellite/` (track images plus `Tracks.xml`) and
+  `Documentation/Help/Manual.chm` [client: Xml, Resources/Satellite/Tracks.xml]. Beside it was a user documents folder
+  `DATA_MASTER/` with `EXAMPLES/`, `PROJECTS/` and `TRACKS/` (holding `poznan.adureftrack`).
 - `Xml/PRO/log/log.xml` (`<log version="68">`) has an empty `<frameData>`, a units table (section 6), CAN error
   counter names and an `ecu.errorFlags` list (`cltSensor` 0 to `fprError` 10) [client: Xml/PRO/log/log.xml]. The
   EMU PRO channel list itself is not in it, so Data Master takes EMU PRO channel names from the log file [assumed].
@@ -66,8 +66,8 @@ PDF keys used here: `datamaster` (DataMasterManual, document 2026.4), `datamaste
 
 - On EMU PRO, `.emuprolog` naming is `YYYYMMDD_HHmm_ss` from the ECU real-time clock; the EMU PRO guide and the USB
   how-to both print the pattern as `YYYYMMDD_HHmm_ss.adulog` and the example as `20250617_1458_32.emuprolog`
-  [pdf: guide p142; howto-usblog p8]. PMU client downloads
-  of DL memory go to `Logs\` with the same date pattern, `.pmulog` [pdf: pmu-changelog p25].
+  [pdf: guide p142; howto-usblog p8]. PMU client downloads of DL memory go to `Logs\` with the same date pattern,
+  `.pmulog` [pdf: pmu-changelog p25].
 - Observed: `.emublog`, `.adulog` and `.adureftrack` samples are gzip streams; inside is binary, not text. The
   `.adulog` gzip header carries the original file name. No `.emuprolog`, `.pmulog`, `.dmproj` or `.csv` sample
   exists locally, so their inner layout is not known here.
@@ -113,8 +113,7 @@ PDF keys used here: `datamaster` (DataMasterManual, document 2026.4), `datamaste
   `<graphLog>` with `<tab>/<group>/<axis unit>/<graph id>`, `<graphColors>` and `<customLogGroupWindows>`
   [client: Xml/PRO/programDefaultDyno.dmlayout]. Graph ids are mostly aliases (`@RPM`, `@MAP`, `@TPS`, `@GEAR`,
   `@OIL_PRESSURE`; Circuit, Rally and Drag add `@SPEED`; Circuit and Rally add `@LAT_G`, `@LONG_G`,
-  `math.CombinedG`, `cl.timeSlip`)
-  [client: Xml/PRO/*.dmlayout].
+  `math.CombinedG`, `cl.timeSlip`) [client: Xml/PRO/*.dmlayout].
 - The Dyno layout's `customLogGroupWindow` lists EMU PRO channel ids with `|` as separator, for example
   `engine|rpm`, `sensors|map`, `ignition|angle`, `fuel|rail1|injPulseWidthCyl1`, `ecu|batteryVoltage`
   [client: Xml/PRO/programDefaultDyno.dmlayout]. The aliases in section 5 spell the same channels with `/`.
@@ -177,8 +176,8 @@ Syntax [pdf: datamaster p18]:
 - Channel names in apostrophes: `'ecu.speed'`. Unit override in square brackets after the name:
   `'ecu.speed[km/h]'`. Function arguments in round brackets, separated by commas.
 - Operators `+ - * / ^`; logic `and`, `or`, `not`; comparisons such as `>` appear in the manual example
-  [pdf: datamaster p17, p19]. Usable inputs: logged channels, math channels, aliases, constants. The default file quotes aliases too:
-  `integratePerLap('@TPS')` [client: Xml/defaultMath.dmmath].
+  [pdf: datamaster p17, p19]. Usable inputs: logged channels, math channels, aliases, constants. The default file quotes
+  aliases too: `integratePerLap('@TPS')` [client: Xml/defaultMath.dmmath].
 - A Test formula button checks the expression [pdf: datamaster p17].
 
 | Function | Behaviour per manual [pdf: datamaster p18-20] |
@@ -230,7 +229,7 @@ Syntax [pdf: datamaster p18]:
 ## 7. Reports and bookmarks
 
 - A report has up to three conditions (channel, comparison Greater Than, Less Than, Greater Than or Equal To,
-  Less Than or Equal To, Equal To, not Equal to, value) joined by And or Or; Name may not contain `.` `,` `/` `\`
+  Less Than or Equal To, Equal To, not Equal to, value) joined by And or Or; Name must not contain `.` `,` `/` `\`
   or space; Threshold [s] drops shorter events; Severity applies when a bookmark is moved to User
   [pdf: datamaster p22-23].
 - Each hit creates a bookmark as long as the event. Report bookmarks are not saved; they vanish when the report
@@ -274,21 +273,21 @@ Added in 2025.2 [pdf: datamaster-changelog p5]; documented in the manual appendi
    channels or only the channels currently in the Graph Log [pdf: datamaster p68].
 2. Run: `DATA_MASTER.exe -csv-export "<config_file_path>" "<log_files>"` [pdf: datamaster p69].
 
-- Paths absolute or relative. `<log_files>` may be one file, `*` (all logs in the folder), `*.extension` (for
+- Paths can be absolute or relative. `<log_files>` may be one file, `*` (all logs in the folder), `*.extension` (for
   example `*.adulog`), or a list of files. Config and log names must be in double quotes [pdf: datamaster p69].
 - Output: one `.csv` per log, same name as the log; an existing file of that name is overwritten
   [pdf: datamaster p69].
 - The export configuration file's extension and contents are shown only as a screenshot; not documented as text.
-- The how-to says software 2025.3 or later, the changelog dates the feature 2025.2 [pdf: datamaster-export p1;
+- The how-to says software 2025.3 or later; the changelog dates the feature 2025.2 [pdf: datamaster-export p1;
   datamaster-changelog p5].
-- Running it on Linux, exit codes, and whether column separator is set in the wizard (only the decimal separator
+- Running it on Linux, exit codes, and whether the column separator is set in the wizard (only the decimal separator
   is listed) are not documented.
 
 ## 10. Laps, track map, reference track
 
 - Log Manager (side panel, Ctrl+L): laps with ID, No, Time (best green), Delta (yellow if over 3% from best);
   base lap red (Ctrl+B), compare lap white (Ctrl+C); exclude lap Ctrl+E; per-log include, exclude, reorder,
-  delete [pdf: datamaster p12-13]. Lap names are log letter plus number, A1, B2 [pdf: datamaster p53].
+  delete [pdf: datamaster p12-13]. Lap names are the log letter plus a number (A1, B2) [pdf: datamaster p53].
 - Lap Editor (F5): Graph Log mode (no reference track) with Remove lap start, Insert lap start, Move lap start,
   Move lap end; GPS mode needs `@GPS_LATITUDE`, `@GPS_LONGITUDE` and `@SPEED` and lets you drag the start/finish
   or type its coordinates (finish too in Rally) [pdf: datamaster p13-16]. Manual splits are stored in `.dmdata`
@@ -311,7 +310,7 @@ Added in 2025.2 [pdf: datamaster-changelog p5]; documented in the manual appendi
 - Formats `.mp4`, `.mov`, `.wmv`, `.avi`; several files per log play in sequence, one of them synchronised
   [pdf: datamaster p62]. `.LRV` added 2023.5 [pdf: datamaster-changelog p9].
 - Automatic sync needs GPS in the log and a GoPro Hero5 Black or newer recording with GPS on; it lists the ten best
-  offsets [pdf: datamaster p63]. GoPro Hero 13 and Mission 1 GPS supported since 2026.3
+  offsets [pdf: datamaster p63]. GPS from GoPro Hero 13 and Mission 1 is supported since 2026.3
   [pdf: datamaster-changelog p1].
 - Manual sync: Synchronize Video, place the log cursor on an event, step the video with -1 sec, +1 sec, Next Frame,
   then Accept Offset [pdf: datamaster p63-64].
@@ -373,7 +372,7 @@ Added in 2025.2 [pdf: datamaster-changelog p5]; documented in the manual appendi
 ## 14. Not documented, untested
 
 - Inner format of `.emuprolog`, `.pmulog`, `.dmproj`, `.dmdata` and the export configuration file.
-- Exact CSV layout from Data Master (section 8); any script reading it treats the header layout as untested until a
+- Exact CSV layout from Data Master (section 8); a script that reads it must treat the header layout as untested until a
   real export is seen. Columns at mixed rates with Same as channel and no interpolation may leave empty cells
   [assumed].
 - Whether the command-line export runs under Wine or needs a display.

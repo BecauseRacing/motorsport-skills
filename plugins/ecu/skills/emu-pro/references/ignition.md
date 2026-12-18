@@ -73,7 +73,7 @@ and protections beyond the ignition part: [protection.md](protection.md). Output
 - PRO-16: 12 active or 10 passive coils; Ignition 11 and 12 drive active coils only and share pins with
   H-bridge 4A/4B [pdf: manual p5] [pdf: pinout16 p3]. PRO-8: 8 outputs, active or passive [pdf: pinout8 p3].
   Drive levels and currents: [hardware.md](hardware.md).
-- Wasted spark with a secondary trigger configured: fueling still runs fully sequential (since 96.0)
+- Wasted spark with a secondary trigger configured: fuelling still runs fully sequential (since 96.0)
   [pdf: changelog p43]. The Scope TDC/fuel/knock rows were changed for wasted spark in the same release.
 - Output test: Tools / Test outputs includes per-cylinder test sequences for ignition outputs
   [pdf: guide p10].
@@ -104,8 +104,8 @@ Multi-spark: no setting for it exists in the 261.5 definition.
   dwell = Base × (1 + corr / 100); check `ignition/coils/dwellTime` in a log at two RPMs.
 - Dwell error comes from crank speed changes during charging: if the crank speeds up, the spark point
   arrives early, charging must end sooner and dwell is short. The help then says dwell is shortened "at
-  the expense of ignition timing accuracy", which leaves open whether the spark keeps its angle; not
-  documented beyond that. Any trigger-wheel irregularity shows up as dwell error, and the wrong edge on a
+  the expense of ignition timing accuracy", which leaves open whether the spark keeps its angle. Any
+  trigger-wheel irregularity shows up as dwell error, and the wrong edge on a
   gapped wheel gives large errors in the cylinders near the gap [help: ignition#coils/dwellTime/errorCylS].
 - Ignition intervention: a timeout that switches off an output left on too long (counter
   `trigger/ignInterventions`) [help: trigger#ignInterventions]. See [trigger.md](trigger.md) section 6.
@@ -178,7 +178,7 @@ From the help schematic [help: ignition#angle] (image `ignition/Ignition_schemat
     [pdf: changelog p43]. A 4D Z axis on a discrete channel (for example a rotary switch, `switches/customRotarySwitch`,
     4 of them) returns one slice without interpolation; a continuous one such as ethanol % interpolates between
     slices [pdf: guide p31] [def: switches/customRotarySwitch].
-  - Knock: no fuel or ethanol setting; the threshold table defaults to ignition load x RPM
+  - Knock: no fuel or ethanol setting; the threshold table defaults to ignition load × RPM
     [def: knock/detection/threshold] ([knock.md](knock.md)).
 
 ## 7. Corrections, one by one
@@ -227,12 +227,11 @@ VVT switched: [vvt.md](vvt.md).
 | Latency (`ignition/latency`) | µs, 0 to 200, default 40 | help text is a placeholder ("This is a variable") [help: ignition#latency] |
 
 - Whether the clamp applies before or after per-cylinder trim and knock retard is not documented.
-- Lock is for setting First TDC angle and checking coil assignment with a strobe; switch it off after.
+- Lock is for setting First TDC angle and checking coil assignment with a strobe; switch it off afterwards.
   Procedure: [trigger.md](trigger.md) section 10. 93.0 fixed lock with the Idle strategy [pdf: changelog p44].
 - Latency: added in 212.0 [pdf: changelog p23]; default 40 µs for new projects since 216.0
-  [pdf: changelog p20]. The Scope
-  draws theoretical spark timing including latency when "Show ignition output timing" is off
-  [pdf: guide p40]. A fixed time is worth 6 × RPM × t degrees: 40 µs = 1.44° at 6000 rpm.
+  [pdf: changelog p20]. The Scope draws theoretical spark timing including latency when "Show ignition
+  output timing" is off [pdf: guide p40]. A fixed time is worth 6 × RPM × t degrees: 40 µs = 1.44° at 6000 rpm.
 
 ## 9. Spark cut and the RPM limiter's ignition part
 
@@ -299,7 +298,7 @@ Not recommendations [maps]:
 
 - Coil assignment is output n = cylinder n in all maps. RPM correction of dwell is 0 everywhere.
 - Charge temperature correction: B48 0 to -6.0° from 50 to 120 °C; LT4 -1.0° at 60 °C to -8.0° at
-  100 °C; N14 -1.0 at 60 to -4.0 at 90 °C; S54 uses IAT (`sensors/iat`) on the axis, down to -3.0°.
+  100 °C; N14 -1.0° at 60 to -4.0° at 90 °C; S54 uses IAT (`sensors/iat`) on the axis, down to -3.0°.
   CLT correction is 0 in all maps.
 - RPM limiter ignition: LT maps -1.0, -2.0, -4.0, -6.0° at error -200, -100, 0, +100 with Automatic cut,
   Only ignition, Rate max 20 %/rev; S54 -6.0° at -100 to -20.0° at +50, Only fuel, no cut mode stored
@@ -336,8 +335,8 @@ Not recommendations [maps]:
 - Charge temperature correction axis on `sensors/iat` instead of `engine/intakeChargeTemp`, or the reverse,
   against what the tuner believes.
 - Limit max below the highest table cell plus corrections, so the table is silently clipped.
-- Positive values in a limiter or torque reduction ignition table: impossible (range ends at 0); a script
-  writing them is clamped.
+- Positive values in a limiter or torque reduction ignition table: impossible (range ends at 0); values a
+  script writes there are clamped.
 - Per-cylinder trim filled in firing-position order instead of cylinder order.
 - Latency 0 in an old project carried to new firmware while the strobe was set with 40 (or the reverse).
 - RPM limiter tables shaped for the other error sign than the base maps use (retard or cut growing toward

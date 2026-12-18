@@ -36,7 +36,7 @@ and help. When changes take effect, Make permanent, conversion: [control-logic.m
 
 Password: once a password is set, every project file the client saves is encrypted, including
 QuickSave files and firmware update backups, and needs the password to open [pdf: howto-password p2, p4].
-Such a file cannot be read by the scripts. Whether it keeps the `.emupro` extension: not documented.
+The scripts cannot read such a file. Whether it keeps the `.emupro` extension: not documented.
 
 ## 2. The .emupro project: zip, root, scopes
 
@@ -106,7 +106,7 @@ Top-level scopes, in file order. Each is also one help file `<scope>.xml` [clien
 | `uvariable`, `uchannel`, `uarrayVariable`, `utable` | Client-side properties of user elements: name, factor, offset, signedness, decimal places, unit, the element's own channel and table [maps] | Only inside `custom` items (section 9) |
 
 Plain `variable` children inside user elements are firmware struct fields defined in the
-definition (`eCanbusReceiveFrame`, `eBlock`, `eLogicalOperation`...), the `u*` ones are not
+definition (`eCanbusReceiveFrame`, `eBlock`, `eLogicalOperation`...); the `u*` ones are not
 [client: Xml/PRO/Project/project0_261_05.xml].
 
 Id path rules, checked against the maps and the log presets:
@@ -155,7 +155,7 @@ Dividers below 1, checked on base map values against their meaning:
 - Switch debounce times (divider 0.5): 5 = 10 ms [def: struct eSwitchWithSensor] [maps].
 
 The order (multiply, divide, then add the offset) is [assumed]: no sample value confirms it; a live
-board temperature next to its raw value would. A table axis is stored raw in the axis channel's
+board temperature next to its raw value would. A table axis is stored raw, scaled by the axis channel's
 divider: VE `x` data `10 ... 1100` on `engine/efficiencyLoad` (divider 10) means 1.0 to 110.0 %
 [maps: BMW S54B32]. User elements use their own `factor`, `offset` and `decimalPlaces` (section 9).
 
@@ -287,7 +287,7 @@ unit kPa [maps: Camaro Gen6 LT1 LT4]. Struct fields are raw: CAN frame `timeout`
 `canbusID` shown in hex (radix 16), logic `time1`/`time2` divider 100 [def: eCanbusReceiveFrame, eLogicalOperation].
 The operation `type` numbers of Logical and Number blocks have no paramlist: not documented.
 Channel pool: the definition gives 200 x 8-bit, 100 x 16-bit, 20 x 32-bit user channels
-(`unified8Channels$` ...) [def: custom], as firmware 111.0 raised 8-bit to 200 [pdf: changelog p28]; the
+(`unified8Channels$` ...) [def: custom]; firmware 111.0 raised 8-bit to 200 [pdf: changelog p28]; the
 older guide page says 100 x 8-bit [pdf: guide p69]. CAN details: see the CAN reference of this skill.
 
 ## 10. Part files, base maps, presets, layouts

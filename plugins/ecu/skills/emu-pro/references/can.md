@@ -45,13 +45,14 @@ Sources: [help: communication#communication], [def: communication/can2/busSpeed]
 - CAN 1 can carry other traffic but every device on it must run 1 Mbps. [help: communication#communication]
 - Bus and stub length per bit rate: not in the EMU PRO manual or guide; the PMU, ADU and switch board manuals give
   1 Mbps 40 m, 500 kbps 100 m, stubs 30 cm, nothing for 250 or 125 kbps ([shared-can-io.md](shared-can-io.md) section 1).
-- Ecumaster keypads default to 500 kbps, so CAN 2 at its default speed suits them; CAN 1 only for keypads running 1 Mbps.
+- Ecumaster keypads default to 500 kbps, so CAN 2 at its default speed suits them; use CAN 1 only for keypads running 1 Mbps.
   [pdf: guide p52]
 - The vehicle-stream help: on CAN 1 the 1 Mbps speed cannot be changed, so CAN 1 does not work with a vehicle bus at another
   speed; most cars run 500 kbps on CAN 2. [help: vehicle#canStream/canBus]
-- OBD-II: `communication/can2/obdEnable` (bool, default 0) turns the OBD-II interface on CAN 2; the help gives no more.
+- OBD-II: `communication/can2/obdEnable` (bool, default 0) turns on the OBD-II interface on CAN 2; the help gives no more.
   Hidden channels: DTC flags 1 and 2 details, DTC system flags 1, DTC lambda diagnostic flags. A VIN must be set for the OBD
-  interface (changelog 115.0 names Tools, Set vehicle VIN; the guide lists the command under Devices). Tools, Clear all DTC codes sends an OBD frame on CAN 2. [def: communication/can2/obdEnable],
+  interface (changelog 115.0 names Tools, Set vehicle VIN; the guide lists the command under Devices). Tools, Clear all
+  DTC codes sends an OBD frame on CAN 2. [def: communication/can2/obdEnable],
   [help: communication#can2/obdEnable], [pdf: guide p10], [pdf: changelog p11], [pdf: changelog p26]
 - LIN: one bus, `communication/linBusSpeed` (2400 bps = 0, 9600 bps = 1, 10400 bps = 2, 19200 bps = 3, Custom = 4; default 1),
   `linBusSpeedCustom` (1000 to 20000 bps, default 9600, shown when Custom), `linBusVersionScope` (Global = 0, Per device = 1,
@@ -79,10 +80,9 @@ Sources: [help: communication#communication], [def: communication/can2/busSpeed]
 - Limits shown in the status bar: 20 CAN IDs for reception; shared memory for tables, logical functions, Numbers, CAN
   channels and element names; 100 of 8-bit channels (guide) but the definition and the 111.0 changelog say 200 (see
   [outputs-custom.md](outputs-custom.md) section 8); 100 of 16-bit; 20 of 32-bit. Guide example: an unsigned 12-bit rx channel
-  uses one 16-bit slot. [pdf: guide p69], [pdf: changelog p28],
-  [def: custom/unified8Channels$]
+  uses one 16-bit slot. [pdf: guide p69], [pdf: changelog p28], [def: custom/unified8Channels$]
 - Transmit limit: 500 frames per second on CAN 1 and 500 on CAN 2. [pdf: guide p48]
-- Elements are processed in project-tree order at 500 Hz (every 2 ms), type does not matter. [pdf: guide p56]
+- Elements are processed in project-tree order at 500 Hz (every 2 ms); type does not matter. [pdf: guide p56]
 - Storage: all user elements sit in `<scope id="custom">` as `uarrayVariable` lists: `canbusReceiveFrames`
   (eCanbusReceiveFrame), `canbusKeyboards` (eCanbusKeyboard), `Timer` (eTimer), `program` (eBlock: tables, Numbers, logical
   functions), `canbusTransmitFrames` (eCanbusTransmitFrame), `groups` (eGroup). Names and scaling are `uvariable` items,
@@ -92,7 +92,8 @@ Sources: [help: communication#communication], [def: communication/can2/busSpeed]
   clash renames the incoming item with a trailing 2; an input or output used differently in both projects is a conflict the
   user resolves. [pdf: guide p154], [pdf: guide p156], [pdf: guide p160]
 - Each element carries `groupId`; the B48, Camaro and Corvette maps put their GDI Driver frames in group 1 while the one
-  `groups` item lists `groupId` 0 (name "GDI Driver"). How the id maps to the list is not documented (assumed 1-based; add a second group and diff the XML to confirm).
+  `groups` item lists `groupId` 0 (name "GDI Driver"). How the id maps to the list is not
+  documented (assumed 1-based; add a second group and diff the XML to confirm).
   [maps: BMW B48B20A Gen 1], [maps: Camaro Gen6 LT1 LT4]
 
 ## 4. CANbus Receive Frame (rx)
@@ -129,8 +130,8 @@ Channel settings (struct `eCanbusReceiveChannel` plus `uvariable` items):
 | On timeout | `holdPrevious` 0/1, `timeoutValue` (s32a2) | 1 = keep last value (or Default if none yet), 0 = use `timeoutValue` [pdf: guide p47] |
 
 - Bit positions: the 8 data bytes are read as one 64-bit number in the channel's byte order and
-  `startBit` (0 to 63) counts from bit 0, the least significant bit of that number; the field is the `startBit` bit and
-  the next bit count - 1 bits upward, so `startBit` is the field's LSB. Big endian: byte 0 is the high byte, so bit b
+  `startBit` (0 to 63) counts from bit 0, the least significant bit of that number; the field starts at bit `startBit` and
+  runs (bit count - 1) bits upward, so `startBit` is the field's LSB. Big endian: byte 0 is the high byte, so bit b
   of byte k is 8 x (7 - k) + b, and a 16-bit value in bytes k and k+1 has startBit 8 x (6 - k).
   Little endian: byte 0 is the low byte, bit b of byte k is 8k + b. The guide's diagrams on frame 17 2F 43 65 13 27 4B 2E:
   big, StartBit 44, BitCount 16 gives 0x72F4; little, StartBit 12, BitCount 16 gives 0x5432 [pdf: guide p47]. Its single-bit
@@ -140,7 +141,7 @@ Channel settings (struct `eCanbusReceiveChannel` plus `uvariable` items):
   (byte 0, bits 4-7) at 60 [maps: BMW S54B32] [maps: BMW S65B40] [pdf: switchboard p10-12].
 - Test a frame against a project with `emupro_can.py decode FILE ID BYTES` (it applies this convention, the scaling and
   the transmit frames); the client's Test data field shows the result for typed or live data [pdf: guide p47].
-- The order is physical = raw x Factor + Offset. The guide shows only Factor 0.001 and Offset 0 for Lambda-to-CAN
+- The order of operations is physical = raw x Factor + Offset. The guide shows only Factor 0.001 and Offset 0 for Lambda-to-CAN
   (raw 1000 = lambda 1.0). The Camaro GDI Driver frame supports it: Sensor_voltage 8-bit, factor 0.011764706, offset 3
   reads 3.0 to 6.0 V over raw 0 to 255; Board_temp 8-bit, factor 1, offset -40. [maps: Camaro Gen6 LT1 LT4]
 - `defaultValue` and `timeoutValue` are stored as raw-looking integers (S54 ABS frame: default 10 with offset -10, so
@@ -170,7 +171,7 @@ Struct `eCanbusTransmitFrame`: `canbusID` (u32), `dlc` (0 to 8, default 8), `fre
 - Multiplier: 1 to 1000 (fraction dropped) or send the raw value; example from the guide: Analog 2 at 5 V sent as 5 (x1),
   5000 (x1000, mV), 4095 (raw ADC), 255 (scaled) or a constant. Constants may be hex with a 0x prefix. How "raw" is
   stored (multiplier 0 is used for unused slots in the S65 map) is not documented. [pdf: guide p50], [maps: BMW S65B40]
-- 32-bit sends use raw values to keep resolution, e.g. odometer in 0.001 km. Sub-byte signals fill LSB first for little
+- 32-bit sends use raw values to keep resolution, for example odometer in 0.001 km. Sub-byte signals fill LSB first for little
   endian and MSB first for big endian, in channel order. [pdf: guide p50]
 - Old bugs worth knowing when reading projects from old clients: 16-bit signed and unsigned swapped in the tx dialog (fixed
   twice, see the 220.1 and 93.0 entries), multiple bitfields of one channel in the saved .CANX. [pdf: changelog p17],
@@ -192,9 +193,8 @@ Struct `eCanbusTransmitFrame`: `canbusID` (u32), `dlc` (0 to 8, default 8), `fre
 
 ## 7. CANbus Keyboard
 
-- Up to two keypads. Ecumaster and Grayhill (CANopen) keypads; since 98.0. Add via Project Tree, Add, CANbus Keyboard.
-  6x1 and 5x3MT (two encoders)
-  keypads were added in 111.0. [pdf: guide p51], [pdf: changelog p28]
+- Up to two keypads, Ecumaster and Grayhill (CANopen); since 98.0. Add via Project Tree, Add, CANbus Keyboard.
+  6x1 and 5x3MT (two encoders) keypads were added in 111.0. [pdf: guide p51], [pdf: changelog p28]
 - Size / type: `eCanbusKeyboardType`: Ecumaster RGB with encoders = 12, Ecumaster RGB = 11, Ecumaster RG (old-style) = 10,
   Grayhill = 20. Sizes (token values): 6x1, 2x2, 3x2, 4x2, 5x2, 6x2, 5x3, 5x3MT (RGB, 7 colours); 2x2, 4x2, 6x2 (RG, 3
   colours); Grayhill 2x4, 3x4, 4x2, 5x3, 5x4. [enum: eCanbusKeyboardType], [enum: eCanbusKeyboardToken]
@@ -271,8 +271,7 @@ Everything below is a project setting, not a user frame. Module details (IDs, wi
 - No native PMU, ADU, wheel speed module or EGT-to-CAN setting exists in the 261.5 definition (searched for PMU and ADU,
   none); they are used through user rx frames or .CANX import, or as the stream above. [pdf: guide p149], [maps: BMW S65B40]
 - Vehicle CAN stream (`vehicle/canStream/type`, `eVehicleCANStreamType`; bus `canBus` default CAN 2; 28 selectable entries besides
-  None, ids up to 31): None 0; BMW E46 11,
-  BMW E46 M3 12, BMW E90 23, BMW Z4 10, Mini Cooper R53 13, Mini Cooper R56 31; Can-Am Maverick 900 Turbo 15, Can-Am
+  None, ids up to 31): None 0; BMW E46 11, BMW E46 M3 12, BMW E90 23, BMW Z4 10, Mini Cooper R53 13, Mini Cooper R56 31; Can-Am Maverick 900 Turbo 15, Can-Am
   Maverick X3 Turbo RR 16; Chevrolet Corvette C6 26, Chevrolet Corvette C7 / Camaro 6 30; Continental ABS MK60 2; Ford RS/ST220
   MK2 1; Lotus Evora Automatic 5, Evora Manual 4, Exige 6, Exige Cup R 7; Mazda RX8 21; Mitsubishi Lancer Evo X 14; Nissan 350Z
   3; Polaris RZR 20; Renault Clio 24, Clio 3 25; Seat Leon Cupra III (MQB) 27; Subaru Impreza III (GH) 29; Suzuki Jimny IV
@@ -286,8 +285,8 @@ Everything below is a project setting, not a user frame. Module details (IDs, wi
   emulation (default on), Camaro/Corvette IGN/RUN channel, drive mode channel (0 Tour, 1 Sport, 2 Track, 3 Snow, 4 Eco; the
   same variable id serves both), engine hot (120 C) and overheat (125 C) warning thresholds. Emulated modules must be absent
   from the car. [help: vehicle#canStream], [def: vehicle/canStream]
-- Value 23 is "BMW E90/Mini R56" in the 223 to 230 definitions, "BMW E90" before and from 231; Mini R56 got its own value 31 in 231. A Mini R56 map made
-  on 225 stores 23. [maps: Mini R56 N14], [enum: eVehicleCANStreamType], [client: Xml/PRO/Project/project0_223.xml]
+- Value 23 is "BMW E90/Mini R56" in the 223 to 230 definitions, "BMW E90" before and from 231; Mini R56 got its own value 31 in 231.
+  A Mini R56 map made on 225 stores 23. [maps: Mini R56 N14], [enum: eVehicleCANStreamType], [client: Xml/PRO/Project/project0_223.xml]
 - The stream also supplies speed, gear and pressure sources: GPS and RPM sensors have a "Vehicle specific CAN stream" source,
   as do switch sources (value 3). [pdf: changelog p10], [enum: eNoAnalogSensorSwitchSource]
 
@@ -310,8 +309,7 @@ Everything below is a project setting, not a user frame. Module details (IDs, wi
   0x640, SENT 1+2 on, GDI Driver frames 0x6F0 to 0x6F2, CAN 2 termination 0 and speed 500 kbps, drive mode channel set to
   `switches/customLatchingSwitch1`, IGN/RUN to `switches/customSwitch8`. [maps: Camaro Gen6 LT1 LT4], [maps: Corvette C7 LT1 LT4]
 - CAN 2 termination is 1 in the S54, S65 and B58 maps and 0 in the B48, Mini and GM maps: the value must match the
-  wiring. [maps: BMW S54B32],
-  [maps: Mini R56 N14]
+  wiring. [maps: BMW S54B32], [maps: Mini R56 N14]
 
 ## Flaws to look for
 

@@ -18,7 +18,7 @@ Contents (read only the section you need):
 Help file `tractionCtrl.xml`, definition scope `tractionCtrl` (`project0_261_05.xml`). Wheel speed sensor wiring
 and calibration: [drivetrain.md](drivetrain.md). Cut priority against other strategies:
 [protection.md](protection.md).
-Shown values below = raw / `divider` (already converted).
+Values below are shown values (raw / `divider`), already converted.
 
 ## 1. Structure and activation
 
@@ -125,7 +125,7 @@ channels computed from tables [def: tractionCtrl/differential] [def: tractionCtr
 `torqueReduction` uses structure `eTorqueReduction`, the same one the gear shift strategy uses
 [def: tractionCtrl/torqueReduction] [def: drivetrain/gearbox/torqueReduction]. The help says the reduction
 drives ignition, cylinder cut and DBW correction at the same time [help: tractionCtrl#torqueReduction]; there is
-no fixed order, the order comes from how the three tables are shaped.
+no fixed order; the order comes from the shape of the three tables.
 
 | Item (id) | Unit, range, default | X axis |
 | --- | --- | --- |
@@ -147,7 +147,7 @@ no fixed order, the order comes from how the three tables are shaped.
   [help: tractionCtrl#torqueReduction/cylinderCut].
 - DBW correction is a percentage of the DBW target from accelerator translation: -25 % on a 60 % target gives 45 %
   [help: tractionCtrl#torqueReduction/dbwCorrection].
-- "Wait for DBW": what the threshold compares and when ignition/cut start is not documented (help text "This is a
+- "Wait for DBW": what the threshold compares and when ignition/cut start are not documented (help text "This is a
   variable"). Test: force `debugReductionVal` with each method and log `requestedValue`, `torqueReduction`,
   DBW target and throttle position.
 - Diagnostic override applies a constant request for tuning without real slip
@@ -186,7 +186,7 @@ CAN (EMU stream): 0x605 byte 6 "TC Torque reduction" %, FLAGS1 bit 5 "TC INTERVE
 
 ## 8. Base map observation
 
-1 of 9 base map projects enables traction control: BMW S65B40 (saved by client 0.216) [maps: BMW S65B40]. Values
+One of the 9 base map projects enables traction control: BMW S65B40 (saved by client 0.216) [maps: BMW S65B40]. Values
 read with 261.5 scaling:
 
 - Drive type Rear; all four wheels from source 1 = CAN stream (`eWheelSpeedSource`: 0=None, 1=CAN stream,
@@ -195,9 +195,8 @@ read with 261.5 scaling:
 - Slip targets are 2D: X `dbw/target` 0-100 %, Y undriven axle 0-40 km/h (differential, 2.0-14.0 km/h) and
   20-250 km/h (relative, 8.0-30.0 %); targets rise with DBW target. P gain Y axis is `dbw/target`, not throttle
   position.
-- Torque reduction: cut type Only fuel, cut linear 0-100 % over 0-100 % request, ignition 0 to -55.0° reached at 80
-  % request
-  and held, DBW correction all 0, "Don't wait for DBW".
+- Torque reduction: cut type Only fuel, cut linear 0-100 % over 0-100 % request, ignition 0 to -55.0° reached at 80 %
+  request and held, DBW correction all 0, "Don't wait for DBW".
 - Custom corrections on user channels `swBrd_A3` (torque) and `swBrd_A2` (slip), switch board analog inputs by
   their names, -100 % to +150 %.
 - PIDs: integral reset -5.00 km/h (differential) and -2.00 % (relative) against the default -1.50; I gain
@@ -206,14 +205,14 @@ read with 261.5 scaling:
 
 ## 9. Contradictions in the vendor files
 
-- Help names `eCylinderCutType` for the cut type; the definition uses `eCylindersCutType`
+- The help names `eCylinderCutType` for the cut type; the definition uses `eCylindersCutType`
   [help: tractionCtrl#torqueReduction/cylinderCutType].
-- P gain table Y axis: the help group shows `dbw/target`, the help item and the definition throttle 1 (`tps0` in
+- P gain table Y axis: the help group shows `dbw/target`; the help item and the definition show throttle 1 (`tps0` in
   help ids, which count from 0; `sensors/tps1` in projects and channels)
   [help: tractionCtrl#differential/pidPGainBase] [help: tractionCtrl#differential/pidPGain].
-- Axle diagnostics: help names `eSensorDiagnostics`, definition `eAxleSpeedDiagnostics`
+- Axle diagnostics: the help names `eSensorDiagnostics`, the definition `eAxleSpeedDiagnostics`
   [help: sensors#wheelSpeed/drivenAxle/diagnostics].
-- Help id `torqueReduction/executionMethod` text is a placeholder ("This is a variable").
+- The text of help id `torqueReduction/executionMethod` is a placeholder ("This is a variable").
 
 ## Flaws to look for
 
@@ -223,15 +222,15 @@ read with 261.5 scaling:
 - `undrivenAxleSpeedMin` above launch speed: no traction control in the first metres.
 - `diffModeSpeedLimit` + `blendRange` far from where `targetDifferentialCalculated` meets the differential target:
   target jumps in the blend zone (section 3).
-- All three reduction tables left at default 0: the PID requests reduction but nothing is cut or retarded. Log
+- All three reduction tables left at default 0: the PID requests reduction but nothing is cut or retarded. The log
   shows `torqueReduction` > 0 with `ignCorrection`, `cylinderCut`, `dbwCorrection` all 0.
-- `dbwCorrection` used with "Wait for DBW" on a cable throttle car: behaviour of the wait not documented (section 5).
+- `dbwCorrection` used with "Wait for DBW" on a cable throttle car: the behaviour of the wait is not documented (section 5).
 - `torqueRestoreRate` high: in the log, state 7 (Restore) is short and slip rises again right after each
   intervention (help: restore too fast lets the wheels lose grip again) [help: tractionCtrl#torqueRestoreRate].
 - `trqRedCustomCorrection` axis on a knob channel whose value range does not cover the axis; or the correction at
   -100 % for the selected position, which (if the factor is 1 + correction, section 6) removes all torque
   reduction while state shows active.
-- `pidIntegralResetThreshold` at 0: integral reset as soon as slip is below target.
+- `pidIntegralResetThreshold` at 0: the integral resets as soon as slip is below target.
 - One wheel sensor in error: axle diagnostics 2 is only a warning, and whether traction control then runs on the
   remaining wheel is not documented. Check `.../drivenAxle/diagnostics` and the per-wheel diagnostics
   (`eWheelSpeedDiagnostics`: -3 speed high, -2 error channel true, -1 general, 0 Unused, 1 OK)

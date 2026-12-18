@@ -42,8 +42,7 @@ Codes used in the tables of section 4. Limits are the vendor figures for the who
   current 5 A. [pdf: pinout16 p3]
 - IGN: Active or passive coils, type set in software. Active coil control level 8 V (12 V on outputs 11 and 12), max
   80 mA for active coils. Max peak current 15 A. Ignition 11 and 12 (PRO-16) drive active coils only and share pins
-  D14 and D20 with H-bridge 4A and 4B. [pdf: pinout16 p3],
-  [pdf: pinout8 p3]
+  D14 and D20 with H-bridge 4A and 4B. [pdf: pinout16 p3], [pdf: pinout8 p3]
 - AUX: Low side. On/off, PWM or current control. Load Hi-Z or GND. Short circuit and overcurrent protection, open load
   detection, current measurement, integrated flyback diode, integrated 10 kOhm pull-up to +12 V. Max PWM 2000 Hz. Max
   constant current 5 A. Auxiliary 1 to 4 can be WBO heaters. [pdf: pinout16 p3]
@@ -52,9 +51,9 @@ Codes used in the tables of section 4. Limits are the vendor figures for the who
   current limit. Max PWM 8000 Hz. Max constant current 7 A. Supplied from the +12V supply pins. [pdf: pinout16 p1],
   [pdf: pinout16 p3]
 - DIG: VR, Hall or magnetoresistive sensors, between input and digital GND. Threshold 0 to 5 V. Pull: disabled, 1 kOhm
-  up or 1 kOhm down. Filter: disabled, low, medium, high. Digital 1 is the crank input (max 120 V); the others max 50
-  V. Turboshaft sensors only on Digital 5 and 6. Digital 7 shares its threshold with Digital 9, Digital 8 with Digital
-  10 (PRO-16). [pdf: pinout16 p2]
+  up or 1 kOhm down. Filter: disabled, low, medium, high. Digital 1 is the crank input (max 120 V); the others max 50 V.
+  Turboshaft sensors only on Digital 5 and 6. Digital 7 shares its threshold with Digital 9, Digital 8 with Digital 10
+  (PRO-16). [pdf: pinout16 p2]
 - ANA: 0 to 5 V measured, 12 bit, 500 Hz, max input 20 V, between input and analog GND. Pull per pin (Note column):
   disabled, up or down; analog 15 and 16 have no pull-down. Analog 1 is the MAP input. [pdf: pinout16 p2]
 - PREC: 16 bit, 40 Hz, max input 5 V. The PDFs give a range of 0-512 mV or 0-5 V, but the 261 definition offers only
@@ -67,11 +66,11 @@ Codes used in the tables of section 4. Limits are the vendor figures for the who
 - WBO: Two LSU 4.9 controllers, four pins each (IP, VS, RCAL, VGND). Heaters use Auxiliary 1 to 4. [pdf: pinout16 p3]
 - PWR: +12V supply: powers the ECU and the H-bridges, constant or switched; delayed turn-off works only with a
   constant supply. [pdf: pinout16 p1]
-- SW12: +12V switched: input that switches the ECU on or off, to be fed after the ignition switch. [pdf: pinout16 p1]
+- SW12: +12V switched: input that switches the ECU on or off; feed it from after the ignition switch. [pdf: pinout16 p1]
 - PGND: All power ground pins go to the main ground point; ECU supply and the current of every output switched to
   ground flow through them. [pdf: pinout16 p1]
 - DGND, AGND: Digital signals (frequency, duty, switches) go between the digital input and digital GND; analog signals
-  between the analog input and analog GND. Neither is to be connected to the external ground point or other grounds.
+  between the analog input and analog GND. Do not connect either to the external ground point or to other grounds.
   [pdf: pinout16 p1]
 - 5V-A, 5V-B: Two separate +5 V sensor supplies, A and B. The pinout PDFs give up to 2 A per source (see section 7).
   [pdf: pinout16 p1]
@@ -269,8 +268,8 @@ exists the item name is shown), note. Connector D exists on the PRO-16 only. [pd
 The GDI Driver is a separate module with two AMP SUPERSEAL 1.0 connectors, A (1473416-2) and B (3-1437290-8), 26 positions
 each. Terminals 3-1447221-3 (16-18 AWG) and 3-1447221-4 (20 AWG). [pdf: gdi-pinout p1]
 
-- INJ-HS: Common high side output for a pair of injectors (A+B, C+D, E+F, G+H). Injectors of a pair cannot overlap in
-  pulse width.
+- INJ-HS: Common high side output for a pair of injectors (A+B, C+D, E+F, G+H). The pulses of the two injectors in a
+  pair cannot overlap.
 - INJ-LS: Low side output of one injector.
 - INJ-CTL: Control input of one injector: activated by connecting ground, internal 2k2 pull-up to supply voltage.
 - PUMP-HS, PUMP-LS: High side and low side output for a pump control valve.
@@ -360,7 +359,7 @@ Recommended wire gauge: +12V supply 18 AWG, power ground 18, injector high and l
   named function on a bench ECU. [client: Xml/PRO/pinoutTemplate.html], [pdf: pinout16 p4-6], [pdf: wiring-4cyl p1],
   [pdf: lt1-adapter p6-9]
 - +5 V current: the pinout PDFs say each source gives up to 2 A; the comparison sheet says 2x 500 mA (two
-  independent). Not resolved. [pdf: pinout16 p1], [pdf: comparison p1]
+  independent sources). Not resolved. [pdf: pinout16 p1], [pdf: comparison p1]
 - The PDF text says an analog input pull can be "disabled, pull up, or pull down"; the definition's options for value
   0 are named "1M Pulldown" (see sensors.md section 2). [enum: eAnalogInputPuPd_10k]
 - Names in the project: the definition spells "Auxiliary n", "Injector n", "Ignition n", "H-bridge nA", "Precision
@@ -371,8 +370,8 @@ Recommended wire gauge: +12V supply 18 AWG, power ground 18, injector high and l
 
 ## Flaws to look for
 
-- An injector, ignition or auxiliary assigned to an index that the connected device lacks (Injector 9 to 16, Auxiliary
-  13 to 16, Ignition 9 to 12, H-bridge 4) in a PRO-8 project. [enum: eInjectorOutputIdx]
+- An injector, ignition or auxiliary output assigned to an index that the connected device lacks (Injector 9 to 16,
+  Auxiliary 13 to 16, Ignition 9 to 12, H-bridge 4) in a PRO-8 project. [enum: eInjectorOutputIdx]
 - Ignition 11 or 12 set to passive coils: these two outputs drive active coils only. [pdf: pinout16 p3]
 - Ignition 11 or 12 and H-bridge 4A or 4B assigned together; they are the same pin (D14, D20). [pdf: pinout16 p7]
 - Digital 9 or 10 and Analog 19 or 20 in use together; they are the same pin (D11, D12). [pdf: pinout16 p7]
@@ -382,5 +381,5 @@ Recommended wire gauge: +12V supply 18 AWG, power ground 18, injector high and l
 - PWM requested on an H-bridge A output. [enum: ePwmOutputIdx]
 - Knock sensor wired to an analog input instead of the two knock pins B16, B17 (max 14 V). [pdf: pinout16 p2]
 - Digital or analog sensor grounds tied to the power ground or chassis. [pdf: pinout16 p1]
-- Thermistor on an input whose pull value is far from the sensor range (for example a low-resistance sensor on a 10
-  kOhm pull input); see sensors.md section 2.
+- Thermistor on an input whose pull value is far from the sensor range (for example a low-resistance sensor on a
+  10 kOhm pull input); see sensors.md section 2.

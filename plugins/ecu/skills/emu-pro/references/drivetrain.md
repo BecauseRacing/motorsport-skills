@@ -157,12 +157,10 @@ options: 0="Toyota A340E"; 1="GM 4L60E"; 2="GM 4L80E"; default 0 [def: drivetrai
 [gearshift.md](gearshift.md).
 
 - Type 6 shows `autoModel`, `automatic`, `torqConverter` and `gearRatios` [def: drivetrain/gearbox]. The control
-  covers four forward gears: states and shifts go up to 4th (5th to 8th commented out) [enum: eGearboxAutoState], `gearRatios` has
-  `first`..`fourth` only [def: drivetrain/gearbox/gearRatios]. Those are
-  gearbox ratios without unit (divider 1000), used for internal slip [help: drivetrain#gearbox/automatic/slip].
+  covers four forward gears: states and shifts go up to 4th (5th to 8th commented out) [enum: eGearboxAutoState]; `gearRatios` has
+  `first`..`fourth` only [def: drivetrain/gearbox/gearRatios]. These are gearbox ratios without unit (divider 1000), used for internal slip [help: drivetrain#gearbox/automatic/slip].
   `sensors/gear/source` 2 "Gearbox strategy" gives the gear the strategy has engaged [help: sensors#gear/source];
   with source 0 the gear is calculated from `count` and the km/h/1000rpm ratios of section 1.
-
 - State `automatic/state`, eGearboxAutoState: 0=Idle: park; 1=Idle: reverse; 2=Idle: neutral; 3=Idle: 1st gear;
   4=Idle: 2nd gear; 5=Idle: 3rd gear; 6=Idle: 4th gear; 19=Shifting from park/neutral; 20=Downshift: 2 -> 1;
   21=Downshift: 3 -> 2; 22=Downshift: 4 -> 3; 30=Upshift: 1 -> 2; 31=Upshift: 2 -> 3; 32=Upshift: 3 -> 4
@@ -222,7 +220,7 @@ engaged; 1=Parking gear engaged; shown for DSG, Automatic planetary and GM 8L [d
 
 `drivetrain/torqueEstimation` feeds gearbox controllers; it needs tuning only with a DSG or another external
 controller that wants torque data [help: drivetrain#torqueEstimation]. Gearbox state -51 blocks a shift strategy when
-it is disabled ([gearshift.md](gearshift.md) section 3).
+torque estimation is disabled ([gearshift.md](gearshift.md) section 3).
 
 | Id (name) | Unit, axes | Default |
 | --- | --- | --- |
@@ -320,7 +318,7 @@ Each emulation replaces a module that must be absent. Frames and buses: [can.md]
 
 Air conditioning `vehicle/ac`: `mode` eAcMode 0=Disabled; 1=Compressor clutch engage; 3=External module control
 (hides the clutch and activation groups) [enum: eAcMode]. Clutch `clutchOutput`, invert, `clutchEngageDelay` 250 ms
-(0..1000). Activation, all at once: RPM 500..5000, refrigerant pressure 300..2000 kPa with 500 kPa hysteresis, TPS
+(0..1000). Activation (all conditions must hold): RPM 500..5000, refrigerant pressure 300..2000 kPa with 500 kPa hysteresis, TPS
 max 70 %, coolant max 115 °C, `recoveryDelay` 2.0 s [def: vehicle/ac] [help: vehicle#ac/Groupactivation].
 `requestedFanSpeed` (definition "Requested coolant fan speed") rises linearly from 0 % at pressure min to 100 % at
 pressure max for PWM fans [help: vehicle#ac/requestedFanSpeed]. State eAcState: -8=Blocked: Recovery delay;
@@ -337,7 +335,7 @@ R56 use 0 [maps: BMW S54B32] [maps: BMW S65B40] [maps: Camaro Gen6 LT1 LT4] [map
 
 - BMW S54B32 (project 0.216): gear source 1 on Analog 14 with default ratios and default in-gear voltages; vehicle
   speed source 2=Average wheel speed, rear drive; speed sensors 1..4 on custom channels `ABS_wheel_FL/FR/RL/RR`,
-  ratio 0.065 km/h/Hz; but `wheelFL` and `wheelFR` both use 3=Speed sensor 2 (the FR channel), sensor 1 is unused;
+  ratio 0.065 km/h/Hz; but `wheelFL` and `wheelFR` both use 3=Speed sensor 2 (the FR channel); sensor 1 is unused;
   clutch switch None; rear axle defaults [maps: BMW S54B32].
 - BMW S65B40 (project 0.216): gear position on Analog 5 with 5V output B, bands R 0.38, N 0.71, 1st 1.33 .. 6th
   4.56 V, gear tolerances 0.17..0.25 V (R and N 0.10..0.20 V); ratios 13.1..32.0 km/h/1000rpm; all wheels from CAN
@@ -350,17 +348,17 @@ R56 use 0 [maps: BMW S54B32] [maps: BMW S65B40] [maps: Camaro Gen6 LT1 LT4] [map
   2=Gearbox strategy, 8 gears, selector 2=Gearbox CAN stream. The Camaro description says 6-speed manual while the
   part sets 7 forward gears [maps: Camaro Gen6 LT1 LT4].
 - Torque estimation is enabled in B48 (max 350 Nm), LT1 (650 Nm, base peak 599 Nm, x axis rebinned to ignition load)
-  and LT4 (900 Nm, peak 868 Nm); LT maps turn both "Torque 0" options off [maps: BMW B48B20A Gen 1]
+  and LT4 (900 Nm, peak 868 Nm); the LT maps turn both "Torque 0" options off [maps: BMW B48B20A Gen 1]
   [maps: Camaro Gen6 LT1 LT4].
 - Speed limiter, cruise control and center differential are off in all seven.
 
 ## 13. Source conflicts and gaps
 
-- Help for `sensors/gear` still calls source 2 "Vehicle specific CAN Stream"; the enum text "Gearbox strategy" is
+- The help for `sensors/gear` still calls source 2 "Vehicle specific CAN Stream"; the enum text "Gearbox strategy" is
   what the client shows. Help ids count arrays from 0 (`tps0`), projects and channels from 1 (`sensors/tps1`).
-- Help gives the clutch, neutral-engaged and reverse-engaged switches eWithSensorSwitchSource (4=Sensor input); the
+- The help gives the clutch, neutral-engaged and reverse-engaged switches eWithSensorSwitchSource (4=Sensor input); the
   definition overrides them with eClutchSwitchSource and eGearsSwitchSource.
-- Help for `clutchPos/disengagedMinPosition` says "considered to be engaged" (should read disengaged).
+- The help for `clutchPos/disengagedMinPosition` says "considered to be engaged" (should read disengaged).
 - The vehicle speed filter description conflicts with its 100 % default (section 2).
 - Speed limiter: default table axes do not start at the default `targetErrorMin`, and the help's activation
   sentence contradicts its error sign (section 10).
@@ -382,7 +380,7 @@ R56 use 0 [maps: BMW S54B32] [maps: BMW S65B40] [maps: Camaro Gen6 LT1 LT4] [map
 - Automatic planetary with `rearAxle` defaults: output wheel speed, shift thresholds and lock thresholds wrong.
 - Line pressure `dcMin`/`dcMax` not matched to the solenoid's duty-to-pressure direction: control 0..100 % works
   backwards [assumed].
-- Torque estimation off with DSG or Shiftec: torque frames carry no model; gearbox state -51.
+- Torque estimation off with DSG or Shiftec: torque frames carry no estimated torque; gearbox state -51.
 - `engineTorqueBase` above `torqueMax`: percent channels and TCU torque saturate.
 - Speed limiter tables whose first x value differs from `targetErrorMin`.
 - Cruise control enabled without `ccCancel` configured: state -1.

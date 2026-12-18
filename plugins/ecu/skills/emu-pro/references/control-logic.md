@@ -156,7 +156,7 @@ These live in ECU memory and can differ from any saved file:
   there is no backdoor [pdf: howto-password p4].
 - Other fields in `ecu/security`: `copyrights`, `contactInfo` [help: ecu#security/copyrights].
 - Saving a password-protected project offline failed from client 261.0, fixed in 261.2.1 [pdf: changelog p3].
-- Consequence for this skill: an encrypted project cannot be read by the scripts. Ask for an
+- Consequence for this skill: the scripts cannot read an encrypted project. Ask for an
   unlocked export.
 
 ## 8. Import, merge, part files and base maps
@@ -266,7 +266,7 @@ From the help schematic [help: ignition#angle] [client: Resources/Help/Content/I
 
 Sign: `°BTDC` and `°ADV` belong to the units quantity "Ignition advance", `°ATDC` and `°RTD`
 (knock retard channels) to "Ignition retard" [client: Xml/PRO/Units/units0_261_05.xml]. So
-positive `°BTDC` is advance; consistent with the B48 base table, which runs from 30.5 at low load
+positive `°BTDC` is advance, consistent with the B48 base table, which runs from 30.5 at low load
 and high rpm down to -10.9 at 220 % load and 0 rpm [maps: BMW B48B20A Gen 1]. Corrections in
 `°ADV` add to the angle, so a negative value retards. The RPM limiter correction table is limited
 to -120.0 to 0 [def: engine/rpmLimiter/ignAngleCorrectionBase].

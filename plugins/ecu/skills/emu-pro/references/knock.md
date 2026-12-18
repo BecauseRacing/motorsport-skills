@@ -33,7 +33,7 @@ correction context: [fuel.md](fuel.md), [protection.md](protection.md). Log chan
 
 ## 2. Signal chain
 
-A dedicated chip with two channels processes the sensor signals [help: knock#detection] (drawing
+A dedicated two-channel chip processes the sensor signals [help: knock#detection] (drawing
 `knock/detection.png`):
 
 1. Amplification by Gain / Sensor (`sensorGain1`, `sensorGain2`).
@@ -129,7 +129,7 @@ Other places knock shows up:
   eBoostTargetCorrectionsSource].
 - Check light: `engine/checkLightKnock` ("Knocking", default on); `engine/checkLightSource` value
   5 "Knocking" [def: engine/checkLightKnock] [enum: eCheckLightSource]. It lights when the knock system
-  takes action; the help links that word to the Action settings [help: engine#checkLightKnock]. Whether
+  takes action; the help links the word "action" to the Action settings [help: engine#checkLightKnock]. Whether
   detection alone, with Action Enable off, lights it is not documented.
 - Log header counter `ecu.errorFlags` bit 7 "knocking" [logdef: header/counters/ecu.errorFlags].
 - EMU Black-compatible CAN stream: Error Flag bit 7 KNOCKING "Knock Detected" [pdf: manual p12].
@@ -198,8 +198,8 @@ Not recommendations. Values converted from raw [maps]:
 | LT4 (8) | 10.83 | 0.40 | 10.0 / 40.0 | as LT1 | 35.0 to 63.0 | as LT1; fuel limit 5.0%, restore 0.5; boost 0 |
 | N14 (4) | 7.27 | S1 0.250, S2 1.00 | 5.0 / 20.0 | Window factor 100% | 24.0 to 67.0 | 1200 to 7000 rpm, APS 40%, cut delay 100 ms, 0.8 °/%, limit 10.0°, restore 1.0; fuel 0.5 %/% to 10% |
 
-- Thresholds rise with RPM in every map except S65 (flat 39.1%); most are flat across load, B58 rises
-  with load too [maps].
+- Thresholds rise with RPM in every map except S65 (flat 39.1%); most are flat across load; B58 also
+  rises with load [maps].
 - Assignment: BMW 4-cylinder 1,1,2,2; BMW 6-cylinder 1,1,1,2,2,2; S65 1,1,1,1,2,2,2,2; LT1/LT4 1,2,1,2,...
   (odd cylinders on sensor 1); N14 all on sensor 1 [maps].
 - Cylinder gain: B58 94, 80, 100, 100, 80, 90%; LT4 110, 110, 100, 100, 90, 90, 80, 80%; N14 90% all;

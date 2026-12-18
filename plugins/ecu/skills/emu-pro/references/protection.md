@@ -72,8 +72,7 @@ shift; 9=Down-shift RPM matching; 10=RPM limit; 11=VVT switched; 12=Custom; 13=R
 DBW limits and corrections show in `dbw/target/corrections`, `eDbwTargetCorrections` (bitfield): 0=Launch control;
 1=Max speed limiter; 2=Pit limiter; 3=Gear shift; 4=External torque modify; 5=Traction control; 6=RPM limiter;
 7=Rolling launch control [enum: eDbwTargetCorrections]. `dbw/target/unlimited` is, by its name, the target before
-limits; the help
-does not say [def: dbw/target/unlimited].
+limits; the help does not say [def: dbw/target/unlimited].
 
 Cut type everywhere: `eCylindersCutType` 0=Ignition and fuel, 1=Only fuel, 2=Only ignition; cut mode
 `eFuelSparkCutMode` 0=Percent, 1=Automatic [enum: eCylindersCutType] [enum: eFuelSparkCutMode].
@@ -99,9 +98,9 @@ Scope `engine/rpmLimiter` [def: engine/rpmLimiter]. A soft limiter driven by `er
 Error sign: the vendor files contradict each other. The help gives error = target - RPM
 [help: engine#rpmLimiter/error]. The definition and the base maps read the other way: `minError` may only be 0 or
 negative (default -500) [def: engine/rpmLimiter/minError], and in all 9 base map projects the cell at the most
-negative error is neutral (cut 0 %, retard 0) while cut is non-zero at error 0, e.g. B48 cut 0 % at -500 and
+negative error is neutral (cut 0 %, retard 0) while cut is non-zero at error 0, for example B48 cut 0 % at -500 and
 -250, 75 % at 0, 100 % at +200 [maps: BMW B48B20A Gen 1]. B48, B58, Mini and the four LT1/LT4 projects rise
-steadily toward positive error; S54 (cut peaks 85 % at -100, 41 % at +50) and S65 (retard back to 0 at +50) do not
+steadily towards positive error; S54 (cut peaks 85 % at -100, 41 % at +50) and S65 (retard back to 0 at +50) do not
 [maps: BMW S54B32] [maps: BMW S65B40]. These tables only make sense if error = RPM - target (positive = over the
 limit), the sign the pit limiter and rolling launch help use [help: sport#pitLimiter/speedLimitError]. The sign is
 unsettled until a log shows it: `engine/rpmLimiter/error` turns positive (RPM - target) or negative (target - RPM)
@@ -195,7 +194,7 @@ Soft cut behaviour inside the pressure range is not described.
 
 - Max speed limiter, `vehicle/speedLimiter` (off by default): error-based DBW limit, ignition correction and cut
   like the pit limiter; target 250 km/h [def: vehicle/speedLimiter]. Cut source 7 and ignition correction bit 7
-  "Max speed limiter" are this strategy by name only [assumed]. See [drivetrain.md](drivetrain.md) section 10.
+  "Max speed limiter" belong to this strategy by name only [assumed]. See [drivetrain.md](drivetrain.md) section 10.
 - Overrun, `overrun` (off by default, on in all 9 base map projects): own ignition override, fuel correction
   (default -100 %), cylinder cut (type default 2) and DBW override; cut source 13, fuel cut bit 1
   [def: overrun] [maps: BMW S54B32]. See [fuel.md](fuel.md).
@@ -289,25 +288,21 @@ have their own lists with main/check signal errors (`eTpsDiagnostics`, `eApsDiag
 
 [def: sensors] [client: Xml/PRO/Project/project0_261_05.xml]. With oil pressure in error the oil protection is
 blocked (state -2), not tripped [enum: eEngProtOilPressState]. MAP fail-safe 100.0 kPa means that with a MAP-based
-load a
-boosted engine with a failed MAP sensor fuels as if at about atmospheric pressure. Error Flag bits on the EMU
-stream: 0 ERR_CLT, 1
-ERR_IAT, 2 ERR_MAP, 3 ERR_WBO, 4 ERR_EGT1, 5 ERR_EGT2, 6 ERR_ALARM (EGT max too high), 7 KNOCKING, 8 FFSENSOR, 9
-ERR_DBW, 10 ERR_FPR [pdf: guide p79].
+load a boosted engine with a failed MAP sensor fuels as if at about atmospheric pressure. Error Flag bits on the
+EMU stream: 0 ERR_CLT, 1 ERR_IAT, 2 ERR_MAP, 3 ERR_WBO, 4 ERR_EGT1, 5 ERR_EGT2, 6 ERR_ALARM (EGT max too high),
+7 KNOCKING, 8 FFSENSOR, 9 ERR_DBW, 10 ERR_FPR [pdf: guide p79].
 
 ## 10. Battery, ECU errors and resets
 
 - `ecu/batteryVoltage` (V, divider 100) is filtered by `batteryVoltageFilter` (default 30 ms, raw 15, divider 0.5,
-  range 0-30 ms);
-  `batteryVoltageUnfiltered` is raw [def: ecu] [help: ecu#batteryVoltage].
+  range 0-30 ms); `batteryVoltageUnfiltered` is raw [def: ecu] [help: ecu#batteryVoltage].
 - Operating voltage 6-22 V, transient immunity to ISO 7637 [pdf: manual p4]. No over- or under-voltage cut or
   limit exists in the definition or help. Injector and coil voltage compensation: [fuel.md](fuel.md),
   [ignition.md](ignition.md).
 - Reset group: `ecu/resetDetector`, `resetCount`, `resetCause` (`eResetCause` bitfield: 0=POR; 1=BOD; 2=EXT; 3=WDT;
   4=JTAG; 5=BOD33; 6=CLIENT; 7=CPUERR), `resetWatchdogTag` [def: ecu] [enum: eResetCause]. The help has no text for
   these. By common microcontroller naming BOD/BOD33 are brown-out (supply dip) bits and WDT the watchdog; a step in
-  `resetCount` mid-log means the ECU
-  restarted. Firmware 115.2 and 116.2 fixed watchdog resets from H-bridge initialisation [pdf: changelog p24]
+  `resetCount` mid-log means the ECU restarted. Firmware 115.2 and 116.2 fixed watchdog resets from H-bridge initialisation [pdf: changelog p24]
   [pdf: changelog p25].
 - Chip states: `ecu/knockChipState` (`eKnockChipState` -2=Chip error, -1=SPI error, 0=OK), injector and auxiliary
   driver chips `eMC33816ChipState` (-4=Driver error, -3=Checksum error, -2=Self-test error, -1=SPI error, 0=OK),
@@ -341,7 +336,7 @@ ERR_DBW, 10 ERR_FPR [pdf: guide p79].
 ## Flaws to look for
 
 - `hardFuelCutTarget` below or equal to the warm `targetBase` value: the hard cut acts before or with the soft
-  limiter (default project: 4000 against 5000). LT1/LT4 maps set both to 6700 (section 3, 7).
+  limiter (default project: 4000 against 5000). LT1/LT4 maps set both to 6700 (sections 3, 7).
 - Soft limiter tables all at default (cut 0, retard 0, DBW 100 %): only the hard fuel cut limits RPM.
 - Soft limiter tables shaped for the sign the log does not show (more cut on the side where RPM is below target):
   the limiter cuts below the target and releases above it. Check the log sign first (section 3).

@@ -105,8 +105,8 @@ V3 stream, all BE, factor 1, offset 0 [pdf: switchboard p10-12]:
 | | 6 | LS_MASK: bit 0 = low side 1 ... bit 3 = low side 4 |
 | | 7 | Heartbeat, u8, +1 per message |
 
-Output control, base+3 (0x643), DLC >= 4: byte 0-3 = L1-L4 ctrl, bytes 4-7 = 0 [pdf: switchboard p13]. The ctrl byte
-semantics for V3 point to the V1 description (ctrl flag plus state) [pdf: switchboard p13].
+Output control, base+3 (0x643), DLC >= 4: bytes 0-3 = L1-L4 ctrl, bytes 4-7 = 0 [pdf: switchboard p13]. For the ctrl
+byte semantics, the V3 manual refers to the V1 description (ctrl flag plus state) [pdf: switchboard p13].
 
 Analog state threshold: p8 says 1 above 3.0 V and 0 below 1.0 V; p11 says 0 below 2 V and 1 above 3 V [pdf:
 switchboard p8, p11]. The two pages disagree on the low threshold.
@@ -153,7 +153,7 @@ EMU Black reads the V3 board at base 0x640 from menu CAN, Serial / ECM switch bo
 per-switch type (latching, non latching, multistate) and LED assignment [pdf: switchboard p13-14]. On EMU PRO the
 device is chosen in `communication/canSwBoard/mode`: `None`=0, `CAN Switch Board V3`=2, `CAN I/O Module`=3, `Wireless
 Racing Panel / Kit`=4, `CAN Switch Board V1 0x666`=1; `CAN base ID` default 1600 (0x640), hidden for the V1 0x666
-option [enum: eCSBMode] [def: communication/canSwBoard/baseCanID]. On EMU PRO, help lists V3 or V1 Data Format 2 as
+option [enum: eCSBMode] [def: communication/canSwBoard/baseCanID]. On EMU PRO, the help lists V3 or V1 Data Format 2 as
 compatible [help: communication#canSwBoard]. On EMU PRO the `Diagnostics` channel reads `Error: communication
 timeout`=-1, `Unused`=0, `OK`=1 [enum: eCSBDiagnostics].
 
@@ -168,15 +168,15 @@ keypad p3]. Light Client names this CANopen node ID 0x15 and lists the IDs it us
 0x415, 0x595, 0x695, 0x715 [pdf: lightclient p14]. That list omits 0x615, which the keypad manual names as the receive
 ID; not resolved by the sources.
 
-Changing it without Light Client (frames sent to the RCV ID, DLC 8) [pdf: keypad p4-5]:
+Changing rate or base ID without Light Client (frames sent to the RCV ID, DLC 8) [pdf: keypad p4-5]:
 
 | Change | Bytes 0-7 |
 | --- | --- |
 | Bit rate | 0x23 0x00 0x65 0x01 0x11 SPD 0x00 0x00; SPD 0 = 125, 1 = 250, 2 = 500 kbps |
 | Base ID | 0x23 0x00 0x65 0x01 0x70 NEW 0x00 0x00; base = 0x180 + NEW, RCV = 0x600 + NEW |
 
-For PMU the base may be 0x180-0x195 (RCV 0x600, STATUS 0x700 at base 0x180); the manual says EMU Black supports only
-the default IDs [pdf: keypad p3]. With Light Client: connect only the keypad to be changed, Auto rate, set the CANopen
+For PMU the base may be 0x180-0x195 (RCV 0x600, STATUS 0x700 at base 0x180); the manual says EMU Black supports only the
+default IDs [pdf: keypad p3]. With Light Client: connect only the keypad to be changed, use Auto rate, set the CANopen
 node ID (for example 0x16) in Properties; it applies at once [pdf: lightclient p12-13]. Key and LED frame layouts are
 not documented in these manuals; the clients handle them.
 
@@ -274,15 +274,15 @@ BT CAN [pdf: bt-can p3-6]: receives ECU data on CAN and sends it by Bluetooth, o
 on CAN directly; EMU Classic needs the CAN BUS Module on its extension port. Supply 5-12 V, 10 mA, -40 to +85 C,
 Superseal 4-pin, 47 x 33 x 10 mm, 28 g, CAN 2.0B. Wires: red supply, black ground, green CAN H, yellow CAN L. CAN
 speed for BT CAN is 500 kbps; termination must be on the bus. LED: blinking = waiting, solid = connected, off = no
-power. Units built in 2026 support Bluetooth SPP and BLE (BLE works with iOS); older units maybe; test with the eDash
+power. Units built in 2026 support Bluetooth SPP and BLE (BLE works with iOS); older units may; test with the eDash
 app on Android 11+ [pdf: bt-can p4].
 
-ECU setup [pdf: bt-can p6-7]. On EMU PRO: CAN2 (CAN1 is fixed 1 Mbps), set `Communication / CAN 2 / Bus speed`, enable
-`Communication / EMU BT CAN Stream`. EMU Black: CAN, Serial / CAN setup, 500 kbps, "Send data to BTCAN module". EMU
-Classic with CAN BUS Module: Configuration / Ext. port / General, Device CAN-Bus, 500 kbps, "Send data to BTCAN
-module". On EMU PRO: `Enable` default 0, `CAN bus` fixed to 1 (`CAN 2`), `Base ID` fixed at 2011 (0x7DB) [def:
-communication/emuBtCanStreamCanBus] [def: communication/emuBtCanStreamBaseID] [help:
-communication#emuBtCanStreamBaseID]. The frame layout is not documented.
+ECU setup [pdf: bt-can p6-7]. On EMU PRO: use CAN2 (CAN1 is fixed at 1 Mbps), set `Communication / CAN 2 / Bus speed`,
+enable `Communication / EMU BT CAN Stream`. EMU Black: CAN, Serial / CAN setup, 500 kbps, "Send data to BTCAN module".
+EMU Classic with CAN BUS Module: Configuration / Ext. port / General, Device CAN-Bus, 500 kbps,
+"Send data to BTCAN module". On EMU PRO: `Enable` default 0, `CAN bus` fixed to 1 (`CAN 2`), `Base ID` fixed at 2011
+(0x7DB) [def: communication/emuBtCanStreamCanBus] [def: communication/emuBtCanStreamBaseID]
+[help: communication#emuBtCanStreamBaseID]. The frame layout is not documented.
 
 BT Module (EMU Classic only, UART) [pdf: bt-module p3-6]: 3.3 V supply only; pin 5 (+5 V) must stay unconnected. Pins:
 1 RXD, 2 TXD, 3 +3.3 V, 4 ground, 5 +5 V not used. Client: Configuration / Ext. port / General, Device "ECUMASTER
@@ -388,7 +388,7 @@ with EMU Black V3 or EMU Classic V3 firmware [pdf: edl1 p8].
 
 | File | Written by | Content |
 | --- | --- | --- |
-| `.ltc-<device>` | Save project | device properties, reusable on another unit of the type [pdf: lightclient p3, p7] |
+| `.ltc-<device>` | Save project | device properties, reusable on another unit of the same type [pdf: lightclient p3, p7] |
 | `.trace` | Save trace | text trace of received frames [pdf: lightclient p15] |
 | CSV trace | v2.5, More / Settings | trace in CSV [pdf: lightclient-changelog p1] |
 | `.canx`, `.dbc` | More / Export CAN definition | channel definition of the active device [pdf: lightclient p6, p8] |
@@ -436,8 +436,8 @@ count is not a multiple of 8 [pdf: pmu-changelog p15] [pdf: adu-changelog p19].
 
 - Two devices on one bus at base 0x640 (Switch Board V3 and Wireless Receiver default there) or a
   second keypad still at node 0x15: duplicate IDs, Light Client "bit" status.
-- On EMU PRO: a 500 kbps accessory (keypad, Switch Board, Wireless Receiver, BT CAN) on CAN1, which is fixed at 1
-  Mbps. Anywhere: or a 1 Mbps default device (Gear Indicator, Gateway Lite CAN1) on a 500 kbps bus.
+- On EMU PRO: a 500 kbps accessory (keypad, Switch Board, Wireless Receiver, BT CAN) on CAN1, which is fixed at
+  1 Mbps. On any ECU: a 1 Mbps default device (Gear Indicator, Gateway Lite CAN1) on a 500 kbps bus.
 - Gateway rule or user transmit frame using 0x012-0x017 or 0x032-0x035 on CAN1.
 - On EMU PRO: `canSwBoard/mode` set to `CAN Switch Board V1 0x666` while the board's ID3 jumper is open (board then
   sends V3 format at 0x640), or V3 selected with a board jumpered to a V1 format.

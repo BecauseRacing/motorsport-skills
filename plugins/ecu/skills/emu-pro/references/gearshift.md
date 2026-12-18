@@ -247,7 +247,7 @@ DBW threshold compares is not documented. Traction control's own instance: [trac
   GM 8L and DSG Standard [def: drivetrain/gearbox/blipLevelIsDbwTargetMin] [pdf: changelog p47].
 - "Strategy transition ignition ramping": `ignAngleAdvanceRate`, `ignAngleRetardRate` 12.0 °/rev (0..100)
   [def: drivetrain/gearbox/ignAngleAdvanceRate]. Idle control is blocked during a gear-shift blip [pdf: changelog p47];
-  cruise control suspends ([drivetrain.md](drivetrain.md) section 10).
+  cruise control is suspended ([drivetrain.md](drivetrain.md) section 10).
 - Up-shift blip tables accept -100..100 %, down-shift ones 0..100 % [def: drivetrain/gearbox/upPreShiftBlipLevel];
   the meaning of a negative blip is not documented. DBW setup: [dbw.md](dbw.md).
 
@@ -310,7 +310,7 @@ Recentering (paddle-shift, `recenterActuatorEnable`, default off): after a down-
 selections on the down valve) an opposite pulse fires on the up valve after `recenterAfterDownDelayMs`, for
 `recenterAfterDownPulseTimeMs`, at `recenterAfterDownDC`; the up-shift set `recenterAfterUp*` mirrors it. Delays and
 durations 0..500 ms default 0, duty 100 % default [def: drivetrain/gearbox/recenterAfterDownDC]
-[help: drivetrain#gearbox/Afterdown-shift]. The help notes too high a duty can engage the next gear.
+[help: drivetrain#gearbox/Afterdown-shift]. Per the help, too high a duty can engage the next gear.
 
 Shift system pump, paddle-shift and Shiftec: `shiftPumpOutput` (eStandardCanOutputIdx); activation group shown once an output is set:
 `shiftPumpMinRpm` 2500 rpm, `shiftPumpDisableWhenCranking` off, `shiftPumpTargetPressure` 800 kPa (10..3000),
@@ -333,7 +333,7 @@ Type 5, since 98.0 ("Torque reduction (Flat shift) and blip with RPM matching") 
   condition; 3=Clutch switch active + APS threshold + custom condition; 4=Custom condition. `downManualApsMax` 2.0 %
   (0..25, methods 1, 3); custom channel (methods 2..4); pre/post delays 10 ms; `downManualBlipLevel` 100 % (no axis);
   `downManualTimeOut` 1000 ms (10..2500) [enum: eDownShiftManualGearboxActivationMethod].
-- States 51..59. RPM matching (section 10) applies as well.
+- States 51..59. RPM matching (section 10) also applies.
 
 ## 13. Shiftec
 
@@ -418,7 +418,7 @@ Observations of what ECUMaster shipped, not recommendations. Both BMW maps are p
 
 ## 16. Source conflicts and gaps
 
-- Help names the cut type enum eCylinderCutType; the definition uses eCylindersCutType for every gearbox cut type
+- The help names the cut type enum eCylinderCutType; the definition uses eCylindersCutType for every gearbox cut type
   [help: drivetrain#gearbox/torqueReduction/cylinderCutType]. `downMaxRPM` has unit "%" in the definition.
 - Help names differ from the definition; the client and a project show the definition text: help "Up-shift valve
   output" = "Up-shift actuator output", "Strategy success feedback" = "Shift finished feedback", "Reject if gear
@@ -433,7 +433,7 @@ Observations of what ECUMaster shipped, not recommendations. Both BMW maps are p
 
 ## 17. Flaws to look for
 
-- Type 1 with `sensors/gearLeverLoadCell/source` = 0: the manual-lever strategy can never leave Idle (section 2).
+- Type 1 with `sensors/gearLeverLoadCell/source` = 0: the manual-lever strategy cannot leave Idle (section 2).
 - In-gear voltages left at definition defaults (raw 400, 900, 1400 ... 3900): gear decoding, and so every shift
   decision, runs on uncalibrated bands; state stuck at -14/-3 or wrong stage ends.
 - `torqueReduction` tables all zero while stage tables request 80 %: no retard, cut or DBW closing.
@@ -441,7 +441,7 @@ Observations of what ECUMaster shipped, not recommendations. Both BMW maps are p
 - Torque corrections on with the default -90 % at 0 Nm: blip and reduction cut hard near zero torque [assumed].
 - Valve outputs None (paddle): -42/-43. Duplicate switch inputs: -44..-50. DBW blip without DBW: -40.
 - `downMaxRPM` left at 4000 on a high-revving engine: down-shifts refused (-7).
-- Post-shift cut base left 0 while `downPostShiftMinRpm` and max APS are set: cut never acts.
+- Post-shift cut base left at 0 while `downPostShiftMinRpm` and max APS are set: cut never acts.
 - RPM matching on with Gear ratio source and no valid driven-axle speed: `rpmMatchingState` -2/-1.
 - Neutral layout 1 or 2 with DC-ramp stop below the duty that moves the drum: state 35/36 loops. Recenter duty
   100 % with a long pulse: can engage the next gear.

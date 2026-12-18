@@ -43,12 +43,12 @@ The help documents the pieces, not one formula. Documented links:
 Chain implied by those units [assumed]: fuel mass = air mass / (stoich AFR x lambda target); volume = mass /
 density; x percent corrections; split per rail; effective time = volume / corrected flow; + short pulse adder;
 + dead time. Consequences if that chain holds, whatever the exact order [assumed]:
-- A VE change of x % changes air mass, fuel volume and effective time by x %. Logged `injPulseWidthAvg` holds
-  dead time too, so it moves less. Judge VE edits by lambda or `fuel/volume`, not by pulse width.
+- A VE change of x % changes air mass, fuel volume and effective time by x %. Logged `injPulseWidthAvg` includes
+  dead time, so it moves less. Judge VE edits by lambda or `fuel/volume`, not by pulse width.
 - How percent corrections combine (sum or product) is not documented. Test: log `fuel/volume` with one
   correction active, then two, and compare.
 - A cam (secondary) trigger is required for fully sequential operation; with a crank trigger alone the help
-  describes waste spark only [help: trigger#syncState]. There is no user setting for sequential, batch or
+  describes wasted spark only [help: trigger#syncState]. There is no user setting for sequential, batch or
   semi-sequential fuel in the definition. How fuel is scheduled without cam sync is not documented.
 
 Channels to log: `fuel/volume`, `fuel/volume/cylinder1`..12, `fuel/volume/bank1`/`bank2` (since 215.0), `fuel/volumetricFlow`
@@ -88,7 +88,7 @@ Charge temperature `engine/intakeChargeTemp` (°C, /10) [help: engine#intakeChar
 
 `engine/intakeChargeTemp/correction`: %, 0-100, default 0 (charge temp = IAT), 2x2 default over efficiency load x RPM
 [def: engine/intakeChargeTemp/correction]. It is the axis of the lambda target and film charge temperature
-corrections [def: fuel/lambdaTarget/intakeChargeTempCorr]; that it is the temperature used for air mass is [assumed]
+corrections [def: fuel/lambdaTarget/intakeChargeTempCorr]. Its use as the temperature for air mass is [assumed]
 (same test as above).
 
 ## 3. Volumetric efficiency tables
@@ -103,7 +103,7 @@ corrections [def: fuel/lambdaTarget/intakeChargeTempCorr]; that it is the temper
 [def: engine/volumetricEff/base] [def: cranking/volumetricEff]
 - Any table can be rebuilt as scalar, 2D, 3D or 4D with any channel on any axis; outside the axis range the edge
   value is held [pdf: guide p23] [pdf: guide p24] [pdf: guide p25]. Read the axes from the project, not from the defaults.
-- Help expectation: 20-110 % on most engines, 30-60 % at idle. Displacement, cylinder count, fuel corrections and
+- The help expects 20-110 % on most engines, 30-60 % at idle. Displacement, cylinder count, fuel corrections and
   rail settings, plus leaks, VVT, intake length, injector flow, dead time and differential pressure, all move it
   [help: engine#volumetricEff/base].
 - `engine/volumetricEff/bank2Mode` (`eVEBank2Mode`): 0 "Disabled", 1 "Bank 2 base", 2 "Bank 2 correction"
@@ -176,7 +176,7 @@ Struct `fuel/rail1/injSetup` (same for rails 2 and 3; rail 2/3 `type` max is 1) 
   but the injector is still closed [help: fuel#rail1/injSetup/deadTime].
 - Short pulse adder: X `fuel/railN/injPulseWidthEffective`, default points 0 and 1.000 ms; negative values allowed
   since 96.0 [pdf: changelog p43]. Whether it is added inside or after the effective time is not documented.
-- Flow at other pressures is computed by the ECU from one reference point [pdf: howto-gdi p12]; the law (for example
+- The ECU computes flow at other pressures from one reference point [pdf: howto-gdi p12]; the law (for example
   square root of the pressure ratio) is not documented. Watch `injRefFlowCorrected` against `injDiffPressure`.
 - Whether `refPressure` is compared with differential pressure (`injDiffPressure`) or rail gauge pressure is not
   stated; `injDiffPressure` is "the effective fuel pressure of the injector" [help: fuel#rail1/injDiffPressure]
@@ -190,11 +190,11 @@ Struct `fuel/rail1/injSetup` (same for rails 2 and 3; rail 2/3 `type` max is 1) 
   entry refers to it, and the meaning of the 12 values (breakpoints, units) is not documented. Do not convert them
   into the dead time table without a test.
 
-Changing injectors: what in `fuel/railN/injSetup` (menu Fuel / Rail N / Injectors / Setup [pdf: howto-gdi p12]) belongs
-to the injector, so changes with it:
+Changing injectors: the settings in `fuel/railN/injSetup` (menu Fuel / Rail N / Injectors / Setup [pdf: howto-gdi p12])
+that belong to the injector and so change with it:
 - `refFlow` (or `refFlowL` per `refFlowUnit`): flow of one injector fully open; `refPressure`: the pressure that flow
   was stated at. Enter them as one pair from the same data point [help: fuel#rail1/injSetup/refFlow]
-  [help: fuel#rail1/injSetup/refPressure]. One point is enough, the ECU computes flow at other pressures [pdf: howto-gdi p12].
+  [help: fuel#rail1/injSetup/refPressure]. One point is enough; the ECU computes flow at other pressures [pdf: howto-gdi p12].
 - `deadTime`, the whole table: output on, injector still closed [help: fuel#rail1/injSetup/deadTime]. For DI it depends
   on differential pressure, not on supply voltage; the how-to has the default X axis (battery voltage) changed to
   fuel high pressure [pdf: howto-gdi p13] [def: fuel/rail1/injSetup/deadTime]. No decoded port injector data exists
@@ -313,7 +313,7 @@ After-start and warm-up are covered in [fuel-start.md](fuel-start.md).
 - Per-cylinder trims are "constant correction of the fuel dose" per cylinder; since 111.0 each can be scalar or a
   2D/3D/4D map [help: fuel#corrections/cylinder1] [pdf: changelog p28]. `fuel/volume` is before them per the help
   (see section 12); per-cylinder results are `fuel/volume/cylinderN` and `injPulseWidthCylN` [help: fuel#volume].
-- Knock, launch, anti-lag and nitrous fuel: [knock.md](knock.md), [motorsport.md](motorsport.md). Trims: [lambda.md](lambda.md).
+- Knock, launch, anti-lag and nitrous fuel: [knock.md](knock.md), [motorsport.md](motorsport.md). Short and long term trims: [lambda.md](lambda.md).
 - `fuel/consumption`: `volumetricFlow` (mL/s), `totalVolume` (L, /100), `volumetricFlowCorr` (%, /100, ±100.00)
   to match real consumption [def: fuel/consumption/volumetricFlowCorr].
 
@@ -389,5 +389,5 @@ ECUMaster's settings for one car each; not recommendations. Port maps were saved
 - `injDutyCycleMax` near or above 100 % at peak power; injector duty protection off or `injDcMax` 100 %.
 - Per-cylinder trims above ±5 % without per-cylinder lambda or EGT evidence; 2D/3D trims whose axes do not reach
   the operating range.
-- Closed loop pump with `pressureTargetBase` above what the regulator or pump can hold, PID integral at its limit in
-  the log.
+- Closed loop pump with `pressureTargetBase` above what the regulator or pump can hold, or the PID integral at its
+  limit in the log.

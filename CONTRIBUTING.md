@@ -97,9 +97,9 @@ python tools/check_maxxecu_sources.py --mtune <MTune program folder>
 ```
 
 The `emu-pro` skill cites the built-in help, the definition files, the base maps and the
-presets of the EMU PRO client, and the vendor's PDFs. If you change it and have the client
-(and, for page numbers, the PDFs as text made by `pdftotext -layout`), check that every
-citation still exists:
+presets of the EMU PRO client, and the vendor's PDFs. If you change it and have the client,
+check that every citation still exists. To check PDF page numbers too, pass the PDFs as text
+made by `pdftotext -layout`:
 
 ```shell
 python tools/check_emupro_sources.py --client <EMU PRO program folder> --pdf <folder of .txt files>

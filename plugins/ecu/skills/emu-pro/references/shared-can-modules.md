@@ -22,7 +22,7 @@ Contents (read only the section you need):
 - Lambda to CAN, Dual H-Bridge, Wheel Speed to CAN, GPStoCAN, CAN Thermal Camera and Battery Isolator are
   configured over CAN with ECUMaster Light Client and a USB to CAN interface (ECUMaster USBtoCAN, PEAK, Kvaser)
   [pdf: lambda-can p3, p6] [pdf: hbridge p8] [pdf: wheelspeed p6] [pdf: gps2 p8] [pdf: tiretemp p6]
-  [pdf: battisol p14]. EGT to CAN is the exception: own PC software over a USB A port [pdf: egt-can p3, p4].
+  [pdf: battisol p14]. EGT to CAN is the exception: it uses its own PC software over a USB A port [pdf: egt-can p3, p4].
 - Light Client lists the devices on the bus, shows channels, edits properties, changes the bitrate of all
   compatible devices at once, traces and transmits frames, upgrades firmware, and exports the device's CAN
   definition as `.CANX` (for import into other ECUMaster products) or `.DBC` [pdf: wheelspeed p7, p8]
@@ -61,7 +61,7 @@ power cycle, no heating while set), `Crank. clears flags` (flags cleared when su
 above 10 V), `Send second frame`. That the CAN ID+1 frame depends on `Send second frame` is [assumed].
 
 Sensor placement per the manual: after the turbo and before the catalyst, mounting point at most 500 C, at least
-10 degrees from horizontal with the connector up, no exhaust leaks upstream, heater never before engine start
+10 degrees from horizontal with the connector up, no exhaust leaks upstream, heater never on before engine start
 [pdf: lambda-can p5, p6].
 
 Profile `Ecumaster` (big-endian) [pdf: lambda-can p8, p9]:
@@ -102,7 +102,7 @@ is set per profile is not documented.
 
 ## EGT to CAN
 
-Eight K-type thermocouple inputs, works standalone or as ECU expansion over CAN [pdf: egt-can p3].
+Eight K-type thermocouple inputs; works standalone or as an ECU expansion over CAN [pdf: egt-can p3].
 
 - Connectors: 4-pin power/CAN plug: 1 ground, 2 CAN H, 3 CAN L, 4 switched +12 V. 12-pin DESGON 5EDGK-3.81-12P
   sensor plug: sensors #1-#8 on pins 1, 3, 4, 6, 7, 9, 10, 12; grounds on 2, 5, 8, 11 [pdf: egt-can p3, p4].
@@ -114,7 +114,7 @@ Eight K-type thermocouple inputs, works standalone or as ECU expansion over CAN 
 - The setup-window screenshot shows 1 Mbps, `Intel (Little endian)`, IDs 1552 and 1553 (0x610, 0x611); the text
   states no defaults [pdf: egt-can p5].
 - Not documented: frame layout (byte position, scaling, signedness of each temperature), built-in
-  termination, error or open-thermocouple reporting. Settle it with a CAN trace of 0x610-0x611 or
+  termination, error or open-thermocouple reporting. Settle these with a CAN trace of 0x610-0x611 or
   0x660-0x661 at a known temperature. EMU Classic and EMU Black need `Byte order` Motorola, so the
   screenshot's Intel setting does not suit them [pdf: egt-can p6].
 
@@ -134,7 +134,7 @@ covers firmware 12.2 or later [pdf: hbridge p1, p4].
 Pinout [pdf: hbridge p6, p7]: A1 signal GND, A2 input 1, A3 input 3, B2 input 2, B3 input 4, A4/B4 bridge 1A,
 A5/B5 bridge 1B, A6/B6 bridge 2A, A7/B7 bridge 2B, A8/B8/C8 VBat, B1/C1 power GND, C2 signal GND, C3 sensor
 +5 V, C6 CAN L, C7 CAN H. Up to 25 A per supply pin, 15 A per output pin; all ground and VBat pins must be
-connected. Connector markings may not match; the manual's numbering is the valid one [pdf: hbridge p6, p7].
+connected. Connector markings may differ from the manual; the manual's numbering is the valid one [pdf: hbridge p6, p7].
 
 Control model [pdf: hbridge p9, p10, p11]: per bridge `DIR#A`, `DIR#B` (each half-bridge to VBat or GND) and
 `PWM#` (low-side duty, capped by `Duty cycle limit`, default 100 %). Protection per bridge, checked every 50 ms:
@@ -234,7 +234,7 @@ Input setup applies to all four inputs: `Logic threshold`, `Double gain enable`,
 (kHz/s, lower = stronger filtering) [pdf: wheelspeed p9]. Per sensor type [pdf: wheelspeed p21, p22, p24]: VR,
 pull None, threshold as low as stays stable at low speed; Hall, threshold midway between comparator min and max
 from diagnostics, `Positive, 1k, 5V` if open collector without external pull-up; MR, threshold midway, internal
-`Positive, XR, GND` or `Negative, XR, 12V` per wiring variant. On a working ABS circuit pull must be None
+`Positive, XR, GND` or `Negative, XR, 12V` per wiring variant. On a working ABS circuit, pull must be None
 [pdf: wheelspeed p24]. Encoders: encoder 1 on inputs 1+2, encoder 2 on inputs 3+4 [pdf: wheelspeed p27].
 
 Wheel speed calculation [pdf: wheelspeed p9, p10, p11]: `Calculation type` Width, Profile & Diameter / Tire
@@ -349,7 +349,7 @@ Fix, 2 OK - 2D Fix, 3 Warning: No Fix [enum: eGPStoCanDiagnostics]. `Source` of 
 
 Sources: [pdf: tiretemp p4, p10]. Common: 6-22 V, reverse polarity to 16 V, IP67, Deutsch DTM04-4P, 5 Hz
 measurement, pins 1 ground, 2 CAN H, 3 CAN L, 4 +12 V [pdf: tiretemp p3, p5]. A round mark on the housing shows
-the side of point 1; on a steered wheel mount it on an arm moving with the knuckle [pdf: tiretemp p5, p6]. The
+the side of point 1; on a steered wheel, mount it on an arm that moves with the knuckle [pdf: tiretemp p5, p6]. The
 mounting distance formulas are images in the PDF and are not in this file.
 
 Properties [pdf: tiretemp p8]: `Base ID`; `Wheel` adds an offset to it: Front Left +0, Front Right +2, Rear Left +4,
@@ -392,10 +392,10 @@ for `Timeout`, it enters Emergency Entry; total delay = battery saver timeout + 
 Properties [pdf: battisol p14, p15]: `CAN ID` (stream base), `Power save` and `Emerg. kill` timeouts, `Run mode`
 and `Kill mode` of the output, `Current limit` (switches OFF when exceeded), `Emerg. kill ID`, battery saver
 `Enable` / `Threshold voltage` / `Timeout`, `Dis. emerg. switch`, `Dis. CAN LED warn.`, `Ena. CAN terminator`
-(120 Ohm, hardware Rev. D on). Default `Emerg. kill ID`: not documented (the manual's example is 0x0FC).
+(120 Ohm, hardware Rev. D and later). Default `Emerg. kill ID`: not documented (the manual's example is 0x0FC).
 
 CAN kill [pdf: battisol p15]: the unit listens on `Emerg. kill ID` and the next three IDs; any frame there with
-first data byte not 0x00 kills, other bytes are ignored. Give each sender its own of the four IDs.
+first data byte not 0x00 kills, other bytes are ignored. Give each sender its own ID of the four.
 
 Stream, big-endian [pdf: battisol p17, p18]:
 

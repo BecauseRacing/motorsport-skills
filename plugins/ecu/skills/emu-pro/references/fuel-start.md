@@ -26,7 +26,7 @@ required", -2 "Blocked: brake switch active required", -1 "Blocked: accelerator 
 
 | Id | Meaning | Unit, range | Default |
 | --- | --- | --- | --- |
-| `cranking/startDelay` | delay after rotation is seen before fuel; for oil pressure build-up | s, /10, 0-10.0 | 0 (scalar) |
+| `cranking/startDelay` | delay from first rotation to first fuel, for oil pressure build-up | s, /10, 0-10.0 | 0 (scalar) |
 | `cranking/engineRpmMax` | above this the engine counts as running | rpm, /0.1, 0-2000 | 500 |
 | `cranking/requiresBrake` / `requiresClutch` | switch must be active to inject; enables autostart | bool | 0 |
 | `cranking/gearboxSafetyCondition` | 0 "Neutral or parking gear engaged", 1 "Parking gear engaged" | enum | 0 |
@@ -47,7 +47,7 @@ While cranking is active [help: cranking#volumetricEff] [help: cranking#lambdaTa
   [def: cranking/volumetricEff] [pdf: changelog p33].
 - `cranking/lambdaTarget` overrides the fuel lambda target: λ, /100, 0.50-2.50, default 0.80 at 0 °C and 0.90 at 70 °C.
   Lower is more fuel; 1.00 is stoichiometric for the selected fuel.
-- `cranking/fuelVolumeCorr`: %, 0-2000 (range from 250 raised in 102.0), 0 % = no change, 100 % = double fuel.
+- `cranking/fuelVolumeCorr`: %, 0-2000 (range raised from 250 in 102.0), 0 % = no change, 100 % = double fuel.
   Default 4 x 3, X `engine/revolutionsAfterDelay` (0, 10, 50, 100), Y CLT (0, 40, 80 °C):
   0 °C 200/100/50/0 %, 40 °C 150/50/10/0 %, 80 °C 0 % [def: cranking/fuelVolumeCorr] [pdf: changelog p33].
 - `cranking/injectionAngle`: °BTDC, 0-720, default 200 over CLT [def: cranking/injectionAngle]. The help for
@@ -61,8 +61,8 @@ While cranking is active [help: cranking#volumetricEff] [help: cranking#lambdaTa
   [pdf: changelog p15].
 - `fuel/corrections/source` bit 1 "Cranking" and `fuel/cutSource` bit 0 "Cranking" show the phase in a log
   [enum: eFuelCorrectionSource] [enum: eFuelCutSource].
-- Cranking fuel = cranking VE, cranking lambda and volume correction through the normal model is how the help reads;
-  whether after-start and warm-up also apply during cranking is not documented.
+- As the help reads, cranking fuel is the normal model run with cranking VE, cranking lambda and the volume
+  correction. Whether after-start and warm-up also apply during cranking is not documented.
 
 ## 3. Prime pulse
 
@@ -87,7 +87,7 @@ While cranking is active [help: cranking#volumetricEff] [help: cranking#lambdaTa
   [help: fuel#corrections/afterStart] [help: fuel#corrections/warmup]. Both are % added fuel (0 % = none)
   [assumed from the 0 default and the cranking volume wording]. `engine/runTime` is seconds since start (/100).
 - Bits 2 "Afterstart" and 3 "Warmup" in `fuel/corrections/source` show them active [enum: eFuelCorrectionSource].
-- After-start has no decay rate: it ends where the runtime axis reaches 0 %. An after-start row that does not reach
+- After-start has no decay rate: it ends where the table reaches 0 % along the runtime axis. An after-start row that does not reach
   0 at its last runtime column holds that value for as long as the engine runs (edge clamp [pdf: guide p25]).
   The same holds for warm-up above the last CLT point.
 - Lambda target CLT correction is separate (λ offset): [lambda.md](lambda.md).
@@ -95,10 +95,10 @@ While cranking is active [help: cranking#volumetricEff] [help: cranking#lambdaTa
 ## 5. Fuel film (transient fuel)
 
 Model: fuel sticks to the intake walls and evaporates. Film grows with manifold pressure, lower RPM, lower engine
-and charge temperature, and richer mixture. The target film volume is set in uL per cylinder; each cylinder's
-corrections are tracked separately; after a sudden change of the target a correction is applied and decays over a
+and charge temperature, and richer mixture. The target film volume is set in uL per cylinder, and each cylinder's
+corrections are tracked separately. After a sudden change of the target a correction is applied and decays over a
 set duration, with separate durations for building and shrinking the film [help: fuel#film] [pdf: howto-fuelfilm p2].
-This replaces a classic TPS/MAP-rate acceleration enrichment; there is no other AE strategy in the definition.
+This replaces a classic TPS/MAP-rate acceleration enrichment (AE); there is no other AE strategy in the definition.
 
 | Id | Meaning | Unit, range | Default |
 | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ trim off. Constant RPM (about 2000, above idle control), pedal to 100 % for 1-2 
 stab-and-lift. A lean spike means too little film: double the whole target base table and repeat until it helps,
 then refine. Peak target can be tenths to thousands of uL: small for ITB with injectors near the port, large for
 long runners and ethanol. Duration too short: lambda right at first, then a lean spot; too long: a rich spot after.
-Then correction tables for RPM, pedal amount and temperatures.
+Then tune the correction tables for RPM, pedal amount and temperatures.
 
 ## 6. Overrun fuel cut
 
@@ -222,7 +222,7 @@ ECUMaster's choices for one car each, not recommendations.
   plugs); or prime pulse expected on Rail 2 while the help says Rail 1 only.
 - Film enabled with the default 0-8.0 uL target on a large engine: lean tip-in remains. Film tuned with short term
   trim on (the how-to says off).
-- STT state -9 for long stretches: film corrections never settle (target too sensitive, `activInstantCorrMax` low).
+- Short term trim state -9 for long stretches: film corrections never settle (target too sensitive, `activInstantCorrMax` low).
 - Overrun with `engRpmTholdType` "Absolute" and `engRpmThreshold` below the hot idle plus hysteresis: cuts at idle.
 - Overrun `fuelCorr` -100 % with no lower RPM column at 0 %: cut stays active down to the turn-off point;
   check the idle dip on re-entry in the log.

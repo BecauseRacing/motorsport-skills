@@ -26,10 +26,10 @@ Scope: crank and cam decoding, the TDC reference and how to check it. Spark tabl
 
 - Engine position (where TDC is) comes only from the primary trigger. Engine phase (which of the two
   revolutions) comes only from the secondary trigger [help: trigger#trigger].
-- An asymmetric crank wheel (missing or extra teeth, uneven spacing) finds TDC alone and allows wasted
-  spark. Fully sequential operation on a 4-stroke needs a cam (secondary) signal. 2-stroke and rotary
+- An asymmetric crank wheel (missing or extra teeth, uneven spacing) gives TDC on its own and allows
+  wasted spark. Fully sequential operation on a 4-stroke needs a cam (secondary) signal. 2-stroke and rotary
   need no secondary trigger [help: trigger#syncState, trigger#primary].
-- A symmetric crank wheel needs the secondary trigger even to find TDC [help: trigger#primary].
+- A symmetric crank wheel needs the secondary trigger even for TDC [help: trigger#primary].
 - Scope ids: `trigger/syncState`, `trigger/primary/...`, `trigger/secondary/...`, `trigger/firstTdcAngle`,
   `trigger/camshaftsVrThreshold`, diagnostic channels under `trigger/` [def: trigger].
 - Sensor type, pull resistor, filter and threshold are not in the trigger scope. They belong to the input
@@ -242,8 +242,8 @@ Diagnostic channels [def: trigger] [help: trigger]:
 - Since 232.0 the decoder drops sync and re-syncs when it sees interference on the primary input, so a
   rising `syncLostCount` with normal running points at noise [pdf: changelog p6, p7].
 - Ignition intervention: a timeout turns an ignition output off when it stays on too long, from trigger
-  errors or software faults; the last-intervention event number points at the cylinder in firing-order
-  position [help: trigger#ignInterventions, trigger#ignLastIntervention].
+  errors or software faults. The last-intervention event number is the cylinder's position in the
+  firing order [help: trigger#ignInterventions, trigger#ignLastIntervention].
 - Dwell error per cylinder also exposes trigger faults; a wrong edge on a gapped wheel gives large dwell
   errors near the gap [help: ignition#coils/dwellTime/errorCylS]. See [ignition.md](ignition.md) section 4.
 - No check-light source exists for trigger faults (`eCheckLightSource` has none) [enum: eCheckLightSource].
@@ -271,9 +271,9 @@ Diagnostic channels [def: trigger] [help: trigger]:
   output timing [pdf: guide p39, p40].
 - Show ignition output timing on: real output timing. Off: theoretical spark timing including latency.
   The latency value is stored in the scope file; a change needs a new recording [pdf: guide p40].
-- Use: click Get scope data, crank, stop when the graph appears. Event rows: `tdc#`, `inj#`, `ign#`
+- To record: click Get scope data, crank, and stop when the graph appears. Event rows: `tdc#`, `inj#`, `ign#`
   (dwell and spark), `knk#` (knock window), `pump#` [pdf: guide p40].
-- A saved trace serves for later analysis or vendor support [pdf: guide p39]. The Guide does not name the
+- A saved trace can be used for later analysis or vendor support [pdf: guide p39]. The Guide does not name the
   scope file extension.
 
 ## 9. Base maps as observations
@@ -316,8 +316,8 @@ trigger change [help: trigger#trigger, ignition#angle/lock].
 5. Strobe cylinder 1 at cranking and at idle. Adjust First TDC angle until the marks read the lock value.
    The lock is also the vendor's way to verify the coil assignment [help: ignition#angle/lock].
 6. Check at higher RPM. Ignition latency (`ignition/latency`, µs, 0 to 200, default 40) is a fixed time,
-   so its angle grows with RPM: 40 µs is 1.44° at 6000 rpm (6 × rpm × time). Its function is not
-   described in the help [def: ignition/latency] [help: ignition#latency].
+   so its angle grows with RPM: 40 µs is 1.44° at 6000 rpm (6 × rpm × time). The help does not
+   describe what the setting does [def: ignition/latency] [help: ignition#latency].
 7. Turn the lock off; the help asks to disable it after the check [help: ignition#angle/lock].
 
 ## 11. Changes by firmware version

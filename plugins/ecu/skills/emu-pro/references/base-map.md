@@ -24,7 +24,7 @@ vendor says the same: treat a map as a baseline for further refinement [maps: BM
 - A `.emupro-basemap` is a zip that holds `manifest.xml`, `description.td` (markup text shown in the loader),
   the EMU PRO project (`.emupro`, itself a zip with `project.emupro`), and for GDI or kit maps a `GDIDriver`
   folder (`.bin` firmware, `.ltc-GDIDriver` project, changelog) and for kits `gatewayLite`, `Help/*.td` and
-  images [maps: Camaro Gen6 LT1/LT4]. Per the how-to the file carries the project plus firmware and settings
+  images [maps: Camaro Gen6 LT1/LT4]. Per the how-to, the file carries the project plus firmware and settings
   for extra devices such as the GDI Driver [pdf: howto-basemaps p2].
 - Shipped in `Resources/Content/BASE_MAPS/` of the 261.5 client [client: Resources/Content/BASE_MAPS]:
 
@@ -134,14 +134,14 @@ Hardware assumed, what the map controls, what it does not. Description text cond
   supported. In the project the low-pressure pump output is "None" and coolant fan 1 is "Disabled"
   [maps: BMW B58TU Gen 2] [enum: eCoolantFanMode].
 - The 3-wire valve in the Heat Management Module needs ignition-switched +12 V and ground; unpowered it stops
-  coolant flow to the cylinder water jacket, and with no PWM it is fully open when only power is applied.
-- Dyno result stated: 315 HP, 450 Nm, boost 40 kPa (0.4 bar). EMU PRO-8, GDI Driver, same LSU 4.9 and exhaust note.
+  coolant flow to the cylinder water jacket; with power and no PWM it is fully open.
+- Dyno result stated: 315 HP, 450 Nm, boost 40 kPa (0.4 bar). EMU PRO-8, GDI Driver, same LSU 4.9 and exhaust as the B48.
 - Controls: the B48 list without the electronic wastegate line (the v2.0 revision note still mentions EWG control), plus
   the fuel rail pressure sensor on SENT.
 - Wiring given: EMU injector outputs 1 to 6 (A02 to A07) to GDI injector controls A, D, E, F, C, B; output 7 (A08)
   to Pump 2 control (B13); SENT 1 (A24) thermostat position, SENT 2 (A25) rail pressure.
 - Pump naming conflict: Rail 1 type is 1 "Direct - 1 fuel line, 1 pump", and the project sets
-  `fuel/rail1/highPressPump/configPump1/controlValveOutput` (Pump 1, Valve output) to "Injector 7", Pump 2's at
+  `fuel/rail1/highPressPump/configPump1/controlValveOutput` (Pump 1, Valve output) to "Injector 7" and Pump 2's to
   "None", while the description wires Injector 7 to the GDI Driver's Pump 2 control (B13) and Pump 2 high and low
   side (B08, B01) [maps: BMW B58TU Gen 2] [def: fuel/rail1/highPressPump/configPump1] [enum: eFuelRail1Type]. So
   ECU Pump 1 drives driver channel Pump 2 (the B48 uses driver Pump 1). The driver's Pump 1 control input is A8,
@@ -184,14 +184,13 @@ Hardware assumed, what the map controls, what it does not. Description text cond
 Menu File / Load base map (Ctrl+Shift+L) [pdf: howto-basemaps p2] [pdf: guide p8].
 
 1. The list is grouped by category; the right pane shows the description and what is calibrated and supported;
-   below the list the contents (projects and firmware versions) [pdf: howto-basemaps p3].
+   below the list are the contents (projects and firmware versions) [pdf: howto-basemaps p3].
 2. Newest versions only, unless "Show archive versions" is on. "Download updates" asks the Ecumaster server for new
    or changed maps (yellow when available, grey if found earlier and not downloaded). "Import file" adds a map
    downloaded separately [pdf: howto-basemaps p3].
-3. Mode: Connected programs the project and firmware into the EMU PRO and the selected peripherals and replaces
-   the project in the device; Offline opens the EMU PRO project for editing and loads no peripheral project or
-   firmware [pdf: howto-basemaps p4]. Connected mode replaces the current project in the device; the how-to says to
-   save a backup first [pdf: howto-basemaps p4].
+3. Mode: Connected programs the project and firmware into the EMU PRO and the selected peripherals; Offline opens
+   the EMU PRO project for editing and loads no peripheral project or firmware [pdf: howto-basemaps p4]. Connected
+   mode replaces the current project in the device; the how-to says to save a backup first [pdf: howto-basemaps p4].
 4. Connected mode: pick the devices to update; only those get the firmware and project the map was built with
    [pdf: howto-basemaps p4].
 5. Variant maps (Camaro, Corvette) ask for configuration details; every option must match the physical car;
@@ -213,7 +212,7 @@ Menu File / Load base map (Ctrl+Shift+L) [pdf: howto-basemaps p2] [pdf: guide p8
   frames, groups [pdf: howto-merge p2].
 - The dialog lists incoming items on the left and the resources (inputs, outputs) of the incoming project on the
   right, with those already used in the base project in red [pdf: howto-merge p4]. Selected items go into the
-  Smart Grid configuration; Project Tree items are added as additional custom configurations [pdf: howto-merge p4].
+  Smart Grid configuration; Project Tree items are added as custom configurations [pdf: howto-merge p4].
 - Conflicts [pdf: howto-merge p4]:
 
 | Case | Choices |
@@ -287,7 +286,7 @@ or model in the file shows as `-`. Notes fields are empty in every file.
   value) [pdf: guide p26]: Bosch NTC M12-L 0280130039, M12-H 0281002170, M12 0280130026 (all -40 degC 45313,
   0 degC 5896, 130 degC 89); GM 25036292; GM DAEWOO; Toyota 1JZ-GTE; VW Beetle CLT Sensor; Magneti Marelli
   ATS04/WTS04; Honda OBD1 IAT,ECT; GM 25036751; CLT Mini Cooper R53; Ecumaster oil temp; Bosch 0 261 230 340 oil
-  temp./pres. Sensor wizard text for the pressure case: voltage points and pressure points in bar [pdf: guide p27].
+  temp./pres. The pressure wizard asks for voltage points and pressure points in bar [pdf: guide p27].
 - Pressure sensors: ECUMASTER/WHP 7 BAR fuel (0.5 V = 0, 4.5 V = 700.0), ECUMASTER/WHP 10 BAR oil (1000.0),
   MINI COOPER R53 AC pressure (107.8 to 3289.8), Bosch 0 261 230 340 oil pressure (0 to 1000.0), ECUMASTER/WHP
   5 bar MAP (absolute, 0 to 600.0), ECUMASTER MAP-400 (0.2 V = 20.0, 4.8 V = 400.0, absolute). The file gives
@@ -340,8 +339,8 @@ does not give a single numbered commissioning list.
 13. Map-specific items: B58TU Heat Management Module valve wiring; Mini R56 Delayed turn-off setup for the
     after-run coolant pump; Camaro/Corvette option choices by RPO code, dipstick position and model year
     [maps: BMW B58TU Gen 2] [maps: Mini R56 N14] [maps: Camaro Gen6 LT1/LT4].
-14. Password (optional): All Settings / ECU / Security / Password; files saved to disk are then encrypted
-    including QuickSave [pdf: guide p91] [pdf: guide p90].
+14. Password (optional): All Settings / ECU / Security / Password; files saved to disk, QuickSave included, are
+    then encrypted [pdf: guide p91] [pdf: guide p90].
 
 ## 9. Flaws to look for
 

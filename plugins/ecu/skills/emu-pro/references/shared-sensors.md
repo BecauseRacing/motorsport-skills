@@ -46,13 +46,13 @@ two rotary switches and EGT probes "available on request" [pdf: catalogue p26, p
 documented in the local sources. "Built-in 4 bar MAP sensor" in the catalogue belongs to an ECU product, not a
 separate sensor [pdf: catalogue p12, p14].
 
-How presets are used on EMU PRO: the client's table context menu has `Run temperature sensor wizard`, which
-builds a calibration table from a predefined sensor [pdf: guide p23]. On EMU PRO the temperature wizard takes a pull-up value
-`Rx value (pullup) [Ohms]` and three points `Temperature point # [°C]` / `Sensor R # [Ohms]`; the pressure
-wizard takes two points `Voltage # [V]` / `Pressure # [bar]` [pdf: guide p26, p27]. So the `value#` numbers of
-temperature presets are ohms. Pressure preset `value#` numbers are kPa on EMU PRO: the MAP-400 preset ends at
-400, matching the 400 kPa datasheet. The guide labels the wizard field [bar]; how the wizard converts the
-file's kPa for display (fixed or by project unit setting) is not documented.
+How presets are used on EMU PRO: the client's table context menu has `Run temperature sensor wizard`, which builds a
+calibration table from a predefined sensor [pdf: guide p23]. On EMU PRO the temperature wizard takes a pull-up value
+`Rx value (pullup) [Ohms]` and three points `Temperature point # [°C]` / `Sensor R # [Ohms]`; the pressure wizard takes
+two points `Voltage # [V]` / `Pressure # [bar]` [pdf: guide p26, p27]. So the `value#` numbers of temperature presets
+are ohms. Pressure preset `value#` numbers are kPa on EMU PRO: the MAP-400 preset ends at 400, matching the 400 kPa
+datasheet. The guide labels the wizard field [bar]; how the wizard converts the file's kPa for display (fixed or by
+project unit setting) is not documented.
 
 Preset attributes on EMU PRO: `voltage1`, `value1`, `voltage2`, `value2`, `type` = `gauge` or `absolute`
 [client: Xml/PRO/sensors.xml].
@@ -203,7 +203,7 @@ temperatures and compare with the table.
 
 Source for this section: [pdf: exhaust-temp p1, p2] unless marked.
 
-- The probe is a type K thermocouple. Extension from probe to the device must be K-type thermocouple cable,
+- The probe is a type K thermocouple. The extension from the probe to the device must be K-type thermocouple cable,
   or accuracy is lost.
 - Wire colours by standard:
 
@@ -214,8 +214,8 @@ Source for this section: [pdf: exhaust-temp p1, p2] unless marked.
 
 - ECUMaster's own probes use green for + and white for - [pdf: egt-can p3].
 - Mounting (drawing): M10x1 fitting; the drawing marks Min 20 mm between the fitting nut and the
-  probe-to-cable transition. Standard installation puts the tip in the centre of the pipe; turbocharged,
-  supercharged and nitromethane engines: tip no more than 6 mm into the pipe. Fit close to the exhaust ports.
+  probe-to-cable transition. Standard installation puts the tip in the centre of the pipe; on turbocharged,
+  supercharged and nitromethane engines the tip goes no more than 6 mm into the pipe. Fit close to the exhaust ports.
 - Probe range, response time and sheath diameter: not documented.
 - On EMU Black: EGT #1 to B2, EGT #2 to B15, both negatives to sensor ground B38 or B39. On EMU Classic: EGT #1
   to B1, EGT #2 to B9, negatives to B18.
@@ -276,7 +276,7 @@ receiving input. CAN frame layout: [shared-can-modules.md](shared-can-modules.md
 ## 9. Flaws to look for
 
 - A pressure input with the 5 Bar Sensor used for oil or fuel reads about 100 kPa with the engine off: the
-  sensor is absolute (section 3). Protection thresholds set as gauge values are then off by atmospheric.
+  sensor is absolute (section 3). Protection thresholds set as gauge values are then off by atmospheric pressure.
 - `ECUMASTER/WHP 7 BAR` or `10 BAR` (gauge) preset applied to a 5 Bar Sensor, or the 5 bar preset on a gauge
   sensor: the 0.5 V point means 0 kPa in both, but one is absolute and one gauge (sections 3, 4).
 - MAP-400 calibration whose 0.2 V / 4.8 V points are not 20 / 400 kPa, in a project made before EMU PRO

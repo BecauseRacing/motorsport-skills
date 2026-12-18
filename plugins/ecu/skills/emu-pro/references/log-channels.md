@@ -38,8 +38,8 @@ Raw log sample files were not available; names, units and scaling are from the d
   `°ATDC` and `°RTD` in "Ignition retard" [client: Xml/PRO/Units/units0_261_05.xml]: a positive `°ADV` correction
   adds advance (see [ignition.md](ignition.md) section 1).
 - `Hz` is the `freq` default (for a table auto-channel such as `ignition/angle/base` it is `channelFreq`); `-` means
-  no `freq` attribute; `min` is `minFreq`. A project can change `Hz`;
-  the `<channel id base custom>` rows of the project hold the rate in use [maps: Camaro Gen6 LT1/LT4].
+  no `freq` attribute; `min` is `minFreq`. A project can change `Hz`; the `<channel id base custom>` rows of the
+  project hold the rate in use [maps: Camaro Gen6 LT1/LT4].
 - State and flag channels give the raw number in the log; section 4 maps number to text. Flag channels
   ("bit numbers") count the bit position, and several bits can be set at once [enum: eFuelCutSource].
   That the number is a bit position is read from `bitfield="1"` in the paramlist; ordering of bits in the
@@ -58,7 +58,7 @@ Raw log sample files were not available; names, units and scaling are from the d
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `<channel>` | 60 | 14 | 7 | 37 | 14 | 14 | 26 | 49 | 3 | 0 | 0 |
 
-- Expanded with `count`, struct templates and table auto-channels the tree has far more ids than `<channel>` elements;
+- Expanded with `count`, struct templates and table auto-channels, the tree has far more ids than `<channel>` elements;
   the default log preset lists 1536, in 22 groups: fuel 218, sensors 292, resources 128, drivetrain 118,
   switches 117, ecu 92, outputs 82, sport 72, boost 56, knock 47, engine 44, tractionCtrl 40, dbw 36,
   vvt 35, logger 29, idle 28, vehicle 18, trigger 25, ignition 37, cranking 8, overrun 6, communication 8
@@ -67,8 +67,8 @@ Raw log sample files were not available; names, units and scaling are from the d
 - User channels from the Project Tree (Numbers, Logical Functions, CAN receive channels, Tables) are logged
   too; 200 8-bit, 100 16-bit and 20 32-bit user channels are allowed: the definition has `unified8Channels$` count
   200 and firmware 111.0 raised 8-bit from 100 to 200 [def: custom/unified8Channels$] [pdf: changelog p28]; the
-  guide page still says 100 [pdf: guide p69]. The status bar shows the live limits. Their names exist only in the project; they appear as
-  `custom/...` ids.
+  guide page still says 100 [pdf: guide p69]. The status bar shows the live limits. User channel names exist only in
+  the project; they appear as `custom/...` ids.
 - To list or look up any other id: `emupro_project.py explain <id>` with `--client DIR`, which reports what the
   definition XML says about that id (name, unit, divider, enum text). The same path is the id used in the log
   preset and in `[def: ...]` markers.
@@ -323,9 +323,9 @@ Raw log sample files were not available; names, units and scaling are from the d
 
 ## 4. Enum and flag decoding
 
-Option number = text, copied from `Xml/PRO/Log/log0_261_05.xml`. `gearbox/state` (`eGearboxState`, 122
+Option number = text, copied from `Xml/PRO/Log/log0_261_05.xml`. For `gearbox/state` (`eGearboxState`, 122
 entries) and the other enums not listed here (`eAllCylinders`: bit n is cylinder n+1; `eGear`: -3 Unknown, -2 Park,
--1 Reverse, 0 Neutral, 1 to 10 the gear [enum: eGear]): `emupro_project.py explain <id>`.
+-1 Reverse, 0 Neutral, 1 to 10 the gear [enum: eGear]), run `emupro_project.py explain <id>`.
 
 - [enum: eEngineState] (u8): 0=Inactive; 1=Cranking; 2=Running
 - [enum: eSyncState] (u8): 0=No sync; 1=Skipping time; 2=Skipping impulses; 3=Searching; 4=Primary synced; 5=Synced
@@ -430,7 +430,7 @@ entries) and the other enums not listed here (`eAllCylinders`: bit n is cylinder
   is "Suspended: Fuel film active", not an error) [enum: eShortTermFuelTrimState].
 - Lambda error read while `fuel/shortTermTrim/state1` is below 0 (Blocked or Suspended) or 0 (Disabled): the
   short term trim is not correcting at that moment [enum: eShortTermFuelTrimState].
-- Knock judged on `knock/levelMax` alone: the scale is x100/1024, so a raw 1024 is 100 %; the retard actually
+- Knock judged on `knock/levelMax` alone: the scale is x100/1024, so a raw 1024 is 100 %; the retard
   applied is `knock/action/retardMax` in `°RTD` [def: knock/levelMax] [def: knock/action/retardMax].
 - `fuel/cutSource` is a bit field: several sources can be set in one sample, so a plain equality test on the
   number misses combinations [enum: eFuelCutSource].

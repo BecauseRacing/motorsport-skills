@@ -43,8 +43,8 @@ below are displayed values. Array ids: the definition has `dbw/throttles` (2 ite
   current 7 A, short, overcurrent and overtemperature protection, configurable current limit [pdf: pinout8 p3]
   [pdf: pinout16 p3].
 - Current limit is set per bridge in `resources/hbridges/currentLimit` [enum: eHbridgeMaxCurrent]: 0 = 1.5A,
-  1 = 4.0A, 2 = 6.6A (default), 3 = 8.6A [def: resources/hbridges/currentLimit]. Over the limit for more than
-  11 µs the low side switches high; it reconnects after the current falls and 100 µs passed. The limit works
+  1 = 4.0A, 2 = 6.6A (default), 3 = 8.6A [def: resources/hbridges/currentLimit]. If the current stays over the limit for
+  more than 11 µs, the low side switches high; it reconnects once the current falls and 100 µs have passed. The limit works
   only in full bridge use [help: resources#hbridges0/currentLimit]. Before 115.0 the limit was always 6.6A
   [pdf: changelog p26]. Base maps hold 8.6A on the throttle bridge (H-bridge 1) in B48, LT1, LT4 and Mini,
   6.6A in B58TU [maps: BMW B48B20A, BMW B58TU, LT1_Base_v1.3, Mini R56 N14].
@@ -76,10 +76,10 @@ the throttle through the external module (output 102) [maps: BMW S54B32]. The ma
 | H-Bridge state (channel) | Out A fault, Out B fault, Overcurrent error, Overtemperature error, Communication error, Configuration error [enum: eDualHBridgeState] | |
 
 - The help describes these only as "a variable" [help: dbw#throttles0/dualHBridgeCanId]. From the module
-  manual: EMU PRO sends a signed duty in word W1, -4095 to 4095 = -100 to 100%; the module default CAN Input ID
-  is 0x774 and CAN ID 0x770, and EMU PRO must be set to the same values; with CAN timeout 0.5 s and mode
-  "Disable outputs" the motor stops and the spring returns the throttle if frames stop; wrong direction is
-  fixed with Invert motor direction [pdf: hbridge p29, p30]. Two throttles share one module and one frame:
+  manual: EMU PRO sends a signed duty in word W1, -4095 to 4095 = -100 to 100%. The module default CAN Input
+  ID is 0x774 and CAN ID 0x770; EMU PRO must be set to the same values. With CAN timeout 0.5 s and mode
+  "Disable outputs", the motor stops and the spring returns the throttle if frames stop. Invert motor
+  direction fixes a wrong direction [pdf: hbridge p29, p30]. Two throttles share one module and one frame:
   throttle 1 in W1 on H-Bridge 1, throttle 2 in W2 on H-Bridge 2; both bridges can be paired for one high
   current throttle with no EMU PRO change [pdf: hbridge p31, p32, p33]. Module rating: 10 A continuous, 30 A
   peak [pdf: hbridge p4].
@@ -194,8 +194,8 @@ Tools / DBW Tuner. Calibrates TPS voltages and the H-bridge control parameters, 
 From the help schematic [help: dbw#target]:
 
 1. Source (`dbw/target/source`) [enum: eDbwTargetSource]: 0 Accelerator translation, 1 Accelerator blend
-   after idle, 2 Idle control, 3 Cranking idle air flow, 4 Anti-lag, 5 Cruise Control, 6 Overrun. Another
-   strategy that owns the target makes the translation table ignored [help: dbw#target/source].
+   after idle, 2 Idle control, 3 Cranking idle air flow, 4 Anti-lag, 5 Cruise Control, 6 Overrun. When another
+   strategy owns the target, the translation table is ignored [help: dbw#target/source].
 2. Limits, lowest wins: RPM limiter, launch control, rolling launch control, max speed limiter, pit limiter.
 3. Corrections, multiplied: traction control, gear shift (blip). Bits of `dbw/target/corrections`
    [enum: eDbwTargetCorrections]; 0 Launch control, 1 Max speed limiter, 2 Pit limiter, 3 Gear shift,
@@ -269,8 +269,8 @@ PID output, corrected for battery voltage [help: dbw#throttles0/dc].
   (`Switches / Vehicle / brakeActive`) on for more than 500 ms disables DBW and cuts fuel; cleared after 10 s
   without brake and with the target below the threshold [help: dbw#disableBrakeCheck]. B48, LT1, LT4 and
   Mini maps set `disableBrakeCheck` = 1 (check off) [maps: BMW B48B20A, LT1_Base_v1.3, Mini R56 N14].
-- Target keeping: triggers only when the target is lower than the throttle position (throttle more open than
-  commanded) (99.0) [pdf: changelog p40]; not raised when DBW is already disabled by another error (222.0)
+- Target keeping: since 99.0 it triggers only when the target is lower than the throttle position (throttle
+  more open than commanded) [pdf: changelog p40]; not raised when DBW is already disabled by another error (222.0)
   [pdf: changelog p16]. Its error size and time are not documented.
 - Fuel cut source bit 4 "DBW safety check" shows a DBW-caused cut [enum: eFuelCutSource]. Check light source 7
   "Throttle", switchable by `engine/checkLightThrottle` (default on) [enum: eCheckLightSource]
@@ -296,7 +296,7 @@ PID output, corrected for battery voltage [help: dbw#throttles0/dc].
 - APS or TPS calibration voltages at or outside the valid window, or valid window opened to 0 to 5 V.
 - Accelerator translation not monotonic, or with a high value at 0% pedal fighting idle (section 7).
 - Rate max Opening above the throttle body's mechanical speed [help: dbw#target/rateMax].
-- Brake check disabled with no other overlap protection.
+- Brake check disabled with no other brake/throttle overlap protection.
 - H-bridge current limit below the throttle's need: "Could not reach DBW Target", Current limit bit set.
 - Same H-bridge assigned to DBW and to VVT, EWG or idle stepper ("resource is duplicated").
 - External Dual H-Bridge with EMU PRO Input ID 0x773 and module 0x774: no motor drive (section 1).

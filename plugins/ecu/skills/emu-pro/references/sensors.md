@@ -53,7 +53,7 @@ CAN modules: [shared-sensors.md](shared-sensors.md).
   (MAP, baro, precise types) or kPa x 1 (plain gauge types) or bar x 10 (high pressure). A project stores them as
   `<table id="calibration"><x size= channel="sensors/<id>/voltage" data=...><v data=...>`. [maps: Camaro Gen6 LT1 LT4]
 - Table unit `!kPa` is a hidden-pressure unit (imperial `!psi`) used for calibration and fail-safe numbers of pressure
-  sensors. Whether the number is absolute or gauge follows `sensorType` is not documented [assumed]; test: change
+  sensors. That the number is absolute or gauge according to `sensorType` is not documented [assumed]; to test, change
   Sensor type and watch the Absolute and Gauge channels. [client: Xml/PRO/Units/units0_261_05.xml]
 - Display and files differ by `divider`: raw = displayed x divider (CLT fail-safe raw 200 is 20.0 C).
   [def: sensors/clt/failSafe], [maps: Camaro Gen6 LT1 LT4]
@@ -68,7 +68,7 @@ CAN modules: [shared-sensors.md](shared-sensors.md).
   [hardware.md](hardware.md) section 5. [pdf: pinout16 p2]
 - With a pull-up input a cold NTC thermistor reads a high voltage. The Camaro CLT table runs 150 C at 0.105 V to -40 C
   at 4.89 V on Analog 11 (2k2 input). [maps: Camaro Gen6 LT1 LT4]
-- Wizard: right-click the top row of a 2D table, "Run temperature sensor wizard" (also for pressure). Temperature (NTC
+- Wizard: right-click the top row of a 2D table and choose "Run temperature sensor wizard" (also for pressure). Temperature (NTC
   types): predefined sensor, `Rx value (pullup)` in ohms, "Use table best fit for a sensor", number of X cells, three
   points of temperature and resistance. Pressure (linear types): predefined sensor and two voltage and pressure
   points. The generated table replaces the calibration; the wizard needs the real pull-up of the chosen input.
@@ -100,8 +100,8 @@ CAN modules: [shared-sensors.md](shared-sensors.md).
 - Predefined MAF: BOSCH 0 281 002 421, 20 hexadecimal values (C12 9C4 7A8 5DC ...). Units and axis are not documented.
   The same file also holds the injector (127) and coil (14) presets, covered by the fuel and ignition references.
   [client: Xml/PRO/sensors.xml]
-- Change log entries fixed the MAP-400 calibration (client 230.5.1) and extended the Bosch NTC M12 usable
-  temperature in the wizard.
+- Change log entries fixed the MAP-400 calibration (client 230.5.1) and extended the usable temperature of the Bosch
+  NTC M12 in the wizard.
   [pdf: changelog p9], [pdf: changelog p4]
 
 ## 3. Temperature sensors
@@ -123,7 +123,7 @@ CAN modules: [shared-sensors.md](shared-sensors.md).
   width 2 by default (the client wizard widens it; the Camaro base map CLT table has 27 points). The Thermocouple K
   source needs a precision analog input (`precAnalogInput`) and no table. [def: sensors/clt/calibration],
   [maps: Camaro Gen6 LT1 LT4]
-- The flex fuel sensor's fuel temperature is not copied to the fuel temperature sensor automatically; choose the "Flex
+- The flex fuel sensor's fuel temperature is not copied automatically to the fuel temperature sensor; choose the "Flex
   fuel sensor" source there. [help: sensors#flexFuel/fuelTemperature]
 - IAT fed from a thermocouple, CAN or SENT is allowed (source 7 and 5); the oil temperature sensor on a digital PULS
   or TOLS signal uses a digital input. [def: sensors/oilTemp/digitalInput]
@@ -206,13 +206,14 @@ CAN modules: [shared-sensors.md](shared-sensors.md).
 - The PRO has no SENT pins. A GDI Driver receives SENT and forwards it over CAN (hardware.md section 6). Enable it in
   `communication/sentOverCAN` (`sent12Enable`, `sent34Enable`, CAN IDs, `canDriverOutBaseId`). [pdf: gdi-driver p20]
 - Input choices (`eSENTInputIdx`): SENT 1 to 4 Channel A = 81 to 84, Channel B = 85 to 88. Source "Voltage over SENT"
-  (5) is available on temperature, pressure, accelerator, throttle and (since 226.0) position sensors; the sensor
-  then asks for the channel,
-  and calibration X is the SENT value shown as a voltage on the 0 to 5 V scale [assumed 12 bit].
+  (5) is available on temperature, pressure, accelerator, throttle and (since 226.0) position sensors. The sensor
+  then asks for the channel, and calibration X is the SENT value shown as a voltage on the 0 to 5 V scale
+  [assumed 12 bit].
   [enum: eSENTInputIdx], [pdf: gdi-driver p21], [pdf: changelog p13]
 - Format (`eSentMsgFormat`, array `resources/sent`, item `format`): "Single sensor" 0, "Dual sensor 12/12 bit" 1,
-  "Single secure" 2, one format for the whole interface. Identify: channel 2 with data means Dual; channel 2 a
-  saw-tooth counter means Single secure, and if `diagnostics` says "Error: SENT 6th nibble wrong" use Single sensor.
+  "Single secure" 2, one format for the whole interface. To identify the format: data on channel 2 means Dual; a
+  saw-tooth counter on channel 2 means Single secure; if `diagnostics` says "Error: SENT 6th nibble wrong", use Single
+  sensor.
   [pdf: gdi-driver p21-22], [enum: eSentMsgFormat]
 - Diagnostics (`eSentInterfaceDiag`): OK 1, Disabled 0, No data -1, "Error: CAN communication timeout" -2, "Error:
   SENT frames timeout" -3, "Error: SENT secure counter wrong" -4, "Error: SENT 6th nibble wrong" -5. Counters

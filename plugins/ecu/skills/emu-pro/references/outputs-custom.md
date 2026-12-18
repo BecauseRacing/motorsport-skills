@@ -98,7 +98,7 @@ All in scope `outputs` unless noted. "Out" is the list used. State channels are 
 | Coolant fans (`coolantFan`, 2 items) | Std CAN, PWM CAN | modes Disabled, On/Off, PWM, 2-speed |
 | Tacho (`tacho`), Speedometer (`speedometer`) | PWM | frequency per rpm or per speed |
 | Alternator (`alternator`) | PWM CAN LIN | voltage target table, PID, LIN models |
-| Shift light (`shiftLight`) | Std CAN CSB | RPM per gear |
+| Shift light (`shiftLight`) | Std CAN CSB | rpm per gear |
 | Water pump (`waterPump`), Wipers (`wipers`) | LIN | LIN only |
 | Thermostat (`thermostat`) | PWM or H-bridge | electronic thermostat, PID |
 | Oil pressure regulator (`oilPressRegulator`) | Std (binary), PWM | on/off, PWM open or closed loop |
@@ -134,8 +134,7 @@ stays on until the engine runs or the timeout ends. [def: outputs/starterRelay],
   (kPa g, raw 0 to 250, divider 0.2, default 60 = 300 kPa g) so priming runs only when fuel pressure is below the threshold.
   Priming exists when an output is set or a CAN pump type is chosen.
 - PWM: `freq` 10 to 2000 Hz default 100 (shown when output is not CAN, mode is not On/Off and the CAN type is not GM duty
-  cycle based); `dcBase` table
-  (u16, divider 10, default 1000 = 100 %);
+  cycle based); `dcBase` table (u16, divider 10, default 1000 = 100 %);
   `dcMin` raw 20 (10 %), `dcMax` raw 180 (90 %), `dcPriming` raw 20 (10 %), `dcEngineOff` raw 20 (10 %), all divider 2 (raw 200
   = 100 %); `dc` channel. The axis of `dcBase` is not set in the definition or the help; the S54 map uses `fuel/volumetricFlow`.
   [enum: eFuelPumpMode], [maps: BMW S54B32]
@@ -160,8 +159,7 @@ Help: active when the engine is not running and the conditions are met. [def: ou
   source. PWM duty `dcBase` is a table on the temperature error (axis -1, 0, 1, 2, 5, 10 degC), `dcMin` and `dcMax` divider 2.
 - Activation group: `tempTargetErrorMin` (default -10 degC, PWM mode only, not for open loop), `vssMax` (default 100 km/h, max raised
   to 500 in a later release), `inactiveWhenEngineOff` (0), `activateWhenEngineOffCooling` (1) with
-  `engineOffCoolingDcMin` (raw 40 = 20 %) and slow
-  or fast, `inactiveWhenCranking` (1), `useCustomChannel` with `deactivationChannel` (non-zero turns the fan off),
+  `engineOffCoolingDcMin` (raw 40 = 20 %) and slow or fast, `inactiveWhenCranking` (1), `useCustomChannel` with `deactivationChannel` (non-zero turns the fan off),
   `activateWhenACActive` (1) with `acActiveDcMin` (raw 40 = 20 %) and slow or fast, `engageDelay` (On/Off and 2-speed, raw 125 divider 0.5 = 250 ms),
   `activateWhenSensorError` (1), `criticalCltTemp` (default 110 degC). Open loop in On/Off and 2-speed adds `openLoopActivationChannel` (and a
   slow one): active when non-zero. [def: struct eCoolantFan], [enum: eCoolantFanSlowFast], [help: outputs#coolantFan0/tempTarget],
@@ -171,7 +169,7 @@ Help: active when the engine is not running and the conditions are met. [def: ou
 2, External module control 3); `state` (eAcState: -8 Recovery delay, -7 Coolant temperature high, -6 Throttle position high,
 -5 Pressure high, -4 Pressure low, -3 RPM high, -2 RPM low, -1 Evaporator temp. cycling switch active, 0 Inactive, 1 Active
 clutch engage delay, 2 Active). Clutch: output, invert, `clutchEngageDelay` (raw 125 divider 0.5 = 250 ms). Activation defaults (all
-must hold for the compressor to engage [help: vehicle#ac/Groupactivation]): RPM 500 to 5000, pressure 300 to 2000 kPa (not
+must hold for the compressor to engage [help: vehicle#ac/Groupactivation]): rpm 500 to 5000, pressure 300 to 2000 kPa (not
 gauge) with 500 kPa hysteresis, throttle max 70 %, coolant max 115 degC, recovery delay 2.0 s (raw 20, divider 10).
 `requestedFanSpeed` channel (u8, divider 2) is the fan demand for a PWM fan: 0 % at `pressureMin`, rising linearly to
 100 % at `pressureMax`. Activation switch and evaporator cycling switch are in section 7. [def: vehicle/ac], [enum: eAcMode],
@@ -211,9 +209,8 @@ with activation channel `engine/checkLight`. [def: engine/checkLight], [enum: eC
 - Thermostat (`thermostat`, `enable` bool): `state` (eThermostatState: -3 Error above CLT limit, -2 position sensor failure,
   -1 CLT sensor failure, 0 Inactive, 1 Warmup, 2 Normal operation, 3 Engine off cooling), `posTarget` channel. Actuator: output
   type `ePwmOutType` Full H-bridge = 0 or Single output = 1 (experimental), `output`, `syncedOutput`, `deadband` (raw
-  5, divider 10 = 0.5 %), `dc` with `dcMin` -100, `dcMax` 100, `dcRateMax` 2000 %/s, `freq` 10 to 8000 Hz default
-  2000, PID P 1000 and
-  I 500 (divider 100), D 0, integral limit raw 750. Warmup: `warmupPosition` table, `warmupMaxTemp` 70 degC, hysteresis 5.0 degC.
+  5, divider 10 = 0.5 %), `dc` with `dcMin` -100, `dcMax` 100, `dcRateMax` 2000 %/s, `freq` 10 to 8000 Hz default 2000,
+  PID P 1000 and I 500 (divider 100), D 0, integral limit raw 750. Warmup: `warmupPosition` table, `warmupMaxTemp` 70 degC, hysteresis 5.0 degC.
   Normal: `tempTarget` table, `minCoolingPos` 0, `maxCoolingPos` 100, PID P 100, I 100 (divider 100), deadband. Engine off:
   `engineOffPosition`, `engineOffMinTemp` 70. Fail safe: `failSafeMaxTemp` 120 degC, `failSafePosition` (0 or 100), timeout
   5 s. Help: BMW B48/B58 0 % = minimum cooling, 100 % = maximum; VW EA888 0 % = maximum cooling, 63 % = minimum, 63 to 100 %
@@ -223,8 +220,7 @@ with activation channel `engine/checkLight`. [def: engine/checkLight], [enum: eC
   (eOilPressRegState: -3 Blocked afterstart delay, -2 Blocked engine not running, -1 PWM open loop sensor error, 0 Disabled, 1
   On/off inactive, 2 On/off active, 3 PWM open loop, 4 PWM closed loop), `afterstartDelay` (raw 10, divider 10 = 1 s),
   `outputBinary` (std list) or `outputPWM`, `activation` table (0 or 1), `pressureTarget` table (kPa g, u8 with
-  multiplier 10, default raw 50; display value not documented),
-  `frequency` (0 to 2000 Hz, default 150), duty `dutyCycleBase`, `dutyCycleMin` 10 and `dutyCycleMax` 90 (%), PID P 100 and I 200 (divider
+  multiplier 10, default raw 50; display value not documented), `frequency` (0 to 2000 Hz, default 150), duty `dutyCycleBase`, `dutyCycleMin` 10 and `dutyCycleMax` 90 (%), PID P 100 and I 200 (divider
   1000), `invertCtrl`, out min and max, integral limit 50. The Corvette LT1 map uses mode On/Off on output 33
   (Auxiliary 7). [def: outputs/oilPressRegulator], [enum: eOilPressRegMode], [enum: eOilPressRegState], [maps:
   Corvette C7 LT1 LT4]
@@ -232,8 +228,7 @@ with activation channel `engine/checkLight`. [def: engine/checkLight], [enum: eC
 ## 6. Custom outputs A to J, custom DC motor, custom stepper
 
 - Ten user outputs (struct `eCustomOutput`; A to E at first, F to J added in a later release). Fields: `name`
-  (string10), `output` (std CSB
-  list), `mode` (On/Off 0, PWM 1, Frequency 2), `activationChannel` (any channel, including Project Tree elements), `state`
+  (string10), `output` (std CSB list), `mode` (On/Off 0, PWM 1, Frequency 2), `activationChannel` (any channel, including Project Tree elements), `state`
   channel. For PWM: `pwmFreq` u16 16 to 2000 Hz default 100, `pwmDcBase` table (u12, divider 10, default 1000 = 100 %), `pwmDcMin`
   0 and `pwmDcMax` 100 (%), `pwmDcInactive` (divider 10, default 0), `pwmDC` channel. For Frequency: table `outFreq` (u16 Hz,
   10 to 8000, default 100). [def: struct eCustomOutput], [enum: eCustomOutputType], [pdf: changelog p32]
@@ -245,16 +240,14 @@ with activation channel `engine/checkLight`. [def: engine/checkLight], [enum: eC
   channels of custom outputs were removed; an activation channel for the frequency mode was fixed in 261.5. [pdf: changelog p12],
   [pdf: changelog p4], [pdf: changelog p11], [pdf: changelog p1]
 - Custom DC motor (`customDcMotor`): `enable`, `type` (Without return spring 0, With return spring 1), H-bridge
-  `output`, `syncedOutput`
-  (only when output is H-bridge 1), `invertOutput`, `positionTarget` table (u12 %, default 0), `deadband` (raw 5,
-  divider 10 = 0.5 %), `baseDC` table
-  (type 1 only), `dc` with min -100, max 100, `dcRateMax` 2000 %/s, `freq` 10 to 8000 Hz default 2000, PID P 1000 I 500 D 0 and
+  `output`, `syncedOutput` (only when output is H-bridge 1), `invertOutput`, `positionTarget` table (u12 %, default 0),
+  `deadband` (raw 5, divider 10 = 0.5 %), `baseDC` table (type 1 only), `dc` with min -100, max 100, `dcRateMax` 2000 %/s, `freq` 10 to 8000 Hz default 2000, PID P 1000 I 500 D 0 and
   integral limit. [def: outputs/customDcMotor], [enum: eDCActuatorType]
 - Custom stepper (`customStepperMotor`): `enable`, `configuration` (struct `eStepperMotor`: mode Open loop 0, Closed loop 1;
   winding 1 and 2 H-bridge outputs, invert per winding), `positionTarget` table, `positionPercent`, `positionSteps`, `deadband`
   (closed loop). Struct also holds `stepsCount` (default 300, 1 to 10000, open loop), `stepFreq` (`eStepperFreq`: 500, 250, 170,
-  125, 100, 70, 50, 35, 25, 20, 15, 10 Hz), `pwmHoldFreq` (default 2000 Hz) and `pwmHoldDC` (raw 20, divider 2 = 10
-  %). [def: outputs/customStepperMotor], [enum: eStepperMode], [enum: eStepperFreq], [def: struct eStepperMotor],
+  125, 100, 70, 50, 35, 25, 20, 15, 10 Hz), `pwmHoldFreq` (default 2000 Hz) and `pwmHoldDC` (raw 20, divider 2 =
+  10 %). [def: outputs/customStepperMotor], [enum: eStepperMode], [enum: eStepperFreq], [def: struct eStepperMotor],
   [pdf: changelog p18]
 
 ## 7. Switches
@@ -271,18 +264,15 @@ The help: position can come from analog inputs, digital inputs, CAN data or any 
 - Input switches: inputs 1 to 10 are digital (Activation: Active low 0, Active high 1; latching adds Toggle on rising 2 and
   Toggle on falling 3), higher indices are analog with threshold (raw 0 to 4095, divider 819 = 5.0 V; default 2048 = 2.5 V)
   and hysteresis (default 410 = 0.5 V). For CAN I/O inputs the definition splits at 60, although CAN I/O Switch 1 to 8
-  are 55 to 62, so Switch 7 and 8 take the analog
-  branch of the rules. Voltage-range type switches add Activation
+  are 55 to 62, so Switch 7 and 8 take the analog branch of the rules. Voltage-range type switches add Activation
   "Voltage range" = 2 with range min 3276 (4.0 V) and max 3685 (4.5 V) by default. Debounce: u8 raw 0 to 250, divider 0.5
   (default 5 = 10 ms). Custom channel: Active low = 1 when the channel is 0; Active high = 1 when it is above 0. [def:
   struct eSwitchNoSensorVoltageRange], [enum: eActiveHighLowLatching], [help: switches#brakeActive/activeHighLow]
-- Vehicle group (switches, with pressure or position fallbacks): Accelerator kickdown (threshold 90 %, hysteresis 20 after
+- Vehicle group (switches, with pressure or position fallbacks): Accelerator kickdown (threshold 90 %, hysteresis raw 20,
   divider 10 = 2 %), Air conditioning evaporator temperature cycling, Brake active (pressure average threshold 1000 kPa g,
   hysteresis 100), Clutch disengaged, Handbrake active, Neutral gear engaged, Oil level low (extra `vssMax` default 5
-  km/h; debounce raw
-  0 to 1500, divider 0.5, i.e. up to 3000 ms), Oil pressure low (500 kPa g, hysteresis 50), Power steering active,
-  Reverse gear engaged, Switched VVT oil pressure
-  low. Driver group, latching type (Activation adds Toggle modes, a Pressed channel and an Indicator output): Air conditioning,
+  km/h; debounce raw 0 to 1500, divider 0.5, so up to 3000 ms), Oil pressure low (500 kPa g, hysteresis 50), Power
+  steering active, Reverse gear engaged, Switched VVT oil pressure low. Driver group, latching type (Activation adds Toggle modes, a Pressed channel and an Indicator output): Air conditioning,
   Anti-lag system, Launch control, Nitrous, Pit limiter, Sport 1 and Sport 2 mode activation, Traction control off, ESP off.
   Voltage-range type: cruise control Set, Resume, Cancel, Disable, Speed plus, Speed minus, Neutral request, Reverse request,
   Paddles up and down, Rolling launch control Activation, Target plus, Target minus. Start engine is a plain switch, Stop
@@ -329,7 +319,7 @@ The help: position can come from analog inputs, digital inputs, CAN data or any 
 - Groups only organise the tree (name, expanded flag). Names of elements count against the shared memory. [pdf: guide p69]
 - Limits (status bar): shared memory (tables, user tables, logical functions, Numbers, CAN channels, names); 8-bit channels,
   16-bit channels, 32-bit channels; 20 CAN rx IDs. Logical functions are 8-bit; Numbers and rx channels use the slot their type
-  needs. The guide says 100 of 8-bit, the definition has `unified8Channels$` count 200, `unified16Channels$` 100,
+  needs. The guide says 100 8-bit channels, the definition has `unified8Channels$` count 200, `unified16Channels$` 100,
   `unified32Channels$` 20, and the 111.0 changelog says 200 (increased from 100); trust 200. [pdf: guide p69],
   [def: custom/unified8Channels$], [pdf: changelog p28]
 - Quotas in the definition: `variableQuota` 5K768, `uberBufferQuota` 23K768, `uberBufferUserLimit` 11K240 (earlier families:
@@ -377,8 +367,8 @@ goes (`1`, `819`) is a constant. [maps: BMW S65B40], [maps: Camaro Gen6 LT1 LT4]
 - An output used by two functions, or an ignition or A-side H-bridge output given to a PWM function. [enum: ePwmOutputIdx]
 - Fuel pump or fan duty written as a raw value: `dcMax` 190 (S54 map) means 95 %, not 190 %; raw 200 is 100 %. [maps: BMW S54B32]
 - Fuel pump priming time raw 10 = 1.0 s; `primingPressMax` raw 60 = 300 kPa g. [def: outputs/fuelPump/primingTime]
-- Fan `engageDelay` raw 125 is 250 ms; `vssMax` below real road speed stops the fan; `inactiveWhenCranking` left on with a hot
-  restart expectation. [def: struct eCoolantFan]
+- Fan `engageDelay` raw 125 is 250 ms; `vssMax` below real road speed stops the fan; `inactiveWhenCranking` left on when the fan
+  should run on a hot restart. [def: struct eCoolantFan]
 - Fan control source Radiator coolant temperature or Oil temperature without the matching sensor. [enum: eCoolantFanControlSource]
 - A PWM fan with `controlSource` Custom (open loop): the definition shows no activation channel for that mode. [def: struct eCoolantFan]
 - Custom output frequency mode on an H-bridge A output (On/Off only). [def: struct eCustomOutput]

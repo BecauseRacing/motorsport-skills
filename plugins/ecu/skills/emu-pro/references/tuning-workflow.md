@@ -77,7 +77,7 @@ via `emupro_project.py explain`, any [assumed] sign); **Next log** (channels, ra
 
 - **Rev limit of a new project**: hard fuel cut at 4000 rpm (`engine/rpmLimiter/hardFuelCutTarget`, no enable
   switch), while the soft target defaults to 5000 rpm warm and its cut, retard and DBW tables to 0 %, 0 deg and
-  100 %: the only rev limit is a full fuel cut at 4000 [def: engine/rpmLimiter] ([protection.md](protection.md) section 3).
+  100 %: the only rev limit is a full fuel cut at 4000 rpm [def: engine/rpmLimiter] ([protection.md](protection.md) section 3).
 - **Rev limiter error sign**: the help writes error = target - RPM [help: engine#rpmLimiter/error]; the definition
   range of `minError` and the base map tables read as RPM - target. A contradiction, not settled: before shaping any
   limiter table, log `engine/rpmLimiter/error` and see whether it turns positive or negative when `engine/rpm`
@@ -145,7 +145,7 @@ VVT comes before VE because cam position changes airflow [assumed]; protections 
 
 ### 1. Project: base map or new project
 - Set: `emupro_basemap.py list`, `rank` with the engine facts, `show` for the description. A base map is one car's
-  settings, not a recommendation ([base-map.md](base-map.md) section 1). Load base map in Connected mode programs the
+  settings, not a recommendation ([base-map.md](base-map.md) section 1). In Connected mode, Load base map programs the
   project and firmware into the ECU and the ticked peripherals (GDI Driver, Gateway Lite); Offline only opens it; kits
   ask for options that add part files [pdf: guide p164-p165]. New project offline: File / Change target device, PRO-8
   or PRO-16 [pdf: guide p8]. Map firmware can predate 261.5 (S54B32: 216.6) ([sources.md](sources.md)).
@@ -155,7 +155,7 @@ VVT comes before VE because cam position changes airflow [assumed]; protections 
 - Set: Tools / Assigned outputs and Assigned inputs against the harness [pdf: guide p167]; `emupro_project.py pins`.
   PRO-16 shared pins: Ignition 11/12 = H-bridge 4A/4B, Digital 9/10 = Analog 19/20 [pdf: pinout16 p7]; crank only on
   Digital 1, MAP only on Analog 1 ([pinouts.md](pinouts.md)). DBW, dual-solenoid VVT, EWG and an idle stepper share the
-  3 (PRO-8) or 4 (PRO-16) H-bridges ([dbw.md](dbw.md) section 1). Coil type (Active or Passive) before any coil is
+  3 (PRO-8) or 4 (PRO-16) H-bridges ([dbw.md](dbw.md) section 1). Set coil type (Active or Passive) before any coil is
   plugged in; Ignition 11 and 12 drive active coils only [pdf: pinout16 p3].
 - Tools / Test outputs, with per-cylinder sequences for injectors and coils [pdf: guide p10].
 - Done: no pin used twice; every injector and coil answers on its own cylinder.
@@ -173,11 +173,11 @@ VVT comes before VE because cam position changes airflow [assumed]; protections 
 ### 4. Pedal and throttle (DBW cars)
 - Set: Throttles type DBW; Main and Check inputs; Output, Output frequency (OEM value), H-bridge current limit and
   Deadband before the DBW Tuner [help: dbw#throttles0/deadband] [pdf: howto-dbw p2-p3]; APS Tuner [pdf: howto-aps p4];
-  DBW Tuner [pdf: howto-dbw p4]. The tuner resets Disable when no RPM: set it again [pdf: howto-dbw p5]. External Dual
+  DBW Tuner [pdf: howto-dbw p4]. The DBW Tuner resets Disable when no RPM: set it again [pdf: howto-dbw p5]. External Dual
   H-Bridge: EMU PRO default Input ID 0x773 against the module's 0x774 ([dbw.md](dbw.md) section 1).
 - Log: `sensors/aps`, `sensors/aps/diagnostics`, `sensors/tps1`, `dbw/target`, `dbw/throttles1/posError`,
   `dbw/throttles1/dc`, `dbw/errorFlags`, `resources/hbridges1/state`.
-- Done: pedal sweep with diagnostics 1 "OK" throughout, `dbw/errorFlags` 0, posError inside the deadband on holds.
+- Done: pedal sweep with diagnostics 1 "OK" throughout, `dbw/errorFlags` 0, posError inside the deadband during holds.
   Pedal translation and rate tables are drivability work for stage 8 onward ([dbw.md](dbw.md) section 7).
 
 ### 5. Trigger and base timing (cranking, fuel off)
@@ -231,7 +231,7 @@ VVT comes before VE because cam position changes airflow [assumed]; protections 
 
 ### 9. VVT
 - Set: cam counts, inputs and edges, actuator type and outputs, frequency, duty range; VVT Tuner with the engine warm
-  at 2000 rpm or more. It drives the full phaser range, so not on an engine where some cam positions can hit the
+  at 2000 rpm or more. It drives the full phaser range, so do not run it on an engine where some cam positions can hit the
   valves [pdf: howto-vvt p5]. Then the target tables in °ADV, exhaust normally negative ([vvt.md](vvt.md) sections 3-7).
   Alternative: hold the cams fixed through stages 10 to 12 and tune VVT afterwards, then repeat VE [assumed].
 - Log at 100 Hz or more: per cam `position`, target, target `source`, `solenoid/dutyCycle`, PID terms [pdf: howto-vvt p6].

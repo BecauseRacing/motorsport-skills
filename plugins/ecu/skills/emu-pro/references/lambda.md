@@ -70,8 +70,8 @@ Hardware: two separate controllers, LSU 4.9 only, on both PRO-8 and PRO-16; heat
 | `heaterKP` / `heaterKI` / `heaterKD` / `heaterILimit` | heater PID (no unit given) | 5 / 20 / 0 / 500 |
 
 [enum: eLambdaControllerHeaterOutputIdx] [def: resources/lambdaControllers/wbHeaterOutput]
-- With `enableHeaterWithoutRPM` off the heater waits for RPM; the help gives no text for it, the behaviour is from
-  the name.
+- With `enableHeaterWithoutRPM` off the heater waits for RPM; the help gives no text for it, so the behaviour is
+  inferred from the name.
 - Channels: `uaVoltage`, `urVoltage` (V), `nernstRi` (Ohm), `nernstTemp` (°C), `heaterState`, `heaterDC` (%, /10),
   `lambda`, `diagnosticFlags`, PID terms [def: resources/lambdaControllers/nernstRi].
 - `heaterState` (`eLambdaHeaterState`): 0 "Off", 1 "Start cond water", 2 "Cond water", 3 "Start ramp up", 4 "Ramp up",
@@ -80,7 +80,7 @@ Hardware: two separate controllers, LSU 4.9 only, on both PRO-8 and PRO-16; heat
 - `diagnosticFlags` (bits, `eLambdaControllerDiagFlags`): 0 VUB_lowVoltage, 1-3 VM short VCC/open/short GND,
   4-6 UN, 7-9 IAIP, 10 Heater_shortVCC, 11 Heater_openLoad, 12 Heater_shortGND [enum: eLambdaControllerDiagFlags].
   Chip state `ecu/lambdaChip1State`: 0 "OK", -1 "SPI error", -2 "Check ID error" [enum: eLambdaChipState].
-- Free-air calibration, a pump-current trim or an LSU 4.9 RCAL setting is not in the definition or help.
+- Neither the definition nor the help has a free-air calibration, a pump-current trim or an LSU 4.9 RCAL setting.
 - The heater PID gains have no help text; leave the defaults unless the heater state hunts.
 
 ## 3. External and CAN sensors, calibration
@@ -98,10 +98,9 @@ Hardware: two separate controllers, LSU 4.9 only, on both PRO-8 and PRO-16; heat
 
 `sensors/cylinderLambda` gives each cylinder a sensor: 0 "None", 1-4 "Lambda 1"-"Lambda 4" [def: sensors/cylinderLambda]
 [enum: eLambdaSensor]. Short term trim has two correction channels; per the VE Tuner how-to, Lambda 1 pairs with
-"Short term trim Correction 1" and Lambda 2 with "Correction 2" [pdf: howto-ve p6]. STT state -17 "Blocked: No lambda
+"Short term trim Correction 1" and Lambda 2 with "Correction 2" [pdf: howto-ve p6]. Short term trim (STT) state -17 "Blocked: No lambda
 assignment" exists [enum: eShortTermFuelTrimState]; that it means no cylinder is assigned to that trim's sensor is
-[assumed] from the name. How sensors 3 and 4 enter the
-trim is not documented. VE banks (`engine/volumetricEff/cylinderBank`) are assigned separately: keep both maps
+[assumed] from the name. How sensors 3 and 4 enter the trim is not documented. VE banks (`engine/volumetricEff/cylinderBank`) are assigned separately: keep both maps
 consistent.
 
 ## 5. Lambda target table and corrections
@@ -127,7 +126,7 @@ consistent.
   [enum: eLambdaTargetCorrectionSource]. That "Minimum" floors the final target is [assumed] from the source name;
   the help gives the table no text. Nitrous "Max lambda target" caps the target while nitrous is active: see
   [motorsport.md](motorsport.md).
-- During cranking `cranking/lambdaTarget` replaces it [help: cranking#lambdaTarget].
+- During cranking `cranking/lambdaTarget` replaces this target [help: cranking#lambdaTarget].
 - The target is a fuel model input in every mode: with trims off, a target change moves fuel open loop.
 
 ## 6. Short term trim
@@ -170,8 +169,8 @@ names, units and ranges are from the definition.
 
 ## 7. Long term trim
 
-- Storage: a correction table the same size as the main VE table, written by the ECU into permanent memory while it
-  runs, built by accumulating a small part of the short term trim over time. It opens only as a panel through F9,
+- Storage: a correction table the same size as the main VE table. The ECU builds it while running by accumulating a
+  small part of the short term trim over time, and writes it into permanent memory. It opens only as a panel through F9,
   search "Long term trim" [help: fuel#fuel]. The table has no entry in the definition XML
   [def: fuel/longTermTrim/enable], and none of the nine projects in the seven base maps contains it [maps: BMW S54B32]
   [maps: Camaro Gen6 LT1 LT4]. Whether a project read from an ECU carries the learned table is not documented:
@@ -252,12 +251,12 @@ For a CSV export without the client, or to check the VE Tuner. The vendor files 
 equation, so most steps are [assumed]; each says what confirms it.
 1. Fuel per cylinder = air mass / (stoich x lambda target), times the percent corrections. Documented: the final
    target with VE, fuel and injector settings sets the pulse width; lower target = more fuel [help: fuel#lambdaTarget]
-   [help: cranking#lambdaTarget]. The inverse proportionality is [assumed]. Test: with trims off, change the target
-   cell by 5 % at a steady point; `fuel/volume` should change by 1/1.05.
+   [help: cranking#lambdaTarget]. The inverse proportionality is [assumed]. Test: with trims off, raise the target
+   cell by 5 % at a steady point; `fuel/volume` should scale by 1/1.05.
 2. Air mass is proportional to VE for load types 0-2; type 3 (MAF) does not use VE [help: engine#efficiencyLoadType].
    VE is a percentage of the standard air mass (100 kPa, 0 °C) [help: engine#efficiencyLoadType]; linearity is
    [assumed]. Test: `engine/intakeAirMass` / `engine/volumetricEff` constant at fixed MAP, charge temp and RPM.
-3. STT and LTT are fuel correction sources 5 and 6 [enum: eFuelCorrectionSource]; their units are % (`correctionN`
+3. STT and long term trim (LTT) are fuel correction sources 5 and 6 [enum: eFuelCorrectionSource]; their units are % (`correctionN`
    /10, `longTermTrim/correction` /100) [def: fuel/shortTermTrim/correction$] [def: fuel/longTermTrim/correction].
    Applying them as factors (1 + STT/100)(1 + LTT/100) is [assumed]; so is the sign (positive adds fuel, section 6).
    If the section 6 test shows a positive trim removes fuel, use (1 - STT/100).
@@ -291,7 +290,7 @@ equation, so most steps are [assumed]; each says what confirms it.
    [help: engine#volumetricEff/bank2Mode]. When per-cylinder trims differ inside one sensor's group, the sensor sees
    their mix; a switched-VVT "Volumetric efficiency adder" (`engine/volumetricEff/correctionsSource` bit 0) is
    in the logged VE [assumed], so exclude those samples or remove the adder before writing the base table.
-- A VE change moves fuel by the same percent (step 1-2 assumption); pulse width moves less because it includes dead
+- A VE change moves fuel by the same percent (the assumption of steps 1-2); pulse width moves less because it includes dead
   time [help: fuel#rail1/Pulsewidth].
 - If the injector data is wrong (dead time, flow, differential pressure), VE absorbs it [help: engine#volumetricEff/base];
   such errors should track pulse width or rail pressure rather than load [assumed].
@@ -327,7 +326,7 @@ equation, so most steps are [assumed]; each says what confirms it.
 - Heater output "None" on an internal controller, or two controllers on one Auxiliary output.
 - `lambdaDelay` flat 500 ms default on an engine whose exhaust flow spans 10-300 g/s: trim oscillates at low flow or
   lags at high flow. Compare with the base map shapes above.
-- STT clamp left at ±10 % while correction sits at 4 "Maximum trim" or 5 "Minimum trim": VE or injector data is off.
+- STT clamp left at ±10 % while the trim state sits at 4 "Maximum trim" or 5 "Minimum trim": VE or injector data is off.
 - STT running during warm-up (`engCoolantTempMin` -100) on a car being VE-tuned: trims absorb warm-up errors.
 - LTT enabled while tuning VE: learned values hide VE errors and are not in the project file; VE Tuner results
   are then biased unless LTT is cleared first.
