@@ -306,6 +306,11 @@ def match_entries(ctx: Ctx, patterns: Iterable[str], kinds=("variable", "array",
         if user:
             pat = "custom/*" if user == "custom" else user
         low = pat.lower()
+        element = array_element(ctx, pat, kinds)
+        if element is not None:
+            if not user or element.user:
+                out.setdefault(element.path, element)
+                continue
         exact = ctx.p.get(pat)
         if exact is not None and (not user or exact.user):
             if exact.kind in kinds:
@@ -357,6 +362,21 @@ def user_hint(ctx: Ctx) -> str:
 
 
 # --------------------------------------------------------------------------- rendering
+
+
+def array_element(ctx: Ctx, pat: str, kinds) -> Optional[ed.Entry]:
+    """'path[n]' naming one element of a scalar array: that element as a variable entry."""
+    m = re.fullmatch(r"(.+)\[(\d+)\]", pat)
+    if not m or "variable" not in kinds:
+        return None
+    arr = ctx.p.get(m.group(1))
+    if arr is None or arr.kind != "array" or arr.items is None:
+        return None
+    n = int(m.group(2))
+    if not 1 <= n <= len(arr.items):
+        print(f"note: {arr.path} has {len(arr.items)} elements, counted from 1; '{pat}' is outside")
+        return None
+    return ed.Entry(path=pat, kind="variable", type=arr.type, value=arr.items[n - 1], user=arr.user)
 
 
 def render_entry(ctx: Ctx, e: ed.Entry, full: bool = True) -> List[str]:
@@ -1262,7 +1282,7 @@ def to_raw(ctx: Ctx, path: str, entry_type: str, value, it: Optional[ed.Item], i
             hits = [o.value for o in plist.options.values() if o.name.lower() == v.lower()] or \
                 [o.value for o in plist.options.values() if o.id and o.id == v]
             if not hits and ed.integer(v) is not None:
-                hits = [int(v)]
+                hits = [ed.integer(v)]
             raw = hits[0] if len(hits) == 1 else None
             if len(hits) > 1:
                 die(f"{path}: '{value}' matches several options of {plist.name}; give the number")
@@ -1506,8 +1526,11 @@ def plan_table(ctx: Ctx, path: str, e: ed.Entry, change: dict, edits, ignore_lim
     if not isinstance(cells, list) or not isinstance(axes, dict):
         die(f"{path}: 'cells' must be a list and 'axis' an object")
     for cell in cells:
-        if not isinstance(cell, dict) or "value" not in cell:
+        if not isinstance(cell, dict) or "value" not in cell or "row" not in cell or "col" not in cell:
             die(f"{path}: each cell needs row, col (and z) and value")
+        unknown = sorted(set(cell) - {"z", "row", "col", "value"})
+        if unknown:
+            die(f"{path}: unknown cell keys {', '.join(unknown)}; a cell takes row, col, z and value")
         z, r, c = (cell_index(path, cell, k) for k in ("z", "row", "col"))
         if not (0 <= z < layers and 0 <= r < rows and 0 <= c < cols):
             die(f"{path}: cell z{z} r{r} c{c} outside {layers}x{rows}x{cols}")

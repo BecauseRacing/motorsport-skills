@@ -543,6 +543,8 @@ class HelperTest(unittest.TestCase):
         from emupro_defs import Option, Paramlist
         pl = Paramlist("x", {0: Option(0, "A"), 2: Option(2, "C")}, bitfield=True)
         self.assertEqual(tool.text_to_value(pl, "A, C"), 5.0)
+        self.assertEqual(tool.text_to_value(pl, "C"), 4.0)  # one flag: its bit value, not the bit number
+        self.assertEqual(tool.text_to_value(pl, "A"), 1.0)
         self.assertTrue(math.isnan(tool.text_to_value(pl, "B")))
 
 

@@ -447,6 +447,34 @@ class ReviewFixesTest(ApplyTest):
         self.assertIn("definition: Xml/PRO/Project/project0_261_05.xml", text)
         self.assertIn("no version attribute; read with project0_261_05.xml", text)
 
+    def test_show_array_element(self):
+        code, out = self.run_tool("show", self.project("el.emupro"), "engine/firingOrder[2]", "engine/firingOrder[9]",
+                                  "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("engine/firingOrder[2]", out)
+        self.assertIn("Cyl 3", out)
+        self.assertNotIn("Cyl 4", out)
+        self.assertIn("engine/firingOrder has 4 elements", out)
+
+    def test_option_as_decimal_text(self):
+        src = self.project("dec.emupro")
+        spec = {"changes": [{"path": "engine/firingOrder[2]", "value": "4.0"}]}
+        code, text = self.run_tool("apply", src, self.changes("dec.json", spec), "-o",
+                                   str(self.dir / "dec-out.emupro"), "--client", self.client)
+        self.assertEqual(code, 0, text)
+        self.assertIn("Cyl 4", text)
+
+    def test_cell_needs_row_and_col(self):
+        src = self.project("rc.emupro")
+        for cell in ({"col": 0, "value": 0.9}, {"row": 0, "value": 0.9}, {"r": 1, "c": 2, "value": 0.9},
+                     {"row": 0, "col": 0, "value": 0.9, "zz": 1}):
+            spec = {"changes": [{"path": "fuel/lambdaTarget/base", "cells": [cell]}]}
+            code, text = self.run_tool("apply", src, self.changes("rc.json", spec), "-o",
+                                       str(self.dir / "rc-out.emupro"), "--client", self.client)
+            self.assertEqual(code, 2, text)
+            self.assertIn("cell", text)
+            self.assertFalse((self.dir / "rc-out.emupro").exists())
+
     def test_cell_index_must_be_whole(self):
         src = self.project("cell.emupro")
         for bad in (1.9, "1", None):

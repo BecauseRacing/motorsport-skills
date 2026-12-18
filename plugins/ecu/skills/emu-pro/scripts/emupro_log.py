@@ -727,19 +727,25 @@ def _read_rows(fh, path: str, encoding: str, ctx: Context, rate: Optional[float]
 
 def text_to_value(pl: ed.Paramlist, text: str) -> float:
     t = text.strip().strip('"').lower()
-    for v, o in pl.options.items():
-        if o.name.lower() == t or o.label().lower() == t:
-            return float(v)
-    if pl.bitfield:
-        parts = [x.strip() for x in re.split(r"[,;|+]", t) if x.strip()]
-        total = 0
-        for part in parts:
-            hit = [b for b, o in pl.options.items() if o.name.lower() == part]
-            if not hit:
-                return NAN
-            total |= 1 << hit[0]
-        return float(total) if parts else NAN
-    return NAN
+
+    def find(name: str) -> List[int]:
+        return [v for v, o in pl.options.items() if o.name.lower() == name or o.label().lower() == name]
+
+    if not pl.bitfield:
+        hit = find(t)
+        return float(hit[0]) if hit else NAN
+    # bit field: option keys are bit numbers; one name or several give the sum of their bits
+    hit = [b for b in find(t) if b >= 0]
+    if hit:
+        return float(1 << hit[0])
+    parts = [x.strip() for x in re.split(r"[,;|+]", t) if x.strip()]
+    total = 0
+    for part in parts:
+        hit = [b for b in find(part) if b >= 0]
+        if not hit:
+            return NAN
+        total |= 1 << hit[0]
+    return float(total) if parts else NAN
 
 
 # ============================================================================ helpers
