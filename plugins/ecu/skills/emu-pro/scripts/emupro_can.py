@@ -914,8 +914,9 @@ def cmd_dbc(args) -> int:
         s = load_setup(args.project, args)
         lines.append(f"IDs the project {s.label} already uses:")
         n = 0
+        uses = all_uses(s)
         for m in msgs:
-            for u in [u for u in all_uses(s) if u.can_id == m.can_id]:
+            for u in [u for u in uses if u.can_id == m.can_id]:
                 n += 1
                 # Two senders on one ID [pdf: guide p48]
                 lines.append(f"  0x{m.can_id:03X} {m.name}: {u.owner} ({u.direction}, {bus_text(u.bus)})"

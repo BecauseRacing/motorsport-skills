@@ -231,7 +231,8 @@ class Sources:
 
     def log_def_exists(self, path: str) -> bool:
         if self._log_tags is None:
-            self._log_tags = {e.tag for e in ET.parse(self.defs.log_file).getroot()}
+            log_file = self.defs.log_file
+            self._log_tags = {e.tag for e in ET.parse(log_file).getroot()} if log_file.is_file() else set()
         return path.split("/")[0] in self._log_tags or path.split("/")[0] == "header"
 
     # ------------------------------------------------------------------ client files
@@ -242,7 +243,7 @@ class Sources:
         if base is None:
             return None
         if "*" in path:
-            return bool(list(base.glob(path)))
+            return next(base.glob(path), None) is not None
         return (base / path).exists()
 
     # ------------------------------------------------------------------ pdf

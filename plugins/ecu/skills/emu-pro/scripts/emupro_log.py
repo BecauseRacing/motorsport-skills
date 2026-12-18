@@ -1250,7 +1250,7 @@ def project_value(ctx: Context, path: str) -> Optional[float]:
     if ctx.project is None or ctx.defs is None:
         return None
     raw = ctx.project.raw(path)
-    it = ctx.defs.item(path) or ctx.defs.item_by_id(path)
+    it = ctx.defs.item_by_id(path)
     return it.display(raw) if (raw is not None and it is not None) else None
 
 
@@ -1269,7 +1269,7 @@ def sensor_limits(ctx: Context, cid: str) -> List[Tuple[str, float]]:
             if v is not None:
                 out.append((f"fail-safe value ({p})", v))
         if last == "calibration" and e.table is not None and e.table.values:
-            it = ctx.defs.item(p) or ctx.defs.item_by_id(p)
+            it = ctx.defs.item_by_id(p)
             if it is not None:
                 vals = [it.display(x) for x in e.table.values]
                 out += [(f"calibration table minimum ({p})", min(vals)),
@@ -1457,7 +1457,7 @@ def delivery_masks(ctx: Context, log: Log, args, warn: List[str]) -> List[Tuple[
 
 def setting_list(defs: ed.Defs, path: str) -> Optional[ed.Paramlist]:
     """The drop-down list of a project setting, named by the definition item's type."""
-    it = defs.item(path) or defs.item_by_id(path)
+    it = defs.item_by_id(path)
     return defs.paramlist(it.type) if (it is not None and it.type) else None
 
 
