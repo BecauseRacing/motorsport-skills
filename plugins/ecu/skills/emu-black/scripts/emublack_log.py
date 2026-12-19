@@ -1127,6 +1127,9 @@ def resolve(log: Log, key: str) -> Optional[Column]:
     return hits[0] if len(hits) == 1 else None
 
 
+name_match = ed.name_match
+
+
 def value_text(c: Optional[Column], v: float) -> str:
     if not finite(v):
         return "-"
@@ -1495,11 +1498,14 @@ def cmd_channels(args) -> int:
     ctx, log = load(args)
     need_columns(log)
     o = Out(args, log)
-    rx = re.compile(args.pattern, re.I) if args.pattern else None
+    pat = args.pattern
+
+    def hit(c: Column) -> bool:
+        return not pat or any(name_match(t, pat) for t in (c.name, (c.ch.user_name if c.ch else "") or "", c.header))
     rows, data = [], []
     for c in log.columns:
         un = c.ch.user_name if c.ch else ""
-        if rx and not (rx.search(c.name) or rx.search(un or "") or rx.search(c.header)):
+        if not hit(c):
             continue
         vals = [v for v in c.values if finite(v)]
         lo, hi = (min(vals), max(vals)) if vals else (NAN, NAN)
@@ -1514,9 +1520,13 @@ def cmd_channels(args) -> int:
                      value_text(c, hi), alt])
         data.append({"name": c.name, "userName": un, "unit": c.unit, "storage": storage, "enum": enum, "min": lo,
                      "max": hi, "alt_reading": alt})
-    o.lines.append(table(rows, ["channel", "userName", "unit", "storage@byte", "enum", "min", "mean", "max",
-                                "other offset reading"]))
-    o.lines += unit_notes([c for c in log.columns if not rx or rx.search(c.name) or rx.search(c.header)])
+    if pat and not rows:
+        o.lines.append(f"no channel matches {pat!r} (glob or case-insensitive substring of the name, userName or "
+                       f"header; 'a|b' for alternatives)")
+    else:
+        o.lines.append(table(rows, ["channel", "userName", "unit", "storage@byte", "enum", "min", "mean", "max",
+                                    "other offset reading"]))
+    o.lines += unit_notes([c for c in log.columns if hit(c)])
     o.data["channels"] = data
     o.done(ctx, log)
     return 0
@@ -2495,6 +2505,14 @@ def cmd_match(args) -> int:
 
 
 def cmd_decode(args) -> int:
+    raw = args.value.strip()
+    try:
+        num = float(int(raw, 16)) if raw.lower().lstrip("+-").startswith("0x") else float(raw)
+        if not math.isfinite(num):
+            raise ValueError(raw)
+        v = int(num)
+    except (ValueError, OverflowError):
+        die(f"value {args.value!r} is not a number (decimal or 0x hex): decode takes a channel or list name and a number")
     ctx = make_ctx(args)
     ld, how, notes = explicit_log_def(args, ctx, "")
     if ld is None:
@@ -2505,10 +2523,6 @@ def cmd_decode(args) -> int:
             die("no XML/Log definitions in the client folders")
         ld = ed.load_log_definition(log_index(ctx.clients)[keys[-1]])
         how = "the newest Log definition in the clients; give --version or --project for another firmware"
-    try:
-        v = int(float(args.value))
-    except (ValueError, OverflowError):
-        die(f"value '{args.value}' is not a number")
     pl = ld.paramlists.get(args.name)
     where = f"list {args.name}"
     if pl is None:
@@ -2532,6 +2546,9 @@ def cmd_decode(args) -> int:
             return 0
     if pl is None:
         die(f"'{args.name}' is neither a list nor a channel of {ld.path.name}")
+    if num != v:
+        die(f"value {args.value!r}: {pl.name} is a {'bit field' if pl.bitfield else 'list'}; give an integer "
+            f"(a number, decimal or 0x hex)")
     if pl.bitfield and v < 0:
         die(f"value {v}: {pl.name} is a bit field; give a value of 0 or more")
     lines = [f"note: {n}" for n in notes] + [f"definition used: {def_label(ld)} ({how})", f"{where}, "
@@ -2634,7 +2651,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=40, help="unmatched CSV columns listed")
     p = add("channels", "channels with unit, storage, enum, min/mean/max", "emublack_log.py channels Dyno.emublog "
             "lambda --client DIR", cmd_channels)
-    p.add_argument("pattern", nargs="?", help="regular expression on name or userName")
+    p.add_argument("pattern", nargs="?", help="glob ('*ut*') or substring of the name, userName or CSV header; "
+                   "'a|b' for alternatives; case ignored")
     for name, helptext, example, func in (
             ("stats", "min, percentiles, mean where a condition holds",
              "emublack_log.py stats Dyno.emublog -c RPM,MAP --where 'RPM > 3000' --client DIR", cmd_stats),
@@ -2694,7 +2712,7 @@ def build_parser() -> argparse.ArgumentParser:
                                    "names; a plain channel as its scaled value).",
                        epilog="example: emublack_log.py decode injCutSrc 8200 --version 3.061 --client DIR")
     p.add_argument("name", help="list name (injCutSrc), channel name (EMUState) or userName")
-    p.add_argument("value")
+    p.add_argument("value", help="a number (decimal or 0x hex); an integer for a list or bit field")
     p.set_defaults(func=cmd_decode)
     p = add("export", "decoded channels to CSV", "emublack_log.py export Dyno.emublog -o dyno.csv -c RPM,MAP "
             "--client DIR", cmd_export)

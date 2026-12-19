@@ -125,6 +125,16 @@ STORAGE_BYTES = {"ubyte": 1, "sbyte": 1, "word": 2, "sword": 2, "u12": 2, "dword
 DEF_FILE = re.compile(r"version(\d+)_(\d+)\.xml$", re.IGNORECASE)
 
 
+def name_match(text: str, pattern: str) -> bool:
+    """One rule for every name filter: a glob when the pattern holds * ? or [, else a case-insensitive
+    substring; a glob that matches nothing falls back to the substring; '|' separates alternatives."""
+    t = text.lower()
+    for p in (a.strip() for a in pattern.lower().split("|")):
+        if p and ((any(ch in p for ch in "*?[") and fnmatch.fnmatchcase(t, p)) or p in t):
+            return True
+    return False
+
+
 class DefsError(ValueError):
     """A client folder or definition file is not usable."""
 
@@ -1024,18 +1034,12 @@ class Defs:
                  if n in self.symbols and self.symbols[n].kind in kinds]
         if exact:
             return exact
-        low = pat.lower()
-        glob = any(ch in pat for ch in "*?[")
         out = []
         for name, s in self.symbols.items():
             if s.kind not in kinds:
                 continue
-            texts = [name.lower()] + [t.lower() for r in self.refs.get(name, []) for t in (r.name, r.full)]
-            if glob:
-                hit = any(fnmatch.fnmatchcase(t, low) for t in texts)
-            else:
-                hit = any(low in t for t in texts)
-            if hit:
+            texts = [name] + [t for r in self.refs.get(name, []) for t in (r.name, r.full)]
+            if any(name_match(t, pat) for t in texts):
                 out.append(s)
         return out
 
@@ -1478,7 +1482,7 @@ def project_files(path, what: str = "--maps") -> List[Path]:
 
 
 GUESS_RX = re.compile(r"^(version=\"[^\"]*\"|no version attribute) matches no definition file; by symbol names and "
-                      r"table sizes: .*?used (version\d+_\d+\.xml)")
+                      r"table sizes: .*?used (?:the newest, )?(version\d+_\d+\.xml)")
 
 
 def brief_note(note: str) -> str:

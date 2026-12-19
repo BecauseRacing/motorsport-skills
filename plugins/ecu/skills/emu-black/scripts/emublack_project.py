@@ -85,7 +85,6 @@ encrypted file), 3 internal error (a bug: please report the command).
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import hashlib
 import json
 import math
@@ -215,9 +214,7 @@ def print_header(ctx: Ctx) -> None:
         print(f"note: {n}")
 
 
-def glob_match(text: str, pattern: str) -> bool:
-    t, p = text.lower(), pattern.lower()
-    return fnmatch.fnmatchcase(t, p) if any(c in p for c in "*?[") else p in t
+glob_match = ed.name_match
 
 
 def match_names(ctx: Ctx, patterns: Iterable[str]) -> Tuple[List[str], List[str]]:
@@ -278,6 +275,22 @@ def render_opaque(ctx: Ctx, name: str) -> List[str]:
     if name == "userFunctions":
         head += "; the <userFunctions> element (info) holds the same functions"
     return [head, "  " + " ".join(t.tokens[:48]) + (" ..." if len(t.tokens) > 48 else "")]
+
+
+def misfit(ctx: Ctx, name: str) -> bool:
+    """True when a table's cells do not fit the scale the fuel strategy implies (Classic afrTable,
+    afrTable2: lambda cells under an AFR strategy or the reverse; Defs.table_scale)."""
+    if name not in ctx.p.tables or ctx.defs is None:
+        return False
+    note = ctx.table_sym(name)[1]
+    return "looks like" in note or "look like" in note
+
+
+def second_target_pointer(ctx: Ctx, name: str) -> str:
+    """'afrTable2 does not fit this scale: see show afrTable2' after afrTable, when it holds."""
+    if name == "afrTable" and misfit(ctx, "afrTable2"):
+        return "afrTable2 does not fit this scale: see show afrTable2"
+    return ""
 
 
 def render_table(ctx: Ctx, name: str) -> List[str]:
@@ -443,6 +456,9 @@ def cmd_show(args) -> int:
             print(f"... {len(names) - args.max} more not shown (--max {args.max}); narrow the pattern")
             break
         print("\n".join(render_table(ctx, name)) if name in ctx.p.tables else render_var(ctx, name))
+        ptr = second_target_pointer(ctx, name)
+        if ptr and "afrTable2" not in names[:args.max]:
+            print(ptr)
     for name in absent[:args.max]:
         s = ctx.sym(name)
         print(f"{name}: not in the file; definition default {default_text(ctx.defs, s)}{where(ctx, name)}")
@@ -575,6 +591,10 @@ def explain_list(d: ed.Defs, pl: ed.Paramlist) -> List[str]:
 
 
 def cmd_explain(args) -> int:
+    files = [n for n in args.names if Path(n).expanduser().is_file()
+             and (Path(n).suffix.lower() in (".emub3", ".emub", ".emu") or "/" in n or "\\" in n)]
+    if files:
+        ed.die(f"{files[0]}: a file; explain takes setting names; give the project with --project FILE")
     clients = ed.clients_of(args, "explain reads the definition files")
     ctx = None
     if args.project:
@@ -913,8 +933,14 @@ def check_findings(ctx: Ctx) -> Tuple[List[Finding], List[str]]:
         if s.bounds_uncertain():
             uncertain.append((n, s.bounds_uncertain()))
         shown_s, note = ctx.table_sym(n)
-        if note and "looks like" in note:
-            f.append(Finding("info", n, note.split(": ", 1)[1]))
+        if misfit(ctx, n):
+            dv = s.default_values()
+            if n == "afrTable2" and dv and list(t.values) == dv:
+                f.append(Finding("info", n, f"afrTable2 holds the definition default ({dv[0]} = AFR "
+                                            f"{dv[0] / 10:g} on the AFR scale); under this fuel strategy it would "
+                                            f"read as lambda {dv[0] / 100:g}: rewrite it before table 2 is used"))
+            else:
+                f.append(Finding("warn", n, note.split(": ", 1)[1]))
         fr = s.file_range()
         if fr:
             bad = [(i, v) for i, v in enumerate(t.values) if not fr[0] <= v <= fr[1]]
@@ -947,7 +973,29 @@ def check_findings(ctx: Ctx) -> Tuple[List[Finding], List[str]]:
     for sev, key, us in pin_conflicts(ctx, resource_uses(ctx)):
         f.append(Finding(sev, key, f"assigned {len(us)} times: " + ", ".join(u.name for u in us)))
     check_cylinders(ctx, f)
+    check_rev_limits(ctx, f)
     return f, summary
+
+
+def check_rev_limits(ctx: Ctx, f: List[Finding]) -> None:
+    """V2 and Classic: revLimit (Ignition / Soft Rev Limiter, divider 1, rpm) at or above rpmLimit (Fueling
+    / Fuel cut, divider 1, rpm) in version2_175.xml and version1_227.xml; the red flag of
+    references/tuning-workflow-red-flags.md ('V2 .emub and Classic .emu')."""
+    d, p = ctx.defs, ctx.p
+    if d is None or (d.line or p.line) not in ("V2", "Classic"):
+        return
+    soft, hard = d.symbol("revLimit", "variable"), d.symbol("rpmLimit", "variable")
+    sv, hv = p.raw("revLimit"), p.raw("rpmLimit")
+    if soft is None or hard is None or sv is None or hv is None or soft.display(sv) < hard.display(hv):
+        return
+    on = p.raw("enableSoftRevLimiter")
+    if on is not None and not on:
+        f.append(Finding("info", "revLimit", f"the soft rev limiter is off (enableSoftRevLimiter off): only the "
+                                             f"rpmLimit fuel cut {shown(hard, hv)} limits RPM"))
+        return
+    state = "" if on is None else " (enableSoftRevLimiter on)"
+    f.append(Finding("warn", "revLimit", f"soft rev limiter revLimit {shown(soft, sv)} is at or above rpmLimit "
+                                         f"{shown(hard, hv)}{state}: only the rpmLimit fuel cut limits RPM"))
 
 
 def check_cylinders(ctx: Ctx, f: List[Finding]) -> None:
@@ -1279,8 +1327,10 @@ def cmd_apply(args) -> int:
     changes = spec.get("changes") if isinstance(spec, dict) else spec
     if not isinstance(changes, list):
         ed.die(f"{args.changes}: needs {{\"changes\": [...]}}")
+    guessed = [n for n in ctx.notes if "guess" in n]   # printed once, next to the write
     for n in ctx.notes:
-        print(f"note: {n}")
+        if n not in guessed:
+            print(f"note: {n}")
     if isinstance(spec, dict) and isinstance(spec.get("warning"), str):
         print(f"WARNING from the changes file: {spec['warning']}")
     edits, rounded = plan_changes(ctx.defs, ctx.p, changes, args.ignore_limits)
@@ -1293,12 +1343,16 @@ def cmd_apply(args) -> int:
     print(f"wrote {out}: " + ("no changes, byte-identical copy" if data == ctx.p.xml else f"{len(lines)} changes"))
     for line in lines:
         print(f"  {line}")
+    for n in guessed:
+        print(f"note: written against a guessed definition: {n}")
     if rounded:
         print(f"rounded to the nearest stored value: {len(rounded)}")
         for line in rounded[:20]:
             print(f"  {line}")
         if len(rounded) > 20:
             print(f"  ... {len(rounded) - 20} more")
+    if "afrTable" in edits and second_target_pointer(after, "afrTable"):
+        print(second_target_pointer(after, "afrTable"))
     print("note: variablesChecksum and tablesChecksum are left as stored; how the client treats them is not "
           "documented, and no file written by apply has been loaded in a client yet")
     return 0
@@ -1338,8 +1392,9 @@ def symbol_diffs(sd: ed.Defs, td: ed.Defs, a: ed.Symbol, b: ed.Symbol) -> List[s
         if ld:
             diffs.append(f"{len(ld)} options differ: " + "; ".join(ld[:4]) + ("; ..." if len(ld) > 4 else ""))
     elif (a.minimum, a.maximum) != (b.minimum, b.maximum) and a.type != "bool":
-        diffs.append(f"range {ed.fmt_number(a.minimum or 0)}..{ed.fmt_number(a.maximum or 0)} -> "
-                     f"{ed.fmt_number(b.minimum or 0)}..{ed.fmt_number(b.maximum or 0)} (file values)")
+        old = (v2_fixed_text(a) if a.minimum is not None and a.minimum == a.maximum else
+               f"{ed.fmt_number(a.minimum or 0)}..{ed.fmt_number(a.maximum or 0)}")
+        diffs.append(f"range {old} -> {ed.fmt_number(b.minimum or 0)}..{ed.fmt_number(b.maximum or 0)} (file values)")
     dn_a, dn_b = sd.display_name(a.name), td.display_name(b.name)
     if dn_a and dn_b and dn_a != dn_b:
         diffs.append(f"shown as {dn_a!r} -> {dn_b!r}")
@@ -1434,6 +1489,8 @@ class Item:
     text: str
     relevant: bool          # this file holds a value that differs from the V2 default
     neutral: bool = False   # a 100-based table at 100 in every cell (listed on one line by name)
+    menu: str = ""          # V2 menu path ('gone' items are grouped by its first level)
+    same_shown: bool = False  # 'scaled' at the V2 default, and the V3 default shows the same value
 
 
 @dataclass
@@ -1446,7 +1503,10 @@ class Migration:
     renamed: Dict[str, str]
 
 
-# category key, title in "In this project", title of the count line for settings at their V2 default
+# category key, title in "In this project". Every category is listed whatever the file's value, except
+# FILTERED ones (only values that differ from the V2 default; the rest counted, --all lists them) and 'scaled'
+# settings at the V2 default whose V3 default shows the same value.
+FILTERED = ("reworded", "gone")
 MIGRATE_CATS = (
     ("meaning", "drop-downs, SAME NUMBER, DIFFERENT MEANING in V3 (texts differ beyond case, punctuation, '#', "
                 "spacing and the synonyms sw/switch, none/disable/off)"),
@@ -1485,6 +1545,28 @@ def signed_text(vals: Sequence[int]) -> str:
         return f"+{v}" if v > 0 else str(v)
     lo, hi = min(vals), max(vals)
     return one(lo) if lo == hi else f"{one(lo)}..{one(hi)}"
+
+
+def same_shown_default(a: ed.Symbol, b: ed.Symbol, vals: Sequence[int]) -> bool:
+    """True when the V3 default (b) shows the same value as the file's values under V2 (a), cell by
+    cell; False when in doubt (no default, other size, a unit whose reference changed)."""
+    dv = b.default_values()
+    if not dv or (a.unit, b.unit) in UNIT_REFERENCE or a.unit != b.unit:
+        return False
+    if len(dv) == 1 and len(vals) > 1:
+        dv = dv * len(vals)
+    return len(dv) == len(vals) and all(abs(a.display(x) - b.display(y)) < 1e-9 for x, y in zip(vals, dv))
+
+
+def v2_fixed_text(a: ed.Symbol) -> str:
+    return f"fixed in the V2 definition (min = max = {ed.fmt_number(a.minimum)})"
+
+
+def v2_range_text(a: ed.Symbol) -> str:
+    """'; the V2 range is fixed in the V2 definition (min = max = 1639)' for a degenerate V2 range."""
+    if a.minimum is not None and a.minimum == a.maximum:
+        return f"; the V2 range is {v2_fixed_text(a)}"
+    return ""
 
 
 def differs_from_default(a: ed.Symbol, p: ed.Project, name: str) -> bool:
@@ -1588,25 +1670,25 @@ def migration(sd: ed.Defs, t: ed.Defs, p: ed.Project) -> Migration:
         if b is None and name in NEAREST and a is not None and a.paramlist_name and p.raw(name) is not None:
             v3 = NEAREST[name][0]
             nb = t.symbol(v3)
-            if nb is not None and nb.paramlist_name and differs_from_default(a, p, name):
+            if nb is not None and nb.paramlist_name:
                 v = p.raw(name)
                 kind, ta, tb, pl = option_pair(sd, a, t, nb, v)
                 cat = {"same": "nearest_same", "reworded": "reworded"}.get(kind, "meaning")
                 add(Item(cat, name, f"{name} = {v} {ta!r} in V2; {v3} {v} is "
                          + (repr(tb) if real_option(tb) else "not an option") + " in V3"
                          + ("" if kind in ("same", "reworded") else option_where(pl, ta, v))
-                         + ("" if kind == "same" else f"; {NEAREST_LABEL}"), True))
+                         + ("" if kind == "same" else f"; {NEAREST_LABEL}"), differs_from_default(a, p, name)))
                 m.gone.append(name)
                 continue
         if b is None:
             m.gone.append(name)
-            if a is not None and not a.is_text and not a.is_struct and differs_from_default(a, p, name):
+            if a is not None and not a.is_text and not a.is_struct:
+                rel_g = differs_from_default(a, p, name)
                 v = p.raw(name)
-                val = ("table, cells differ from the V2 default" if name in p.tables else
+                val = (("table, cells differ from the V2 default" if rel_g else "table") if name in p.tables else
                        sd.value_text(a, v) if v is not None else "?")
-                dflt = default_text(sd, a)
-                add(Item("gone", name, f"{name} = {val} (V2 default {dflt})"
-                         + (f"  [{sd.menu_path(name)}]" if sd.menu_path(name) else ""), True))
+                add(Item("gone", name, f"{name} = {val} (V2 default {default_text(sd, a)})", rel_g,
+                         menu=sd.menu_path(name)))
             continue
         if a is None:
             m.changed.append((name, ["not in the V2 definition; compared by name only"]))
@@ -1631,7 +1713,8 @@ def migration(sd: ed.Defs, t: ed.Defs, p: ed.Project) -> Migration:
                          + (f"; also {scale_sentence(a, b, name, vals)}" if a.scale() != b.scale() else ""), True,
                          neutral and a.scale() == b.scale()))
             elif vals and (a.scale() != b.scale() or a.offset != b.offset):
-                add(Item("scaled", name, scale_sentence(a, b, name, vals), rel))
+                add(Item("scaled", name, scale_sentence(a, b, name, vals), rel,
+                         same_shown=not rel and same_shown_default(a, b, vals)))
             continue
         v = p.raw(name)
         if b.kind != "variable" or v is None or b.is_text or b.is_struct:
@@ -1653,15 +1736,94 @@ def migration(sd: ed.Defs, t: ed.Defs, p: ed.Project) -> Migration:
                      f"({t.option_text(b, v) or 'not an option'})", rel))
         elif b.type != "bool" and a.type != "bool":
             if a.scale() != b.scale() or a.offset != b.offset or (a.unit, b.unit) in UNIT_REFERENCE:
-                add(Item("scaled", name, scale_sentence(a, b, name, [v]), rel))
+                add(Item("scaled", name, scale_sentence(a, b, name, [v]), rel,
+                         same_shown=not rel and same_shown_default(a, b, [v])))
             fr = b.file_range()
             if fr and not fr[0] <= v <= fr[1]:
                 add(Item("outside", name, f"{name}: V2 file value {v} is outside the V3 range of file values "
-                         f"{fr[0]}..{fr[1]}" + (f" ({b.bounds_uncertain()})" if b.bounds_uncertain() else ""), rel))
+                         f"{fr[0]}..{fr[1]}" + (f" ({b.bounds_uncertain()})" if b.bounds_uncertain() else "")
+                         + v2_range_text(a), rel))
     renamed_to = set(m.renamed.values())
     m.new = [n for n, s in t.symbols.items() if n not in p.variables and n not in p.tables and not s.is_text
              and sd.symbol(n) is None and n not in renamed_to]
     return m
+
+
+def wrapped(entries: Sequence[str], indent: str, width: int = 116) -> List[str]:
+    """Entries joined by '; ' on lines of at most `width` characters."""
+    out, line = [], ""
+    for e in entries:
+        if line and len(indent) + len(line) + 2 + len(e) > width:
+            out.append(indent + line + ";")
+            line = e
+        else:
+            line = f"{line}; {e}" if line else e
+    return out + ([indent + line] if line else [])
+
+
+def print_gone(items: Sequence[Item]) -> None:
+    """'no V3 counterpart' grouped by the first level of the V2 menu path."""
+    groups: Dict[str, List[Item]] = defaultdict(list)
+    for x in items:
+        groups[x.menu.split(" / ")[0] if x.menu else "(no menu entry in the V2 definition)"].append(x)
+    for g, xs in groups.items():
+        print(f"    {g} ({len(xs)}):")
+        for line in wrapped([x.text for x in xs], "      "):
+            print(line)
+
+
+def print_project_block(m: Migration, everything: bool) -> None:
+    """The IN THIS PROJECT block. Drop-down meaning, range, scaling and table changes are listed
+    whatever the file's value: a V2 default whose number means another option in V3 is as risky as an
+    edited value. Settings at their V2 default come after those that differ, under a sub-heading. Only
+    FILTERED categories (and 'scaled' at the default where the V3 default shows the same value) leave
+    settings out, and every category ends with 'N listed, M not listed because ...'."""
+    listed = [x for x in m.items if x.relevant or (x.cat not in FILTERED and not x.same_shown) or everything]
+    print(f"\n== IN THIS PROJECT: {len(listed)} settings the move affects. Drop-down, scaling, range and table "
+          f"changes are listed whatever the value (those at the V2 default after the others); 'reworded' and 'no V3 "
+          f"counterpart' list only values that differ from the V2 default")
+    claimed = {x.name for x in m.items if x.cat != "gone"}
+    for key, title in MIGRATE_CATS:
+        items = [x for x in m.items if x.cat == key]
+        unlisted_gone = [n for n in m.gone if n not in claimed and not any(x.name == n for x in items)] \
+            if key == "gone" else []
+        if not items and not unlisted_gone:
+            continue
+        shown_items = [x for x in items if x in listed]
+        print(f"  {title}: {len(items) + len(unlisted_gone)}")
+        if key == "based":
+            for x in shown_items:
+                if not x.neutral:
+                    print(f"    {x.text}")
+            neutral = [x.name for x in shown_items if x.neutral]
+            if neutral:
+                print(f"    at 100 in every cell, neutral in V2 and +100 % in V3 if copied unconverted: "
+                      f"{', '.join(neutral)}")
+        elif key == "gone":
+            print_gone([x for x in shown_items if x.relevant])
+            if everything and any(not x.relevant for x in shown_items):
+                print("    at the V2 default:")
+                print_gone([x for x in shown_items if not x.relevant])
+        else:
+            for x in shown_items:
+                if x.relevant:
+                    print(f"    {x.text}")
+            at_default = [x for x in shown_items if not x.relevant]
+            if at_default:
+                print("    at the V2 default in this file" + (", and the stored number still names another option "
+                                                               "in V3" if key == "meaning" else "") + ":")
+                for x in at_default:
+                    print(f"      {x.text}")
+        quiet = len(items) - len(shown_items)
+        why = []
+        if quiet:
+            why.append(f"{quiet} " + ("at the V2 default, and the V3 default shows the same value" if key == "scaled"
+                                      else "at the V2 default") + " (--all lists them)")
+        if unlisted_gone:
+            why.append(f"{len(unlisted_gone)} text, struct or not in the V2 definition (names under ABOUT THE "
+                       f"DEFINITIONS)")
+        print(f"    {len(shown_items)} listed, {quiet + len(unlisted_gone)} not listed"
+              + (": " + "; ".join(why) if why else ""))
 
 
 def cmd_migrate(args) -> int:
@@ -1694,31 +1856,7 @@ def cmd_migrate(args) -> int:
         if cap is not None and len(items) > cap:
             print(f"{indent}  ... {len(items) - cap} more (--all)")
 
-    rel = [x for x in m.items if x.relevant]
-    print(f"\n== IN THIS PROJECT: {len(rel)} settings whose value in this file differs from the V2 default (tables: "
-          f"any cell; 100-based correction tables: every one the file holds) and that the move affects")
-    for key, title in MIGRATE_CATS:
-        items = [x.text for x in rel if x.cat == key]
-        if key == "based" and items:
-            neutral = [x.name for x in rel if x.cat == key and x.neutral]
-            print(f"  {title}: {len(items)}")
-            for x in rel:
-                if x.cat == key and not x.neutral:
-                    print(f"    {x.text}")
-            if neutral:
-                print(f"    at 100 in every cell, neutral in V2 and +100 % in V3 if copied unconverted: "
-                      f"{', '.join(neutral)}")
-        elif items:
-            block(title, items, cap=None if args.all or key != "gone" else max(few or 0, 40))
-    quiet = Counter(x.cat for x in m.items if not x.relevant)
-    if quiet:
-        print("  at their V2 default, so not listed (--all lists them): " + ", ".join(
-            f"{quiet[k]} {k.replace('_', ' ')}" for k, _ in MIGRATE_CATS if quiet[k]))
-        if args.all:
-            for key, title in MIGRATE_CATS:
-                items = [x.text for x in m.items if not x.relevant and x.cat == key]
-                if items:
-                    block(f"{title} (at the V2 default)", items)
+    print_project_block(m, args.all)
     print()
     print(MIGRATION_NOTE)
     print(f"\n== ABOUT THE DEFINITIONS ({sd.path.name} against {t.path.name}), not this file's values"

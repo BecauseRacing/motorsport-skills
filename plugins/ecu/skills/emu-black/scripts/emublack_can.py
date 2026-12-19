@@ -161,6 +161,9 @@ CLASSIC_BITS = {
     "OUT4": OUT_BITS["OUT4"][:5] + ["", "", ""],
 }
 V3_BITS = {"ERR": ERR_BITS, "FLAGS1": FLAGS1_BITS, **OUT_BITS}
+# FLAGS1 bit 7: in the manual [pdf: manual-black p12] and the V2 help [help2: emuCANStream.html], not in the V3
+# help [help: CANSerial#CANSerial] (references/can-stream.md section 7). Kept on V3; decode and dbc say so.
+BRAKE_NOTE = "listed by the hardware manual and the V2 help, not by the V3 help"
 
 
 def bit_tables(line: str) -> Dict[str, List[str]]:
@@ -179,10 +182,8 @@ def frames_for(line: str) -> Tuple[List[List[Sig]], List[Tuple[Optional[set], st
         (None, "rates: V2 help 20 Hz for all frames; V3 sources give none; DLC is not stated, 8 data bytes are "
                "assumed"),
     ]
-    if line != "Classic":
-        notes.append(({4}, "FLAGS1 bit 7 BRAKE SWITCH is in the manual and the V2 help, not in the V3 help; kept "
-                           "(reference choice)"))
     if line == "V3":
+        notes.append(({4}, f"FLAGS1 bit 7 BRAKE SWITCH: {BRAKE_NOTE}; kept"))
         notes.append(({6}, "V3 has no parametric or virtual outputs (12 functions instead): what OUTFLAGS1 carries "
                            "is not documented [pdf: migration p12]; the help names the bits PO1-PO5 and VPO1-VPO3"))
     if line == "V2":
@@ -432,7 +433,10 @@ def build_dbc(line: str, base: int) -> str:
             if s.kind == "flags":
                 for i, label in enumerate(tables.get(s.table, [])[:s.bits]):
                     if label:
-                        out.append(f" SG_ {dbc_name(label, used)} : {start + i}|1@1+ (1,0) [0|1] \"\" Vector__XXX")
+                        bit = dbc_name(label, used)
+                        out.append(f" SG_ {bit} : {start + i}|1@1+ (1,0) [0|1] \"\" Vector__XXX")
+                        if line == "V3" and s.table == "FLAGS1" and label == "BRAKE SWITCH":
+                            comments.append(f'CM_ SG_ {mid} {bit} "{BRAKE_NOTE}";')
                 continue
             name = dbc_name(s.name, used)
             if s.kind == "enum":

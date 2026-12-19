@@ -461,6 +461,46 @@ class ReviewFixTest(LogCase):
                          (again.plausible, again.evidence, again.fail_offset))
 
 
+class BlindTest2LogTest(LogCase):
+    def test_channels_pattern_is_a_glob_or_substring_never_a_regex(self):
+        log = self.write_log()
+        code, out = self.run_tool("channels", log, "*att*", "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("Batt", out)
+        for pat in ("*ut*", "(", "[", "+", "a{2", "\\"):
+            code, out = self.run_tool("channels", log, pat, "--client", self.client)
+            self.assertEqual(code, 0, f"{pat}: {out}")
+            self.assertNotIn("internal error", out)
+        code, out = self.run_tool("channels", log, "(", "--client", self.client)
+        self.assertIn("no channel matches '('", out)
+        self.assertTrue(tool.name_match("Batt", "rpm|batt"))
+        self.assertTrue(tool.name_match("wboLambda", "LAMBDA"))
+        self.assertFalse(tool.name_match("RPM", "*x*"))
+
+    def test_user_strings_never_end_as_internal_errors(self):
+        log = self.write_log()
+        for args in (("stats", log, "-c", "(,["), ("stats", log, "--where", "RPM > ["),
+                     ("show", log, "--where", "*"), ("show", log, "-c", "a{2")):
+            code, out = self.run_tool(*args, "--client", self.client)
+            self.assertEqual(code, 2, f"{args}: {out}")
+            self.assertNotIn("internal error", out)
+
+    def test_decode_value_must_be_a_number(self):
+        code, out = self.run_tool("decode", "EMUState", "RPM", "--client", self.client)
+        self.assertEqual(code, 2, out)
+        self.assertIn("a number (decimal or 0x hex)", out)
+        code, out = self.run_tool("decode", "engineProtection", "1.5", "--client", self.client)
+        self.assertEqual(code, 2, out)
+        self.assertIn("give an integer", out)
+        code, out = self.run_tool("decode", "engineProtection", "0x3", "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("3 = 0x3, set: CLT + EGT", out)
+        code, out = self.run_tool("decode", "Batt", "0x1FF", "--client", self.client)
+        self.assertIn("raw 511 = 13.81 V", out)
+        code, out = self.run_tool("decode", "EMUState", "RPM")
+        self.assertIn("decode takes a channel or list name and a number", out)
+
+
 if __name__ == "__main__":
     unittest.main()
 

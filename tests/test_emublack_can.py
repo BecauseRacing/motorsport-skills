@@ -513,6 +513,22 @@ class InputCapTest(Case):
         self.assertEqual(code, 0, out)
 
 
+class BrakeSwitchTest(Case):
+    def test_brake_switch_in_both_lines_and_commented_on_v3(self):
+        _, v3 = run_tool("dbc", "--line", "V3")
+        _, v2 = run_tool("dbc", "--line", "V2")
+        for out in (v3, v2):
+            self.assertIn(" SG_ BRAKE_SWITCH : 55|1@1+ (1,0) [0|1]", out)
+        comment = f'CM_ SG_ 1540 BRAKE_SWITCH "{tool.BRAKE_NOTE}";'
+        self.assertIn(comment, v3)
+        self.assertNotIn("CM_ SG_ 1540 BRAKE_SWITCH", v2)
+        self.assertEqual(tool.BRAKE_NOTE, "listed by the hardware manual and the V2 help, not by the V3 help")
+        _, dec3 = run_tool("decode", "604#0000000000008000", "--line", "V3")
+        _, dec2 = run_tool("decode", "604#0000000000008000", "--line", "V2")
+        self.assertIn(f"BRAKE SWITCH: {tool.BRAKE_NOTE}", dec3)
+        self.assertNotIn(tool.BRAKE_NOTE, dec2)
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -209,7 +211,8 @@ class CompareTest(ToolCase):
         self.assertIn("overrunFuel: offset 0 -> -100 (V3: 0 % = no correction, V2: 100 %)", out)
         self.assertIn("overrunFuel: cells -100..0 % in this file; a stored -100..0 would mean -100..0 % in V3", out)
         self.assertIn("no V3 counterpart (no symbol of the name, no rename in the migration reference): 1\n"
-                      "    oldOnlySetting = 3 (V2 default 0)", out)
+                      "    (no menu entry in the V2 definition) (1):\n      oldOnlySetting = 3 (V2 default 0)\n"
+                      "    1 listed, 0 not listed\n", out)
         self.assertIn("plus the renames of migration-names.md section 2", out)
         self.assertIn("'File > Import EMU BLACK V2\nfile' as the migration guide writes it [pdf: migration p4]", out)
         self.assertLess(out.index("== IN THIS PROJECT"), out.index("DIFFERENT MEANING"))
@@ -464,6 +467,188 @@ class ReviewFixTest(ToolCase):
         code, text = self.run_tool("origin", self.project("a.emub3"), "--maps", str(self.dir / "none"))
         self.assertEqual(code, 2, text)
         self.assertIn("none: no such folder or file (--maps)", text)
+
+
+MIG3_V2 = """<project><memorymap><variables>
+<symbol name="boostControlType" storage="ubyte" type="paramList:bct" divider="1" unit="" default="0"/>
+<symbol name="acActivation" storage="ubyte" type="paramList:inp" divider="1" unit="" default="0"/>
+<symbol name="rw" storage="ubyte" type="paramList:rw" divider="1" unit="" default="0"/>
+<symbol name="dbwCANControlID" storage="word" type="value" divider="1" unit="" default="1639" min="1639" max="1639"/>
+<symbol name="stopTimeout" storage="ubyte" type="value" divider="1" unit="ms" default="100" min="0" max="255"/>
+<symbol name="sameShown" storage="ubyte" type="value" divider="2" unit="s" default="20" min="0" max="255"/>
+<symbol name="oldA" storage="ubyte" type="value" divider="1" unit="" default="3" min="0" max="255"/>
+<symbol name="oldB" storage="ubyte" type="value" divider="1" unit="" default="3" min="0" max="255"/>
+<symbol name="oldC" storage="ubyte" type="value" divider="1" unit="" default="3" min="0" max="255"/>
+<paramlist name="bct"><list name="Open loop" value="0"/><list name="Closed loop" value="1"/></paramlist>
+<paramlist name="inp"><list name="None" value="0"/><list name="Analog input #4" value="4"/></paramlist>
+<paramlist name="rw"><list name="None" value="0"/></paramlist>
+</variables><tables></tables></memorymap><configuration>
+<item name="Fueling"><paramblock name="Fuel cut"><param name="Old A" variable="oldA"/><param name="Old B" variable="oldB"/>
+</paramblock></item><item name="Idle"><paramblock name="Parameters"><param name="Old C" variable="oldC"/></paramblock></item>
+</configuration></project>"""
+MIG3_V3 = """<project><memorymap><variables>
+<symbol name="boostControlType" storage="ubyte" type="paramList:bct" divider="1" unit="" default="0"/>
+<symbol name="acActivation" storage="ubyte" type="paramList:inp" divider="1" unit="" default="0"/>
+<symbol name="rw" storage="ubyte" type="paramList:rw" divider="1" unit="" default="0"/>
+<symbol name="dbwCANControlID" storage="word" type="value" divider="1" unit="" default="1639" min="50" max="2047"/>
+<symbol name="stopTimeout" storage="ubyte" type="value" divider="50" unit="ms" default="100" min="0" max="255"/>
+<symbol name="sameShown" storage="ubyte" type="value" divider="4" unit="s" default="40" min="0" max="255"/>
+<paramlist name="bct"><list name="Disable" value="0"/><list name="Open loop" value="1"/></paramlist>
+<paramlist name="inp"><list name="None" value="0"/><list name="User switch 1" value="4"/></paramlist>
+<paramlist name="rw"><list name="Disable" value="0"/></paramlist>
+</variables><tables></tables></memorymap><configuration/></project>"""
+
+CLASSIC_DEF = """<project><memorymap><variables>
+<symbol name="fuelStrategy" storage="ubyte" type="paramList:fuelStrategy" divider="1" unit="" default="0"/>
+<symbol name="rpmLimit" storage="word" type="value" divider="1" unit="RPM" default="6000" min="1500" max="18000"/>
+<symbol name="revLimit" storage="word" type="value" divider="1" unit="RPM" default="5000" min="1000" max="18000"/>
+<symbol name="enableSoftRevLimiter" storage="ubyte" type="bool" divider="1" unit="" default="0" min="0" max="1"/>
+<paramlist name="fuelStrategy"><list name="Basic (AFR)" value="0"/><list name="Basic (Lambda)" value="1"/></paramlist>
+</variables><tables>
+<symbol name="afrTable" storage="ubyte" width="2" height="1" divider="10" unit="" min="50" max="200" default="147"/>
+<symbol name="afrTable2" storage="ubyte" width="2" height="1" divider="10" unit="" min="50" max="200" default="147"/>
+</tables></memorymap><configuration><item name="Fueling">
+<table name="AFR/Lambda #1" variable="afrTable" wndClass="eTable3DWithLoadAFR" wndParam1="fuelStrategy"/>
+<table name="AFR/Lambda #2" variable="afrTable2" wndClass="eTable3DWithLoadAFR" wndParam1="fuelStrategy"/>
+<paramblock name="General"><param name="RPM Limit" variable="rpmLimit"/></paramblock></item>
+<item name="Ignition"><paramblock name="Soft Rev Limiter"><param name="Enable soft rev limiter" variable="enableSoftRevLimiter"/>
+<param name="Rev limit" variable="revLimit"/></paramblock></item></configuration></project>"""
+
+
+def classic_project(version: str = "1.227", rev: int = 7200, soft: int = 1, afr2: str = "93 93 ") -> str:
+    return (f'<project version="{version}"><variables>'
+            '<symbol name="fuelStrategy" value="1" storage="ubyte" type="paramList"/>'
+            '<symbol name="rpmLimit" value="7200" storage="word" type="value"/>'
+            f'<symbol name="revLimit" value="{rev}" storage="word" type="value"/>'
+            f'<symbol name="enableSoftRevLimiter" value="{soft}" storage="ubyte" type="bool"/>'
+            '</variables><tables>'
+            '<symbol name="afrTable" storage="ubyte" width="2" height="1" data="5A 55 "/>'
+            f'<symbol name="afrTable2" storage="ubyte" width="2" height="1" data="{afr2}"/>'
+            '</tables></project>')
+
+
+class BlindTest2FixesTest(ToolCase):
+    """Second blind test: migrate never hides a changed meaning at the V2 default, groups the settings with
+    no V3 counterpart, names a fixed V2 range; check, show and apply on Classic; explain FILE; guess note."""
+
+    def migrate_block(self) -> str:
+        a, b = self.dir / "version2_175.xml", self.dir / "version3_061.xml"
+        a.write_text(MIG3_V2, encoding="utf-8")
+        b.write_text(MIG3_V3, encoding="utf-8")
+        p = self.dir / "m.emub"
+        p.write_text('<project version="2.175"><variables>'
+                     + "".join(f'<symbol name="{n}" value="{v}" storage="{st}" type="{t}"/>' for n, v, st, t in (
+                         ("boostControlType", 0, "ubyte", "paramList"), ("acActivation", 4, "ubyte", "paramList"),
+                         ("rw", 0, "ubyte", "paramList"), ("dbwCANControlID", 0, "word", "value"),
+                         ("stopTimeout", 100, "ubyte", "value"), ("sameShown", 20, "ubyte", "value"),
+                         ("oldA", 5, "ubyte", "value"), ("oldB", 3, "ubyte", "value"), ("oldC", 7, "ubyte", "value")))
+                     + '</variables><tables></tables></project>', encoding="utf-8")
+        m = tool.migration(ed.Defs(a), ed.Defs(b), ed.open_project(p))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            tool.print_project_block(m, False)
+        return buf.getvalue()
+
+    def test_meaning_at_the_v2_default_is_listed(self):
+        out = self.migrate_block()
+        self.assertIn("    acActivation = 4: V2 'Analog input #4', V3 'User switch 1'\n"
+                      "    at the V2 default in this file, and the stored number still names another option in V3:\n"
+                      "      boostControlType = 0: V2 'Open loop', V3 'Disable'; V3 has 'Open loop' at 1 (text match, "
+                      "not a rule)\n    2 listed, 0 not listed\n", out)
+
+    def test_every_category_prints_its_count_line(self):
+        out = self.migrate_block()
+        self.assertIn("drop-downs, same number, reworded only: 1\n    0 listed, 1 not listed: 1 at the V2 default "
+                      "(--all lists them)", out)
+        self.assertIn("      stopTimeout: stored 100; V2 shows 100 ms (file value), V3 shows 2.00 ms (file / 50)\n"
+                      "    1 listed, 1 not listed: 1 at the V2 default, and the V3 default shows the same value", out)
+        self.assertNotIn("sameShown", out)
+        heads = [i for i, line in enumerate(out.splitlines()) if line.startswith("  ") and not line.startswith("   ")]
+        counts = [line for line in out.splitlines() if " listed, " in line]
+        self.assertEqual(len(heads), len(counts))
+
+    def test_gone_grouped_by_menu_and_fixed_range(self):
+        out = self.migrate_block()
+        self.assertIn("    Fueling (1):\n      oldA = 5 (V2 default 3)\n    Idle (1):\n      oldC = 7 (V2 default 3)\n"
+                      "    2 listed, 1 not listed: 1 at the V2 default (--all lists them)", out)
+        self.assertIn("dbwCANControlID: V2 file value 0 is outside the V3 range of file values 50..2047; the V2 range "
+                      "is fixed in the V2 definition (min = max = 1639)", out)
+        a, b = ed.Defs(self.dir / "version2_175.xml"), ed.Defs(self.dir / "version3_061.xml")
+        diffs = tool.symbol_diffs(a, b, a.symbol("dbwCANControlID"), b.symbol("dbwCANControlID"))
+        self.assertEqual(diffs, ["range fixed in the V2 definition (min = max = 1639) -> 50..2047 (file values)"])
+
+    def classic(self, version: str = "1.227", rev: int = 7200) -> tuple:
+        client = self.dir / "classic"
+        (client / "XML/Project").mkdir(parents=True)
+        (client / "XML/Project/version1_227.xml").write_text(CLASSIC_DEF, encoding="utf-8")
+        return str(client), self.project("car.emu", classic_project(version, rev))
+
+    def test_check_rev_limit_and_second_target(self):
+        client, p = self.classic()
+        code, out = self.run_tool("check", p, "--client", client)
+        self.assertIn("warn: revLimit: soft rev limiter revLimit 7200 RPM is at or above rpmLimit 7200 RPM "
+                      "(enableSoftRevLimiter on): only the rpmLimit fuel cut limits RPM", out)
+        self.assertIn("info: afrTable2: afrTable2 holds the definition default (147 = AFR 14.7 on the AFR scale); "
+                      "under this fuel strategy it would read as lambda 1.47: rewrite it before table 2 is used", out)
+        self.assertNotIn("warn: afrTable2", out)
+        self.assertNotIn("warn: afrTable:", out)
+        edited = self.project("edited.emu", classic_project(afr2="93 94 "))
+        code, out = self.run_tool("check", edited, "--client", client)
+        self.assertIn("warn: afrTable2: fuelStrategy = 'Basic (Lambda)'", out)
+        off = self.project("off.emu", classic_project(soft=0))
+        code, out = self.run_tool("check", off, "--client", client)
+        self.assertIn("info: revLimit: the soft rev limiter is off (enableSoftRevLimiter off): only the rpmLimit "
+                      "fuel cut 7200 RPM limits RPM", out)
+        self.assertNotIn("warn: revLimit", out)
+        client2, p2 = client, self.project("ok.emu", classic_project(rev=7000))
+        code, out = self.run_tool("check", p2, "--client", client2)
+        self.assertNotIn("revLimit", out)
+
+    def test_show_and_apply_point_at_the_second_table(self):
+        client, p = self.classic()
+        pointer = "afrTable2 does not fit this scale: see show afrTable2"
+        code, out = self.run_tool("show", p, "afrTable", "--client", client)
+        self.assertEqual(out.rstrip().splitlines()[-1], pointer)
+        code, out = self.run_tool("show", p, "afrTable", "afrTable2", "--client", client)
+        self.assertNotIn(pointer, out)
+        code, out = self.run_tool("apply", p, self.changes([{"name": "afrTable", "cells": [
+            {"row": 0, "col": 0, "value": 0.88}]}]), "-o", str(self.dir / "o.emu"), "--client", client)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out.count(pointer), 1)
+
+    def test_explain_refuses_a_file(self):
+        client, p = self.classic()
+        code, out = self.run_tool("explain", p, "rpmLimit", "--client", client)
+        self.assertEqual(code, 2, out)
+        self.assertIn("explain takes setting names; give the project with --project FILE", out)
+
+    def test_explain_tries_a_bare_name_before_a_file(self):
+        import os
+        client, p = self.classic()
+        old = os.getcwd()
+        os.chdir(self.dir)
+        try:
+            (self.dir / "rpmLimit").write_text("x")
+            code, out = self.run_tool("explain", "rpmLimit", "--version", "1.227", "--client", client)
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("a file", out)
+            code, out = self.run_tool("explain", "./rpmLimit", "--client", client)
+            self.assertEqual(code, 2, out)
+        finally:
+            os.chdir(old)
+
+    def test_apply_guess_note_once_and_short(self):
+        for version in ("0.000", "1.0"):
+            client, p = self.classic(version) if version == "0.000" else (str(self.dir / "classic"), self.project(
+                "v1.emu", classic_project(version)))
+            code, out = self.run_tool("apply", p, self.changes([{"name": "rpmLimit", "value": 7300}]),
+                                      "-o", str(self.dir / f"o{version}.emu"), "--client", client)
+            self.assertEqual(code, 0, out)
+            notes = [line for line in out.splitlines() if "guess" in line]
+            self.assertEqual(len(notes), 1, out)
+            self.assertIn("chosen by symbol names, a guess (names and scaling may be off; `info` gives the evidence)",
+                          notes[0])
+            self.assertNotIn("fit equally well", out)
 
 
 if __name__ == "__main__":

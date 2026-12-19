@@ -204,7 +204,8 @@ alsIgnition, knockNoiseTable, fuelPressureCal, etcOpening, etcOpeningLC, rpmBins
   BMW E36 M50B25 (1.100, no `fuelStrategy` symbol) also 78 to 100, so the saved strategy does not always agree with the
   cell scale. That the display switches the divider is inferred from these cells, not stated [maps: Honda S2000 F20C,
   GM LS7 idle only, Nissan S14 SR20DET (EU), BMW E36 M50B25TU idle only, BMW E36 M50B25 idle only].
-  `emublack_project.py show` applies the declared divider 10 whatever the strategy (lambda 0.90 prints as 9.0).
+  `emublack_project.py show` reads the table as lambda x 100 under strategies 1 and 2 and prints a note when the cells do
+  not fit the scale chosen.
 - **Older Classic definitions have other shapes.** 1_017 widened `ignTable`, `veTable`, `afrTable`, `boostTarget1`,
   `nitrousFuel` and the RPM axes from 16 x 16 to 16 x 20 (`rpmBins` 16 to 20 cells); 1_007 widened `cam1AdvTbl`, `tpsMapFuelCorr`
   and `tpsMapIgnCorrection` from 8 x 8 to 12 x 12; 1_133 changed `veTable` from `word` to `sword`; 1_165 `etcOpening` 16 x 5

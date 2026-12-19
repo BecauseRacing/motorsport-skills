@@ -102,8 +102,8 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 | A base map or a new engine set up | `emublack_basemap.py list`, `rank`, `show`, `presets`; then [base-map.md](references/base-map.md), [base-map-first-start.md](references/base-map-first-start.md), `emublack_project.py pins` and `check` |
 | A project reviewed | Ask for engine, fuel, boost, coils, injectors and sensors. `info`, `check`, `pins`, then `origin` to find the base map it came from and `diff` against it: that shows what the last tuner did; report the rest as base map values. Compare what the user named (injector flow, boost, rev limit, sensors) with what the file holds. Then the tables with `show`, judged for the fuel in the tank. Then [tuning-workflow-red-flags.md](references/tuning-workflow-red-flags.md) and "Flaws to look for" at the end of each subject file |
 | A V2 project moved to V3 | [migration-v2-v3.md](references/migration-v2-v3.md), then `emublack_project.py migrate FILE.emub`, then [migration-names.md](references/migration-names.md) and [migration-names-2.md](references/migration-names-2.md). The client does the conversion; you review it: compare the V2 file with the imported V3 file setting by setting |
-| A log explained, or a fault found | `emublack_log.py info` (check what the reader assumed), `match`, `events`, `clipped`, then [log-diagnosis.md](references/log-diagnosis.md), [log-diagnosis-drivetrain.md](references/log-diagnosis-drivetrain.md) for shifts, launch, anti-lag and traction, or [log-diagnosis-start.md](references/log-diagnosis-start.md) for no start, no sync, stalls and resets |
-| To know why power was cut | `emublack_log.py events`, `decode CHANNEL VALUE` for one number; the cut source masks in [protection.md](references/protection.md) and [control-logic.md](references/control-logic.md) |
+| A log explained, or a fault found | `emublack_log.py info` (check what the reader assumed), `match`, `events`, `clipped`, then [log-diagnosis.md](references/log-diagnosis.md), [log-diagnosis-drivetrain.md](references/log-diagnosis-drivetrain.md) for shifts, launch, anti-lag and traction, or [log-diagnosis-start.md](references/log-diagnosis-start.md) for no start, no sync, stalls and resets In the answer always say: how the log was read (definition used; fitted, partial; no firmware version in the file), whether `match` says the project made it, and every sensor `clipped` reports as flat or clipped |
+| To know why power was cut | `emublack_log.py events`, then `decode CHANNEL NUMBER` for one logged number. V3: the cut source masks in [protection.md](references/protection.md) and [control-logic.md](references/control-logic.md). V2 and Classic have no mask channels: read the per-reason flags listed at the top of [log-diagnosis.md](references/log-diagnosis.md) |
 | VE corrected from a log | [lambda-ve-correction.md](references/lambda-ve-correction.md) first: every unpublished step is [assumed]. Then `emublack_log.py ve` with the matching project |
 | New injectors, fuel or sensors fitted | [fuel.md](references/fuel.md) (ethanol on Classic: [classic-differences.md](references/classic-differences.md)), [sensors.md](references/sensors.md), [sensors-oxygen.md](references/sensors-oxygen.md), [shared-sensors.md](references/shared-sensors.md) |
 | To tune from start to finish | [tuning-workflow.md](references/tuning-workflow.md), one stage at a time |
@@ -255,8 +255,9 @@ Read this before advising. Details and sources are in the linked files.
 - A `.emub3` can be a zip of four `.crypted` files: encrypted, unreadable, and not tied to
   firmware newer than the client. Three of the four V3 base maps are in that form. Ask for
   the plain project saved from the client; do not describe a file you could not read.
-- Injector type and coil type are not stored in a V3 or V2 project. A sensor wizard leaves no
-  record of the sensor chosen.
+- The injector, coil or sensor model picked in a wizard is not stored in a V3 or V2 project:
+  only what the wizard wrote (tables, `injectorsSize`) is. `coilsType`, the coil driver type,
+  is a setting and is stored.
 - V3 user functions are stored twice in a project; operator and channel numbers are not
   documented ([functions.md](references/functions.md)).
 
