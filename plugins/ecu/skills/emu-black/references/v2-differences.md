@@ -37,13 +37,15 @@ history: [firmware-versions-v2-classic.md](firmware-versions-v2-classic.md). EMU
   boostEnabled, scndFREnable, lcActivationRPM1; def: switchInput1, invertSw1].
 - Definitions: `XML/Project/version2_000.xml` to `version2_175.xml`, 176 files without gaps, and `XML/Log/` the same
   range; firmware files 2_169 to 2_175 [client2: XML/Project/version2_175.xml, Firmware]. The V3 client keeps one V2
-  definition for import, 2_174 [client: XML/Project/V2/version2_174.xml]. Pick the file whose number equals the project
+  definition, 2_174, in a folder `V2`; that its importer reads it is not documented [client:
+  XML/Project/V2/version2_174.xml]. Pick the file whose number equals the project
   `version`; sizes and scales changed between versions (section 7).
-- Log: gzip stream, 12 byte header (`82 60 44 22`, `5`, frame count), then fixed frames; both sample logs have 308-byte
-  frames and no shipped definition has that plain size, so the matching definition is unknown [sample: Drag.emublog,
-  Dyno.emublog]. Details and the limit: [logging.md](logging.md) section 11. V2 logs every channel at 25 Hz [pdf:
-  migration p5]. 2_175 has 384 channels; laid out with every `ubyte:N` as one byte the frame is 432 bytes [logdef2:
-  frameStamp].
+- Log: gzip stream, 12 byte header (`82 60 44 22`, `5`, frame count), then 308-byte frames in both samples [sample:
+  Drag.emublog, Dyno.emublog]. The layout is fitted, not documented: channels in Log definition order, little endian,
+  consecutive bit fields packed low bits first; every V2 Log definition from 2.108 to 2.175 fits both samples (2_175
+  fills 291 bytes) and the frame tail is in no definition, so `emublack_log.py` decodes them as partial and cannot
+  tell the firmware [logdef2: frameStamp]. Details: [logging.md](logging.md) section 11. V2 logs every channel at
+  25 Hz [pdf: migration p5]. 2_175 has 384 channels.
 - Password: a V2 project never contains `passwdEnabled` or `password` (section 4) [maps: Honda_Civic_K20A2].
 
 ## 2. The V2 menu tree and where a V3 subject lives
@@ -119,7 +121,7 @@ by name: [migration-names-2.md](migration-names-2.md) sections 1 and 2. By subje
 | Fueling | Second fuel line, Per inj. fuel cut, per-injector EGT probe and phase, TPS vs RPM and MAP vs RPM corrections [menu2: Fueling/Second fuel line; def2: tpsRPMFuelCorr, mapRPMFuelCorr] | Overrun strategy, cylinder trims, secondary injectors, async acceleration, custom corrections 2 and 3 [menu: Overrun; menu: Fueling/Cylinders trim; def: customFuelCorrection2] | [fuel.md](fuel.md) |
 | Lambda | Lambda guard and Short term trim exist in both; V2 has 18 trim settings, V3 22 [menu2: Fueling/Short term trim; menu: Fueling/Short term trim] | the extra V3 trim settings | [lambda.md](lambda.md) |
 | Idle | virtual target, second throttle use [def2: idleEnableVirtualTarget, idleUseAsSecondaryThrottle] | Activation, Cycling idle, Airflow, Spark / Fuel cut [menu: Idle/Cycling idle] | [idle.md](idle.md) |
-| Boost | EWG gains `ewgkP`, `ewgkI`, `ewgkD`, DC error correction, IAT, EGT, VSS and CLT scale tables [def2: ewgkP, boostErrDCCorrection] | Boost PID block, margins, CO2, target limits and corrections [menu: Boost/CO2] | [boost.md](boost.md) |
+| Boost | EWG gains `ewgkP`, `ewgkI`, `ewgkD`, DC error correction, IAT, EGT, VSS and CLT scale tables [def2: ewgkP, boostErrDCCorrection] | Boost PID block, margins, CO2, target limits and corrections [menu: Boost/CO2] | [boost.md](boost.md), [boost-ewg.md](boost-ewg.md) |
 | DBW | P, I, D, friction, stiction and characteristic tables [def2: etckPTbl, etcFriction, etcStiction] | PID above and below limp position, autotune wizard [menu: DBW/PID above limp position] | [dbw.md](dbw.md) |
 | Sport | Launch control sets 1 and 2 [menu2: Sport/Launch ctrl./Launch ctrl#2] | Trans-brake, Gear shifts, Prestage launch [menu: Sport/Trans-brake] | [motorsport.md](motorsport.md), [motorsport-als-launch.md](motorsport-als-launch.md) |
 | Nitrous | one stage | Stage 1 and Stage 2 [menu: Nitrous/Stage 2] | [nitrous.md](nitrous.md) |
@@ -137,8 +139,9 @@ by name: [migration-names-2.md](migration-names-2.md) sections 1 and 2. By subje
   [def: warmupTbl, fuelIATCorr, baroCorrection; def2: warmupTbl, fuelIATCorr, baroCorrection]. The V2 map cell `64`
   (hex) in `fuelIATCorr` and `baroCorrection` is 100 % [maps: Honda_Civic_K20A2]. Ranges also differ: `baroCorrection`
   50 to 150 in V2, 50 to 200 in V3; `accCLTFactor` max 250 against 350 [def2: baroCorrection, accCLTFactor; def:
-  baroCorrection, accCLTFactor]. The migration guide calls this change a very common mistake; it does not say whether
-  the importer converts these tables, so check them after an import [pdf: migration p8, p4].
+  baroCorrection, accCLTFactor]. The migration guide calls this change a very common mistake [pdf: migration p8]; whether
+  the importer converts these tables is not documented: test by import and compare
+  ([migration-v2-v3.md](migration-v2-v3.md) section 3).
 - **Dividers and units.** `tpsBins` is `ubyte` with divider 2 in V2 (raw `C8` = 100 %), word divider 10 in V3 [def2:
   tpsBins; def: tpsBins; maps: Honda_Civic_K20A2]. Other V2 against V3 dividers: `gearRatio1`..`6` 128 against 4096,
   `lambdaTrimKP` 256 against 32, `lambdaTrimKI` 256 against 32, `idleOnIfTPSBelow` 1 against 10, `boostValveMaxDC` 1

@@ -18,12 +18,13 @@ Contents (read only the section you need):
 From key-on to the first seconds of running. Running faults, cut sources and the bit-mask rule for `injCutSrc` and
 `ignError`: [log-diagnosis.md](log-diagnosis.md) (read its sections 1 and 2 first). Trigger set-up and the Scope:
 [trigger.md](trigger.md). Start fuel: [fuel-start.md](fuel-start.md). Idle after start: [idle.md](idle.md). V3
-(3.061) channel names are the Log definition symbols. No log format is known to decode: the V2 samples fit no shipped
-definition and no V3, Classic or EDL-1 sample exists ([logging.md](logging.md) sections 11, 12).
+(3.061) channel names are the Log definition symbols. Tested formats: `.emublog` (V2) only, on two samples with a
+fitted layout; `.emublog3`, `.emulog` and CSV untested, EDL-1 refused ([logging.md](logging.md) sections 11, 12).
 
 ## 1. Before reading a start log
 
 - Log from key-on, before cranking. Graph Log data is held temporarily and lost unless saved [pdf: guide3 p73].
+  `events` lists the `EMUState`, sync and reset changes of a decoded log; `show` prints the rows around one.
 - Rates: `RPM` is logged at 2x the base rate, states and most channels at the base rate, so at about 25 Hz a 200 rpm
   crank gives about 7 rows per revolution [logdef: RPM; help: MiscElements#log_Graph_1] [assumed for the base rate].
   A single tooth or spark is never visible in a log: use the Scope (section 3).
@@ -72,9 +73,9 @@ definition and no V3, Classic or EDL-1 sample exists ([logging.md](logging.md) s
   - 1 SYNCHRONISING: primary signal present, decoder trying to sync; with CAM sync used it also waits for the cam.
     No injection and no ignition in this state.
   - 2 SYNCHRONISED: fuel and ignition run.
-- `ignError` (Trigger error), V3 Log definition list: 0 NO ERROR, 1 TOOTH OUT OF RANGE, 2 UNEXPECTED MISSING TOOTH,
+- `ignError` (Trigger error), V3 Log definition list, options 0 NO ERROR, 1 TOOTH OUT OF RANGE, 2 UNEXPECTED MISSING TOOTH,
   5 FALSE SEC TRIGGER, FILTERED, 6 FALSE PRIM TRIGGER, FILTERED, 7 FALSE CAM2 TRIGGER, FILTERED [enum: ignError].
-  The logged value is a bit mask: 1, 2, 16, 32, 64 for these, and the help also lists CAM SYNC ERROR 4 and CAM SYNC
+  The logged value is a bit mask (bit-field list): 1, 2, 16, 32, 64 for these, and the help also lists CAM SYNC ERROR 4 and CAM SYNC
   ERROR, TOOTH OUT OF RANGE 8 [help: Functions#Fn1]. The guide's status bar (TERR) shows both CAM SYNC ERROR texts too
   [pdf: guide3 p17]; the Log definition has no entry for them (list values 3 and 4 are unused), so a decoder using the
   definition alone prints mask 4 or 8 as unknown.
@@ -148,7 +149,7 @@ definition and no V3, Classic or EDL-1 sample exists ([logging.md](logging.md) s
   state, ON/OFF) has no help text [logdef: mainRelayStatus].
 - **Battery voltage while cranking**: `Batt` low lengthens dead time (Injectors cal., X battery voltage) and dwell
   (Coil dwell time, X battery voltage); both axes start at 6.0 V by default [def: injOpeningTimeTbl, dwellTime,
-  vbattVBins]. Below the first bin the value is held [assumed]. A dip that ends in `wasReset` = 20 is a reset
+  vbattVBins]. Below the first bin the value is held [assumed]. A dip that ends in a `wasReset` step is a reset
   (section 7).
 - Next test: strobe on cylinder 1 while cranking against `IgnAngle` proves spark and timing; starting spray in the
   intake that fires proves spark and sync, so fuel delivery is the fault [assumed].
@@ -213,7 +214,8 @@ definition and no V3, Classic or EDL-1 sample exists ([logging.md](logging.md) s
 
 ## 7. ECU resets during cranking or at key-on
 
-- `wasReset` (ECU Reset) jumps to 20 at power-on or reset and counts down to 0; `ecuResetCause` 0 Power on,
+- `wasReset` (ECU Reset) jumps to 20 at power-on or reset and counts down to 0 (the V2 samples step to 10
+  [sample: Dyno.emublog]); `ecuResetCause` 0 Power on,
   1 Watchdog, 2 Software reset, 3 JTAG, 4 Other [help: MiscElements#log_Enginebasic, MiscElements#log_ECU;
   enum: resetCause].
 - Power on in mid-crank: the ECU supply fell out. Read `Batt` in the rows before; the starter draw is the usual load.
@@ -244,7 +246,7 @@ definition and no V3, Classic or EDL-1 sample exists ([logging.md](logging.md) s
   cannot be decoded here ([firmware-versions.md](firmware-versions.md)). A log decoded with another firmware's
   definition shows nonsense in channels after the first changed one ([logging.md](logging.md) section 9).
 - Symptoms of a mismatch: states outside their lists, `Batt` far from 12 to 14 V, `RPM` not 0 at key-on in a decoded
-  log [assumed].
+  log [assumed]. `match` checks a log against a project.
 
 ## V2 and Classic differences
 
@@ -278,7 +280,7 @@ definition and no V3, Classic or EDL-1 sample exists ([logging.md](logging.md) s
   targets, VE [pdf: changelog1 p6]. A lost password: factory reset, all data lost
   [help2: other_passwordprotection.html].
 - **Scope**: V2 and Classic need Enable scope in the primary trigger settings [def2: primTriggerEnableScope;
-  def1: primTriggerEnableScope] ([trigger.md](trigger.md)).
+  def1: primTriggerEnableScope] ([trigger.md](trigger.md), [trigger-tools.md](trigger-tools.md)).
 
 ## Flaws to look for
 
@@ -290,5 +292,5 @@ definition and no V3, Classic or EDL-1 sample exists ([logging.md](logging.md) s
 - `disableFuelDelivery` or `lockIgnition` left on after timing work.
 - Fuel TPS correction cutting fuel because TPS reads high at rest.
 - `minOilPressureToDeliverFuel` set with an oil sensor in the wrong pressure type.
-- A reset (`wasReset` 20) read as a stall.
+- A reset (`wasReset` step) read as a stall.
 - A V2 project loaded without the importer, or imported corrections left on V2's 100 % = none.

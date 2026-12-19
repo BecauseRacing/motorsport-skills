@@ -16,8 +16,8 @@ Contents (read only the section you need):
 - 10. V2 and Classic differences
 - 11. Flaws to look for
 
-DBW throttle, characteristic and target source chain: [dbw.md](dbw.md). Cut and overrun: [fuel.md](fuel.md),
-[ignition.md](ignition.md). AUX output pins: [outputs.md](outputs.md), [pinouts.md](pinouts.md). Engine start tables:
+DBW throttle, characteristic and target source chain: [dbw.md](dbw.md). Cut: [fuel.md](fuel.md),
+[ignition.md](ignition.md); overrun: [protection-overrun.md](protection-overrun.md). AUX output pins: [outputs.md](outputs.md), [pinouts.md](pinouts.md). Engine start tables:
 [fuel-start.md](fuel-start.md). Channel list: [log-channels.md](log-channels.md).
 
 Raw versus displayed: project files hold raw integers, displayed = raw / `divider`. Defaults and limits in `<symbol>`
@@ -306,7 +306,7 @@ Idle/Cycling idle]
   `Cut fuel offset` cuts fuel that many RPM above Resume RPM to reduce pops; the menu rule relates Cut fuel offset and
   Fuel enrichment to Mode = Cut spark (1) [help: Idle#Cyclingidle; menu: Idle/Cycling idle].
 - With DBW, `Apply airflow % directly to DBW` opens the throttle equal to Airflow %; otherwise throttle runs from DBW
-  target min (0 %) to DBW target max (100 %) [help: Idle#Cyclingidle].
+  target min (at Airflow 0 %) to DBW target max (at Airflow 100 %; defaults 2.0 % and 10.0 % throttle) [help: Idle#Cyclingidle].
 - Related channels: `fuelCorrCyclingIdle` ("F.Cycling idle correction"); `injCutSrc2` "Cycling idle" (2) and
   `sparkCutSrc` "Cycling idle" (11, mask 1024) [logdef: fuelCorrCyclingIdle; enum: injCutSrc2, sparkCutSrc].
 

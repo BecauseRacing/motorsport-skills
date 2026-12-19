@@ -18,7 +18,7 @@ Contents (read only the section you need):
 - Flaws to look for
 
 Timers, table switching, delayed turn off, start/stop, dyno, buzzer and the output tools are in
-[outputs-other.md](outputs-other.md). Cruise control (menu Other) is in [dbw.md](dbw.md). User functions (Fn 1 to Fn 12)
+[outputs-other.md](outputs-other.md). Cruise control (menu Other) is in [dbw-cruise.md](dbw-cruise.md). User functions (Fn 1 to Fn 12)
 are in [functions.md](functions.md).
 Fuel-pump priming at key-on and the injector side are in [fuel.md](fuel.md) and [fuel-start.md](fuel-start.md).
 
@@ -51,7 +51,9 @@ Where each list is used:
   15A peak [pdf: pinout-black p1-2]. Trust the first lists for pins.
 - "CAN-Bus" (99) sends the output state over CAN instead of a pin; which frame carries it is not documented in the
   outputs help. The Engine protection help uses the same option for the check engine light, sent through a
-  vehicle-specific CAN stream [help: Engineprotection].
+  vehicle-specific CAN stream [help: Engineprotection]. The PMU tech note pairs it with the EMU stream bits (OUTFLAGS4:
+  fuel pump, coolant fan, AC clutch, AC fan): [can-stream.md](can-stream.md) section 3,
+  [shared-pmu-adu.md](shared-pmu-adu.md) section 3.
 - Only Aux 4 has a built-in pull-up to +12 V; the other low-side outputs need an external pull-up for a low-voltage
   signal such as an original tach [help: Outputs#Tachooutput].
 - One output used by two functions shows red in Outputs assignment (below). All "Invert output" options are plain booleans,

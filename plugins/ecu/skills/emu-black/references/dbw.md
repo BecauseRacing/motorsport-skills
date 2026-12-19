@@ -18,9 +18,10 @@ Contents (read only the section you need):
 - Flaws to look for
 
 Analog calibration of the sensors (voltages, filters) is in [sensors.md](sensors.md). Idle with DBW is in
-[idle.md](idle.md), the protections in [protection.md](protection.md), launch, ALS, pit limiter, flat shift, rev
-matching in [motorsport.md](motorsport.md), DSG blip in [gearbox.md](gearbox.md), overrun in [fuel.md](fuel.md),
-wastegate and boost limits in [boost.md](boost.md), traction control in [traction.md](traction.md).
+[idle.md](idle.md), the protections in [protection.md](protection.md), launch and ALS in
+[motorsport-als-launch.md](motorsport-als-launch.md), pit limiter and rolling start in [motorsport.md](motorsport.md),
+flat shift and rev matching in [gearbox.md](gearbox.md), DSG blip in [gearbox-dsg.md](gearbox-dsg.md), overrun in
+[protection-overrun.md](protection-overrun.md), cruise control in [dbw-cruise.md](dbw-cruise.md), wastegate and boost limits in [boost.md](boost.md), traction control in [traction.md](traction.md).
 
 ## Hardware and wiring
 
@@ -31,7 +32,7 @@ wastegate and boost limits in [boost.md](boost.md), traction control in [tractio
   7 A [pdf: manual-black p4], `6A` in the option texts [enum: auxOutputs], 8 A for an EWG motor on bridge 2 [help: Boost#Boost]:
   four figures. Spec: DBW support 1, auto-calibration [pdf: manual-black p4].
 - Bridge 2 doubles as the electronic wastegate output: `EWG output` `Use H-Bridge 2` is value 0, the default
-  [enum: ewgOutput; def: ewgOutput]. See [boost.md](boost.md).
+  [enum: ewgOutput; def: ewgOutput]. See [boost.md](boost.md), [boost-ewg.md](boost-ewg.md).
 - `DBW Mode` options (exact texts) [enum: dbwMode]: `Disable` 0, `Use H-BRIDGE 1` 1, `Use DUAL H-BRIDGE CAN` 2,
   `Use ITB BMW module` 3. Stored in `dbwMode` [def: dbwMode] [menu: DBW/Parameters].
   - Mode 2: motor driven by the ECUMASTER Dual H-Bridge module over CAN, ECU transmits on ID 0x774 [help: DBW].

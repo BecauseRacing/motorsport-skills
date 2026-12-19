@@ -7,7 +7,7 @@ Contents (read only the section you need):
 - V2 and Classic differences
 - Flaws to look for
 
-Decoder semantics, settings and the timing-light procedure are in [trigger.md](trigger.md).
+Decoder semantics, settings and the timing-light procedure are in [trigger.md](trigger.md), [trigger-tools.md](trigger-tools.md).
 
 ## Trigger wizard and the 11 preset files
 `Ignition/Trigger wizard` is a wizard window (`eTriggerWizard`) that configures trigger, firing order, coil assignment and injectors for known engines

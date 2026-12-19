@@ -14,9 +14,9 @@ Contents (read only the section you need):
 - V2 and Classic differences
 - Flaws to look for
 
-Hardware calibration (Calibrate WBO circuit, PCB revision note) is in [sensors.md](sensors.md). Fuel model, VE table,
-injectors, corrections: [fuel.md](fuel.md). Cranking and warmup lambda target: [fuel-start.md](fuel-start.md). Overrun and
-fuel cut: [protection.md](protection.md). CAN modules as lambda source: [shared-can-modules.md](shared-can-modules.md).
+Hardware calibration (Calibrate WBO circuit, PCB revision note) is in [sensors.md](sensors.md), [sensors-oxygen.md](sensors-oxygen.md). Fuel model, VE table,
+injectors, corrections: [fuel.md](fuel.md). Cranking and warmup lambda target: [fuel-start.md](fuel-start.md). Overrun:
+[protection-overrun.md](protection-overrun.md); fuel cut: [protection.md](protection.md). CAN modules as lambda source: [shared-can-modules.md](shared-can-modules.md).
 Shown = raw / divider; min and max in the definition are raw (shortTermMaxLambda default 192 lies inside 128..250)
 [def: shortTermMaxLambda].
 
@@ -95,7 +95,7 @@ wbo2Enable, wbo2AFRAt0V, wbo2AFRAt5V, wbo2ExtCtrlInput]
 ## Lambda target tables
 
 - Lambda trgt. 1 (lambdaTable) and Lambda trgt. 2 (lambdaTable2): ubyte, /100, λ, raw 50..200 (0.50..2.00), default
-  raw 100 (1.00), 8 columns by 10 rows; X = MAP bins mapBinsL8 (default hex = 20 46 71 97 123 149 174 200 kPa), Y =
+  raw 100 (1.00), 8 columns by 10 rows; X = MAP bins mapBinsL8 (default 20, 46, 71, 97, 123, 149, 174, 200 kPa, hex list 14 2E 47 ... C8), Y =
   rpmBins10 (default 1886 to 7000 rpm) [def: lambdaTable, lambdaTable2, mapBinsL8, rpmBins10; menu: Fueling/Fuel
   tables]. Data runs along X first: 8 values per RPM row; the base map's first row (MAP 20..110 kPa) is 0.98 down to
   0.87 [maps: AUDIA3_R32_BUB_FW_3_057_V1].
@@ -186,7 +186,7 @@ All of these must hold (help wording: "above" Min, "below" Max; behaviour at equ
 - Positive trim adds fuel: Rich limit is the maximum enrichment (trim > 0 %), Lean limit the maximum leaning (trim < 0
   %) [help: Fueling#Shorttermtrim/Richlimit, Fueling#Shorttermtrim/Leanlimit]. The log channel is signed percent
   around zero (Short term trim, shorTermTrim, word, /16, offset -1600, group Fueling, Short term, gauge -100..100)
-  [logdef: shorTermTrim]. Two readings, unsettled without a V3 log: raw/16 + offset (the rule V2 channels follow)
+  [logdef: shorTermTrim]. Two readings, unsettled without a V3 log: raw/16 + offset (the [assumed] log rule)
   puts 0 % at raw 25600; (raw - 1600)/16 puts it at raw 1600 and fits the gauge. Check on a log with the trim off.
 - Rich limit and Lean limit are 2D tables over Air flow (g/s): ubyte, /2, %, raw 0..100 (0..50 %), 4 points, default
   raw 10 = 5 % at all points; air flow bins airflowBins4 (/10 g/s, default 1, 80, 160, 250 g/s) [def:
@@ -325,8 +325,10 @@ autoTuneRejectionReason, ffBlendAFR]
   mult., VE, Warmup, acc enrich, TPS (presets in the Log definition) [logdef: Short term trim, Fuel].
 - Lambda error mult. is the theoretical factor for the VE cell; the vendor says it is only accurate in steady state
   with no spark or fuel cut and no transient [help: MiscElements#log_Fuel, Fueling#Shorttermtrim/logGroup_Shortterm].
-  Its sbyte, /2, offset 1 and gauge -50..50 % do not give a clean multiplier reading; read its scale on a real log
-  before using it (V2 stores it /200 with offset 1, range 0.5..1.5 [logdef2: lambdaErrorMult]).
+  Lambda error mult. scaling is [assumed]. V2 (sbyte, divider 200, offset 1, gauge 0.5..1.5) reads 0.93 to 1.03 as raw / 200 + 1
+  in steady rows of the two samples under the fitted layout, which supports the rule for V2 and is not proof
+  [logdef2: lambdaErrorMult; sample: Dyno.emublog] ([logging.md](logging.md) section 11). V3 (sbyte, divider 2, offset 1, %,
+  gauge -50..50) has two readings, raw / 2 + 1 or (raw + 1) / 2, unsettled without a V3 log [logdef: lambdaErrorMult].
 - CAN stream: base ID+3 carries Lambda (8-bit, 1/128) and Lambda Correction (8-bit, 75..125 %, 1/2); base ID+4 carries
   Lambda Target (8-bit, 1/100) [help: CANSerial; pdf: manual-black p10-11]. The 75..125 range is a multiplier-style
   percent, unlike the signed V3 trim channel; whether V3 sends 100-based or 0-based is not documented, see
@@ -354,8 +356,8 @@ V2 (2.175) [def2: shortTermEnable]:
   50..255 ms default 200; the first is named Gear cut delay [def2: lgFuelCorrection, lgWGDCScale, lgDBWPosScale,
   lgGearCutDelay; menu2: Fueling/Lambda guard/Gear cut delay].
 - Trim channel in V2 is Short term trim corr. (egoCorrection, ubyte /2, %, gauge 75..125, so 100 = no correction) and
-  V2 logs have no Lambda target from table or Lambda guard status [logdef2: egoCorrection]. Lambda error mult. is /200
-  offset 1 [logdef2: lambdaErrorMult].
+  V2 logs have no Lambda target from table or Lambda guard status [logdef2: egoCorrection]. Lambda error mult. is sbyte,
+  divider 200, offset 1; its reading is [assumed], supported by the samples (Log channels above) [logdef2: lambdaErrorMult].
 - Lambda tables are Lambda trgt. #1 and #2 (unit field empty), 8 x 10 from definition 2_067, 16 x 20 on mapBins and
   rpmBins up to 2_066; switching is Switch AFR Table (bool) [menu2: Fueling/Fuel tables, Other/Tables switch; def2:
   lambdaTable, tblSwitchAFR]. Autotune help describes the same procedure [help2: autotune.html]. The V2 help files
@@ -398,8 +400,8 @@ Classic (1.227) [def1: egoEnableControl]:
 - External controller scale set as the controller datasheet shows (0.5 to 4.5 V) without extrapolation to 0 V and 5 V
   [help: Sensorsandinputs#OxygenSensor/Parameters].
 - Wrong Fuel type (for AFR): AFR channels disagree with lambda; lambda is unaffected [def: wboFuelType].
-- Lambda guard Enable on while Fuel correction, Ignition retard and Boost target correciton are all 0: the guard has
-  no effect; Min CLT 80 and Min RPM 3000 default windows can also leave it idle in the zone that matters [def:
+- Lambda guard Enable on while Fuel correction, Ignition retard and Boost target correciton are all 0: the guard only
+  detects and logs its status, it changes nothing; Min CLT 80 and Min RPM 3000 default windows can also leave it idle in the zone that matters [def:
   lgFuelCorrection0Based, lgMinRPM].
 - Lambda guard status stuck at Lean cond. waiting (Max lean time) or Transient fuel (delays) through a lean event:
   those times are longer than the event [enum: lambdaGuardStatus; help: Fueling#Lambdaguard].

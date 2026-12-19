@@ -57,7 +57,8 @@ Mostly from the `log_*` items of `MiscElements.xml`, two from Boost and Sensors 
 - **EWG** [help: MiscElements#log_EWG]: for `ewgPosSensorStatus`, `Short to ground` = voltage under the defined
   minimum, `Short to 5V` = over the maximum, `Unassigned` = no analog input assigned.
 - **Basic** [help: MiscElements#log_Enginebasic]: `wasReset` (ECU Reset) jumps to 20 at each power-on or reset and
-  counts down to 0; `engineRuntime` = seconds since engine start.
+  counts down to 0 (in the V2 samples it steps to 10 [sample: Dyno.emublog]); `engineRuntime` = seconds since engine
+  start.
 - **Ignition** [help: MiscElements#log_Ignition]: `IgnAngle` excludes the per-cylinder ignition trims and the knock
   corrections; `triggerErrorCnt` adds 1 per trigger error and rolls over from 255 to 0 (unit `%` is the vendor's);
   `ignForcedFiltering` = a low-pass filter is forced on the trigger input; `ignCustomCorr1Value` to `3Value` = values
@@ -82,7 +83,8 @@ Mostly from the `log_*` items of `MiscElements.xml`, two from Boost and Sensors 
 ### Channels no source explains by display name
 
 Searched by display name in all `log_*` help items, `Functions.xml` and the V2 `logChannels.html`. No explanation
-found for: `m32Reset`, `frameStamp`, `debugW`, `debugW2`, `dbwPortOutState`, `dbwCalibrationToolState` (states only),
+found for: `m32Reset`, `frameStamp` (rises by 1 per frame in the V2 samples [sample: Dyno.emublog]), `debugW`,
+`debugW2`, `dbwPortOutState`, `dbwCalibrationToolState` (states only),
 `dbwHWState` (masks only), `boostPIDCorrection`, `internalMapVoltage`, `difCtrlPumpError`, `commInputBufferOverflow`,
 `alsTablesSet`, `fuelPumpDC`, `mainRelayStatus`, `unused22`, `zero`, `one`, the `lamik...` channels of the Data
 Master file, and the `Debug` group, whose help item only lists names [help: MiscElements#log_Debug]. The test that

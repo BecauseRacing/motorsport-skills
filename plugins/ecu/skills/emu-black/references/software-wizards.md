@@ -38,7 +38,7 @@ Ignition#Coils/Coilsdwellwizard].
   Ignition/Coils/Coils dwell wizard/Sensor type].
 - Trigger wizard presets are 11 files in `XML/triggers`: 2JZ VVTI, BMW E36 M52B20, BMW E46 N42B18, BWM E46 M54B30, FORD
   FOCUS MK2 ST225 B5254, LEXUS IS200 1G-FE, LOTUS ELISE CUP 2ZR-FE, MAZDA MX-5 NC, MINI COOPER R50 R53, NISSAN VQ35, VW R32
-  BUB BFH [client: XML/triggers]. Detail: [trigger.md](trigger.md).
+  BUB BFH [client: XML/triggers]. Detail: [trigger-presets.md](trigger-presets.md).
 - DBW calibration tool (Tools menu or the wizard; engine off) [help: DBW#DBWautotune; pdf: guide3 p43-45]:
   - Before: set TPS check and PPS check inputs to None for the run, enable DBW, set the motor PWM frequency (DBW Parameters /
     Output Frequency, default 4000 Hz), pick `Standard throttle` or `BMW S54 ITB`. Check the motor first with DBW /

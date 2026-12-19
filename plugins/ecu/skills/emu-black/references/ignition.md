@@ -17,8 +17,9 @@ Contents (read only the section you need):
 - Flaws to look for
 
 Scope: from the TDC reference to the spark. Trigger decoding, First trigger tooth, Trigger angle and the
-scope tool: [trigger.md](trigger.md). Knock retard: [knock.md](knock.md). Idle ignition control: [idle.md](idle.md).
-Launch, ALS, rolling start, pit limiter, flat shift: [motorsport.md](motorsport.md). Gear shift torque
+scope tool: [trigger.md](trigger.md), [trigger-tools.md](trigger-tools.md). Knock retard: [knock.md](knock.md). Idle ignition control: [idle.md](idle.md).
+Launch, ALS: [motorsport-als-launch.md](motorsport-als-launch.md); rolling start, pit limiter, flat shift:
+[motorsport.md](motorsport.md), [gearbox.md](gearbox.md). Gear shift torque
 reduction, DSG, rev matching: [gearbox.md](gearbox.md). Traction control: [traction.md](traction.md).
 Nitrous: [nitrous.md](nitrous.md). Rev limiters beyond the ignition part: [protection.md](protection.md).
 Output driver limits and pins: [hardware.md](hardware.md), [pinouts.md](pinouts.md).
@@ -229,8 +230,8 @@ Other sources of ignition change (owner file holds the details):
 | Knock | `Knock sensors/Action` | `ignKSCorr` | [knock.md](knock.md) |
 | Rev limiter retard | `Ignition/Rev limiters/Rev Limiter 1/2/Ignition retard` | `ignSRLCorr` | section 9, [protection.md](protection.md) |
 | Lambda guard | `Fueling/Lambda guard/Ignition retard` (`lgIgnitionRetard`) | `lgIgnCorrection` | [lambda.md](lambda.md) [menu: Fueling/Lambda guard] |
-| Overrun | `Overrun` tables "Ignition angle 1/2" (`overrunIgnition`, `°BTDC`, absolute), "Spark cut 1/2" | state channel | [fuel.md](fuel.md) [def: overrunIgnition; help: Overrun] |
-| Launch, rolling start, ALS, pit limiter, flat shift | `Sport/...` | `ignLCCorr`, `ignRLCCorr`, `ignALSCorr`, `ignPitLimitCorr`, `ignFSCorr` | [motorsport.md](motorsport.md) |
+| Overrun | `Overrun` tables "Ignition angle 1/2" (`overrunIgnition`, `°BTDC`, absolute), "Spark cut 1/2" | state channel | [protection-overrun.md](protection-overrun.md) [def: overrunIgnition; help: Overrun] |
+| Launch, rolling start, ALS, pit limiter, flat shift | `Sport/...` | `ignLCCorr`, `ignRLCCorr`, `ignALSCorr`, `ignPitLimitCorr`, `ignFSCorr` | [motorsport-als-launch.md](motorsport-als-launch.md), [motorsport.md](motorsport.md) |
 | Gear shift torque reduction, DSG, rev matching | `Sport/Gear shifts/Torque reduction/Igntion corr.`, `DSG Gearbox`, `Sport/Rev matching` | `dsgIgnCorr`, `ignRevMatching` | [gearbox.md](gearbox.md) |
 | Traction control | `Traction control` table "Ignition retard" | `ignRTCCorr` | [traction.md](traction.md) |
 | Nitrous | `Nitrous/Stage 1/2` "Stage N ignition" | `ignNitrousCorr` | [nitrous.md](nitrous.md) |

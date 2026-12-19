@@ -6,8 +6,8 @@ Continues [fuel.md](fuel.md); the sections below were moved here unchanged.
 
 ## 1. Log channels
 
-Shown = raw / divider + offset, the rule settled on V2 logs; with divider 1 (all offset -100 channels below) the
-order does not matter [logdef: Warmup] [logdef: BaroCorr].
+Shown = raw / divider + offset is [assumed] for log channels (gauge ranges and, for V2, the samples support it: [logging.md](logging.md) section 11); with divider 1 (all
+offset -100 channels below) the order does not matter [logdef: Warmup] [logdef: BaroCorr].
 
 | Channel | Symbol | Scaling |
 | --- | --- | --- |
@@ -33,16 +33,19 @@ order does not matter [logdef: Warmup] [logdef: BaroCorr].
 
 [logdef: VE, pulseWidth, InjOpeningTime, injDC, lambdaTarget, lambdaErrorMult, effectiveFuelPressure]
 [logdef: fprCorrection, inj1Trim, accEnrich, asyncAccPW, mapSensorRate, ffBlendVE, fcProbability, airFlow, fuelUsage]
-- Lambda error mult.: V2 is a ratio, raw / 200 + 1 (0.93..1.03 on the V2 Dyno sample) [logdef2: lambdaErrorMult].
-  V3 (divider 2, %) keeps two readings until a V3 log settles it: raw / 2 + 1 (rule as in V2) or (raw + 1) / 2
-  [logdef: lambdaErrorMult] [help: Fueling#Shorttermtrim/logGroup_Shortterm]; gauge -50..50 suggests 0 = cell right.
+- Lambda error mult. scaling is [assumed]. V2 (sbyte, divider 200, offset 1, gauge 0.5..1.5) reads 0.93 to 1.03 as raw / 200 + 1
+  in steady rows of the two samples under the fitted layout, which supports the rule for V2 and is not proof
+  [logdef2: lambdaErrorMult; sample: Dyno.emublog] ([logging.md](logging.md) section 11). V3 (sbyte, divider 2, offset 1, %,
+  gauge -50..50) has two readings, raw / 2 + 1 or (raw + 1) / 2, unsettled without a V3 log [logdef: lambdaErrorMult].
+  [help: Fueling#Shorttermtrim/logGroup_Shortterm]
 - The help lists value channels "Fuel custom correction 1, 2, 3" [help: Fueling#Corrections]; the 3.061 log
   definition has only the flags F.Custom correction 1-3 [logdef: fuelCustomCorr1, fuelCustomCorr2, fuelCustomCorr3].
 - Fuel cut source 1 and 2 are **bit fields**, several causes at once: list option N = bit 2^(N-1). Source 1: TC 1,
   Idle 2, LC 4, Rev limiter 8, Flat shift 16, Pit limiter 32, ALS 64, Rolling start 128, Gear shift 256, Overboost 512,
   Oil press. cut 1024, Stuck throttle 2048, Start / stop 4096, Overrun 8192, Overpressure 16384; source 2: Per inj. cut
-  1, Cycling idle 2, Cut over RPM 8 [enum: injCutSrc, injCutSrc2] [help: Functions]. Overpressure and Cut over RPM
-  likely correspond to [fuel.md](fuel.md) section 12 [assumed]. Flags F.ASE, F.Warmup, F.IAT user corr., F.EGT, F.BARO, F.FPR, F.Fuel temp.,
+  1, Cycling idle 2, Cut over RPM 8 [enum: injCutSrc, injCutSrc2] [help: Functions]. Overpressure = Fuel cut above
+  pressure, Cut over RPM = RPM Limit ([fuel.md](fuel.md) section 12), Per inj. cut = Per cylinder fuel cut
+  [help: MiscElements#log_Fuelcutsource]. Flags F.ASE, F.Warmup, F.IAT user corr., F.EGT, F.BARO, F.FPR, F.Fuel temp.,
 F.Accelerate, F.Decelerate, F.Fuel cut, F.Custom correction 1-3 and others show which corrections act
 [logdef: fuelCorrASE, fuelCorrAcc, fuelCorrDecc, fuelCorrFPR].
 

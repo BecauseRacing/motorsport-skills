@@ -18,35 +18,39 @@ stalls after start, start interlocks, password and version faults: [log-diagnosi
 Gear shift, launch, ALS, rolling start, traction: [log-diagnosis-drivetrain.md](log-diagnosis-drivetrain.md).
 All channels and state lists: [log-channels.md](log-channels.md), [log-channels-2.md](log-channels-2.md); recording
 and file formats: [logging.md](logging.md). Mechanisms are in the subject file linked in each block; it wins where
-it disagrees with this file. Each block: look at, states, tell apart, next test. Tool (planned): `emublack_log.py`.
+it disagrees with this file. Each block: look at, states, tell apart, next test.
 
 ## 1. Order of work for any log
 
-**No log format is known to decode.** No `.emublog3`, `.emulog` or EDL-1 sample exists, and the two V2 samples have
-a 308-byte frame that no shipped V2 definition fits ([logging.md](logging.md) sections 11, 12). This file reads channel
-values as the client shows them; values from any other decoder stay unconfirmed until a known one checks out (`Batt`
-against a voltmeter, `CLT` against the dash).
+**Tested formats.** `emublack_log.py` is tested only on `.emublog` (V2, two samples, layout fitted, decode partial);
+`.emublog3`, `.emulog` and CSV are untested, EDL-1 files are refused ([logging.md](logging.md) sections 11, 12). Run
+`info` first, then `match` with the project. Check one known value (`Batt` against a voltmeter, `CLT` against the
+dash) before trusting the rest.
 
 1. **Which line and firmware.** Extension: `.emublog3` V3, `.emublog` V2 [pdf: guide3 p73], `.emulog` Classic. V3 logs
    carry `fwVersion` (Firmware version), firmware "3.xx" with xx the channel value [logdef: fwVersion; help:
-   MiscElements#log_Other]. The frame layout belongs to that firmware ([logging.md](logging.md) section 9).
-2. **Did the ECU restart?** `wasReset` (ECU Reset) jumps to 20 at every power-on or reset and counts down to 0;
-   `ecuResetCause` names the cause [help: MiscElements#log_Enginebasic; logdef: wasReset, ecuResetCause]. Section 3.13.
+   MiscElements#log_Other]; V2 and Classic files name no version, so give the project. The frame layout belongs to
+   that firmware ([logging.md](logging.md) section 9).
+2. **Did the ECU restart?** `wasReset` (ECU Reset) jumps to 20 at every power-on or reset and counts down to 0 (10 in
+   the V2 samples); `ecuResetCause` names the cause [help: MiscElements#log_Enginebasic; logdef: wasReset,
+   ecuResetCause]. `events` lists resets and `frameStamp` jumps. Section 3.13.
 3. **Was it synchronised?** `ignSyncStatus` 2 "SYNCHRONISED" throughout, `ignError` 0 "NO ERROR", `triggerErrorCnt`
    flat [enum: emuIgnStatus, ignError; help: MiscElements#log_Ignition]. If not:
    [log-diagnosis-start.md](log-diagnosis-start.md) section 3, before any fuel or timing work.
 4. **Are the sensors real?** Every `...SensorStatus`, `tpsStatusMain`, `ppsStatusMain` at 1 "OK", `cel` 0 "NONE",
    `lambdaIsValid` YES [enum: sensorStatus, tpsStatus, checkEngine; logdef: lambdaIsValid]. A status other than OK means
-   the paired value is a failsafe constant (3.11).
+   the paired value is a failsafe constant (3.11). `clipped` finds channels flat at a storage end or sensor rail.
 5. **Was anything cut?** `fuelCut`, `injCutSrc`, `injCutSrc2`, `sparkCutSrc`, `fcProbability`, `sparkCutPercent`,
-   `activeRevLimiter`, `engineProtection` (section 2). A cut row is not a steady row.
+   `activeRevLimiter`, `engineProtection` (section 2). A cut row is not a steady row. `events` lists cut episodes.
 6. **Then the symptom** in section 3.
 
-Rates: every channel is logged, at 25, 50, 100 or 200 Hz per channel [help: MiscElements#log_Graph_1].
-`logFreqMult` is 2 for `RPM`, `MAP`, `TPS`, `PPS`, `IgnAngle`, `camSyncPrimTooth`, DBW target and TPS/PPS voltages, 4
-for analog inputs 1-3, 5, 6 and the gear shift channels, 10 for `analogIn4` [logdef: RPM, analogIn1, analogIn4,
-gearShiftState]; the migration guide says 50, 100 and 250 Hz [pdf: migration p5], the help 200 Hz at most. A
-multiplier of 1 reads as 25 Hz [assumed]: a 10 ms event can fall between rows.
+Rates: `logFreqMult` is 2 for `RPM`, `MAP`, `TPS`, `PPS`, `IgnAngle`, `camSyncPrimTooth`, DBW target and TPS/PPS
+voltages, 4 for analog inputs 1-3, 5, 6 and the gear shift channels, 10 for `analogIn4` [logdef: RPM, analogIn1,
+analogIn4, gearShiftState]; none reads as 25 Hz [assumed]: a 10 ms event can fall between rows.
+The top rate is contradicted: guide3 p47 and help `MiscElements#log_Graph_1` give 25, 50, 100 or 200 Hz; the
+migration guide, help `Sensorsandinputs#Analoginputs` and `Sensorsandinputs#VSSandGearbox/Gearpositionsensor` give
+250 Hz for Analog 4 [pdf: guide3 p47, migration p5; help: MiscElements#log_Graph_1, Sensorsandinputs#Analoginputs,
+Sensorsandinputs#VSSandGearbox/Gearpositionsensor].
 
 ## 2. Reading why power or timing changed
 
@@ -72,12 +76,13 @@ fcProbability, sparkCutPercent, revLimiterTarget, canBusRevLimiterTarget]
 - Overpressure = Fuel cut above pressure, Per inj. cut = per cylinder fuel cut, Cut over RPM = RPM Limit
   [help: MiscElements#log_Fuelcutsource]. FPRD = fuel pressure protection, OVEB =
   overboost, STT = stuck throttle, OILP = oil pressure, OILTL/OILTH = oil temperature low/high [pdf: guide3 p18].
-- **Bit masks**: `injCutSrc`, `injCutSrc2`, `sparkCutSrc`, `engineProtection`, `cel`, `ignError`, `knockCylinders`
-  and `dbwOverride` use lists marked bitfield [enum: injCutSrc, engineProtection, checkEngine, dbwOverride]: the logged
+- **Bit masks**: `injCutSrc`, `injCutSrc2`, `sparkCutSrc`, `engineProtection`, `cel`, `ignError`, `knockCylinders` and
+  `dbwOverride` use lists marked bitfield [enum: injCutSrc, engineProtection, checkEngine, dbwOverride]: the logged
   number is a sum of flags, list value N is bit 2^(N-1). The help prints the masks, e.g. `injCutSrc` Rev limiter 8,
   Overrun 8192, Overpressure 16384, `injCutSrc2` Cut over RPM 8, `sparkCutSrc` DSG 2048, `engineProtection` OILP 128
   [help: Functions#Fn1]. So 8200 = Rev limiter + Overrun: a raw value need not be in the list; split the bits before
-  naming a source. The other state lists (`activeRevLimiter`, `revLimiterTargetSource`) are plain numbers.
+  naming a source (`decode` splits a value). The other state lists (`activeRevLimiter`, `revLimiterTargetSource`) are
+  plain numbers.
 - `IgnAngle` is the final angle **without** per-cylinder ignition trims and knock corrections
   [help: MiscElements#log_Ignition]. Knock retard per cylinder is in `knockIgnCorrCyl1`-`8` [logdef: knockIgnCorrCyl1;
   pdf: migration p10]; the per-cylinder trims have no channel.
@@ -167,8 +172,8 @@ fcProbability, sparkCutPercent, revLimiterTarget, canBusRevLimiterTarget]
   - Same percent error everywhere: injector data, base pressure or fuel type, not VE [assumed]
     ([fuel.md](fuel.md) section 3).
   - Error only in some cells, trim able to follow: VE. `lambdaErrorMult` is the theoretical VE multiplier, valid in
-    steady state only [help: MiscElements#log_Fuel]; its scaling (sbyte, /2, offset 1) is unclear [logdef:
-    lambdaErrorMult]. Cell work: [lambda.md](lambda.md).
+    steady state only [help: MiscElements#log_Fuel]; scaling is [assumed]: V2 (/200, offset 1) is supported by the samples, V3 (sbyte, /2, offset 1) has two readings, unsettled
+    ([fuel-log-channels.md](fuel-log-channels.md)) [logdef: lambdaErrorMult]. `ve` proposes cell changes (method [assumed]). Cell work: [lambda.md](lambda.md).
 - Next test: one cell's lambda target 5 % richer, trims off; lambda moves 5 %: supply had margin, VE was wrong; it
   moves less: injector or pump at its limit [assumed].
 
@@ -312,7 +317,7 @@ Moved to [log-diagnosis-drivetrain.md](log-diagnosis-drivetrain.md).
 ### 3.13 ECU reset while running
 
 - `wasReset` (ECU Reset) takes the value 20 at power-on or reset and falls to 0, so a reset is a step to 20 in the
-  log [help: MiscElements#log_Enginebasic]. `ecuResetCause` 0 Power on, 1 Watchdog, 2 Software reset, 3 JTAG,
+  log [help: MiscElements#log_Enginebasic]; the V2 samples step to 10 [sample: Dyno.emublog]. `ecuResetCause` 0 Power on, 1 Watchdog, 2 Software reset, 3 JTAG,
   4 Other [enum: resetCause]. The Log definition also declares a bitfield set `flags1` with "Was reset" (1) and "Fuel
   cut" (2) [logdef: flags1]; no V3 channel uses it.
 - Power on: supply interruption (ignition feed, main relay, ground). Watchdog: very uncommon, the vendor asks for the
@@ -330,7 +335,7 @@ Moved to [log-diagnosis-drivetrain.md](log-diagnosis-drivetrain.md).
 - The prime pulse: not in `pulseWidth`; only the Scope shows it [help: Enginestart#Cranking/Primepulse].
 - Per-cylinder ignition trims and knock retard in `IgnAngle` (section 2).
 - PWM detail on `injOutputs`/`auxOutputs`: logged at 25 Hz [help: MiscElements#log_Outputs].
-- Individual trigger edges, a single missing spark or injection: use the Scope ([trigger.md](trigger.md)).
+- Individual trigger edges, a single missing spark or injection: use the Scope ([trigger-tools.md](trigger-tools.md)).
 - Values beyond the storage: `injDC` and `boostDC` stop at 127.5 % (ubyte /2), `oilPressure` and `fuelPressure` at
   15.9 bar (ubyte /16), `knockLevel` at 5 V, `idleStep` at 255, `knockCount` at 65535 [logdef: injDC, oilPressure,
   fuelPressure, knockLevel].
@@ -375,7 +380,7 @@ line's own definition: scaling and list numbers differ ([log-channels-2.md](log-
   FILTERED [enum2: ignError; enum1: ignError]. This list is not marked bitfield: the values are the codes, and 5 has
   its own text (4 + 1). V3 masks differ: FALSE SEC 16, FALSE PRIM 32 [help: Functions#Fn1], so V2 code 16 is FALSE
   PRIM. Never use the V3 list on V2. No `triggerErrorCnt` (new in V3) [pdf: migration p8].
-- **Resets**: `wasReset` exists in both [logdef2: wasReset; logdef1: wasReset]; `ecuResetCause` does not. V2 and
+- **Resets**: `wasReset` exists in both [logdef2: wasReset; logdef1: wasReset] (V2 samples step to 10, V3 help says 20); `ecuResetCause` does not. V2 and
   Classic declare the same `flags1` set ("Was reset", "Fuel cut") [logdef2: flags1; logdef1: flags1].
 - **CAN**: Classic `canBusState` adds 4 BOOTLOADER; MODULE DISCONNECTED means the CAN module is not on the extension
   port [enum1: canBusState; help1: statusBar.html].

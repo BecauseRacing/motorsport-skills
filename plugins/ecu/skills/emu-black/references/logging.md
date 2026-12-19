@@ -14,8 +14,8 @@ Contents (read only the section you need):
 - 8. The Log definition file (`XML/Log/versionN_NNN.xml`)
 - 9. Which definition a log needs
 - 10. Data Master `log.xml` versus the client definition
-- 11. The two sample `.emublog` files
-- 12. Untested
+- 11. The `.emublog` container and the fitted layout
+- 12. Status of each format
 - V2 and Classic differences
 - Flaws to look for
 
@@ -51,12 +51,14 @@ guide3 p47].
   howto-files p2]. General Options has Auto save logs (automatic saving to the hard drive); the status bar shows `SL`
   while an auto save is running [pdf: guide3 p51, p19]. The file name pattern of auto saved logs is not documented.
 - **Log frequency.** Each channel has a fixed rate, shown next to its name in the channel list [pdf: guide3 p47]. The
-  sources contradict each other on the top rate: the guide and the help give 25, 50, 100 or 200 Hz [pdf: guide3 p47;
-  help: MiscElements#log_Graph_1]; the migration guide gives 250 Hz for Analog 4 [pdf: migration p5], as does
-  `logFreqMult` 10 on `analogIn4` with a 25 Hz base (section 8) [logdef: analogIn4]. The sample count of a V3 log of
-  known length would settle it. The migration guide also says V2 logged all channels at 25 Hz and V3 logs RPM, MAP,
-  TPS, PPS and some others at 50 Hz, Analog 1, 2, 3, 5, 6 at 100 Hz [pdf: migration p5]. The INJ and AUX output state
-  channels are logged at 25 Hz, so PWM activity in them is not resolved [help: MiscElements#log_Outputs].
+  top rate is contradicted: guide3 p47 and help `MiscElements#log_Graph_1` give 25, 50, 100 or 200 Hz; the migration
+  guide, help `Sensorsandinputs#Analoginputs` and `Sensorsandinputs#VSSandGearbox/Gearpositionsensor` give 250 Hz for
+  Analog 4 [pdf: guide3 p47, migration p5; help: MiscElements#log_Graph_1, Sensorsandinputs#Analoginputs,
+  Sensorsandinputs#VSSandGearbox/Gearpositionsensor]. `logFreqMult` 10 on `analogIn4` with a 25 Hz base (section 8)
+  also gives 250 Hz [logdef: analogIn4]. The sample count of a V3 log of known length would settle it. The migration
+  guide also says V2 logged all channels at 25 Hz and V3 logs RPM, MAP, TPS, PPS and some others at 50 Hz, Analog 1,
+  2, 3, 5, 6 at 100 Hz [pdf: migration p5]. The INJ and AUX output state channels are logged at 25 Hz, so PWM activity
+  in them is not resolved [help: MiscElements#log_Outputs].
 - **Tabs.** 12 independent tabs with their own names and channels; a chart shows at most two channels (left and right
   axis) [pdf: guide3 p47, p49].
 - **Toolbar** [pdf: guide3 p47-48]: Save log, Open log (also opens logs recorded by the EDL device), Append log (adds
@@ -79,7 +81,7 @@ guide3 p47].
   [logdef: Cruise control].
 - **Conditional logging**: only the icon, the status bar flag `CL` and the V3 "Log condition" button are mentioned;
   what the condition can be is not documented in guide, help or V2 / Classic help [pdf: guide3 p19, p48].
-- **Scope** (trigger waveforms) is a separate window and file, see [trigger.md](trigger.md). In V3 scope is always
+- **Scope** (trigger waveforms) is a separate window and file, see [trigger-tools.md](trigger-tools.md). In V3 scope is always
   enabled and also shows ignition and injection output signals [pdf: howto-files p4-5].
 
 ## 3. Text Log, Logbook, status bar
@@ -150,8 +152,9 @@ So `.bgc` is documented as the Classic-era EDL-1 format; `.bg3` and `.bgg` are u
   or 500 Hz), interpolation, system or fixed separators, and a command-line batch export; details in
   [shared-data-master.md](shared-data-master.md) [pdf: datamaster p41, p68-69; datamaster-export p2-3]. It reads
   `.emublog` and V3 logs [pdf: datamaster-changelog p1, p3, p5].
-- Time series in a CSV are the way to give the whole log to a script when `.emublog3` cannot be decoded; the export
-  holds a header row of display names, not symbol names [assumed].
+- A CSV export is the way to give a log the script cannot decode (EDL-1, or a `.emublog3` / `.emulog` that does not
+  fit, section 12) to `emublack_log.py`. Whether the header holds display names or symbol names is not documented; the
+  reader matches both, and its CSV reading is untested.
 
 ## 7. Files to send to support
 
@@ -173,29 +176,34 @@ Root `<log>` with three children: `<frameData>`, `<presets>`, `<logGroups>` (V2 
 | `<presets>` | 16 `<preset name>` each a list of `<symbol name>` |
 | `<logGroups>` | 57 `<group name>`, each a list of `<item name color>`; 649 items |
 
-- **Frame order.** That a frame holds the `<symbol>` elements in XML order, with the `<paramlist>` elements between
-  them taking no space, is [assumed]: no shipped definition has been shown to fit a sample log (section 11).
+- **Frame order and packing.** Not documented. The two V2 samples fit this layout (section 11): the `<symbol>`
+  elements in XML order, the `<paramlist>` elements between them taking no space, little endian; consecutive bit
+  fields (`ubyte:N`, `word:N`, `percent7` as 7 bits) of one base storage share a byte or word, low bits first. For V3
+  and Classic the same layout is [assumed]: no sample exists.
 - **Symbol attributes** present in 3_061 [logdef: frameStamp, analogIn4, tpsVoltage]: `name` (all), `storage`, `type`,
   `divider`, `unit`, `group`, `guid` (564 each), `gauge` (561), `color` (560), `userName` (554), `gaugeMin`/`gaugeMax`
   (473/474), `priority` (461), `tick` (429), `gaugeDiv`/`interpolate` (79), `offset` (64), `channel` (44),
   `logFreqMult` (26), `precision` (21), `alarm`/`alarmCond` (20), `redStart` (19), `maxLimit` (7), `minLimit` (4),
   `gaugeDive` (2, vendor typo).
 - `storage`: `ubyte`, `sbyte`, `word`, `sword`, `percent7`, and `ubyte:N` (N = 1 to 5), `word:N` (N = 3, 4, 10, 12)
-  [logdef: canEGT1, effectiveFuelPressure]. Sizes 1 byte for `ubyte`, `sbyte` and 2 for `word`, `sword`, `:N` as a bit
-  width and `percent7` as a 7-bit percent are [assumed]; whether `:N` fields share bytes is not settled.
+  [logdef: canEGT1, effectiveFuelPressure]. `ubyte`, `sbyte` take 1 byte, `word`, `sword` 2, `:N` is a bit width,
+  `percent7` 7 bits (fitted on the V2 samples). Packed that way a frame is **436 bytes for 3_061, 291 for 2_175, 256
+  for Classic 1_227**; counting every field as whole bytes would give 680, 432 and 256.
 - `type`: `value`, `bool`, or `paramList:<name>` (state, text from the `<paramlist>` of that name) [logdef:
   lcSparkCut, tcStatus]. Scaling is not documented. The reading displayed = raw / `divider` + `offset`, with a
   negative divider multiplying (as in the project definition), fits the gauge ranges the definition gives: `Warmup`
   ubyte, offset -100, gauge -100 to 155; `revMatchTargetRPM` ubyte, divider -100, gauge to 15000 rpm; `engineTorqueNm`
-  ubyte, divider -5, gauge to 1250 Nm [logdef: Warmup, revMatchTargetRPM, engineTorqueNm]. It is [assumed] until a
-  decoded log confirms it. V3 `shorTermTrim` (word, divider 16, offset -1600) reads either raw / 16 - 1600 or (raw -
-  1600) / 16; only a V3 log settles which [logdef: shorTermTrim].
+  ubyte, divider -5, gauge to 1250 Nm [logdef: Warmup, revMatchTargetRPM, engineTorqueNm]. On the V2 samples (fitted
+  layout) `lambdaErrorMult` (sbyte, divider 200, offset 1) reads 0.93 to 1.03 (5th to 95th percentile) in steady rows
+  [sample: Dyno.emublog; logdef2: lambdaErrorMult], which supports the rule for V2. It stays [assumed]. V3
+  `shorTermTrim` (word, divider 16, offset -1600) reads either raw / 16 - 1600 or (raw - 1600) / 16; only a V3 log
+  settles which [logdef: shorTermTrim].
 - `logFreqMult`: absent = 25 Hz. Present on 26 channels: `analogIn4` 10, `analogIn1,2,3,5,6` 4, 15 channels with 2
   (`RPM`, `MAP`, `TPS`, `PPS`, `TPSRate`, `tpsVoltage`, `ppsVoltage`, `tpsCheckError`, `ppsCheckError`, `dbwOutputDC`,
   `dbwTarget`, `IgnAngle`, `camSyncPrimTooth`, `cpuLoad`, `riADC`), `gearShiftState`, `gearShiftTorqueReduction`,
   `paddleShiftStates` 4, `knockLevel`, `engineNoise` 1 [logdef: analogIn4, RPM, knockLevel]. With a 25 Hz base
-  [assumed] this gives 250, 100 and 50 Hz, as the migration guide lists [pdf: migration p5], while the guide and the
-  help give 200 Hz as the top rate [pdf: guide3 p47; help: MiscElements#log_Graph_1]: a contradiction (section 2).
+  [assumed] this gives 250, 100 and 50 Hz, as the migration guide lists [pdf: migration p5]; the top rate is
+  contradicted (section 2).
 - `bitfield="1"` on a `<paramlist>` (15 lists in 3_061, for example `checkEngine`, `injCutSrc`, `sparkCutSrc`) marks a
   bit set: value 0 = none, option N = bit 2^(N-1), several at once. The V3 help prints these masks for 14 of the 15
   lists (all but the unused `muxSwitch`), for example Fuel cut source 1 Overrun 8192 (option 14) [help: Functions#Fn1;
@@ -211,14 +219,15 @@ Root `<log>` with three children: `<frameData>`, `<presets>`, `<logGroups>` (V2 
 
 ## 9. Which definition a log needs
 
-- The log file has no readable version string in its first 12 bytes (section 11). The channel `fwVersion` ("Firmware
-  version") carries the firmware: "3.xx, with xx the value in the channel" [logdef: fwVersion; help:
-  MiscElements#log_Other]. Which definition the client then opens is not documented; the client folder holds
+- The firmware version is not in the file header (section 11). V3 logs have the channel `fwVersion` ("Firmware
+  version"): "3.xx, with xx the value in the channel" [logdef: fwVersion; help: MiscElements#log_Other]; V2 and Classic
+  logs have no such channel. Which definition the client then opens is not documented; the client folder holds
   `version3_000` to `version3_061` plus `version2_156` [client: XML/Log/version2_156.xml] (byte-identical to the V2
   client's `version2_156.xml`), the V2 client holds `version2_000` to `version2_175`, the Classic client
   `version0_256` to `version1_227` (218 files).
-- A log needs the definition of the firmware that wrote it: if the frame holds the channels in definition order
-  [assumed], one added or removed channel moves every channel after it. V2 2.068 changed the log format so that older
+- A log needs the definition of the firmware that wrote it: the channels sit in definition order (fitted, section
+  11), so one added or removed channel moves every channel after it. On the samples 2.108 to 2.175 all fit, so give
+  the reader the project the log was recorded with. V2 2.068 changed the log format so that older
   clients cannot open the file [pdf: changelog2 p19]. Data Master 2025.1 added V3 logs, 2025.5 "from 3.057", 2026.3
   "from 3.064 or later" [pdf: datamaster-changelog p1, p3, p5]; see shared-data-master.md.
 
@@ -234,30 +243,48 @@ Xml/EMU/log.xml]:
 | `EMU` 207 | 1_227, 208 | DM has `reserved1b`; client has `btSwitches`, `edlVersion`; `fcProbability` is `ubyte` /1 in DM, `percent7` /2 in the client; `reserved2` storage differs; `channel` differs on 17 |
 
 - The DM V3 file looks newer than the 3.061 client (extra channels) [assumed] and is **not frame compatible** with
-  3_061: inserts at positions 478, 563 and 565 to 580, and `unused22` missing, shift offsets (plain size 700 against
-  680 bytes, `percent7` counted as 1). The DM version it matches is not documented.
+  3_061: inserts at positions 478, 563 and 565 to 580, and `unused22` missing, shift offsets (packed frame 452 against
+  436 bytes). The DM version it matches is not documented.
 - DM-only attributes: `blackOnly` (25 symbols); `channel` differs on 45 symbols [dm: Xml/EMU_BLACK_V3/log.xml].
 - Data Master 2026.3 added "Bitfield support for EMU Black / Classic logs" [pdf: datamaster-changelog p1]; older Data
   Master versions may show bit-set channels such as `cel` as plain numbers [assumed].
 
-## 11. The two sample `.emublog` files
+## 11. The `.emublog` container and the fitted layout
 
-`datamaster-sample/EXAMPLES/Drag/Drag.emublog` and `Dyno/Dyno.emublog` (V2). Verified by decompressing:
+`datamaster-sample/EXAMPLES/Drag/Drag.emublog` and `Dyno/Dyno.emublog` (V2) are the only log samples. What
+`emublack_log.py info` finds in them [sample: Drag.emublog, Dyno.emublog]:
 
-- gzip stream. Inflated: 4,252,876 bytes (Drag) and 5,144,844 bytes (Dyno) [sample: Drag.emublog, Dyno.emublog].
+- gzip stream. Inflated: 4,252,876 bytes (Drag) and 5,144,844 bytes (Dyno).
 - Header 12 bytes, little endian: `82 60 44 22` (magic), uint32 `5`, uint32 frame count (Drag 13,808; Dyno 16,704).
-  Then fixed frames of **308 bytes**: (4,252,876 - 12) / 308 = 13,808 exactly, and the same for Dyno.
-- The first two bytes of each frame, read as a little-endian 16-bit number, rise by 1 per frame except at one jump per
-  file (Drag +54341, Dyno +22881, modulo 65536). What the jump marks is not known.
-- **No shipped V2 definition has been shown to fit the 308-byte frame.** Summing storage sizes (`ubyte:N` and
-  `percent7` as one byte each) gives 242 for `version2_000` rising to 432 for `version2_148` to `2_175`, never 308;
-  packing consecutive `ubyte:N` fields into shared bytes gives 242 to 291, never 308 [logdef2: frameStamp]. Do not
-  assume 2_175 for these files, and do not read channel values from them until a layout is shown to fit.
+  Then fixed frames of **308 bytes**: (4,252,876 - 12) / 308 = 13,808 exactly, and the same for Dyno. The firmware
+  version is nowhere in the file.
+- **Fitted, not documented.** The 2_175 definition packed as in section 8 covers 291 bytes. Bytes 291 to 303 are 0 in
+  every frame; bytes 304 to 305 are a counter that rises once per 25.15 frames (read as seconds at 25 Hz [assumed]);
+  bytes 306 to 307 are a constant `00 01`, meaning unknown. 17 bytes per frame are outside the definition, so the
+  decode is "fitted, partial". Without bit-field packing no V2 definition fits.
+- **Definition.** 68 of the 176 V2 Log definitions, 2.108 to 2.175, pass the size rule and the plausibility checks;
+  the data cannot tell them apart. The reader uses the newest unless the project or version is given.
+- **Evidence.** `frameStamp` rises by 1 per frame; RPM 0 to 6531 (Dyno) and 666 to 7230 (Drag); battery 13.4 to
+  14.5 V (5th to 95th percentile); CLT 75 to 87 °C; in steady rows of Dyno `wboLambda` averages 0.78 against
+  `lambdaTarget` 0.79; `fuelUsed` restarts from 0 at the frame-stamp jump.
+- **Length and restarts.** Drag 1023.4 s, Dyno 1214.1 s at 25 Hz [pdf: migration p5]. Each file has one `frameStamp`
+  jump (Drag 717 s, Dyno 1072 s). Both are ECU restarts: `wasReset` steps to 10 and counts down, and after the Dyno
+  jump `EMUState` runs INACTIVE, CRANKING, AFTERSTART, RUNNING; Drag goes from RUNNING straight to AFTERSTART (engine
+  still turning).
+- **Limits.** Fitted on two files from one family of V2 definitions; channels that never change in the samples are
+  not checked by the fit.
 
-## 12. Untested
+## 12. Status of each format
 
-No `.emublog3`, `.emulog`, CSV or EDL-1 file (`.bg3`, `.bgg`, `.bgc`) exists locally. Everything on those formats in
-this skill comes from definitions and documents, not from a file. The decoder script has only seen the two V2 samples.
+| File | `emublack_log.py` |
+| --- | --- |
+| `.emublog` (V2) | tested on the two samples; layout fitted, decode partial (section 11) |
+| `.emublog3` (V3), `.emulog` (Classic) | untested, no sample: decoded with the same rule only if the file fits it, else refused |
+| `.bgc`, `.bg3`, `.bgg` (EDL-1) | refused: no format description and no sample; export CSV from the client or Data Master |
+| CSV (client or Data Master) | untested, no sample; separator, decimal mark, header and time column are guessed and printed |
+
+Commands: `info` (container, definition choice, evidence, assumptions; run it first), `match` (log against project),
+`channels`, `stats`, `show`, `events`, `clipped`, `ve`, `decode` (a state or bit value), `export` (to CSV).
 
 ## V2 and Classic differences
 
@@ -278,19 +305,22 @@ this skill comes from definitions and documents, not from a file. The decoder sc
 
 ## Flaws to look for
 
-- A `.emublog` whose size minus 12 is not a multiple of the definition's frame size, or whose header frame count
-  disagrees with that quotient: wrong definition or truncated copy (section 11).
+- A `.emublog` whose inflated size minus 12 is not the header frame count times a whole frame size: truncated or not
+  this container (section 11). A frame shorter than the packed definition: wrong definition.
 - A V3 log from firmware 3.064 or later decoded with the 3_061 definition: channels after the first inserted symbol
   are shifted, values look random (section 10).
 - `frameStamp` not rising by one between frames: dropped frames, ECU reset or appended segments. `wasReset` (ECU
-  Reset) jumps to 20 at each power-on or reset and counts down to 0, and `ecuResetCause` gives the reason [help:
-  MiscElements#log_Enginebasic, MiscElements#log_ECU; logdef: wasReset, ecuResetCause].
+  Reset) jumps to 20 at each power-on or reset and counts down to 0 per the V3 help, and `ecuResetCause` gives the
+  reason [help: MiscElements#log_Enginebasic, MiscElements#log_ECU; logdef: wasReset, ecuResetCause]; in the V2
+  samples it steps to 10 [sample: Dyno.emublog] (section 11).
+- V2 `wboLambda` flat at 1.9922 (ubyte /128, storage end) during overrun fuel cut: free air, not a mixture reading
+  [logdef2: wboLambda; sample: Dyno.emublog].
 - A V2 log (fixed 25 Hz) compared with a V3 log for RPM or analog inputs: V3 samples these at 50 Hz or more (top rate
   200 or 250 Hz, section 2), so V2 traces are coarser by design.
 - PWM output states read from `injOutputs` or `auxOutputs`: sampled at 25 Hz, duty cannot be read from them.
-- `cel`, `engineProtection`, `injCutSrc`, `injCutSrc2`, `sparkCutSrc`, `ignError` read as one code: they are bit sets
-  (section 8), so a value such as 8200 on Fuel cut source 1 is Rev limiter (8) plus Overrun (8192) [help:
-  Functions#Fn1].
+- V3 `cel`, `engineProtection`, `injCutSrc`, `injCutSrc2`, `sparkCutSrc`, `ignError` read as one code: they are bit
+  sets (section 8; V2 and Classic `ignError` is a plain list), so a value such as 8200 on Fuel cut source 1 is Rev
+  limiter (8) plus Overrun (8192) [help: Functions#Fn1].
 - EDL status channels (`edlIsConnected`, `edlSDCardState`, error counts) judged on an install with only Tx wired: they
   are valid only with Tx and Rx connected [help: MiscElements#log_EDL].
 - Conclusions from a CSV that was exported "Only visible" while the question needs another channel.

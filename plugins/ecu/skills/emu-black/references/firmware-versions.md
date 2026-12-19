@@ -59,7 +59,7 @@ V2 and Classic history (change logs 2.014 to 2.169, 1.000 to 1.227, plus definit
 - `XML/Project/version3_000.xml` to `version3_061.xml`: 62 files, no gaps [client: XML/Project/version3_061.xml].
   `XML/Project/V2/version2_174.xml`: the V2 definition used for the V2 import; byte-identical to
   `version2_174.xml` of the V2 client (same md5). Not 2_175, the V2 client's last.
-- `XML/Log/version3_000.xml` to `version3_061.xml` (62) and `version2_156.xml` (V2 log layout, for imports of V2 logs).
+- `XML/Log/version3_000.xml` to `version3_061.xml` (62) and `version2_156.xml` (a V2 log layout; its use is not documented).
 - `Base maps/`: `AUDIA3_R32_BUB_FW_3_047_V1.emub3` (encrypted zip, see below) and `AUDIA3_R32_BUB_FW_3_057_V1.emub3`
   (plain XML, `version="3.057"`) with a `.txt` note each [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - Definition files 3_059, 3_060 and 3_061 are identical (same md5, project and log). So 3.060 and 3.061 changed no
@@ -270,10 +270,10 @@ Counts are variables / tables added-removed between consecutive files. Names are
 | 3_012, 3_014 | 15/13 | 0/0 | flat shift variables renamed (`flatShift*`); switch variables renamed to latching switches |
 | 3_017 | 4/2 | 7/0 | variable block 1584 to 1408 bytes; idle ignition tables, overrun spark cut tables |
 | 3_018 | 17/5 | 0/2 | DSG selector emulation, more keypad keys |
-| 3_019 | 3/3 | 2/2 | cranking correction tables; `lgFuelCorrection` renamed `lgFuelCorrection0Based` (Lambda guard "Fuel correction"; stored value change not shown); switch lists extended; bin shipped |
+| 3_019 | 3/3 | 2/2 | cranking fuel `crankingTbl`, `crankingTbl2` (ms) replaced by `crankingCorrTbl`, `crankingCorrTbl2` (%, offset -100); `lgFuelCorrection` renamed `lgFuelCorrection0Based` (Lambda guard "Fuel correction"; stored value change not shown); switch lists extended; bin shipped |
 | 3_021 | 5/0 | 3/0 | VVT min/max DC, DSG torque losses |
 | 3_022 | 27/6 | 10/0 | new ALS, new pit limiter tables |
-| 3_023 | 14/9 | 10/0 | rolling antilag `ral*` rebuilt, ethanol fuel scale |
+| 3_023 | 14/9 | 10/0 | rolling antilag `ral*` rebuilt, ethanol fuel scale; CAM angle tables `cam1AdvTbl`..`cam2AdvTblB` 12 x 12 to 10 x 10 |
 | 3_024 | 30/19 | 11/5 | gear box shift strategy `gearBox*`, `downshiftPostshift*`; nitrous activation names removed |
 | 3_027 | 6/7 | 4/1 | async acceleration enrichment; the `omp*` variables removed |
 | 3_030 | 20/9 | 0/3 | EWG PID `ewg*`, `boostControlType`, cycling idle modes; `boostEnabled` removed |
@@ -328,10 +328,11 @@ reading an old project against a newer definition does not.
   btSwitch1, ecuResetCause, edlSDCardState]. Frame layout follows the definition of the log's firmware: a 3_047 log
   decoded with 3_061 channel order is wrong. Log definition files: 3_046 equals 3_047; every step 3_048 to 3_058
   differs from the one before; 3_059, 3_060 and 3_061 are equal.
-- V2 and Classic logs: V2 layout 2_175 and Classic 1_227 are the newest; the V3 client holds `version2_156.xml` for V2
-  log import [client: XML/Log/version2_156.xml].
-- Samples: only two V2 logs exist (`Drag.emublog`, `Dyno.emublog`); their firmware version is not read here
-  [sample: Dyno.emublog]. No V3 or Classic log sample exists.
+- V2 and Classic logs: V2 layout 2_175 and Classic 1_227 are the newest; the V3 client also holds `version2_156.xml`,
+  use not documented [client: XML/Log/version2_156.xml].
+- Samples: only two V2 logs exist (`Drag.emublog`, `Dyno.emublog`); the header holds no firmware version, and under the
+  fitted layout every V2 Log definition from 2.108 to 2.175 fits them [sample: Dyno.emublog] ([logging.md](logging.md)
+  section 11). No V3 or Classic log sample exists.
 
 ## Flaws to look for
 

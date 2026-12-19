@@ -8,7 +8,7 @@ Continues [control-logic.md](control-logic.md); the sections below were moved he
 
 | Topic | Source A | Source B | Note |
 | --- | --- | --- | --- |
-| Cranking dose | "taken directly from Cranking fuel table" [pdf: guide3 p17] | VE-based dose scaled by Cranking fuel [help: Enginestart#Cranking/Crankingfuel1] | Table is "VE scale", offset -100 [def: crankingCorrTbl]; help fits |
+| Cranking dose | "taken directly from Cranking fuel table" [pdf: guide3 p17], as the V2 and Classic status bar help says for their ms tables [help2: statusBar.html; help1: statusBar.html] | VE-based dose scaled by Cranking fuel [help: Enginestart#Cranking/Crankingfuel1] | Table is "VE scale", offset -100 [def: crankingCorrTbl]; help fits |
 | RPM Limit vs rev limiter | Fuel cut RPM below the rev limiter [help: Fueling#Fuelcut] | Rev limiters below RPM Limit [help: Ignition#Revlimiters] | Second fits a full-cut backstop |
 | Cut percent texts | Spark cut percent = injector cut, Fuel cut percent = ignition cut [help: Ignition#Revlimiters/logGroup_Revlimiters] | Spark cut percent = ignition events cut [help: MiscElements#log_Ignition] | Swapped in the first |
 | Overrun status 10 | "Blocked by DBW CAN control" explained as rev matching [help: Overrun#Overrun] | List text [enum: overrunStatus] | Copy error; 11 Disabled by switch missing in help |
@@ -29,11 +29,10 @@ Continues [control-logic.md](control-logic.md); the sections below were moved he
 | Whether Injectors PW includes dead time | Change Injectors cal. by a known amount at idle; watch Injectors PW move by that amount or not |
 | How a % correction acts on the lambda target ("modify" = Lambda target) | Custom corr. 1 at +10 % Always active; compare Lambda target with Lambda target from table |
 | Sum and order of ignition adders, priority of replacing angles | Log Ignition Angle, Ignition From Table and every correction value; compare the difference with their sum; enable two replacing strategies at once |
-| What sets "Overpressure", "Cut over RPM", "Per inj. cut" | Trigger Fuel cut above pressure, RPM Limit, per cylinder fuel cut one at a time; read `injCutSrc`, `injCutSrc2` |
 | Which switch state selects table 2 | Toggle the switch with the engine off; read VE table index |
 | On/off voltage of an analog user switch | Sweep the input voltage; log the user switch |
 | Short term trim scaling: raw / 16 - 1600 or (raw - 1600) / 16 | A V3 log with trim active; the reading that stays inside -100..100 % and moves with Lambda / Lambda target is right |
-| Lambda error mult. `offset="1"` | Compare the channel with Lambda / Lambda target in a steady log |
+| Lambda error mult. scaling ([assumed]; V3 has two readings, V2 is supported by the samples: [control-logic.md](control-logic.md) section 10) | Compare the channel with Lambda / Lambda target in a steady log |
 | Fuel and spark in DELAYED TURN OFF | Log ECU State, Injectors PW and dwell after key-off with Delayed turn off on |
 | Whether Pit limiter ranks in the DBW priority | Pit limiter with Override DBW active together with another source; read DBW Target source |
 | Loop rates of fuel, ignition, idle, boost, DBW | Not testable from logs at 25 to 250 Hz; ask the vendor |

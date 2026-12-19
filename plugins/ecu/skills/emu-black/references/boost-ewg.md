@@ -45,6 +45,10 @@ Convention for EWG position and target: 0 % = fully open (exhaust bypasses the t
   menu: Boost/Parameters]. Settle on the bench: small positive `Override DC`, watch `EWG position`.
 - `ewgEnableControl`, `ewgFeedbackInput`, `ewgInvertInput` exist in the V3 definition but no menu item uses them
   [def: ewgEnableControl, ewgFeedbackInput, ewgInvertInput].
+- EWG over CAN (`EWG output` `Use CAN BUS`, `CAN ID(hex)` `ewgCANControlID`, default 0x773): the EWG frame goes to a Dual
+  H-Bridge set to `CAN Input ID` 0x773 and `CAN ID` 0x770, as in the help's configuration picture [def: ewgCANControlID;
+  help: Boost#EWG]. At the bridge's default input ID 0x774, 0x773 is the bridge's own stream frame (ID+3), not an input
+  ([can.md](can.md) section 7; [shared-can-modules.md](shared-can-modules.md) section Dual H-Bridge).
 - Wiring: motor to `HBRIDGE 2`, 8 A limit; the Dual H-Bridge module is configured in its own light client [help: Boost#EWG, Boost#Boost].
 
 ## CO2 dome pressure target

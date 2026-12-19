@@ -22,7 +22,9 @@ Contents (read only the section you need):
 5. When no map fits, start from a project with defaults and set the V3 items below. V3 defaults shown by the definition:
    `numCylinders` 4, `injectorsSize` 240, `triggerAngle` 45, `fuelingType` Speed density, VE table cells 40 %, ignition
    table cells 10 deg (default 20, divider 2) and `engineDisplacement` 2000 cc [def: numCylinders, injectorsSize, triggerAngle, fuelingType, veTable, ignTable].
-6. The base map set is small (V3: 1 readable, V2: 6, Classic: 25, plug-in: 5); `emublack_project.py origin` ranks a project against it.
+6. The base map set is small (V3: 1 readable, V2: 6, Classic: 25, plug-in: 5). `emublack_basemap.py rank` orders the maps by
+   engine facts, `emublack_basemap.py presets` lists the trigger wizard, DBW and sensor presets; `emublack_project.py origin`
+   only finds which map an existing project came from.
 
 V3 trigger wizard presets (`Ignition/Trigger wizard`, files `XML/triggers/*.xml`) [menu: Ignition/Trigger wizard; client: XML/triggers].
 Each is a project fragment (version `1.0`) that sets sensor types, pullups, cylinder count, firing order, ignition and
@@ -86,18 +88,19 @@ Each item is set in the menu path shown; the subject file has the details.
 Sources: [help: Fueling; menu: Fueling/General, Fueling/Injectors, Fueling/Fuel tables, Sensors and inputs, Ignition, Engine start/Cranking,
 Fueling/Fuel cut, DBW/DBW autotune; def: engineDisplacement, fuelRailType, crankingThreshold, tpsMin, tpsMax; enum: fuelRailType]
 
-- Rev limit: the help contradicts itself on the order of the two limits. Fueling help: the Fuel cut RPM should be lower than the
-  value of the Rev limiter strategy; Ignition help: the Rev limiters value should always be below the RPM limit of Fuel cut
-  [help: Fueling#Fuelcut; help: Ignition#Revlimiters]. Read both values in the project and check which one acts first in a log.
+- Rev limit: the help contradicts itself on the order of the two limits. Fuel cut help: RPM Limit should be below the rev
+  limiter; rev limiter help: the limiters should be below RPM Limit [help: Fueling#Fuelcut; help: Ignition#Revlimiters]. Read both values in the project and check which one acts first in a log.
 
 - The V3 help opens the fueling chapter with this list as the set that must be right before tuning starts: engine
   displacement, injector size, fuel pressure regulator type and base pressure, fuel composition, injector dead time
   calibration, IAT and CLT sensors, lambda target [help: Fueling].
 - Cranking: the engine is in INACTIVE, CRANKING, AFTERSTART or RUNNING state. In CRANKING the lambda target comes from
   the cranking parameter, not from the lambda table. The V3 help says the base dose is the VE dose scaled by the Cranking fuel
-  table (0 % = no change, 100 % = double) [help: Enginestart#Cranking/Crankingfuel1]; the guide's status bar text says the dose
-  is taken directly from the Cranking fuel table [pdf: guide3 p17]: contradiction, settle it with a Cranking-state log
-  (compare Injectors PW with the VE dose).
+  table (0 % = no change, 100 % = double) [help: Enginestart#Cranking/Crankingfuel1]; the guide's status bar text (as the V2 and Classic
+  status bar help) says the dose is taken directly from the Cranking fuel table [pdf: guide3 p17; help2: statusBar.html;
+  help1: statusBar.html]: contradiction. The 3.061 table is a % with offset -100 and description "VE scale", which sides
+  with the help [def: crankingCorrTbl]; settle it with a Cranking-state log (compare Injectors PW with the VE dose).
+  Details: [fuel-start.md](fuel-start.md) section 1.
   Prime pulse is one simultaneous dose on all injectors on the first crank or cam pulses. Wasted spark during cranking
   (`ignOutputsMode`) makes the coils fire in pairs before sync [help: Enginestart; help: Enginestart#Cranking/Primepulse].
 - Sensors.xml presets: 19 temperature sensors, 127 injectors (curve of dead time as a hex row), 14 coils, 4 pressure sensors.
@@ -106,9 +109,10 @@ Fueling/Fuel cut, DBW/DBW autotune; def: engineDisplacement, fuelRailType, crank
   preset; the wizard receives `injectorsSize` as a parameter, whether it writes it is not documented [client: XML/Sensors.xml; menu: Fueling/Injectors/Injectors wizard].
   Pressure presets: ECM/WHP 7 BAR fuel pressure, ECM/WHP 10 BAR oil pressure, MINI COOPER R53 AC pressure, Bosch 0 261 230 340
   oil temp./pres.; temperature presets include "CLT Mini Cooper R53" and "Toyota 1JZ-GTE" [client: XML/Sensors.xml].
-- Wizards write several variables at once (injector wizard: calibration table, type, size; sensor wizards: calibration
-  table and sensor type) [menu: Fueling/Injectors/Injectors wizard, Sensors and inputs/IAT, CLT/IAT sensor wizard;
-  pdf: guide3 p30].
+- Wizards receive several variables: the injector wizard `injOpeningTimeTbl`, `injectorsType` and `injectorsSize`
+  (`injectorsType` is not a symbol of the V3 definition, so the chosen preset is not stored); the IAT and CLT wizards the
+  table, `iatSensorCal`/`cltSensorCal` and `iatSensorType`/`cltSensorType`. Which of them a wizard writes is not documented
+  [menu: Fueling/Injectors/Injectors wizard, Sensors and inputs/IAT, CLT/IAT sensor wizard; def: iatSensorType; pdf: guide3 p30].
 
 ## First-start checklist in order
 

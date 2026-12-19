@@ -83,7 +83,7 @@ In the ramps the angle moves towards or away from the overrun table and no fuel 
 overrun ignition, fuel correction (-100 % = cut) and optional DBW table act; on exit an enrichment decays
 [help: Overrun#Overrun]. Idle state `idleState`: 0 Inactive, 1 Armed, 2 Active, 3 Cranking, 4 DBW blend,
 5 Afterstart delay, 6 Cycling idle, 7 DC overriden [enum: idleState]. Detail: [fuel-start.md](fuel-start.md),
-[idle.md](idle.md), [protection.md](protection.md).
+[idle.md](idle.md), [protection-overrun.md](protection-overrun.md).
 
 ## 3. Fuel: from sensors to injector pulse
 
@@ -317,10 +317,14 @@ a closed pedal [help: Overrun#Overrun]; while it is off nothing does. Detail per
   [def: warmupTbl, overrunFuel, crankingCorrTbl]. Project table data already holds the shifted value, signed hex:
   `TPSScaleTbl` data `-32 -64` = -50, -100 % [maps: AUDIA3_R32_BUB_FW_3_057_V1]; see
   [project-file.md](project-file.md).
-- **Log offsets.** Log channels read as raw / divider + offset (found on V2 `lambdaErrorMult`; [assumed] for V3).
+- **Log offsets.** Log channels read as raw / divider + offset: [assumed] in every line: supported by gauge ranges and, for V2, by the two samples under the fitted layout
+  ([logging.md](logging.md) sections 11 and 12).
   Short term trim is word, divider 16, offset -1600, gauge -100..100 % [logdef: shorTermTrim]: that rule gives raw /
   16 - 1600, the gauge range fits (raw - 1600) / 16. Without a V3 log both readings stay open ([control-logic-conflicts.md](control-logic-conflicts.md) section 2). Lambda
-  error mult. has `offset="1"` with divider 2 and unit % [logdef: lambdaErrorMult]; its meaning is not documented.
+  error Lambda error mult. scaling is [assumed]. V2 (sbyte, divider 200, offset 1, gauge 0.5..1.5) reads 0.93 to 1.03 as raw / 200 + 1
+  in steady rows of the two samples under the fitted layout, which supports the rule for V2 and is not proof
+  [logdef2: lambdaErrorMult; sample: Dyno.emublog] ([logging.md](logging.md) section 11). V3 (sbyte, divider 2, offset 1, %,
+  gauge -50..50) has two readings, raw / 2 + 1 or (raw + 1) / 2, unsettled without a V3 log [logdef: lambdaErrorMult].
 - **Negative dividers multiply.** `divider="-2"`, `-5`, `-10`, `-100` occur [def: upshiftTimeout, engineTorqueNm,
   maxEngineTrqNmINV] [logdef: revMatchTargetRPM, canEGT1, gpsSpeed]. In projects shown = file value x |divider|:
   `engineTorqueNm` max 248 x 5 = 1240 Nm, `upshiftTimeout` 200 x 2 = 400 ms [def: engineTorqueNm, upshiftTimeout]
@@ -370,8 +374,8 @@ These are V2 or Classic only. V3 publishes no equivalent (section 1).
 
 - A V3 project or reasoning built on the V2 equation or on 100 % = no correction (sections 10, 11).
 - `injCutSrc` read as an enumeration instead of bits; values like 8200 are two strategies (section 5).
-- Cuts that sound rough or pop: rev limiter, launch, flat shift, ALS and other cut types default to Spark
-  (sections 5, 9).
+- Cuts that sound rough or pop: rev limiter, launch, flat shift, ALS and most other cut types default to Spark
+  (idle cut defaults to Disable, cycling idle to Cut fuel; sections 5, 9).
 - Engine hits a hard fuel cut at 6000 rpm: RPM Limit left at its default; rev limiter tables at 15000 never act
   (section 9).
 - Fuel cut at 400 kPa MAP with 0 ms delay on a high-boost engine (section 9).

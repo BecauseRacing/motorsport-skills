@@ -61,8 +61,8 @@ lcDeactivationDelay, lcCutType]. Two menu rules veto an Activate above value low
 the activate threshold cannot be below the deactivate threshold [menu: Sport/Launch ctrl./Parameters].
 Audi map: activate 60 %, deactivate 50 %, RPM delta 500, others default [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 The EGT limit of `Engine protection/EGT Alarm/EGT temperature ALS LC` (egtAlarmTemperatureALSLC, C, 100..1500, default 950) is a separate alarm
-limit "during ALS and LC" [menu: Engine protection/EGT Alarm; def: egtAlarmTemperatureALSLC; help: Engineprotection]. What it does beyond the alarm is
-described in [protection.md](protection.md).
+limit "during ALS and LC" [menu: Engine protection/EGT Alarm; def: egtAlarmTemperatureALSLC; help: Engineprotection]. It only signals
+(output or CEL), it cuts nothing: [protection.md](protection.md) section 10.
 
 ### State machine (channel LC state)
 
@@ -138,7 +138,7 @@ Data order inside a table: X fastest, row 0 = first Y bin (checked on all readab
 
 Launch (and rolling start) use the rev limiter mechanism: while active, the rev limiter takes its parameters from the launch settings and the log shows
 `Rev limiter target source` = Launch control (value 9) and `Active rev limiter` = Launch control (value 4) [help: Ignition#Revlimiters; enum: revLimiterSource, activeRevLimiter].
-The cut type is `Cut type` (spark or fuel) [help: Sport#Launchctrl_/Parameters]. Fuel-cut and spark-cut source bitfields flag it as LC (value 4) [help: Functions].
+The cut type is `Cut type` (spark or fuel) [help: Sport#Launchctrl_/Parameters]. Fuel-cut and spark-cut source bitfields flag it as LC (mask 4, list value 3) [help: Functions].
 Not documented for 3.061: any control range, cut percentage or PID gain for this limiter.
 Help-only settings (the V3 help still describes them; absent from `version3_061.xml`, last defined in `version3_056.xml`): Cut PID
 (`lcCutKP`, `lcCutKI`, `lcCutKD`, `lcCutIntegralLimitMin`, `lcCutIntegralLimitMax`, `lcCutIntegralLimitMaxRate`, `lcCutOutputMax`), Ignition PID

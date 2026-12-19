@@ -23,7 +23,9 @@ Contents (read only the section you need):
 - `E` above is the folder that holds the unpacked clients and the downloaded base maps. The values below were re-derived for every
   readable file with `emublack_project.py info` and `show`, which pick the definition file of the project's `version` attribute and
   turn paramList numbers into its option texts [enum: fuelingType; enum2: fuelingType; enum1: fuelingType].
-  `emublack_project.py origin` ranks the base maps by identical values for a given project.
+  `emublack_basemap.py list` and `show` print every map with its engine facts and note, `rank` orders the maps by engine
+  facts (cylinders, trigger, fueling, firing order, injector size); `emublack_project.py origin` finds which map a given
+  project was started from (identical values).
 - Version `0.000` (M13, M18, M22, M25, M26, M36, M37) and `1.0` (M28, M34, M35): 10 Classic files carry no usable
   version [maps: Audi RS4 ASJ idle only, BMW E46 M3 S54B32 partially mapped, GM LS7 idle only, Mitsubishi Lancer Evo IV–VIII 4G63 idle only,
   Mitsubishi Lancer Evo IX 4G63 idle only, Nissan S13 CA18DET, Toyota Aristo 2JZ-GTE VVT-i, Toyota Celica ST205 3S-GTE idle only,
@@ -201,8 +203,9 @@ Moved to [base-map-first-start.md](base-map-first-start.md): Choosing a start po
 
 - Base maps: V2 and Classic share the definition schema with V3, but about half of the setting names differ between V2 and
   V3 (count from the orchestrator, not rechecked here) [assumed]; a V2 file therefore is not a V3 file. V2 to V3 import is done by the client and the migration guide describes it
-  [pdf: migration p3]; see [migration-v2-v3.md](migration-v2-v3.md). Classic to V3 import: not documented (a V3 firmware for
-  Classic is only "planned" [pdf: migration p3]).
+  [pdf: migration p3]; see [migration-v2-v3.md](migration-v2-v3.md). Classic to V3 import: not documented. The migration guide
+  calls a Classic V3 firmware planned, the 1.227 change log already detects one (section "Encrypted maps")
+  [pdf: migration p3; changelog1 p1].
 - Trigger wizard: none in V2 or Classic (the V2 and Classic menus have no `Trigger wizard`) [menu2: Ignition; menu1: Ignition].
   V2 has wizards for IAT, CLT, pressure, temperature, injectors, coils dwell and DBW [menu2: Sensors setup/Pressure/Sensor wizard,
   Fueling/Injectors/Injectors wizard, DBW/DBW wizard]; Classic for IAT, CLT, injectors, coils dwell and DBW [menu1: Sensors setup/IAT

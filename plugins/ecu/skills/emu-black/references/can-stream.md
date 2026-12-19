@@ -78,7 +78,8 @@ Oil temperature is unsigned: no value below 0 C can be sent.
 | 6 | 2 | U | EGT2 | 1 | C | 0-1100 |
 
 Lambda Correction is a factor around 100 %: raw 200 = 100 % = no trim. Ignition angle sign: the help gives
-no sign convention for this frame; positive is advance in the rest of the client [assumed].
+no sign convention for this frame; the ADU note calls the receiving channel `ecu.ignAngle` "Ignition advance"
+[pdf: adu-black p7], so positive = advance, not confirmed by a trace.
 
 **base+4 (0x604)**
 
@@ -184,6 +185,8 @@ BO_ 1539 EMU_603: 8 EMU
 
 Lines derived from section 2; no DBC or .canx file ships in the local clients (see
 [shared-can-io.md](shared-can-io.md) section 11). For a moved base, add the offset to every ID.
+`emublack_can.py dbc` writes the whole stream this way (V3, V2 or Classic frame set) and `emublack_can.py decode`
+decodes trace lines; both follow the tables above and print the section 7 caveats as notes.
 
 ## 5. What the ADU, PMU and Data Master expect
 

@@ -15,7 +15,7 @@ Contents (read only the section you need):
 
 Visualization windows (Graph Log, Scope, Dyno ...), Tools menu items, General options, shortcuts and the default
 desktop: [software-tools.md](software-tools.md). Behind the windows: Autotune strategy [lambda.md](lambda.md), trigger and
-Scope reading [trigger.md](trigger.md), log files [logging.md](logging.md), Functions [functions.md](functions.md),
+Scope reading [trigger-tools.md](trigger-tools.md), log files [logging.md](logging.md), Functions [functions.md](functions.md),
 User defined CAN [can.md](can.md), DBW [dbw.md](dbw.md), raw values and project XML [project-file.md](project-file.md),
 V2 import [migration-v2-v3.md](migration-v2-v3.md).
 
@@ -144,10 +144,12 @@ Status bar [help: GeneralHelp#status_bar; pdf: guide3 p17]:
 
 - STATE: INACTIVE = no fuel or ignition calculation; CRANKING = fuel straight from the Cranking fuel table and angle from
   the Cranking ignition angle parameter; AFTERSTART = afterstart enrichment present.
-- CAN Bus: BUS ERROR = wrong speed, wiring or termination. If CAN bus 1 or 2 is not "OK", the bus has errors.
+- CAN Bus: BUS ERROR = wrong speed, wiring or termination. The help also mentions "CAN bus 1 or 2"; the EMU Black has
+  one bus ([can.md](can.md) section 1).
 - TERR texts in the help: NO ERROR, TOOTH OUT OF RANGE, UNEXPECTED MISSING TOOTH, CAM SYNC ERROR, CAM SYNC ERROR with TOOTH OUT
   OF RANGE, FALSE SEC TRIGGER FILTERED, FALSE PRIM TRIGGER FILTERED, FALSE CAM2 TRIGGER FILTERED. The log enum `ignError`
-  has values 0, 1, 2, 5, 6, 7 only: the two CAM SYNC texts have no entry in 3_061 [logdef: ignError].
+  is a bit-field list with options 0, 1, 2, 5, 6, 7 only (masks 1, 2, 16, 32, 64): the two CAM SYNC texts (masks 4, 8)
+  have no entry in 3_061 [logdef: ignError].
 - CEL meanings: EGT ALARM = exhaust temperature above a limit; FPR = effective fuel pressure outside limits; DIFF CTRL =
   differential oil pump problem; EWG = electronic wastegate position sensor; OILP = oil pressure below 0.25 bar. Value 13
   is unused in the log list.
@@ -306,5 +308,5 @@ The V2 and Classic help HTML is dated 2014 and partly stale [help2: menu.html; h
   `autoTuneRejectionReason` ([software-wizards.md](software-wizards.md) section 2).
 - A sensor table from a wizard whose pull-up `Rx` does not match the wiring ([software-wizards.md](software-wizards.md) section 1).
 - A `.emub3` that is a zip of four `.crypted` files: an encrypted project of any firmware; unreadable here (section 4).
-- Status bar or log codes the help lists but the Log definition lacks (`ignError` 3 and 4) (section 5).
+- Status bar or log codes the help lists but the Log definition lacks (`ignError` masks 4 and 8) (section 5).
 - Windows-side flaws (dyno, scope, logging): see [software-tools.md](software-tools.md).

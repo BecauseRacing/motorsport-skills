@@ -22,16 +22,21 @@ V2 and Classic differences. Log files and the definition: [logging.md](logging.m
   in the file.
 - Displayed value = raw / divider + offset, with a negative divider multiplying (`/-5` = x5): the reading that fits
   the definition's gauge ranges (`Warmup` gauge -100 to 155 with offset -100; `engineTorqueNm` gauge to 1250 Nm with
-  `/-5`) [logdef: Warmup, engineTorqueNm]. No source states it and no decoded log confirms it [assumed]; raw is the
-  stored integer, signed for `sbyte`, `sword`. `shorTermTrim` has two readings, see [logging.md](logging.md) section 8.
+  `/-5`) [logdef: Warmup, engineTorqueNm]. No source states it [assumed]; the V2 samples (fitted layout) support it
+  for V2 ([logging.md](logging.md) section 11). Raw is the stored integer, signed for `sbyte`, `sword`. `shorTermTrim`
+  has two readings, see [logging.md](logging.md) section 8.
 - Storage `ubyte` `sbyte` = 1 byte, `word` `sword` = 2 bytes; `ubyte:N`, `word:N` are narrow fields (N bits) and
-  `percent7` a 7-bit percent [assumed]. `percent7` channels: `wboHeaterDC`, `sparkCutPercent`, `fcProbability`.
-- Note column: `enum NAME` = the value is a state or, for `bitfield="1"` lists, a bit set; texts and the bit rule are in
-  part 2; `bool`; `off N` = `offset`; `xN` = `logFreqMult` (rate = 25 Hz x N, absent = 25 Hz [assumed base]; 1, 2, 4,
-  10 appear: 25, 50, 100, 250 Hz). The guide and the help give 200 Hz as the top rate, the migration guide 250 Hz for
-  Analog 4: a contradiction [pdf: guide3 p47, migration p5; help: MiscElements#log_Graph_1]. `interp` = `interpolate=1`;
-  `prec N` = `precision`. `offset="0"` and `interpolate="0"` are not shown. Rows like `canSwitch{1..20}` stand for the
-  numbered family.
+  `percent7` a 7-bit percent, consecutive bit fields sharing a byte or word: fitted on the V2 samples, not documented;
+  a 3_061 frame is then 436 bytes ([logging.md](logging.md) sections 8, 11). `percent7` channels: `wboHeaterDC`,
+  `sparkCutPercent`, `fcProbability`.
+- Note column: `enum NAME` = the value is a state or, for `bitfield="1"` lists, a bit set; texts and the bit rule are
+  in part 2; `bool`; `off N` = `offset`; `xN` = `logFreqMult` (rate = 25 Hz x N, absent = 25 Hz [assumed base]; 1, 2,
+  4, 10 appear: 25, 50, 100, 250 Hz). The top rate is contradicted: guide3 p47 and help `MiscElements#log_Graph_1`
+  give 25, 50, 100 or 200 Hz; the migration guide, help `Sensorsandinputs#Analoginputs` and
+  `Sensorsandinputs#VSSandGearbox/Gearpositionsensor` give 250 Hz for Analog 4 [pdf: guide3 p47, migration p5; help:
+  MiscElements#log_Graph_1, Sensorsandinputs#Analoginputs, Sensorsandinputs#VSSandGearbox/Gearpositionsensor].
+  `interp` = `interpolate=1`; `prec N` = `precision`. `offset="0"` and `interpolate="0"` are not shown. Rows like
+  `canSwitch{1..20}` stand for the numbered family.
 - `V2 C` column: `2` the same symbol name exists in V2 2_175, `1` in Classic 1_227, `~2` only some of a family, `-`
   neither. A name missing in V2 can still exist under another name, see part 2.
 

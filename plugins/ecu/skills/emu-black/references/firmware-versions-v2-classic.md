@@ -151,9 +151,10 @@ the gap to the 2.175 client [client2: XML/Project/version2_175.xml].
   `dsgCombinedLoad*` tables added (also in V3 from 3_040) [def2: dsgUseCombinedLoad].
 - 2_175: `mavericProductionYear` 2 to 3 bits with option 4 "2021 Max"; `canBUSDash` option 53 renamed from "Subaru STI "
   to "Subaru GH" [def2: mavericProductionYear; enum2: mavericProductionYear, canBUSDash].
-- 2_174 is the file used for V2 project import in the V3 client [client: XML/Project/V2/version2_174.xml]; 2_175
-  differs from it only in the 2_175 step above. A 2.175 project with Maverick option 4 does not fit 2_174's 2-bit field
-  [assumed: how the importer handles it is not documented].
+- 2_174 is the only V2 definition in the V3 client, in a folder `V2` [client: XML/Project/V2/version2_174.xml]; that
+  the importer reads it is inferred from the folder, not documented. 2_175 differs from it only in the 2_175 step above.
+  A 2.175 project with Maverick option 4 does not fit 2_174's 2-bit field; how the importer handles it is not
+  documented (test: import such a project and compare, [migration-v2-v3.md](migration-v2-v3.md) section 3).
 
 ## Classic history 1.000 to 1.227, by era
 

@@ -19,7 +19,7 @@ Contents (read only the section you need):
 - 15. V2 and Classic differences
 - 16. Flaws to look for
 
-Overboost cut details: [protection.md](protection.md). Launch, rolling start, ALS: [motorsport.md](motorsport.md).
+Overboost cut details: [protection.md](protection.md). Launch and ALS: [motorsport-als-launch.md](motorsport-als-launch.md); rolling start: [motorsport.md](motorsport.md).
 Traction: [traction.md](traction.md). Pressure and EWG position sensors: [sensors.md](sensors.md).
 Switch and function lists: [inputs-switches.md](inputs-switches.md). DBW: [dbw.md](dbw.md). Lambda guard: [lambda.md](lambda.md).
 Pins: [pinouts.md](pinouts.md). EWG and CO2: [boost-ewg.md](boost-ewg.md).
@@ -62,7 +62,8 @@ Menu: top-level item `Boost` [menu: Boost]. Names are exact.
   (sections 5, 8); switch or rotary selection through `Tables switch mode` (section 4) [menu: Boost].
 - Electronic wastegate: the motor is driven by the `HBRIDGE 2` output, or by a Dual H-Bridge module over CAN: `EWG output`
   (`ewgOutput`) `Use H-Bridge 2` = 0, `Use CAN BUS` = 1 [enum: ewgOutput; help: Boost#Boost]. `CAN ID(hex)` (`ewgCANControlID`)
-  raw default 1907, range 50 to 2047, radix 16 [def: ewgCANControlID]; module side: [shared-can-modules.md](shared-can-modules.md).
+  raw default 1907, range 50 to 2047, radix 16 [def: ewgCANControlID]; bridge `CAN Input ID` 0x773: [boost-ewg.md](boost-ewg.md), [can.md](can.md) section 7; module side:
+  [shared-can-modules.md](shared-can-modules.md).
 - `Boost target X axis` (`boostXAxis`): `TPS` = 0 or `PPS` = 1 for the X axis of both Boost target tables
   [enum: boostXAxis; help: Boost#Parameters]. The definition default is 10, outside the list, and the table bins are named
   `ppsBoostBins`, desc "Pedal position" [def: boostXAxis, ppsBoostBins]. The Audi base map holds 1 (PPS) [maps: AUDIA3_R32_BUB_FW_3_057_V1].

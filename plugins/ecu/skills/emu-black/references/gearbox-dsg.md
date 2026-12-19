@@ -12,7 +12,7 @@ Contents (read only the section you need):
 - V2 and Classic differences
 - Flaws to look for
 
-Sequential gear cut, flat shift, rev matching and paddle shift: [gearbox.md](gearbox.md) (also explains raw versus
+Sequential gear cut, flat shift, rev matching: [gearbox.md](gearbox.md); paddle shift: [gearbox-paddle.md](gearbox-paddle.md) (gearbox.md also explains raw versus
 displayed values: displayed = raw / divider, a negative divider multiplies). Plug-in ECU pins and harness:
 [plug-in-ecus.md](plug-in-ecus.md). VW CAN stream, CAN switches and keypad: [can.md](can.md),
 [shared-can-io.md](shared-can-io.md). Gear detection and clutch/brake switches: [inputs-switches.md](inputs-switches.md).

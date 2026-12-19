@@ -11,7 +11,7 @@ Contents (read only the section you need):
 - Flaws to look for
 
 Physical outputs, fan, pump, PWM and the output lists are in [outputs.md](outputs.md). User functions (Fn 1 to Fn 12) that
-trigger timers and switch tables are in [functions.md](functions.md). Cruise control (menu Other) is in [dbw.md](dbw.md).
+trigger timers and switch tables are in [functions.md](functions.md). Cruise control (menu Other) is in [dbw-cruise.md](dbw-cruise.md).
 
 ## Other: delayed turn off, buzzer, start/stop, dyno, debug, PID monitor, project comment
 
@@ -148,7 +148,7 @@ VVT/CAM 2]
 - The ALS, DBW and Boost sets are switched elsewhere: Boost/Parameters `Tables switch mode` (`boostSwitchMode`:
   "Blend tables" 0, "Switch tables" 1) with `Tables switch`; DBW/Parameters `Characteristic switch type`
   (`dbwCharacteristicSwitchType`: "Disable" 0, "Switch" 1, "Blend" 2) with `Switch source`; Sport/ALS/Parameters `Tables
-  switch` (`alsTblSwitch`) [def: boostSwitchMode, boostSwitch, dbwCharacteristicSwitchType, dbwSwtichInput, alsTblSwitch; enum: boostSwitchMode, dbwCharacteristicSwitchType]. See [boost.md](boost.md), [dbw.md](dbw.md), [motorsport.md](motorsport.md).
+  switch` (`alsTblSwitch`) [def: boostSwitchMode, boostSwitch, dbwCharacteristicSwitchType, dbwSwtichInput, alsTblSwitch; enum: boostSwitchMode, dbwCharacteristicSwitchType]. See [boost.md](boost.md), [dbw.md](dbw.md), [motorsport-als-launch.md](motorsport-als-launch.md).
   Which selector drives "Lambda target corr. 1/2" under Warmup is not documented.
 - Log: "VE table index", "VVT CAM1 table index", "VVT CAM2 table index", "Overrun tables index" and the six "FF Blend" channels
   [logdef: veTableIdx, cam1Idx, cam2Idx, overrunIdx, ffBlendVE, ffBlendIgn, ffBlendAFR, ffBlendCrankingFuel, ffBlendASE,

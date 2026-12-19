@@ -288,8 +288,9 @@ V3 guide prints the check engine texts without DSG, as the enum does, and the en
 - `atModeList` [dsgMode]: 0=UNKNOWN, 2=P, 3=R, 4=N, 5=D, 6=S, 7=M, 8=TT_PL, 9=TT_MI, 10=FAULT
 - `canBusState` [canBUSState]: 0=BUS OK, 1=MODULE DISCONNECTED, 2=BUS ERROR
 - `outputState` [outputTestActive, pitLimiterActive, fn1 +13]: 0=Inactive, 1=Active
-- `ignError` (bitfield=1) [ignError]: 0=NO ERROR, 1=TOOTH OUT OF RANGE, 2=UNEXPECTED MISSING TOOTH, 5=FALSE SEC
-  TRIGGER, FILTERED, 6=FALSE PRIM TRIGGER, FILTERED, 7=FALSE CAM2 TRIGGER, FILTERED
+- `ignError` (bitfield=1) [ignError], options (masks): 0=NO ERROR, 1=TOOTH OUT OF RANGE (1), 2=UNEXPECTED MISSING TOOTH (2),
+  5=FALSE SEC TRIGGER, FILTERED (16), 6=FALSE PRIM TRIGGER, FILTERED (32), 7=FALSE CAM2 TRIGGER, FILTERED (64); the help also
+  prints CAM SYNC ERROR 4 and CAM SYNC ERROR, TOOTH OUT OF RANGE 8, absent from the list [help: Functions#Fn1]
 - `emuIgnStatus` [ignSyncStatus]: 0=NOSYNC, 1=SYNCHRONISING, 2=SYNCHRONISED
 - `emuState` [EMUState]: 0=UNKNOWN, 1=INACTIVE, 2=CRANKING, 3=AFTERSTART, 4=RUNNING, 5=DELAYED TURN OFF
 - `checkEngine` (bitfield=1) [cel]: 0=NONE, 1=CLT, 2=IAT, 3=MAP, 4=WBO, 5=EGT1, 6=EGT2, 7=EGT ALARM, 8=KNOCK, 9=FF
@@ -310,8 +311,8 @@ Counts [logdef: flags1; logdef2: flags1; logdef1: flags1]:
 | paramlists | 58 | 16 | 17 |
 | presets | 16 | 12 | 8 |
 | `<logGroups>` | 57 | none | none |
-| plain frame size, bytes (`percent7` = 1) | 680 | 432 | 256 |
-| rate | 25 Hz to 200 Hz (guide, help) or 250 Hz (migration guide, `logFreqMult`) per channel; sources contradict [pdf: guide3 p47, migration p5] | 25 Hz, all channels [pdf: migration p5] | not documented |
+| frame size, bytes, bit fields packed ([logging.md](logging.md) section 8) | 436 | 291 | 256 |
+| rate | 25 to 200 Hz per channel [pdf: guide3 p47; help: MiscElements#log_Graph_1], but 250 Hz for Analog 4 [pdf: migration p5; help: Sensorsandinputs#Analoginputs, Sensorsandinputs#VSSandGearbox/Gearpositionsensor]: contradiction, part 1 section 1 | 25 Hz, all channels [pdf: migration p5] | not documented |
 
 - Same symbol name in V3 and V2: 282; in V3 and Classic: 148; in V2 and Classic: 190. In V3 and not in V2: 282 (marked
   `-` or `1` in the `V2 C` column of the tables). In V3 and not in Classic: 416. A same name does not mean same
@@ -357,8 +358,8 @@ Counts [logdef: flags1; logdef2: flags1; logdef1: flags1]:
   canSwitch, fuelCorrections, ignCorrections, miscFlags, miscOutputs; logdef2: torqueCorrFlags, dkgFlags]. These lists
   carry `bitfield="1"` like the V3 bit sets (section 2), so option N reads as bit 2^(N-1); the V3 help documents that
   rule for V3 lists only, so for V2 and Classic it is [assumed]. Reading such a word as one code gives nonsense. V2
-  and Classic `ignError` has no `bitfield` attribute and other numbers (4, 5, 8, 16); how the client reads them is not
-  documented [enum2: ignError; enum1: ignError].
+  and Classic `ignError` has no `bitfield` attribute: a plain list whose values 4, 5, 8, 16 are codes (5 has its own
+  text), so raw 16 is FALSE PRIM TRIGGER there [enum2: ignError; enum1: ignError].
 - **Scaling changes V2 to V3** (st = storage, `/` = divider, off = offset) [logdef2: TPS, wboLambda, lambdaTarget;
   logdef: TPS, wboLambda, lambdaTarget]: `TPS` and `airFlow` ubyte /1 to word /10 (0.1 unit steps in V3); `wboLambda`
   ubyte /128 to word /1024; `wboIPMeas` /128 to /1024; `lambdaTarget` ubyte /100 to word /1600; `lambdaErrorMult` /200
@@ -383,8 +384,8 @@ Counts [logdef: flags1; logdef2: flags1; logdef1: flags1]:
   ignError, checkEngine, canBusState]: Classic `onOff` is 0=ON, 1=OFF, V3 0=OFF, 1=ON (inverted); V2 `dbwOverride`
   2=TAREGT, V3 2=TARGET; V2 `atModeList` FAULT=15, V3 FAULT=10; V2 and Classic `outputState` 0=INACTIVE, 1=ACTIVE in
   capitals; `ignError` in V2 and Classic: 4=CAM SYNC ERROR, 5=CAM SYNC ERROR, TOOTH OUT OF RANGE, 8=FALSE SEC TRIGGER,
-  FILTERED, 16=FALSE PRIM TRIGGER, FILTERED; V3: 5=FALSE SEC TRIGGER, FILTERED, 6=FALSE PRIM TRIGGER, FILTERED,
-  7=FALSE CAM2 TRIGGER, FILTERED; `checkEngine` V2 has 13=DSG, Classic stops at 11=FPR; Classic `emuState` lacks
+  FILTERED, 16=FALSE PRIM TRIGGER, FILTERED; V3 bit masks: 16=FALSE SEC TRIGGER, FILTERED, 32=FALSE PRIM TRIGGER, FILTERED,
+  64=FALSE CAM2 TRIGGER, FILTERED (4 and 8 absent from the list); `checkEngine` V2 has 13=DSG, Classic stops at 11=FPR; Classic `emuState` lacks
   5=DELAYED TURN OFF; Classic `canBusState` has 4=BOOTLOADER.
 - **Bit lists not in V3**: in V2 and Classic `knockEventsBits` 0=NO KNOCK, 1 to 12=EVNT1 to EVNT12 and `mSwitchState`
   0=MS1_A, 1=MS1_B, 2=MS1_C [enum1: knockEventsBits, mSwitchState]; in V2 only `torqueCorrectionFlags` 0=NONE,
@@ -402,8 +403,8 @@ Counts [logdef: flags1; logdef2: flags1; logdef1: flags1]:
   paired value is not a measurement [enum: sensorStatus]. `4=CAN-BUS` means the value comes from CAN.
 - `knockActionsStatus` at "Disabled" while `knockLevel` shows knock: the action strategy is not enabled, so no retard
   is applied whatever the level [help: MiscElements#log_KnockSensing].
-- A bit-set channel (`cel`, `injCutSrc`, `sparkCutSrc`, `engineProtection`, `ignError`) read as one code: a value such
-  as 8200 is two sources at once, not an unknown code (section 2).
+- A V3 bit-set channel (`cel`, `injCutSrc`, `sparkCutSrc`, `engineProtection`, `ignError`) read as one code: a value
+  such as 8200 is two sources at once, not an unknown code (section 2). V2 and Classic `ignError` is a plain list.
 - Boost `kPa g` channels against `MAP` in kPa absolute: mixing them shifts boost by the barometric pressure [logdef:
   boostTarget, MAP].
 - `dbwBlendPercent` and the `Tables` blends run opposite ways (DBW 0% = table 1; Tables 100% = table 1) [help:

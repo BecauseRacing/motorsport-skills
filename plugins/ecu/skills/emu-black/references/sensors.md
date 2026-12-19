@@ -40,7 +40,7 @@ Digital side: [inputs-switches.md](inputs-switches.md). Decoding: [trigger.md](t
   `fuelTempInput` (`Flex Fuel sensor` 1), `gearSensorInput` (`CAN` 1). [enum: tpsInputs, ppsInputs, analogInputsMAP,
   analogInputsCANFuelTemp, analogInputsPlusCAN]
 - Voltages are stored as one byte with divider 51 (volts = raw / 51, 0 to 5 V, step 19.6 mV); log channels `analogIn1`
-  to `analogIn6` use the same scale. Analog CAN channels `CANain1` to `CANain12` are also raw/51; the guide's "1/255 V per
+  to `analogIn6` carry the same divider (log value = raw / divider is [assumed], [log-channels.md](log-channels.md)). Analog CAN channels `CANain1` to `CANain12` are also raw/51; the guide's "1/255 V per
   bit" is wrong by its own example (100 = 1.96 V is 100/51). [def: tpsMin; logdef: analogIn1, CANain1; pdf: guide3 p40]
 - `PMU analogs import` (`pmuAnalogImport`, CAN, Serial/CAN setup) fills `CAN Analog 1` to `8` from a PMU; default 1 `Analog
   9-16 (0x66b)`, 2 `Analog 1-8 (0x66a)`, 0 `Disable` ([can.md](can.md)). [def: pmuAnalogImport; enum: pmuAnalogImport]
@@ -62,7 +62,7 @@ Digital side: [inputs-switches.md](inputs-switches.md). Decoding: [trigger.md](t
   have a fixed 2.2k pullup that can be switched off to use an external resistor or to share the sensor with the original
   ECU. The other inputs use 4.7k. [def: cltPullup, iatPullup; help: Sensorsandinputs#Analoginputs]
 - Inputs measure 0 to 5 V and tolerate up to 20 V. Analog input 4 is logged at 250 Hz (`logFreqMult` 10), the other five
-  at 100 Hz (`logFreqMult` 4); V2 logged everything at 25 Hz. The firmware reads all analog
+  at 100 Hz (`logFreqMult` 4; the guide's rate list stops at 200 Hz [pdf: guide3 p47]); V2 logged everything at 25 Hz. The firmware reads all analog
   sensors at 500 Hz. The closed-loop gear cut needs the gear position sensor on analog input 4. [logdef: analogIn4,
   analogIn1; help: Sensorsandinputs#Analoginputs, Sensorsandinputs#VSSandGearbox/Gearpositionsensor; pdf: migration p5]
 - Switch use of analog inputs: [inputs-switches.md](inputs-switches.md). Log: `Analog 1` to `6` (V), `CAN Analog 1` to `12`.
@@ -250,7 +250,7 @@ value = pressure). `Unassigned` when no input, `CAN-BUS` when a user CAN stream 
 - EGT inputs (`EGT 1`, `EGT 2`) have no settings here. The ECUMaster oil temperature sensor has a preset (section 10). [logdef:
   Egt1]
 - Log: value and `... status` per sensor. Engine oil and the custom-type channels (ambient, pre/post IC, power steering, diff
-  oil, brake fluid, gearbox oil) are unsigned bytes with log `offset="-40"` (shown = raw - 40); CLT, IAT, fuel, AC evap and
+  oil, brake fluid, gearbox oil) are unsigned bytes with log `offset="-40"` (shown = raw - 40 if the [assumed] log rule holds); CLT, IAT, fuel, AC evap and
   cylinder head have none. [logdef: oilTemperature, ambientTemperature, preICTemperature, cylHeadTemp1]
 - The help item `Temperature/Parameters` lists older per-sensor names (differential oil, pre IC, power steering inputs); in 3_061
   they are custom slots. [help: Sensorsandinputs#Temperature/Parameters]

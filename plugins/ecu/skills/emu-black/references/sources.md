@@ -188,8 +188,8 @@ presets and old base maps carry `version="1.0"` or `"0.000"`, which match no V3 
 
 | Path under the client folder | V3 (3.061) | V2 (2.175) | Classic (1.227) |
 | --- | --- | --- | --- |
-| `XML/Project/version<N>_<NNN>.xml` | 62 files, `3_000` to `3_061`; also `V2/version2_174.xml`, the V2 definition the V3 client uses when it imports a V2 project | 176 files, `2_000` to `2_175` | 218 files: 29 named `0_256`, `0_972` to `0_999`, then 189 named `1_000` to `1_227` |
-| `XML/Log/version<N>_<NNN>.xml` | 62 files, `3_000` to `3_061`, plus `version2_156.xml` | 176 files, `2_000` to `2_175` | 218 files, same names as Project |
+| `XML/Project/version<N>_<NNN>.xml` | 62 files, `3_000` to `3_061`; also `V2/version2_174.xml`, a V2 definition (that the V2 importer reads it is inferred from the folder name, not documented) | 176 files, `2_000` to `2_175` | 218 files: 29 named `0_256`, `0_972` to `0_999`, then 189 named `1_000` to `1_227` |
+| `XML/Log/version<N>_<NNN>.xml` | 62 files, `3_000` to `3_061`, plus `version2_156.xml` (its use is not documented) | 176 files, `2_000` to `2_175` | 218 files, same names as Project |
 | `XML/Sensors.xml` | sensor and calibration presets | same | same |
 | Help | `Resources/Help/EN/`: 23 subject XML files, `TOC.xml`, `meta.xml`, an `Images` folder (134 files); other languages in `DE ES FR IT JA PL`; `help.chm` is not a source | `Help/EN/`: 307 files, mostly `<Subject>_<Item>.html`; `Help/IMAGES` | `Help/EN/`: 227 files, mostly `.html`; `Help/IMAGES` |
 | Throttle presets | `XML/dbw/autotune.definition` only | `XML/DBW/`: 86 `.emu` and `.emub` projects plus `autotune.definition` | `XML/DBW/`: 77 `.emu` and `.emub` projects |
@@ -211,9 +211,14 @@ presets and old base maps carry `version="1.0"` or `"0.000"`, which match no V3 
 The `.exe`, `.dll`, `.chm` and firmware `.bin` files are not a source for any fact. Option texts of drop-downs come only
 from the `<paramlist>`s and the help; this skill never infers one.
 
-A project holds raw integers, not the displayed values. Displayed value is raw over `divider` unless the definition
-says otherwise; table data is hexadecimal words, as are table defaults with `defHex="1"` (`scripts/emublack_defs.py`
-documents the rule it applies).
+A project holds file values, not always the displayed ones. Rules settled on all readable base maps
+([project-file.md](project-file.md) sections 3 and 4; `scripts/emublack_defs.py` applies them): displayed = file value /
+`divider`, a negative divider multiplies, divider 0 counts as 1; `min`, `max` and `default` in a definition are file
+values; an `offset` on a V3 project symbol is not applied, because the file already holds the displayed value (V2
+has offsets on four tables only, Classic on none; V2 `boostTarget1`/`2` read file value x 2 kPa). Table data is hexadecimal words with a minus sign, X
+fastest. A single definition default is decimal unless `defHex="1"`; a list default is hex either way. For log
+channels, raw / divider + offset is [assumed]: supported for V2 by the two samples under the fitted layout and by gauge
+ranges in the definitions ([logging.md](logging.md) sections 11, 12).
 
 ## What the base maps can show
 
@@ -237,9 +242,12 @@ documents the rule it applies).
 ## What was not available
 
 - No `.emublog3`, `.emulog`, EDL-1 (`.bgc`, `.bg3`, `.bgg`) or CSV sample. Everything on those formats comes from
-  definitions and documents. Log support for them is untested.
-- Two V2 `.emublog` samples only (`Drag.emublog`, `Dyno.emublog`) [sample: Drag.emublog, Dyno.emublog]. Their 308-byte
-  frame fits no shipped definition by plain sum of storage sizes, so the matching definition was not found
+  definitions and documents. `emublack_log.py` reads `.emublog3` and `.emulog` only if a file fits the rule fitted on
+  the V2 samples (untested), reads CSV untested, and refuses the EDL-1 files.
+- Two V2 `.emublog` samples only (`Drag.emublog`, `Dyno.emublog`) [sample: Drag.emublog, Dyno.emublog]. They decode
+  with a fitted layout, not a documented one: gzip, a 12-byte header, 308-byte frames; the packed channels of every V2
+  Log definition from 2.108 to 2.175 fit (the data cannot tell them apart; 2.116 and later fill 291 bytes), and the
+  frame tail is described by no definition. So `.emublog` support is tested on two files, fitted and partial
   ([logging.md](logging.md), section 11).
 - No fuel equation for V3: the V3 help names the inputs but gives no formula ([fuel.md](fuel.md)). The V2 help has one.
 - No documentation of the project checksums (`variablesChecksum`, `tablesChecksum`), of the byte layout of
@@ -258,7 +266,7 @@ documents the rule it applies).
 - Definitions: search `<symbol name="x"` in `XML/Project/version3_061.xml` (`version2_175.xml`, `version1_227.xml`); a
   menu path is the chain of `name` attributes under `<configuration>`.
 - A PDF page: `pdftotext -f 42 -l 42 -layout file.pdf -`. Page numbers in markers are viewer pages.
-- A project: `python3 scripts/emublack_project.py explain <name> --client DIR` prints a setting with its display name,
+- A project: `scripts/emublack_project.py explain <name>` prints a setting with its display name,
   scaling and drop-down texts.
 - Check every citation against local copies:
 

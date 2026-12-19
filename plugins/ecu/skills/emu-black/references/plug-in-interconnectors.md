@@ -239,5 +239,5 @@ Document "P&P adapter Mitsubishi Evolution 4 5 6 7 8", 12 pages, for 4G63 [pdf: 
 - SR20DET ignition and injector outputs: the manual's two tables (pin 2 = Ign #2 on SR20, Ign #5 on RB26) and its "Cylinder
   mapping" lines (cylinder 2 to out #5) disagree [pdf: pnp-nissan76 p13-14]. A wrong order shows as misfire or no sync; settle it
   with Output Test and a timing light.
-- Wasted spark pairs in the Mini maps (events 1,2,1,2): strategies that assume one output per cylinder do not apply.
+- Wasted spark pairs in the Mini maps (M12 events 1,2,1,2, M24 4,5,4,5): strategies that assume one output per cylinder do not apply.
 - Base map output assignments (fuel pump, fans, boost, VTEC) kept on an engine out of the original car.

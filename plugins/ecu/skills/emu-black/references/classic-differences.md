@@ -83,7 +83,7 @@ Classic block lives in V2 [menu1: Sensors setup]:
 | Ignition: Primary trigger, Secondary trigger, CAM #2 | Ignition/Triggers [menu1: Ignition/Primary trigger] |
 | Ignition: Ignition outputs, Ign. out. cranking | Ignition/Coils [menu1: Ignition/Ignition outputs] |
 | Ignition: Ignition event trims, Analog in corr. | Ignition/Corrections [menu1: Ignition/Analog in corr.] |
-| Outputs: Param. output 1 to 4, Virt. param out 1 and 2 | Outputs/Parametric (8 blocks, section 3 of v2-differences) [menu1: Outputs/Virt. param out 2] |
+| Outputs: Param. output 1 to 4, Virt. param out 1 and 2 | Outputs/Parametric (8 blocks, section 4 of v2-differences) [menu1: Outputs/Virt. param out 2] |
 | Outputs: PWM #1, PWM#1 CLT scale | Outputs/PWM/PWM 1 Parameters [menu1: Outputs/PWM #1] |
 | Sport: Rolling antilag | Sport/Rolling start, same nine symbols (`ralEnable`...) [menu1: Sport/Rolling antilag; menu2: Sport/Rolling start] |
 | Sport: Launch control, Gear Cut, ALS, Flat shift | Sport/Launch ctrl., Gear Cut, ALS, Flat shift [menu1: Sport/Launch control] |
@@ -298,7 +298,8 @@ No Classic log file is in the sources, so the format is not tested. The 1_227 de
 whose storage is only `ubyte`, `sbyte`, `word`, `sword` and `percent7` (3 channels; no `ubyte:N` bit fields), a plain frame of 256 bytes, 8 presets (Fuel,
 Ignition, DBW, Boost, VVT, Idle, Launch control, WBO), no `<logGroups>`; the log rate and header are not documented
 [logdef1: frameStamp; logdef2: frameStamp]. The V2 header (`82 60 44 22`, 5, frame count) was seen only in V2 samples
-[sample: Drag.emublog]; check a Classic file by the same inflate test before trusting it.
+[sample: Drag.emublog]; `emublack_log.py` decodes a `.emulog` only if it fits the layout fitted on those V2 samples
+(untested), otherwise it refuses it.
 
 - Channel order diverges at the sixth channel (Classic `debugUnused`, V2 `Batt`), so a V2 definition cannot decode a Classic
   frame; 190 names are shared and 18 are Classic-only: `RPM2nd`, `afrTarget`, `btSwitches`, `canSwitch`, `debugUnused`,

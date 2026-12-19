@@ -174,7 +174,7 @@ Alternative functions, each from the V3 definition or help:
   pdf: pinout-black p1, pinout-classic p1]. Which H-bridge the V3 stepper uses is not documented; test: drive the idle valve
   with Idle / Airflow / Actuator / Actuator type and watch Tools / Outputs assignment.
 - **Digital inputs as switches.** CAM 1, CAM 2 and VSS can be user switch sources (sensor type Hall, pull-up on); the Flex Fuel
-  pin can too (permanent 10k pull-up, so it needs "Invert switch": the channel is 1 when open). All four are speed sources (VSS, CAM 2, Flex Fuel; "Freq. divider" in the axle settings).
+  pin can too (permanent 10k pull-up, so it needs "Invert switch": the channel is 1 when open). VSS, CAM 2 and Flex Fuel (not CAM 1) are also axle speed sources ("Freq. divider" in the axle settings).
   [help: Sensorsandinputs#Switches/Userswitches, Sensorsandinputs#VSSandGearbox/Drivenaxle]
 - **EGT 1 as CLT.** "Use EGT 1 as CLT sensor" (Sensors and inputs / Temperature / Standard sensors) for air-cooled engines.
   [def: useEGT1asCLT]

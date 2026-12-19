@@ -24,8 +24,8 @@ Contents (read only the section you need):
 
 Shown value = file value / `divider`; project `offset` is not applied (the file holds the shown value); definition
 defaults, min and max are file values. Base map = `AUDIA3_R32_BUB_FW_3_057_V1`, the one readable V3 base map (the
-other three are encrypted). Launch, rolling start, pit limiter, flat shift, ALS: [motorsport.md](motorsport.md).
-Gear cut: [gearbox.md](gearbox.md). Traction: [traction.md](traction.md). Knock: [knock.md](knock.md). Idle cuts:
+other three are encrypted). Launch, ALS: [motorsport-als-launch.md](motorsport-als-launch.md); rolling start, pit
+limiter: [motorsport.md](motorsport.md). Flat shift, gear cut: [gearbox.md](gearbox.md). Traction: [traction.md](traction.md). Knock: [knock.md](knock.md). Idle cuts:
 [idle.md](idle.md). Boost target and limit tables: [boost.md](boost.md). Functions: [functions.md](functions.md).
 
 ## 1. Reading why power was cut
@@ -91,7 +91,8 @@ fuelCutAbovePressure, fuelCutAbovePressureDelay; maps: AUDIA3_R32_BUB_FW_3_057_V
   injCutSrc2]. Hysteresis or resume RPM: not documented.
 - Fuel cut above pressure: all injectors off while MAP stays above it for the delay [help: Fueling#Fuelcut]. Absolute
   kPa: the naturally aspirated R32 map holds 120 [maps: AUDIA3_R32_BUB_FW_3_057_V1]. Log: Overpressure in Fuel cut
-  source 1 [enum: injCutSrc]. Resume: not documented. 400 kPa never acts with a 250 kPa sensor.
+  source 1 [enum: injCutSrc]. Resume: not documented. The built-in MAP sensor is 4 bar [pdf: manual-black p3], so the
+  400 kPa default never acts on it or on a smaller sensor [assumed: the reading cannot exceed the sensor's top].
 
 ## 4. Rev limiters (Rev Limiter 1 and 2, target tables)
 
@@ -177,7 +178,8 @@ lgIgnitionRetard, lgBoostCorr]:
 
 - Enable `lgEnable` (0). Window: Min CLT `lgMinClt` (°C, 0 to 100; 80), Min RPM / Max RPM `lgMinRPM` / `lgMaxRPM`
   (rpm; 3000 / 9000), Min MAP / Max MAP `lgMinMAP` / `lgMaxMAP` (kPa, 20 to 600; 80 / 200), Min TPS / Max TPS
-  `lgMinTPS` / `lgMaxTPS` (%; 50 / 100). Limits are inclusive [help: Fueling#Lambdaguard].
+  `lgMinTPS` / `lgMaxTPS` (%; 50 / 100). Help wording: Min CLT is "above" (exclusive); Min RPM, MAP, TPS are "at or
+above" and Max RPM, MAP, TPS "at or below" [help: Fueling#Lambdaguard].
 - Hold-offs (ms, 100 to 1000; 400 each): Gear shift delay `lgGearCutDelay` after a gear shift, Transient delay
   `lgTransientDelay` after a percentage spark or fuel cut, Fuel cut delay `lgFuelCutDelay` after a full fuel cut
   [help: Fueling#Lambdaguard].
@@ -185,7 +187,8 @@ lgIgnitionRetard, lgBoostCorr]:
   to 5000; 1000).
 - Actions: Fuel correction `lgFuelCorrection0Based` (%, 0 to 100 added fuel; 0), Ignition retard `lgIgnitionRetard`
   (°, divider 2, 0 to 10; 0), Boost target correciton `lgBoostCorr` (%, -100 to 0; 0).
-- With all three actions at 0 the guard only detects and logs. How it leaves Active: not documented. Base map: off,
+- With all three actions at 0 the guard only detects and logs [assumed: the help lists the actions, not a detect-only
+  mode]; test: log `lambdaGuardStatus` and the three flags. How it leaves Active: not documented. Base map: off,
   defaults except the three hold-offs at 200 ms [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
 ## 7. Oil pressure cut and start interlock
@@ -323,7 +326,8 @@ or 4000 if Custom counts: section 4), both limiters Fuel, overrun on, sections 5
   customRevLimitInput]. No known effect.
 - Fuel cut help says RPM Limit should be below the rev limiter [help: Fueling#Fuelcut]; rev limiter help says the
   limiters should be below RPM Limit [help: Ignition#Revlimiters]. Not settled by the vendor; the second matches RPM
-  Limit being a full injector cut and the base map (RPM Limit 6600 over a 5000 target).
+  Limit being a full injector cut and the base map (RPM Limit 6600 over a 5000 target, or 4000 if Custom counts:
+  section 4).
 
 ## V2 and Classic differences
 
@@ -376,14 +380,15 @@ or 4000 if Custom counts: section 4), both limiters Fuel, overrun on, sections 5
 
 - RPM Limit at or below the lowest rev limiter target: every hit is a full fuel cut (Active rev. limiter = RPM fuel
   cut). All tables at 15000 with no function or CAN target: no rev limiter at all (sections 3, 4, 14).
-- CLT limit flat (base map: 5000 RPM at every temperature): a fixed 5000 RPM cap at any temperature (section 4).
+- CLT limit flat (base map: 5000 RPM at every temperature): a fixed 5000 RPM cap at any temperature, unless the Custom
+  table (4000, input Disable) counts and caps lower (section 4).
 - Cut type left at default Spark after migrating a V2 map that used Fuel (section 4, V2 differences).
 - Override DBW position on with Max throttle position 0: throttle shuts in the control range (section 4).
 - Fuel cut above pressure at 400 kPa with a 400 kPa sensor, or below peak boost (absolute): no overpressure
   protection, or a cut at peak boost; delay 0 on a noisy MAP cuts on spikes. Log: Overpressure (section 3).
 - Oil pressure cut on with Disable when the sensor fails off and failsafe 0 bar: fault behaviour not documented, test
   it. Table at 0.5 bar at all RPM: protects only at idle pressure (section 7).
-- Lambda guard on with all actions 0: logs Active, does nothing. Window left at Max MAP 200 kPa on an engine boosting
+- Lambda guard on with all actions 0: logs Active, does nothing [assumed] (section 6). Window left at Max MAP 200 kPa on an engine boosting
   above it: off at peak load, status MAP not in range (section 6).
 - Overboost on without boost control: the target-relative limit means nothing (section 5).
 - Stuck throttle on with no brake pedal input: never triggers (section 9).

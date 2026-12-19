@@ -139,6 +139,8 @@ changes state [pdf: guide3 p35]. The help lists the two delays on Testing, Compa
 
 [help: Functions#Fn1]
 
+- The Log definition lists lack some masks the help prints: `checkEngine` has no DSG (4096, list value 13) and `ignError`
+  no CAM SYNC ERROR entries (4, 8) [logdef: cel, ignError]; the client cannot name those bits.
 - Constants are 16 bit, so flag words wider than 16 bits cannot be tested [help: Functions#Functions] (bitwise: 16 bits constant).
 - Enumerations useful as Equal / Not Equal operands: ECU State (UNKNOWN 0, INACTIVE 1, CRANKING 2, AFTERSTART 3, RUNNING 4, DELAYED
   TURN OFF 5), LC State, ALS state, Idle state, DBW Target source, Overrun status, Trans-brake state, Nitrous stage 1 / 2 state, CANBUS

@@ -256,8 +256,10 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
   margins; Disable output under MAP defaults to 100 kPa [def: boostDisableSolenoidUnderMap] ([boost.md](boost.md)).
   Log `Boost`, `boostTarget`, `boostDC`, `boostOutOfMargins` [logdef: Boost, boostTarget, boostDC, boostOutOfMargins].
 - Rev limits: lower the target tables (CLT limit at least) under RPM Limit, pick Cut type, Control range, Ignition
-  retard per limiter; the help wants the limiters below RPM Limit [help: Ignition#Revlimiters]
-  ([protection.md](protection.md) "Rev limiters (Rev Limiter 1 and 2, target tables)").
+  retard per limiter. The vendor contradicts itself: the rev limiter help wants the limiters below RPM Limit
+  [help: Ignition#Revlimiters], the fuel cut help wants RPM Limit below the rev limiter [help: Fueling#Fuelcut]
+  ([protection.md](protection.md) "Contradictions in the vendor files"); the base map follows the first (RPM Limit
+  6600 above its limiter target) [maps: AUDIA3_R32_BUB_FW_3_057_V1] ([protection.md](protection.md) "Rev limiters (Rev Limiter 1 and 2, target tables)").
 - Overboost: Enable, Overboost limit (kPa above the boost target), duration, fuel cut duration
   [help: Boost#Overboostprotection].
 - Lambda guard: window (CLT, RPM, MAP, TPS), Lean limit, Max lean time, and three actions (Ignition retard, Fuel
@@ -340,7 +342,8 @@ What changes in the order of work. Full lists: [v2-differences.md](v2-difference
 - **Parametric outputs instead of functions**: V2 Outputs / Parametric, Classic Param. output 1 to 4 and Virt. param
   out 1 and 2 [menu2: Outputs/Parametric; help2: Outputs_param_output1.html; help1: Outputs_param_output1.html];
   V3 has Functions ([functions.md](functions.md)).
-- **Classic** targets AFR, not lambda: `afrTable`, divider 10, default 14.7 [def1: afrTable]; closed loop is EGO
+- **Classic** target table is `afrTable` (divider 10, default 147 = AFR 14.7) [def1: afrTable], read as AFR or
+  lambda by `fuelStrategy` ([classic-differences.md](classic-differences.md) "Table sizes, scaling and defaults"); closed loop is EGO
   Feedback (`egoEnableControl`, default off) [def1: egoEnableControl]; the 1.227 definition has no lambda guard and
   no overboost protection symbols (`lgEnable`, `boostCutEnable` absent). Protection is Other / Engine protection
   (CLT-based rev limits)

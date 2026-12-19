@@ -26,8 +26,8 @@ plug-in ECUs in [plug-in-ecus.md](plug-in-ecus.md), ECUMASTER modules in [shared
 
 ## 1. Specification summary
 
-One hardware platform runs V3 (3.xxx) and V2 (2.xxx) firmware; V3 installs on any EMU Black whatever its board revision, and the
-client offers the downgrade to V2 (needs V2 2.163 or later). [pdf: migration p3]
+One hardware platform runs V3 (3.xxx) and V2 (2.xxx) firmware; V3 installs on any EMU Black whatever its board revision; the V2
+client (2.163 or later) offers the downgrade back to V2. [pdf: migration p3]
 
 | Item | EMU Black | Source |
 | --- | --- | --- |
@@ -58,8 +58,9 @@ client offers the downgrade to V2 (needs V2 2.163 or later). [pdf: migration p3]
 | Logging | real time to the PC; SD card only through the external EDL-1 | [pdf: manual-black p5] |
 
 Internal MAP: 4 bar (400 kPa). No internal barometric sensor (section 5). [pdf: manual-black p3; help: Sensorsandinputs#MAPBARO]
-Two analog resolutions exist side by side: the hardware is 10-bit; log analog channels are 1 byte at 51 counts per volt, so
-a logged voltage moves in 19.6 mV steps (V3 log, `analogIn1`). [pdf: manual-black p4; logdef: analogIn1]
+Two analog resolutions exist side by side: the hardware is 10-bit; log analog channels are 1 byte with divider 51, so
+a logged voltage moves in 19.6 mV steps (V3 log, `analogIn1`; log value = raw / divider is [assumed], see
+[log-channels.md](log-channels.md)). [pdf: manual-black p4; logdef: analogIn1]
 
 ## 2. Power supply, fusing, grounds
 
@@ -77,14 +78,14 @@ a logged voltage moves in 19.6 mV steps (V3 log, `analogIn1`). [pdf: manual-blac
   to one point on the block or head, led through separate wires, active-coil power grounds in wire 1.5 to 2 mm in diameter. [pdf: manual-black p6; manual-classic p31]
 - Sensor supply: +5 V on B26 and B34 (one 500 mA source) with sensor grounds B29, B38, B39. Hall and optical sensors need +5 V or +12 V depending on the
   sensor; the VR sensor needs none. [pdf: comparison p1; help: Sensorsandinputs#Digitalinputs/Primarytrigger]
-- Log channel `Battery voltage` (V3: `Batt`, word, raw / 37 gives volts); gauge range 8 to 20 V, alarm below 8 V. [logdef: Batt]
+- Log channel `Battery voltage` (V3: `Batt`, word, divider 37, so volts = raw / 37 under the [assumed] log scaling rule); gauge range 8 to 20 V, alarm below 8 V. [logdef: Batt]
 - Logged `ECU Temperature` (`emuTemp`, signed byte, degrees C, -40 to 120). [logdef: emuTemp]
 
 ## 3. Outputs: injectors, ignition, AUX, H-bridges, WBO heater
 
 **Injectors.** Six protected low-side outputs, 5 A each; the wiring example says "Use only high-z injectors". AUX 1 and AUX 2 are injector 7 and 8, so the box
 drives up to 8 high-impedance injectors; unused injector outputs can be AUX outputs. [pdf: pinout-black p2; wiring-black p1; booklet p4, p7; enum: injectors]
-Injector pulse width resolution: log channel `Injectors PW` is a word at 62 counts per ms, 16 us. [logdef: pulseWidth]
+Injector pulse width resolution: log channel `Injectors PW` is a word with divider 62 (16 us steps if log value = raw / divider, [assumed]). [logdef: pulseWidth]
 
 **Ignition outputs.**
 - Six outputs for passive coils ("Coils without amplifier", the default) or active coils ("Coils with built in amplifier"). The V3 list also has "CDI pulse, spark at
@@ -132,13 +133,13 @@ CAN, Bluetooth and latching switches, and "Rx switch" on the RS232 receive pin (
 - Help advice: VR sensors on shielded wire with the shield grounded at one end only, pull-down 1K (4K7 if there is no signal during cranking with 1K), adaptive threshold from 50 mV; Hall and optical sensors pull-up 1K, no
   filter, powered from +5 V or +12 V. VR polarity matters. The primary trigger has an "Adaptive threshold" (Low or High). VSS reference level: VR 0.24 V, Hall 2.5 V. [help: Sensorsandinputs#Digitalinputs;
   enum: primTrigAdaptive]
-- Trigger wizard, scope and wheel patterns: [trigger.md](trigger.md).
+- Trigger wizard and wheel patterns: [trigger.md](trigger.md); scope: [trigger-tools.md](trigger-tools.md).
 
 **Flex fuel input** (B9). Built-in permanent 10k pull-up to +5 V; the sensor frequency window is 50 to 150 Hz, outside it the ECU reports a sensor error and uses the fail-safe ethanol content; the PWM width 1 to 5 ms
 carries fuel temperature. [help: Sensorsandinputs#Switches/Userswitches; Fueling#Flexfuel]
 
-**EGT inputs** (B2, B15). K-type thermocouples, logged as `EGT 1` and `EGT 2` (word, degrees C, gauge to 1100). The Classic manual requires K-type compensation cable all the way to the ECU; the Black sources are silent
-on this. [pdf: manual-black p4; manual-classic p49; logdef: Egt1]
+**EGT inputs** (B2, B15). K-type thermocouples, logged as `EGT 1` and `EGT 2` (word, degrees C, gauge to 1100). The Classic manual and the ECUMaster probe manual require K-type cable all the way to the ECU ([shared-sensors.md](shared-sensors.md)
+section 6); the Black manual is silent on this. [pdf: manual-black p4; manual-classic p49; logdef: Egt1]
 
 **Knock inputs** (B3, B16). Two inputs; booklet: resonant frequency range 1 to 20 kHz, third-order anti-alias filter, sampling driven by the ignition event. The V3 definition offers a band-pass frequency in 64 steps from 1.22 kHz
 to 19.98 kHz (`knockFrequency`, default 0), a gain list in 64 steps from 2.00 down to 0.111 (list `knockSensorGain`, used by `knockSensorGainCyl1` and following, default index 29), and an integrator in 32 steps from 40 to 600 uSec (`knockIntegrator`, default index 16 = "160 uSec"). Shielded cable
@@ -190,9 +191,10 @@ with the shield grounded at one end (Classic manual). Cylinder to input assignme
   compatibility". The logger needs ground, RXD to B11, TXD to B24 and 5 V from B26. Voltage levels on the pins beyond "RS232" are not documented. [enum: extensionPortDevice; def: emuClassicSerialCompatibility; pdf: edl1 p4-5]
 - **USB**: port with galvanic isolation, no adapter needed; the client must be installed before first connection. [pdf: booklet p18; manual-black p9]
 - **Firmware update** from the client (File / Upgrade firmware): disconnect all injectors and coils first, do not interrupt, save the project beforehand, do not start on an unstable laptop supply; a failed upgrade is repeated after restarting the device. [pdf: guide3 p6]
-- **Logging.** No internal data logger. The client logs live over USB. Channels run at 25, 50, 100 or 200 Hz (V3); the comparison sheet says 25 Hz for the Black. The EDL-1 external logger writes an SD card (FAT32, SDHC 4 GB or larger) at about 20 hours per GB on V3, 35 hours on V2.
+- **Logging.** No internal data logger. The client logs live over USB. The guide lists channel rates of 25, 50, 100 or 200 Hz (V3), the help 250 Hz for Analog 4 (section 4): a contradiction; the comparison
+  sheet says 25 Hz for the Black. The EDL-1 external logger writes an SD card (FAT32, SDHC 4 GB or larger) at about 20 hours per GB on V3, 35 hours on V2.
   The device keeps a Logbook in internal flash (Tools / Logbook): maximum RPM, MAP, CLT, IAT, time at full throttle, maximum EGT, maximum VSS, error codes since last reset, watchdog reset count, WBO calibration, time of the last Make permanent.
-  [pdf: guide3 p47, p70; comparison p1; edl1 p6; manual-black p5]
+  [pdf: guide3 p47, p70; comparison p1; edl1 p6; manual-black p5; help: Sensorsandinputs#Analoginputs]
 - Bluetooth: the BT module (BTCAN) sends data to Android dashboards; "Send data to BTCAN module" is a CAN setup option. [pdf: booklet p18; def: sendEcumasterDataToBTModule]
 
 ## 9. Installation and wiring rules

@@ -22,7 +22,7 @@ Contents (read only the section you need):
 Scope: V3 client 3.061, menu Engine start [menu: Engine start]. Fuel model, injectors, corrections and the 0 %/100 %
 convention: [fuel.md](fuel.md) (section 2 there). Idle air after start: [idle.md](idle.md); throttle:
 [dbw.md](dbw.md); cranking ignition and wasted-spark start: [ignition.md](ignition.md); trigger sync:
-[trigger.md](trigger.md); table switching: [functions.md](functions.md); overrun: [protection.md](protection.md).
+[trigger.md](trigger.md); table switching: [functions.md](functions.md); overrun: [protection-overrun.md](protection-overrun.md).
 Shown value = project value / `divider`; `offset="-100"` tables are stored as shown, 0 % = no change
 ([fuel.md](fuel.md) section 2). In table data X runs fastest [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
@@ -38,7 +38,8 @@ ECU State (`EMUState`): 0 UNKNOWN, 1 INACTIVE, 2 CRANKING, 3 AFTERSTART, 4 RUNNI
 - Below Engine stall rev limit the ECU stops fuel and spark and returns to INACTIVE
   [help: Enginestart#Cranking/Parameters].
 - **Sources contradict on the cranking dose.** The guide's status bar text says that in CRANKING the dose is "taken
-  directly from Cranking fuel table" [pdf: guide3 p17] (as V2 did, see V2 differences); the V3 help says the
+  directly from Cranking fuel table" [pdf: guide3 p17], as the V2 and Classic status bar help says
+  for their ms tables [help2: statusBar.html; help1: statusBar.html] (V2 differences); the V3 help says the
   VE-based dose is scaled by the table (section 3) [help: Enginestart#Enginestart]. The 3.061 table is a % with
   offset -100 and description "VE scale", which sides with the help [def: crankingCorrTbl].
 

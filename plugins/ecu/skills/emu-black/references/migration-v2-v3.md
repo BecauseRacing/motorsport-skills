@@ -281,7 +281,8 @@ Per-area lists: [migration-names-2.md](migration-names-2.md) sections 1 and 2.
 
 ## 9. New V3 settings that act right after import
 
-V3-only settings take the definition default unless the importer fills them [assumed]. Defaults that matter:
+What the importer writes into V3-only settings is not documented; the definition default is the likely value
+[assumed], settled by the import-and-compare test of section 3. Defaults that matter:
 
 | Setting | Default | Effect | Source |
 | --- | --- | --- | --- |
@@ -326,10 +327,11 @@ name, 60 the scaling or type) [logdef2; logdef].
 - Zero point: `Warmup`, `BaroCorr`, `iatFuelCorr`, `fprCorrection`, `lcFuelEnrich`, `timerFuelEnrich`,
   `timerBoostCorr` gain `offset="-100"` [logdef: Warmup].
 - Unit: `boostTarget`, `boostTargetFromTable` "kPa" to "kPa g"; new `Boost` (kPa g) and `PPS` [logdef: Boost, PPS].
-- Trigger errors: `ignError` codes differ. V2: 1 tooth out of range, 2 unexpected missing tooth, 4 cam sync
-  error, 5 cam sync error plus tooth out of range, 8 false sec trigger, 16 false prim trigger. V3: 1, 2 as V2,
-  5 false sec trigger, 6 false prim trigger, 7 false CAM2 trigger [enum2: ignError; enum: ignError]. Code 5
-  means another fault in each line.
+- Trigger errors: V2 `ignError` is a plain list of codes: 1 tooth out of range, 2 unexpected missing tooth, 4 cam
+  sync error, 5 cam sync error plus tooth out of range, 8 false sec trigger, 16 false prim trigger. The V3 list is a
+  bit field (option N = bit 2^(N-1)): masks 1 and 2 as V2, 16 false sec trigger (option 5), 32 false prim trigger
+  (6), 64 false CAM2 trigger (7) [enum2: ignError; enum: ignError]. Raw 16 is a false prim trigger in V2 and a
+  false sec trigger in V3. The help's extra CAM SYNC masks: [trigger.md](trigger.md), "Sync and error channels".
 - Knock: V2 `knockIgnRetard` is gone; V3 logs `knockIgnCorrCyl1`..`8` ("Knock ign retard cyl N") and
   `knockCount` [logdef: knockIgnCorrCyl1; pdf: migration p10].
 - Gone: V2 fuel-cut reason flags `fcr*`, `parametricOutput1`..`5`, `virtualOutput1`..`3`, `etc*` DBW channels,

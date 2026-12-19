@@ -20,7 +20,7 @@ Contents (read only the section you need):
 - Flaws to look for
 
 Scope: V3 client 3.061. Cranking, prime pulse, afterstart and warm-up: [fuel-start.md](fuel-start.md). Short term
-trim, lambda guard, wideband: [lambda.md](lambda.md). Overrun strategy: [protection.md](protection.md). Table
+trim, lambda guard, wideband: [lambda.md](lambda.md). Overrun strategy: [protection-overrun.md](protection-overrun.md). Table
 switching: [functions.md](functions.md). Rev limiters: [ignition.md](ignition.md). Fuel pressure and flex fuel
 sensor inputs: [sensors.md](sensors.md). Output pins: [outputs.md](outputs.md), [pinouts.md](pinouts.md).
 `emublack_project.py explain <name>` prints a definition entry, `show` a project value.
@@ -311,8 +311,9 @@ a dose correction is trimmed back out [help: Fueling#Corrections]. "Modify" list
 - **The help files contradict each other on the order.** Fuel cut help: control RPM with the rev limiter
   ([ignition.md](ignition.md)) and set RPM Limit lower than it [help: Fueling#Fuelcut]. Rev limiters help: RPM Limit
   is the primary over-rev guard (full fuel cut), rev limiters go below it [help: Ignition#Revlimiters]. Only the
-  second order lets the limiter act first; check the log (Fuel cut source 2, Cut over RPM, [fuel-log-channels.md](fuel-log-channels.md) section 1).
-- Overrun fuel cut: [protection.md](protection.md). Start/stop, limiters, TC and others also cut fuel; the cause is in
+  second order lets the limiter act first; check the log (Fuel cut source 2, Cut over RPM = RPM Limit [help: MiscElements#log_Fuelcutsource],
+  [fuel-log-channels.md](fuel-log-channels.md) section 1).
+- Overrun fuel cut: [protection-overrun.md](protection-overrun.md). Start/stop, limiters, TC and others also cut fuel; the cause is in
   Fuel cut source 1/2 ([fuel-log-channels.md](fuel-log-channels.md) section 1).
 
 ## 13. Fuel pump

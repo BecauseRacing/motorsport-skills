@@ -36,7 +36,7 @@ Contents (read only the section you need):
   a flag in the Fuel active corr. list with nothing in the V3 menu to drive it: not documented [help: MiscElements#log_Fuelactivecorr_].
 - Per-cylinder retard needs full sequential ignition (cam sync). Otherwise the correction applies to all cylinders at
   once [help: Knocksensors#Knocksensors, Knocksensors#Action; enum: knockIgnRetardType].
-- The knock correction is not in the `Ignition angle` channel (that is base advance); read the `Knock ign retard cyl`
+- The knock correction is not in the `Ignition angle` channel (final angle without knock and cylinder trims); read the `Knock ign retard cyl`
   channels. The ignition log flag `I.KS Correction` marks it active [help: Knocksensors#Knocksensors, Ignition#Corrections;
   pdf: migration p10].
 

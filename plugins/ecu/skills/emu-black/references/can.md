@@ -99,7 +99,7 @@ list decides which values are valid.
   `Tools / Decode VW coding`, which fills the VW parameters (CAN version, engine version, gearbox code, MDI torque,
   cylinders, engine type). With the DSG strategy, set coding in the DSG configuration. [help: CANSerial#CANsetup]
   [pdf: guide3 p71-72] With DSG enabled a VW stream is sent automatically, so another car's stream can be chosen if
-  IDs do not clash. [pdf: migration p13] DSG settings: [gearbox.md](gearbox.md).
+  IDs do not clash. [pdf: migration p13] DSG settings: [gearbox-dsg.md](gearbox-dsg.md).
 
 ## 3. Vehicle CAN streams (CAN-Bus stream list)
 
@@ -249,16 +249,20 @@ Strategy settings with a CAN source (options quoted from the definition; details
   lambda2Source] See [lambda.md](lambda.md).
 - Wheel speeds `Wheels speed source`: 1 Vehicle specific CAN, 2 User CAN, 3 Wheel speed to CAN (0x663). Vehicle
   `Speed source`: 4 Ecumaster GPS (base ID 0x400), 5 Ecumaster GPS (base ID 0x646), 6 User CAN; axle sources 6 User
-  CAN. [enum: wheelsSpeedSource, vssSource, axleSpeedSource] See [sensors.md](sensors.md).
+  CAN. [enum: wheelsSpeedSource, vssSource, axleSpeedSource] See [inputs-switches.md](inputs-switches.md) section 2.
 - Gear sensor input 1 "CAN". [enum: analogInputsPlusCAN] Brake and clutch inputs 254 "CAN-BUS".
   [enum: switchesPlusCANBUS]
 - `Ignition / Rev limiters / General / CAN BUS target control` (`revLimitCanBusControlCondition`, switch list):
   when active the CAN target applies. [def: revLimitCanBusControlCondition]
-- DBW: `Enable CAN control`, `CAN ID(hex)` (`dbwCANControlID`, default 1639 = 0x667), `CAN timeout` (20-250 ms,
-  default 20); `DBW Mode` 2 "Use DUAL H-BRIDGE CAN". [def: dbwCANControlID, dbwCANTimeout] [enum: dbwMode] See
-  [dbw.md](dbw.md).
-- Boost: `EWG output` 1 "Use CAN BUS", `CAN ID(hex)` (`ewgCANControlID`, default 1907 = 0x773). [def: ewgCANControlID]
-  See [boost.md](boost.md).
+- DBW, received: `Enable CAN control`, `CAN ID(hex)` (`dbwCANControlID`, default 1639 = 0x667), `CAN timeout`
+  (20-250 ms, default 20): another device sends the throttle target (bytes 0-1, 0-1000, big endian) and the gear
+  (byte 2, used when the gear sensor input is CAN), DLC 8, 100 Hz. [def: dbwCANControlID, dbwCANTimeout]
+  [help: DBW#Parameters] DBW, sent: `DBW Mode` 2 "Use DUAL H-BRIDGE CAN" drives the Dual H-Bridge on ID 0x774, the
+  module's default `CAN Input ID`. [enum: dbwMode] [help: DBW#Parameters] See [dbw.md](dbw.md).
+- Boost: `EWG output` 1 "Use CAN BUS", `CAN ID(hex)` (`ewgCANControlID`, default 1907 = 0x773), sent to a Dual
+  H-Bridge; the help's bridge picture sets `CAN ID` 0x770 and `CAN Input ID` 0x773 [def: ewgCANControlID]
+  [help: Boost#EWG]. Left at its default input ID (0x774) the bridge itself sends 0x773 (its ID+3 frame); module:
+  [shared-can-modules.md](shared-can-modules.md) section Dual H-Bridge. See [boost.md](boost.md).
 - Paddle shift `Ouptut to` 1 "XAP CAN stream (ID 0x400)". [enum: paddleOutputs] Fuel pump, coolant fan, AC
   clutch, main relay, shift light, starter, check engine light, PWM 1-2, ALS actuator, throttle kicker and
   `tBrakeOutput` offer 99 "CAN-Bus" instead of a pin [enum: auxOutputsIgnitionCanDash, auxOutputsCanDash]
@@ -286,7 +290,8 @@ board/Configuration]. Supports V1 on 0x666 and V3 on 0x640-0x642; the Wireless R
   199 DSG selector emulation, 200-209 Fn 1-10 "(only for indicators)"), type (0 Non latching, 1 Latching,
   2 Multistate; multistate must target a latching switch), LED (0 None, 1-4 Led 1-4). [enum: csbKeyTpe, csbLedType]
 - Board frames: [shared-can-io.md](shared-can-io.md) section 2. That file names the menu `ECM switch board`, the V2
-  name; in V3 it is `CAN, Serial / CAN switch board`.
+  name; in V3 it is `CAN, Serial / CAN switch board`. "CSB V1 0x666" needs the board jumpered to V1 Data Format 2,
+  "CSB V3 0x640" the ID3 jumper open (same section).
 
 **PMU keyboard** (`CAN, Serial / PMU keyboard`): `Enable`, `Key1`-`Key12` ([enum: spCANSWPMU]: CAN switch 1-20,
 Latching switch 1-4). In the PMU, tick "Export keyboard state and buttons over CAN" with ID 0x662.
@@ -312,6 +317,8 @@ help in [help: CANSerial#CANkeypad/Keypad]:
   green, red, blue; multistate yellow-green, green-red, green-blue; radio button group 1 or 2; indicator red, green,
   blue, green-red), default state 0-2. Fn targets work only with indicator types; DSG selector emulation goes with
   radio buttons. [help: CANSerial#CANkeypad/Keys1_1] The base map uses node 0x15. [maps: AUDIA3_R32_BUB_FW_3_057_V1]
+- The keypad sheet says EMU Black takes only the default IDs and lists 125-500 kbps
+  ([shared-can-io.md](shared-can-io.md) section 3); the V3 list offers nodes 0x15-0x1F, V2 0x15 and 0x17. [enum: keypadID]
 
 ## 9. Bluetooth, EDL-1, ADU
 
@@ -337,7 +344,7 @@ help in [help: CANSerial#CANkeypad/Keypad]:
 | --- | --- | --- |
 | 0x600-0x607 | EMU stream (movable base) | [def: canFrame600] |
 | 0x195+n, 0x615+n | Keypad, node 0x15+n | [enum: keypadID] |
-| 0x400 | GPS base (VSS option 4), XAP paddle output, Lotus Elise S3 TX | [enum: vssSource, paddleOutputs] |
+| 0x400 | GPS base (VSS option 4; the module sends base to base+4), XAP paddle output, Lotus Elise S3 TX | [enum: vssSource, paddleOutputs] |
 | 0x640-0x642 | CAN switch board V3 (0x643 to the board: [shared-can-io.md](shared-can-io.md)) | [help: CANSerial#CANswitchboard] |
 | 0x644, 0x664 | Lambda to CAN | [enum: oxygenSensorType] |
 | 0x646 | Ecumaster GPS base (option 5) | [enum: vssSource] |
@@ -347,12 +354,15 @@ help in [help: CANSerial#CANkeypad/Keypad]:
 | 0x666 | CAN switch board V1 | [enum: csbType] |
 | 0x667 | DBW CAN control default | [def: dbwCANControlID] |
 | 0x66A, 0x66B | PMU analogs import | [enum: pmuAnalogImport] |
-| 0x773 | EWG CAN control default | [def: ewgCANControlID] |
+| 0x773 | EWG CAN control default, sent (bridge stream 0x770-0x773 unless its input ID is 0x773) | [def: ewgCANControlID] |
+| 0x774 | Dual H-Bridge DBW control, sent (DBW Mode 2) | [help: DBW#Parameters] |
 | 0x7DB | BTCAN module | [help: CANSerial#CANsetup] |
 | 0x2B1 | Haltech lambda controller | [enum: oxygenSensorType] |
 
-Vehicle stream TX IDs (section 3) come on top. Known overlaps: Subaru GH sends 0x600 and 0x601 (default stream
-base); Lotus Elise S3 sends 0x400 (GPS and XAP); Mini Cooper R50/R53 sends 0x61F, the keypad receive ID of node 0x1F.
+Module frame spans (GPS base to base+4, Lambda to CAN second frame at ID+1, keypad, board):
+[shared-can-modules.md](shared-can-modules.md), [shared-can-io.md](shared-can-io.md). `emublack_can.py conflicts` lists the
+IDs a project's settings imply. Vehicle stream TX IDs (section 3) come on top. Known overlaps: Subaru GH sends 0x600 and
+0x601 (default stream base); Lotus Elise S3 sends 0x400 and the CUP also 0x401 (GPS and XAP); Mini Cooper R50/R53 sends 0x61F, the keypad receive ID of node 0x1F.
 The stream takes base to base+7: a base of 0x640 covers the switch board, 0x644 lambda and 0x646 GPS; a base of 0x660
 covers EGT, PMU keyboard, wheel speed, lambda, CSB V1 and the DBW default (0x660-0x667).
 

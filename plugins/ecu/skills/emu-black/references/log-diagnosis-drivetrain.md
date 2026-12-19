@@ -11,8 +11,9 @@ Contents (read only the section you need):
 - Flaws to look for
 
 Split from [log-diagnosis.md](log-diagnosis.md) (sections 3.7 to 3.9 there); read its sections 1 and 2 first (order of
-work, cut sources and the bit-mask rule). V3 (3.061) channel names are the Log definition symbols. No log format is
-known to decode ([log-diagnosis.md](log-diagnosis.md) section 1).
+work, cut sources and the bit-mask rule). V3 (3.061) channel names are the Log definition symbols. Tested formats:
+`.emublog` (V2) only, fitted layout; `.emublog3`, `.emulog`, CSV untested ([log-diagnosis.md](log-diagnosis.md)
+section 1). `events` lists cut episodes and state changes.
 
 ## 1. Gear shift cut or blip not happening
 

@@ -9,8 +9,8 @@ Contents (read only the section you need):
 - 4. V2 and Classic differences
 - 5. Flaws to look for
 
-Connection, projects, Make permanent, password, tables, wizards, Autotune: [software.md](software.md). Log files and
-channels: [logging.md](logging.md); Scope reading: [trigger.md](trigger.md).
+Connection, projects, Make permanent, password, tables, wizards, Autotune: [software.md](software.md), [software-wizards.md](software-wizards.md). Log files and
+channels: [logging.md](logging.md); Scope reading: [trigger-tools.md](trigger-tools.md).
 
 ## 1. Visualization windows
 

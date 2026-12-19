@@ -274,7 +274,7 @@ method works.
   [help: Tractioncontrol#Tractioncontrol, Tractioncontrol#General]. See [gearbox.md](gearbox.md).
 - Launch control: no TC/LC gating setting is documented in either help [help: Tractioncontrol; Sport]. With launch
   control the car sits at standstill, so `Minimum speed to activate` (default 0) and `Minimum RPM to activate` are the
-  only gates; test on a stand with `TC status`. See [motorsport.md](motorsport.md).
+  only gates; test on a stand with `TC status`. See [motorsport-als-launch.md](motorsport-als-launch.md).
 - Rotary switches are shared with other strategies (launch rpm/boost selectors use `rotarySwitches`) [def:
   lcRPMTargetSelector, lcBoostTargetSelector]; one rotary can drive several features.
 - ESP mode and user-defined CAN: see [can.md](can.md).

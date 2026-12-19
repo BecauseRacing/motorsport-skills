@@ -95,8 +95,8 @@ Scaling rules, settled on all readable base maps (204 project files) with the de
 
 Examples: `rpmLimit` 6600, divider 1, rpm [def: rpmLimit]; `veTable` cell 0x190 = 400, divider 10, shows
 40.0 % [def: veTable]; `lambdaTable` cell 0x62 = 98, divider 100, λ 0.98 [def: lambdaTable] [maps:
-AUDIA3_R32_BUB_FW_3_057_V1]. For log channels, raw / divider + offset is [assumed] (no verified log
-decode): see [logging.md](logging.md).
+AUDIA3_R32_BUB_FW_3_057_V1]. For log channels, raw / divider + offset is [assumed]: supported for V2 by the two samples
+under the fitted layout and by gauge ranges ([logging.md](logging.md) sections 11, 12).
 
 Storage types in the three definitions (size and sign follow from the name and the declared ranges;
 the definition states no byte sizes):
@@ -264,8 +264,8 @@ XML/Project/version3_061.xml]. 3.047 to 3.061: 58 added, 30 removed (the `lc*` l
 options), 46 changed, among them `lgGearCutDelay` and two other `lg*` delays `ubyte` to `word`,
 `failSafeCLTValue` `sbyte` to `sword`, `diffCtrlTPSBin` `ubyte` divider 2 to `word` divider 10,
 `idleIgnitionTargetTbl` 4 x 1 to 4 x 4 [client: XML/Project/version3_047.xml]. V2 2_174 (in the V3 client) and
-2_175 differ in one bit width (`mavericProductionYear`) [client: XML/Project/V2/version2_174.xml] [client2:
-XML/Project/version2_175.xml].
+2_175 differ only in `mavericProductionYear` (2 to 3 bits, option 4 "2021 Max" added) and the text of `canBUSDash`
+option 53 [client: XML/Project/V2/version2_174.xml] [client2: XML/Project/version2_175.xml].
 
 What value the client gives an added symbol when it opens an older project or upgrades firmware: not
 documented; the definition `default` is the likely candidate [assumed]. Always decode a file with its
