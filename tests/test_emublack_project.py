@@ -1,0 +1,461 @@
+"""Tests for emublack_project.py on synthetic projects and synthetic client folders."""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+SCRIPTS = Path(__file__).resolve().parent.parent / "plugins/ecu/skills/emu-black/scripts"
+sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.dont_write_bytecode = True  # no __pycache__ in the skill's scripts folder
+
+import emublack_defs as ed  # noqa: E402
+import emublack_project as tool  # noqa: E402
+from test_emublack_defs import build_client, encrypted_zip, project_xml, run_tool  # noqa: E402
+
+
+class ToolCase(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.dir = Path(temp.name)
+        self.client = str(build_client(self.dir / "v3client"))
+        for cache in (ed._INDEX, ed._DEFS, ed._NAMES, ed._LOGS):
+            cache.clear()
+
+    def project(self, name: str, xml: str = "") -> str:
+        p = self.dir / name
+        p.write_text(xml or project_xml(), encoding="utf-8")
+        return str(p)
+
+    def changes(self, changes, name: str = "c.json") -> str:
+        p = self.dir / name
+        p.write_text(json.dumps({"changes": changes}), encoding="utf-8")
+        return str(p)
+
+    def run_tool(self, *args: str) -> tuple:
+        return run_tool(tool.main, *args)
+
+
+class ReadTest(ToolCase):
+    def test_info(self):
+        code, out = self.run_tool("info", self.project("a.emub3"), "--client", self.client)
+        self.assertEqual(code, 0)
+        self.assertIn("V3 (by version), version 3.057, definition version3_057.xml", out)
+        self.assertIn("fuelingType = Speed density (0)  [Fueling / General / Fueling type]", out)
+        self.assertIn("Fn 1 'intake': output 3", out)
+        self.assertIn("op 0: operator 5, channelIdx 20, value 3900", out)
+        self.assertIn("channelIdx left as numbers: the Log definition of this exact version is not in", out)
+        log = Path(self.client) / "XML/Log"
+        (log / "version3_057.xml").write_text((log / "version3_061.xml").read_text(encoding="utf-8"), encoding="utf-8")
+        ed._INDEX.clear()
+        code, out = self.run_tool("info", self.project("b.emub3"), "--client", self.client)
+        self.assertIn("op 0: operator 5, channelIdx 20 = RPM [assumed], value 3900", out)
+        self.assertIn("channelIdx read as the guid of a channel in version3_057.xml", out)
+        self.assertIn("userName 0: 'Front'", out)
+        self.assertIn("variablesChecksum = 27918 (0x6D0E): stored, not verified", out)
+        self.assertIn("enableBaro  [Fueling / General / Enable baro correction]", out)
+
+    def test_info_without_client(self):
+        code, out = self.run_tool("info", self.project("a.emub3"))
+        self.assertEqual(code, 0)
+        self.assertIn("definition none", out)
+        self.assertIn("rpmLimit = 6600", out)
+        self.assertIn("could not be looked up", out)
+
+    def test_show_table_with_axes_in_file_order(self):
+        code, out = self.run_tool("show", self.project("a.emub3"), "VE table", "--client", self.client)
+        self.assertEqual(code, 0)
+        self.assertIn("veTable  [Fueling / VE table]  3 x 2, % (file / 10)", out)
+        self.assertIn("X: mapBins kPa   Y: rpmBins rpm", out)
+        self.assertRegex(out, r"1000 \|\s*40\.0\s+42\.0\s+44\.0")
+        self.assertRegex(out, r"3000 \|\s*45\.0\s+47\.0\s+49\.0")
+
+    def test_show_offset_bool_list_and_missing(self):
+        code, out = self.run_tool("show", self.project("a.emub3"), "overrunFuel", "cruiseControlEnable", "boostDelay",
+                                  "shiftRpm", "--client", self.client)
+        self.assertRegex(out, r"r0 \|\s*0\s+-60\s+-100")
+        self.assertIn("cruiseControlEnable = on (1)", out)
+        self.assertIn("boostDelay = 20 (1)", out)     # option text, no unit appended
+        self.assertIn("shiftRpm = 5000 rpm", out)
+        p = self.project("b.emub3", project_xml().replace(
+            '<symbol name="stallRpm" value="300" storage="word" type="value"/>', ""))
+        code, out = self.run_tool("show", p, "stallRpm", "--client", self.client)
+        self.assertIn("stallRpm: not in the file; definition default 300 rpm", out)
+
+    def test_show_opaque_and_no_match(self):
+        code, out = self.run_tool("show", self.project("a.emub3"), "userFunctions", "--client", self.client)
+        self.assertIn("4 bytes, layout not documented", out)
+        code, out = self.run_tool("show", self.project("a.emub3"), "nothingLikeThis", "--client", self.client)
+        self.assertEqual(code, 1)
+
+    def test_explain(self):
+        code, out = self.run_tool("explain", "Fueling type", "--client", self.client)
+        self.assertEqual(code, 0)
+        self.assertIn("shown as: 'Fueling type' in Fueling / General", out)
+        self.assertIn("1 = Alpha-N", out)
+        self.assertIn("max 1 is below option 2", out)
+        code, out = self.run_tool("explain", "cruiseControlEnable", "shiftRpm", "oilTempFailSafe", "--client", self.client)
+        self.assertIn("divider 4 and max 400 of the definition do not apply", out)
+        self.assertIn("defined again inside the menu tree", out)
+        self.assertIn("file x 25", out)
+        self.assertIn("offset -40: the file holds the displayed value", out)
+        code, out = self.run_tool("explain", "Baro pullup", "--project", self.project("a.emub3"), "--client", self.client)
+        self.assertIn("'Enable baro correction' eq 0 -> disable 'Baro pullup'", out)
+        self.assertIn("value in a.emub3: Pulldown 4K7 (4)", out)
+        code, out = self.run_tool("explain", "rpmLimit", "--version", "2.175", "--client", self.client)
+        self.assertIn("version2_174.xml", out)
+        self.assertIn("nearest of the same line", out)
+
+    def test_explain_needs_client_and_no_match(self):
+        code, out = self.run_tool("explain", "rpmLimit")
+        self.assertEqual(code, 2)
+        self.assertIn("needs --client", out)
+        code, out = self.run_tool("explain", "zzzz", "--client", self.client)
+        self.assertEqual(code, 1)
+
+    def test_encrypted_file(self):
+        f = self.dir / "enc.emub3"
+        f.write_bytes(encrypted_zip())
+        for cmd in ("info", "check", "pins"):
+            code, out = self.run_tool(cmd, str(f), "--client", self.client)
+            self.assertEqual(code, 2)
+            self.assertIn("encrypted, cannot be read", out)
+            self.assertNotIn("Traceback", out)
+
+    def test_malformed_is_one_line(self):
+        for xml in (project_xml(ve="1 2 ZZ 4 5 6 "), project_xml()[:400], "<other/>"):
+            code, out = self.run_tool("check", self.project("m.emub3", xml), "--client", self.client)
+            self.assertEqual(code, 2)
+            self.assertEqual(len(out.strip().splitlines()), 1, out)
+
+    def test_unexpected_error_is_exit_3(self):
+        with mock.patch.object(tool, "cmd_info", side_effect=KeyError("x")):
+            code, out = self.run_tool("info", self.project("a.emub3"))
+        self.assertEqual(code, 3)
+        self.assertIn("internal error", out)
+
+    def test_placeholder_version_is_guessed(self):
+        p = self.project("old.emub3", project_xml(version="1.0"))
+        code, out = self.run_tool("info", p, "--client", self.client)
+        self.assertEqual(code, 0)
+        self.assertIn("version=\"1.0\" matches no definition file", out)
+        self.assertIn("guess", out)
+
+
+class CompareTest(ToolCase):
+    def test_diff(self):
+        a = self.project("a.emub3")
+        b = self.project("b.emub3", project_xml(rpm=7000, fueling=1, ve="190 1A4 1C2 1C2 1D6 1EA "))
+        code, out = self.run_tool("diff", a, b, "--client", self.client)
+        self.assertEqual(code, 0)
+        self.assertIn("rpmLimit: 6600 rpm -> 7000 rpm", out)
+        self.assertIn("fuelingType: Speed density (0) -> Alpha-N (1)", out)
+        self.assertIn("r0 c2: 44.0 -> 45.0", out)
+        code, out = self.run_tool("diff", a, b, "--only", "rpm*", "--client", self.client)
+        self.assertNotIn("fuelingType", out)
+
+    def test_diff_flags_same_number_other_text(self):
+        v2 = build_client(self.dir / "v2client", line="V2")
+        a = self.project("a.emub", project_xml(version="2.175", fueling=1))
+        b = self.project("b.emub3", project_xml(fueling=1))
+        code, out = self.run_tool("diff", a, b, "--client", self.client, "--client", str(v2))
+        self.assertIn("A is V2 and B is V3", out)
+        self.assertIn("fuelingType: Alpha N old (1) -> Alpha-N (1)  (same number, other text)", out)
+
+    def test_diff_one_side_names_are_counted(self):
+        a = self.project("a.emub3")
+        b = self.project("b.emub3", project_xml().replace(
+            '<symbol name="stallRpm" value="300" storage="word" type="value"/>', ""))
+        code, out = self.run_tool("diff", a, b, "--client", self.client)
+        self.assertIn("1 names are in one file only", out)
+        code, out = self.run_tool("diff", a, b, "--missing", "--client", self.client)
+        self.assertIn("stallRpm: only in A", out)
+
+    def test_origin_skips_encrypted(self):
+        maps = self.dir / "maps"
+        maps.mkdir()
+        (maps / "same.emub3").write_text(project_xml(), encoding="utf-8")
+        (maps / "other.emub3").write_text(project_xml(rpm=7000, ve="1 2 3 4 5 6 "), encoding="utf-8")
+        (maps / "enc.emub3").write_bytes(encrypted_zip())
+        code, out = self.run_tool("origin", self.project("a.emub3"), "--maps", str(maps), "--client", self.client)
+        self.assertEqual(code, 0)
+        lines = out.splitlines()
+        self.assertIn("100.0 %  same.emub3", lines[1])
+        self.assertIn("other.emub3", lines[2])
+        self.assertIn("skipped enc.emub3: encrypted, cannot be read", out)
+
+    def test_migrate(self):
+        v2 = build_client(self.dir / "v2client", line="V2")
+        p = self.project("a.emub", project_xml(version="2.175", fueling=1,
+                                               extra='\n    <symbol name="oldOnlySetting" value="3" storage="ubyte" type="value"/>'))
+        code, out = self.run_tool("migrate", p, "--client", self.client, "--client", str(v2))
+        self.assertEqual(code, 0, out)
+        self.assertIn("-> V3 version3_061.xml", out)
+        self.assertIn("The client does the real conversion", out)
+        self.assertIn("SAME NUMBER, DIFFERENT MEANING", out)
+        self.assertIn("fuelingType = 1: V2 'Alpha N old', V3 'Alpha-N'", out)
+        self.assertIn("overrunFuel: offset 0 -> -100 (V3: 0 % = no correction, V2: 100 %)", out)
+        self.assertIn("a stored 100 would mean +100 % in V3", out)
+        self.assertIn("(removed or renamed): 1\n  oldOnlySetting", out)
+        self.assertIn("matches settings by NAME ONLY", out)
+        self.assertIn("'File > Import EMU BLACK V2\nfile' as the migration guide writes it [pdf: migration p4]", out)
+        self.assertLess(out.index("DIFFERENT MEANING"), out.index("reworded only"))
+        self.assertLess(out.index("reworded only"), out.index("removed or renamed"))
+        code, out = self.run_tool("migrate", self.project("b.emub3"), "--client", self.client)
+        self.assertEqual(code, 2)
+
+
+MIG_V2 = """<project><memorymap><variables>
+<symbol name="oilPressureInput" storage="ubyte" type="paramList:inputs" divider="1" unit="" default="0"/>
+<symbol name="tcActivationSwitch" storage="ubyte" type="paramList:sw2" divider="1" unit="" default="0"/>
+<symbol name="pidDebug" storage="ubyte" type="paramList" divider="1" unit="" default="0"/>
+<symbol name="spKey1Id" storage="ubyte" type="paramList:sw2" divider="1" unit="" default="0"/>
+<symbol name="gone" storage="ubyte" type="paramList:inputs" divider="1" unit="" default="0"/>
+<symbol name="idleCrankingDC" storage="ubyte" type="value" divider="1" unit="%" default="0"/>
+<symbol name="stopSwitchTimeout" storage="ubyte" type="value" divider="1" unit="ms" default="0" min="0" max="255"/>
+<paramlist name="inputs"><list name="None" value="0"/><list name="Analog input #1 (B31)" value="7"/>
+ <list name="Analog input #3 (B17)" value="5"/><list name="Analog input #6 (B37)" value="13"/></paramlist>
+<paramlist name="sw2"><list name="CAN SW1" value="1"/><list name="Always active" value="99"/></paramlist>
+<paramlist name="pidDebug"><list name="noDebug" value="0"/></paramlist>
+</variables><tables>
+<symbol name="warmupTbl" storage="ubyte" width="2" height="1" divider="1" unit="%" min="0" max="255" default="100"/>
+</tables></memorymap><configuration/></project>"""
+MIG_V3 = """<project><memorymap><variables>
+<symbol name="oilPressureInput" storage="ubyte" type="paramList:inputs" divider="1" unit="" default="0"/>
+<symbol name="tcActivationSwitch" storage="ubyte" type="paramList:sw3" divider="1" unit="" default="0"/>
+<symbol name="pidDebug" storage="ubyte" type="paramList" divider="1" unit="" default="0"/>
+<symbol name="spKey1Id" storage="ubyte" type="paramList:sw3" divider="1" unit="" default="0"/>
+<symbol name="stopSwitchTimeout" storage="ubyte" type="value" divider="50" unit="s" default="0" min="0" max="255"/>
+<symbol name="newOne" storage="ubyte" type="value" divider="1" unit="" default="3"/>
+<paramlist name="inputs"><list name="Disable" value="0"/><list name="Analog input 1 (B31)" value="7"/>
+ <list name="User switch 2" value="5"/></paramlist>
+<paramlist name="sw3"><list name="CAN switch 1" value="1"/><list name="Latching switch 3 B" value="99"/>
+ <list name="Always active" value="255"/></paramlist>
+<paramlist name="pidDebug"><list name="No debug" value="0"/></paramlist>
+</variables><tables>
+<symbol name="warmupTbl" storage="ubyte" width="2" height="1" divider="1" unit="%" offset="-100" min="0" max="255" default="0"/>
+<symbol name="idleCrankingDC" storage="ubyte" width="4" height="1" divider="1" unit="%" xBins="cltBins4" default="0"/>
+</tables></memorymap><configuration/></project>"""
+
+
+class MigrationGroupsTest(unittest.TestCase):
+    def test_option_key_and_hint(self):
+        k = tool.option_key
+        self.assertEqual(k("Analog input #1 (B31)"), k("Analog input 1 (B31)"))
+        self.assertEqual(k("CAN SW1"), k("CAN switch 1"))
+        self.assertEqual(k("noDebug"), k("No debug"))
+        self.assertEqual(k("None"), k("Disable"))
+        self.assertNotEqual(k("Always active"), k("Disable"))
+        self.assertNotEqual(k("Analog input #3 (B17)"), k("User switch 2"))
+        pl = ed.Paramlist("x", [ed.Option(99, "Latching switch 3 B"), ed.Option(255, "Always active")])
+        self.assertEqual(tool.text_hint(pl, "Always active", 99), "; V3 has 'Always active' at 255 (text match, not a rule)")
+        self.assertEqual(tool.text_hint(pl, "Nothing", 99), "")
+
+    def test_groups(self):
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / "version2_175.xml", Path(d) / "version3_061.xml"
+            a.write_text(MIG_V2)
+            b.write_text(MIG_V3)
+            proj = Path(d) / "p.emub"
+            proj.write_text('<project version="2.175"><variables>'
+                            '<symbol name="oilPressureInput" value="5" storage="ubyte" type="paramList"/>'
+                            '<symbol name="tcActivationSwitch" value="99" storage="ubyte" type="paramList"/>'
+                            '<symbol name="pidDebug" value="0" storage="ubyte" type="paramList"/>'
+                            '<symbol name="spKey1Id" value="1" storage="ubyte" type="paramList"/>'
+                            '<symbol name="gone" value="7" storage="ubyte" type="paramList"/>'
+                            '<symbol name="idleCrankingDC" value="80" storage="ubyte" type="value"/>'
+                            '<symbol name="stopSwitchTimeout" value="100" storage="ubyte" type="value"/>'
+                            '</variables><tables><symbol name="warmupTbl" storage="ubyte" width="2" height="1" '
+                            'data="64 8C "/></tables></project>')
+            m = tool.migration(ed.Defs(a), ed.Defs(b), ed.open_project(proj))
+        self.assertEqual(m.meaning, ["oilPressureInput = 5: V2 'Analog input #3 (B17)', V3 'User switch 2'",
+                                     "tcActivationSwitch = 99: V2 'Always active', V3 'Latching switch 3 B'; V3 has "
+                                     "'Always active' at 255 (text match, not a rule)"])
+        self.assertEqual(m.reworded, ["pidDebug = 0: V2 'noDebug', V3 'No debug'",
+                                      "spKey1Id = 1: V2 'CAN SW1', V3 'CAN switch 1'"])
+        self.assertEqual(m.gone, ["gone"])
+        self.assertIn("idleCrankingDC = 80 % in V2; in V3 a 4 x 1 table of the same name over cltBins4", m.to_table[0])
+        self.assertEqual(m.scaled, ["stopSwitchTimeout: V2 shows 100 ms, the same stored 100 shows 2.00 s in V3"])
+        self.assertEqual(len(m.based), 1)
+        self.assertIn("warmupTbl: V2 cells 100..140 %", m.based[0])
+        self.assertIn("a stored 100 would mean +100 % in V3", m.based[0])
+        self.assertEqual(m.new, ["newOne"])
+
+
+class CheckTest(ToolCase):
+    def test_clean_project(self):
+        code, out = self.run_tool("check", self.project("a.emub3"), "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 errors", out)
+        self.assertIn("max below the highest option of 2 drop-downs", out)
+
+    def test_planted_faults(self):
+        xml = project_xml(fueling=7, rpm=900).replace('name="enableBaro" value="1"', 'name="enableBaro" value="3"')
+        xml = xml.replace('data="14 32 64 "', 'data="14 64 32 "').replace('name="crankRpm" value="400"',
+                                                                           'name="crankRpm" value="200"')
+        xml = xml.replace('name="fanOutput" value="0"', 'name="fanOutput" value="1"')
+        xml = xml.replace('<symbol name="veTable" storage="u12" width="3" height="2"',
+                          '<symbol name="veTable" storage="u12" width="2" height="3"')
+        code, out = self.run_tool("check", self.project("f.emub3", xml), "--client", self.client)
+        self.assertEqual(code, 1, out)
+        self.assertIn("fuelingType: 7 is not an option of fuelingType", out)
+        self.assertIn("rpmLimit: 900 rpm is outside 1500 .. 20000 rpm", out)
+        self.assertIn("enableBaro: a switch holds 3", out)
+        self.assertIn("mapBins: axis falls somewhere", out)
+        self.assertIn("veto rule 'Cranking threshold' lte 'Engine stall rev limit'", out)
+        self.assertIn("Aux 1: assigned 2 times: aux1Output, fanOutput", out)
+        self.assertIn("error: veTable: size 2 x 3 in the file, 3 x 2 in the definition", out)
+
+    def test_cell_count_without_client(self):
+        code, out = self.run_tool("check", self.project("a.emub3", project_xml(ve="1 2 3 ")))
+        self.assertEqual(code, 1)
+        self.assertIn("data holds 3 values for 3 x 2 cells", out)
+
+    def test_pins_group_by_identity(self):
+        xml = project_xml().replace('name="fanOutput" value="0"', 'name="fanOutput" value="7"').replace(
+            'name="ignCyl1" value="1"', 'name="ignCyl1" value="4"')
+        code, out = self.run_tool("pins", self.project("p.emub3", xml), "--client", self.client)
+        self.assertEqual(code, 0)
+        self.assertIn("Aux 1 (5A, G21)", out)
+        self.assertIn("warn: Ignition output 4 is assigned 2 times", out)
+        self.assertIn("the vendor's texts disagree for ignition output 4", out)
+        code, out = self.run_tool("pins", self.project("p.emub3"))
+        self.assertEqual(code, 2)
+
+
+class ApplyTest(ToolCase):
+    def test_empty_change_list_is_byte_identical(self):
+        src = self.project("a.emub3")
+        out = self.dir / "o.emub3"
+        code, text = self.run_tool("apply", src, self.changes([]), "-o", str(out), "--client", self.client)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(out.read_bytes(), Path(src).read_bytes())
+        self.assertIn("byte-identical", text)
+        self.assertIn("left as stored", text)
+
+    def test_changes(self):
+        src = self.project("a.emub3")
+        out = self.dir / "o.emub3"
+        changes = [{"name": "rpmLimit", "value": 7200}, {"name": "Fueling type", "value": "Alpha-N"},
+                   {"name": "veTable", "cells": [{"row": 1, "col": 2, "value": 55.5}]},
+                   {"name": "overrunFuel", "values": [0, -50, -100]}, {"name": "shiftRpm", "value": 5500},
+                   {"name": "enableBaro", "value": False}]
+        code, text = self.run_tool("apply", src, self.changes(changes), "-o", str(out), "--client", self.client)
+        self.assertEqual(code, 0, text)
+        p = ed.open_project(out)
+        self.assertEqual((p.raw("rpmLimit"), p.raw("fuelingType"), p.raw("shiftRpm"), p.raw("enableBaro")),
+                         (7200, 1, 220, 0))
+        self.assertEqual(p.tables["veTable"].values[5], 555)
+        self.assertIn('data="0 -32 -64 "', out.read_text())
+        self.assertIn('data="190 1A4 1B8 1C2 1D6 22B "', out.read_text())
+        self.assertIn("rpmLimit: 6600 rpm -> 7200 rpm", text)
+        self.assertIn('value="27918"', out.read_text())   # checksum left as stored
+
+    def test_refusals(self):
+        src = self.project("a.emub3")
+        cases = [
+            ([{"name": "rpmLimit", "value": 900}], "outside"),
+            ([{"name": "rpmLimit", "value": "NaN"}], "not finite"),
+            ([{"name": "fuelingType", "value": 7}], "not an option number"),
+            ([{"name": "fuelingType", "value": "Turbo"}], "not an option of fuelingType"),
+            ([{"name": "veTable", "cells": [{"row": 5, "col": 0, "value": 1}]}], "not a whole number"),
+            ([{"name": "veTable", "cells": [{"row": 0, "col": 0, "value": 42.85}]}], "not a step"),
+            ([{"name": "userFunctions", "values": [0, 0, 0, 0]}], "byte block"),
+            ([{"name": "variablesChecksum", "value": 1}], "left as stored"),
+            ([{"name": "iatSensorCal", "value": 1}], "a struct"),
+            ([{"name": "nothing", "value": 1}], "no such symbol"),
+        ]
+        for n, (changes, message) in enumerate(cases):
+            out = self.dir / f"r{n}.emub3"
+            code, text = self.run_tool("apply", src, self.changes(changes, f"c{n}.json"), "-o", str(out),
+                                       "--client", self.client)
+            self.assertEqual(code, 2, (changes, text))
+            self.assertIn(message, text)
+            self.assertFalse(out.exists())
+        bad = self.dir / "bad.json"
+        bad.write_text('{"changes": [{"name": "rpmLimit", "value": NaN}]}', encoding="utf-8")
+        code, text = self.run_tool("apply", src, str(bad), "-o", str(self.dir / "x.emub3"), "--client", self.client)
+        self.assertEqual(code, 2)
+        self.assertIn("NaN is not allowed", text)
+
+    def test_missing_setting_cannot_be_added(self):
+        src = self.project("b.emub3", project_xml().replace(
+            '<symbol name="stallRpm" value="300" storage="word" type="value"/>', ""))
+        code, text = self.run_tool("apply", src, self.changes([{"name": "stallRpm", "value": 350}]), "-o",
+                                   str(self.dir / "o.emub3"), "--client", self.client)
+        self.assertEqual(code, 2)
+        self.assertIn("does not add settings", text)
+
+    def test_ignore_limits_and_storage(self):
+        src = self.project("a.emub3")
+        code, _ = self.run_tool("apply", src, self.changes([{"name": "rpmLimit", "value": 900}]), "-o",
+                                str(self.dir / "o.emub3"), "--ignore-limits", "--client", self.client)
+        self.assertEqual(code, 0)
+        code, text = self.run_tool("apply", src, self.changes([{"name": "rpmLimit", "value": 70000}], "d.json"), "-o",
+                                   str(self.dir / "o2.emub3"), "--ignore-limits", "--client", self.client)
+        self.assertEqual(code, 2)
+        self.assertIn("does not fit the storage", text)
+
+    def test_never_overwrites(self):
+        src = self.project("a.emub3")
+        code, text = self.run_tool("apply", src, self.changes([]), "-o", src, "--client", self.client)
+        self.assertEqual(code, 2)
+        self.assertIn("never overwrites", text)
+        code, text = self.run_tool("apply", src, self.changes([]), "-o", str(self.dir / "o.emub"), "--client", self.client)
+        self.assertEqual(code, 2)
+        self.assertIn("does not convert", text)
+        code, text = self.run_tool("apply", src, self.changes([]), "-o", str(self.dir / "o.txt"), "--client", self.client)
+        self.assertEqual(code, 2)
+
+    def test_apply_needs_client(self):
+        code, text = self.run_tool("apply", self.project("a.emub3"), self.changes([]), "-o", str(self.dir / "o.emub3"))
+        self.assertEqual(code, 2)
+        self.assertIn("needs --client", text)
+
+
+class HelpTest(ToolCase):
+    def test_help_has_examples(self):
+        for cmd in ("info", "show", "explain", "diff", "check", "origin", "pins", "apply", "migrate"):
+            with self.assertRaises(SystemExit):
+                run_tool(tool.main, cmd, "--help")
+        self.assertIn("X runs fastest", tool.build_parser().format_help())
+
+
+class ReviewFixTest(ToolCase):
+    def test_huge_numbers_are_bad_input(self):
+        src = self.project("a.emub3")
+        out = self.dir / "o.emub3"
+        code, text = self.run_tool("apply", src, self.changes([{"name": "rpmLimit", "value": 10 ** 400}]),
+                                   "-o", str(out), "--client", self.client)
+        self.assertEqual(code, 2, text)
+        self.assertIn("rpmLimit: value is too large to be a number", text)
+        code, text = self.run_tool("apply", src, self.changes([{"name": "veTable", "cells": [
+            {"row": 0, "col": 0, "value": 1e308}]}]), "-o", str(out), "--client", self.client)
+        self.assertEqual(code, 2, text)
+        self.assertIn("does not fit the storage", text)
+        digits = self.dir / "digits.json"
+        digits.write_text('{"changes": [{"name": "rpmLimit", "value": ' + "9" * 5000 + "}]}", encoding="utf-8")
+        code, text = self.run_tool("apply", src, str(digits), "-o", str(out), "--client", self.client)
+        self.assertEqual(code, 2, text)
+        self.assertIn("not valid JSON", text)
+        self.assertFalse(out.exists())
+
+    def test_ctx_for_a_project_in_memory(self):
+        p = ed.open_project(self.project("a.emub3"))
+        ctx = tool.Ctx(p, None)
+        self.assertEqual((ctx.notes, ctx.states(), ctx.label("rpmLimit")), ([], {}, ""))
+
+    def test_origin_missing_maps_path(self):
+        code, text = self.run_tool("origin", self.project("a.emub3"), "--maps", str(self.dir / "none"))
+        self.assertEqual(code, 2, text)
+        self.assertIn("none: no such folder or file (--maps)", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
