@@ -11,6 +11,8 @@ Subcommands
   conflicts FILE            CAN IDs the project's settings imply that collide (EMU stream range, module
                             IDs named in option texts, keypad / switch board IDs, OEM stream IDs, ID
                             settings). User defined frames are not read, so they are not checked
+  plan      --pmu --adu ... CAN IDs each device claims, collisions and bit rates for a build with no project
+                            yet (devices as options; IDs and rates from the references, sources printed)
   decode    [ID#DATA ...]   decode frames of the standard EMU stream: ID#DATA arguments, or --file with
                             candump lines, candump -L lines or CSV (time, id, data); --file - reads stdin
   dbc       -o FILE         write a DBC of the standard stream (output must not exist unless --force)
@@ -716,6 +718,17 @@ class Claim:
         return hexid(self.first, self.ext) + (f"-{hexid(last, self.ext)}" if self.count > 1 else "")
 
 
+def hbridge_stream_claim(who: str, source: str, note: str = "") -> Claim:
+    """The Dual H-Bridge's own stream, ID+0..+3 at its default CAN ID 0x770."""
+    return Claim(HBRIDGE_STREAM[0], HBRIDGE_STREAM[1], False, "Dual H-Bridge stream", who, source, True, note)
+
+
+def second_frame_claim(first: int, device: str, who: str, source: str, active: bool = True) -> Claim:
+    """Lambda to CAN: the possible second frame at ID+1."""
+    return Claim(first + 1, 1, False, device, who, source, active,
+                 "possible second frame (ID+1, 'Send second frame' on the module) [assumed]")
+
+
 def option_ids(text: str) -> List[int]:
     clean = re.sub(r"\(CANOpen node 0x[0-9A-Fa-f]+\)", "", text)
     return [int(h, 16) for h in HEX_RX.findall(clean) if int(h, 16) != 0]
@@ -757,8 +770,8 @@ def claims_of(ctx: Ctx) -> Tuple[List[Claim], List[str]]:
         c.append(Claim(HBRIDGE_DBW_ID, 1, False, "Dual H-Bridge", "DBW Mode = Use DUAL H-BRIDGE CAN (sent by the ECU)",
                        "help DBW#Parameters"))
     if ctx.option("ewgOutput") == "Use CAN BUS":
-        c.append(Claim(HBRIDGE_STREAM[0], HBRIDGE_STREAM[1], False, "Dual H-Bridge stream",
-                       "EWG output = Use CAN BUS (the bridge's own frames)", "help Boost#EWG picture", True,
+        c.append(hbridge_stream_claim(
+                       "EWG output = Use CAN BUS (the bridge's own frames)", "help Boost#EWG picture",
                        "bridge CAN ID 0x770 as the help's picture sets it [assumed]; the EWG CAN ID (input) 0x773 is its "
                        "ID+3 frame there"))
     if ctx.raw("pmuKeyboardEnable") == 1:
@@ -791,8 +804,7 @@ def claims_of(ctx: Ctx) -> Tuple[List[Claim], List[str]]:
             first_span = span if i == ids[0] else 1
             c.append(Claim(i, first_span, False, label, where, "option text of the definition", active))
         if SECOND_FRAME.search(text):
-            c.append(Claim(ids[0] + 1, 1, False, label, where, "shared-can-modules.md Lambda to CAN", active,
-                           "possible second frame (ID+1, 'Send second frame' on the module) [assumed]"))
+            c.append(second_frame_claim(ids[0], label, where, "shared-can-modules.md Lambda to CAN", active))
     for var, gate, value, label in ID_SETTINGS:
         v = ctx.raw(var)
         if v is not None and ctx.raw(gate) is not None:
@@ -872,6 +884,210 @@ def cmd_conflicts(args) -> int:
     return 1 if hard else 0
 
 
+# --------------------------------------------------------------------------- plan (no project yet)
+
+# Bit rates in kbps. Sources: references/can.md section 10 (bus plan table) and the shared files it cites by
+# section: SM = shared-can-modules.md, IO = shared-can-io.md, PA = shared-pmu-adu.md. None = not documented there.
+@dataclass
+class Rates:
+    rates: Optional[Tuple[int, ...]]        # rates the device offers on this bus
+    default: Optional[int]
+    source: str
+    note: str = ""
+
+
+ALL4 = (1000, 500, 250, 125)
+ECU_RATES = Rates(ALL4, 500, "def canBusSpeed, enum canBUSSPeed (can.md s1, s10)",
+                  "the V2 default is 1 Mbps")                                 # can.md s1, s10
+PLAN_RATES: Dict[str, List[Tuple[str, Rates]]] = {
+    "ADU": [("CAN1", Rates((1000,), 1000, "pdf adu-black p2-3; can.md s9, s10; PA 1", "fixed 1 Mbps")),
+            ("CAN2", Rates((1000, 500), 500, "pdf adu-black p2-3; can.md s9; PA 1 (CAN2 default 500)"))],
+    "PMU": [("CAN1", Rates((1000,), 1000, "PA 1; can.md s10", "fixed 1 Mbps")),
+            ("CAN2", Rates(None, 500, "PA 1 (CAN2 default 500 kbps; its rate list is not in these files)"))],
+    "CAN keypad": [("", Rates((500, 250, 125), 500, "IO 3; PA 9; can.md s10",
+                             "the keypad sheet lists 125, 250, 500 kbps; PA 9 mentions keypads set to 1 Mbps"))],
+    "CAN Switch Board": [("", Rates((1000, 500, 250, 125), 500, "IO 2; can.md s10"))],
+    "Lambda to CAN": [("", Rates(ALL4, 1000, "SM common facts; can.md s10"))],
+    "EGT to CAN": [("", Rates(None, None, "SM EGT to CAN",
+                             "rate setting exists; list and default not documented here (screenshot shows 1 Mbps)"))],
+    "Wheel Speed to CAN": [("", Rates(ALL4, 1000, "SM common facts; can.md s10"))],
+    "GPS to CAN": [("", Rates(ALL4, 1000, "SM common facts; can.md s10", "1 Mbps default is the V2 module's; V1 states "
+                                                                        "no default"))],
+    "Dual H-Bridge": [("", Rates(ALL4, 1000, "SM common facts; can.md s10"))],
+    "BT CAN": [("", Rates((500,), 500, "IO 6; can.md s9, s10", "500 kbps only"))],
+}
+PMU_STREAM = {"16": (0x668, 8), "24": (0x668, 12)}   # PA 2: PMU-16 #1 base 0x668 (steps by 8); PMU-24 #1 0x668-0x673
+PMU_ANALOGS = (0x66A, 0x66B)                         # def pmuAnalogImport options 'Analog 1-8 (0x66a)', '9-16 (0x66b)'
+WHEEL_SPEED_ID = 0x663                               # enum wheelsSpeedSource 'Wheel speed to CAN (0x663)'
+GPS_BASES = (0x400, 0x646)                           # enum vssSource 'Ecumaster GPS (base ID 0x400)' / '(0x646)'
+CSB = {"V3": (0x640, 4), "V1": (0x666, 1)}           # help CANSerial#CANswitchboard, IO 2: V3 0x640-0x642 out, 0x643 in;
+                                                     # enum csbType 'CSB V1 0x666'
+EWG_ID_DEFAULT = 1907                                # def ewgCANControlID default="1907" (0x773), version3_061.xml
+KEYPAD_NODE = 0x15                                   # IO 3, PA 2: factory CANopen node 0x15
+
+
+def plan_claims(args) -> Tuple[List[Claim], List[str], List[Tuple[str, str, Rates]], List[str]]:
+    """Claims, notes, (device, bus, rates) for the devices on the command line, and a collision line for
+    each device given twice (claimed once)."""
+    c: List[Claim] = []
+    notes: List[str] = []
+    rates: List[Tuple[str, str, Rates]] = [("EMU Black", "", ECU_RATES)]
+    twice: List[str] = []                # the same device given twice: a collision of its own
+    keypads: set = set()
+    lambdas: set = set()
+    base = parse_id(args.stream)
+    check_base(base, 8)
+    c.append(Claim(base, 8, False, "EMU stream", "EMU Black stream base+0..+7 (ADU and BT CAN read it)",
+                   "manual-black p10, help CANSerial"))
+    if args.pmu:
+        first, n = PMU_STREAM[args.pmu]
+        c.append(Claim(first, n, False, "PMU", f"PMU-{args.pmu} #1 standard CAN stream, default base (only if 'Send "
+                       f"standard messages to CAN' is ticked)", "shared-pmu-adu.md s2"))
+        for i in PMU_ANALOGS:
+            c.append(Claim(i, 1, False, "PMU", "EMU 'PMU analogs import' reads it (pmuAnalogImport, default 0x66B)",
+                           "def pmuAnalogImport"))
+        rates += [(f"PMU-{args.pmu}", bus, r) for bus, r in PLAN_RATES["PMU"]]
+    if args.adu:
+        rates += [("ADU", bus, r) for bus, r in PLAN_RATES["ADU"]]
+        notes.append("ADU: the IDs it sends are not documented here; it reads the EMU stream (can.md s9)")
+    for node_text in args.keypad or []:
+        node = parse_id(node_text)
+        if not 1 <= node <= 0x7F:
+            die(f"--keypad {node_text}: a CANopen node 0x01..0x7F (factory 0x15)")
+        if node in keypads:
+            twice.append(f"0x{0x180 + node:03X}, 0x{0x600 + node:03X}, 0x{0x700 + node:03X}: --keypad 0x{node:02X} "
+                         f"given twice: two keypads on the same node send and receive on the same IDs")
+            continue
+        keypads.add(node)
+        label = f"CAN keypad node 0x{node:02X}"
+        c.append(Claim(0x180 + node, 1, False, label, "keypad BASE = 0x180 + node", "IO 3; PA 2"))
+        c.append(Claim(0x600 + node, 1, False, label, "keypad RCV = 0x600 + node (the ECU sends to it)", "IO 3; PA 2"))
+        c.append(Claim(0x700 + node, 1, False, label, "keypad STATUS = 0x700 + node", "IO 3; PA 2"))
+        if node != KEYPAD_NODE:
+            notes.append(f"keypad node 0x{node:02X}: the V3 list keypadID offers nodes 0x15..0x1F; the old keypad sheet "
+                         f"says EMU Black supports only the default IDs 0x195/0x615/0x715 (IO 3)")
+        rates.append((label, "", PLAN_RATES["CAN keypad"][0][1]))
+    for id_text in args.lambda_can or []:
+        i = parse_id(id_text)
+        if i in lambdas:
+            twice.append(f"0x{i:03X}-0x{i + 1:03X}: --lambda-can 0x{i:03X} given twice: two modules on the same ID "
+                         f"send the same frames")
+            continue
+        lambdas.add(i)
+        c.append(Claim(i, 1, False, f"Lambda to CAN 0x{i:03X}", "module frame", "enum lambda2Source, oxygenSensorType"))
+        c.append(second_frame_claim(i, f"Lambda to CAN 0x{i:03X}", "module's second frame", "SM Lambda to CAN"))
+        if i not in (0x664, 0x644):
+            notes.append(f"Lambda to CAN 0x{i:03X}: the EMU lists offer 0x664 and 0x644 only (enum lambda2Source)")
+        rates.append((f"Lambda to CAN 0x{i:03X}", "", PLAN_RATES["Lambda to CAN"][0][1]))
+    if args.egt:
+        c.append(Claim(EGT_TO_CAN[0], 2, False, "EGT to CAN", "EMU Black receives 0x660, 0x661 (Motorola byte order)",
+                       "SM EGT to CAN; help2 CANSerial_CAN.html"))
+        rates.append(("EGT to CAN", "", PLAN_RATES["EGT to CAN"][0][1]))
+    if args.wheel_speed:
+        c.append(Claim(WHEEL_SPEED_ID, 1, False, "Wheel Speed to CAN", "module frame", "enum wheelsSpeedSource"))
+        rates.append(("Wheel Speed to CAN", "", PLAN_RATES["Wheel Speed to CAN"][0][1]))
+    if args.gps:
+        g = parse_id(args.gps)
+        if g not in GPS_BASES:
+            notes.append(f"GPS base 0x{g:03X}: the EMU list vssSource offers 0x400 and 0x646 only")
+        c.append(Claim(g, 5, False, "GPS to CAN", "GPS frames base..base+4", "SM GPS to CAN; enum vssSource"))
+        if g == 0x400:
+            notes.append("0x400 is also the XAP paddle stream (enum paddleOutputs 'XAP CAN stream (ID 0x400)')")
+        rates.append(("GPS to CAN", "", PLAN_RATES["GPS to CAN"][0][1]))
+    if args.switch_board:
+        first, n = CSB[args.switch_board]
+        c.append(Claim(first, n, False, f"CAN Switch Board ({args.switch_board} format)",
+                       "0x640-0x642 sent, 0x643 received" if args.switch_board == "V3" else "frame 0x666",
+                       "help CANSerial#CANswitchboard; IO 2; enum csbType"))
+        rates.append(("CAN Switch Board", "", PLAN_RATES["CAN Switch Board"][0][1]))
+    if args.dual_hbridge_dbw or args.dual_hbridge_ewg:
+        c.append(hbridge_stream_claim("bridge stream ID+0..+3 at CAN ID 0x770 (default)", "SM Dual H-Bridge"))
+        rates.append(("Dual H-Bridge", "", PLAN_RATES["Dual H-Bridge"][0][1]))
+    if args.dual_hbridge_dbw:
+        c.append(Claim(HBRIDGE_DBW_ID, 1, False, "ECU DBW control frame", "DBW Mode 'Use DUAL H-BRIDGE CAN': the ECU "
+                       "sends on fixed 0x774 = the bridge's default CAN Input ID", "help DBW#Parameters; SM"))
+    if args.dual_hbridge_ewg:
+        c.append(Claim(EWG_ID_DEFAULT, 1, False, "ECU EWG control frame", f"EWG output 'Use CAN BUS', ewgCANControlID "
+                       f"default {EWG_ID_DEFAULT} = 0x{EWG_ID_DEFAULT:03X}", "def ewgCANControlID"))
+        notes.append(f"EWG on a Dual H-Bridge, both at their defaults: the ECU sends the EWG frame on 0x{EWG_ID_DEFAULT:03X}, "
+                     f"which is the bridge's own ID+3 stream frame (Position 1), and the bridge listens on 0x774, so "
+                     f"they clash (boost-ewg.md, boost.md s2). Two consistent setups per the references:")
+        notes.append("  (a) bridge CAN Input ID 0x773, CAN ID 0x770, ECU ewgCANControlID left at 0x773 (the help's "
+                     "bridge picture, DIR and PWM on CAN Word W1); the bridge then drops its own ID+3 frame "
+                     "(boost-ewg.md)")
+        notes.append("  (b) bridge left at CAN Input ID 0x774, ECU ewgCANControlID set to 0x774 (raw 1908); this collides "
+                     "with DBW Mode 'Use DUAL H-BRIDGE CAN', which sends on fixed 0x774: with a CAN-driven DBW on the "
+                     "same bus use (a) (boost-ewg.md)")
+    if args.bt:
+        c.append(Claim(BTCAN_ID, 1, False, "BTCAN module", "Send data to BTCAN module", "help CANSerial#CANsetup"))
+        rates.append(("BT CAN", "", PLAN_RATES["BT CAN"][0][1]))
+    return c, notes, rates, twice
+
+
+def kbps(x: int) -> str:
+    return "1 Mbps" if x == 1000 else f"{x} kbps"
+
+
+def rate_text(r: Rates) -> str:
+    offered = "rates not documented here" if r.rates is None else ", ".join(kbps(x) for x in r.rates)
+    d = "not documented here" if r.default is None else kbps(r.default)
+    return f"{offered}; default {d}" + (f"; {r.note}" if r.note else "") + f" [{r.source}]"
+
+
+def common_rates(rates: Sequence[Tuple[str, str, Rates]]) -> Tuple[List[int], List[str]]:
+    """Rates every device can run at (a device with two buses counts if either bus can), and the devices
+    whose rates are not documented (left out)."""
+    by_dev: Dict[str, set] = {}
+    unknown: List[str] = []
+    for dev, bus, r in rates:
+        if r.rates is None:
+            if r.default is not None:
+                by_dev.setdefault(dev, set()).add(r.default)
+            elif not any(d == dev for d, _, x in rates if x.rates):
+                unknown.append(dev)
+            continue
+        by_dev.setdefault(dev, set()).update(r.rates)
+    common = set(ALL4)
+    for v in by_dev.values():
+        common &= v
+    return sorted(common, reverse=True), unknown
+
+
+def cmd_plan(args) -> int:
+    claims, notes, rates, twice = plan_claims(args)
+    hard, soft, data = find_conflicts(claims)
+    hard = twice + hard
+    data = [{"kind": "conflict", "given twice": t} for t in twice] + data
+    lines = ["CAN plan for EMU Black (no project): IDs at the defaults the references give; one bus, one rate"]
+    lines.append("IDs each device claims:")
+    for cl in sorted(claims, key=lambda x: (x.ext, x.first)):
+        lines.append(f"  {cl.span()} {cl.device}: {cl.who} [{cl.source}]" + (f"; {cl.note}" if cl.note else ""))
+    lines.append("collisions (two devices on one ID):")
+    lines += [f"  {h}" for h in hard] or ["  none found"]
+    lines += [f"note: {n}" if not n.startswith("  ") else n for n in notes]
+    lines.append("bit rates:")
+    for dev, bus, r in rates:
+        lines.append(f"  {dev}{' ' + bus if bus else ''}: {rate_text(r)}")
+    common, unknown = common_rates(rates)
+    if common:
+        txt = ", ".join(kbps(x) for x in common)
+        lines.append(f"rates every device listed can use: {txt}" + (f" (left out, rates not documented here: "
+                                                                   f"{', '.join(unknown)})" if unknown else ""))
+        if 1000 not in common and any(d in ("ADU", f"PMU-{args.pmu}") for d, _, _ in rates):
+            lines.append("  ADU and PMU CAN1 run at 1 Mbps only: put them on their CAN2 at the shared rate (PA 1)")
+        for dev, bus, r in rates:
+            if r.default is not None and r.default not in common and r.rates and len(r.rates) > 1:
+                lines.append(f"  {dev}{' ' + bus if bus else ''}: default {kbps(r.default)} is not shared: set its rate "
+                             f"({'Light Client' if dev not in ('EMU Black', 'ADU', 'CAN keypad') else 'its own setup'})")
+    else:
+        lines.append("no rate is offered by every device listed: they cannot share one bus as documented here")
+    lines.append("not checked: devices not given here, OEM streams, user defined CAN frames")
+    emit(args, {"claims": [vars(c) for c in claims], "conflicts": data, "notes": notes,
+                "rates": [{"device": d, "bus": b, "rates": r.rates, "default": r.default, "source": r.source,
+                           "note": r.note} for d, b, r in rates], "common_rates": common}, lines)
+    return 1 if hard else 0
+
+
 # --------------------------------------------------------------------------- command line
 
 
@@ -898,6 +1114,25 @@ def build_parser() -> argparse.ArgumentParser:
                        epilog="example: emublack_can.py conflicts car.emub3 --client DIR")
     s.add_argument("file")
     s.set_defaults(func=cmd_conflicts)
+    s = sub.add_parser("plan", parents=[common], help="CAN IDs, collisions and bit rates of a build with no project "
+                       "yet; exit 1 on a collision",
+                       epilog="example: emublack_can.py plan --pmu 16 --adu --keypad 0x15 --lambda-can 0x664 "
+                              "--dual-hbridge-ewg --dual-hbridge-dbw")
+    s.add_argument("--stream", default="0x600", metavar="BASE", help="EMU stream base ID (default 0x600)")
+    s.add_argument("--pmu", nargs="?", const="16", choices=("16", "24"), help="an ECUMaster PMU-16 (default) or PMU-24")
+    s.add_argument("--adu", action="store_true", help="an ECUMaster ADU dash")
+    s.add_argument("--keypad", action="append", metavar="NODE", help="CAN keypad with this CANopen node (factory "
+                   "0x15); repeatable")
+    s.add_argument("--lambda-can", action="append", metavar="ID", help="Lambda to CAN at this ID (0x664 or 0x644); "
+                   "repeatable")
+    s.add_argument("--egt", action="store_true", help="EGT to CAN module")
+    s.add_argument("--wheel-speed", action="store_true", help="Wheel Speed to CAN module")
+    s.add_argument("--gps", metavar="BASE", help="GPS to CAN at this base ID (0x400 or 0x646)")
+    s.add_argument("--switch-board", choices=("V1", "V3"), help="CAN Switch Board in V1 or V3 format")
+    s.add_argument("--dual-hbridge-dbw", action="store_true", help="DBW driven by a CAN Dual H-Bridge")
+    s.add_argument("--dual-hbridge-ewg", action="store_true", help="electronic wastegate on a CAN Dual H-Bridge")
+    s.add_argument("--bt", action="store_true", help="BT CAN module")
+    s.set_defaults(func=cmd_plan)
     s = sub.add_parser("decode", parents=[common], help="decode frames of the standard EMU stream",
                        epilog="example: emublack_can.py decode 600#80 0C 5A 28 00 00 00 00 --base-id 0x600; "
                               "emublack_can.py decode --file trace.log --line V2")

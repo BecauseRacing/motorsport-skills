@@ -231,6 +231,7 @@ class Log:
     def_how: str = ""
     by_name: Dict[str, Column] = field(default_factory=dict)
     segments: List[int] = field(default_factory=list)            # first row of each segment
+    gaps: List[Tuple[float, float, str]] = field(default_factory=list)  # (end of segment, start of next, source)
     container: Optional[Container] = None                         # binary: the file as read
     hold_s: float = 1.0
     _held: Dict[int, Sequence[float]] = field(default_factory=dict)
@@ -776,9 +777,19 @@ def time_base(log: Log, c: Container, fit: Fit, args) -> None:
                 gap = float((tail[s] - tail[starts[k - 1]]) & 0xFFFF)
             new = starts[k - 1]
             offset = (t[new] + gap) if finite(gap) and t[new] + gap >= prev_end else prev_end
-            log.notes.append(f"frameStamp jumps at frame {s} ({st[s - 1]} -> {st[s]}): new segment at "
-                             f"{fmt(offset, 2)} s" + (" (gap from the tail counter)" if finite(gap) and
-                                                     offset != prev_end else " (gap length unknown)"))
+            from_tail = finite(gap) and offset != prev_end
+            if from_tail:
+                source, short = "taken from the tail counter [assumed]", "gap from the tail counter [assumed]"
+            elif counter_ok:
+                source = ("length unknown (the tail counter gives less than its 1 s resolution): the next segment "
+                          "is placed right after")
+                short = "gap under the tail counter's 1 s resolution"
+            else:
+                source = "length unknown (no valid tail counter): the next segment is placed right after"
+                short = "gap length unknown"
+            log.gaps.append((t[-1], offset, source))
+            log.notes.append(f"frameStamp jumps at frame {s} ({st[s - 1]} -> {st[s]}): no frames from "
+                             f"{fmt(t[-1], 2)} s to {fmt(offset, 2)} s ({short})")
         t += [offset + (i - s) / rate for i in range(s, e)]
     log.time = t
     log.segments = starts
@@ -1072,7 +1083,7 @@ def make_ctx(args, need_client: bool = False, need_project: bool = False) -> Ctx
     if getattr(args, "project", None):
         ctx.project = ed.open_project(args.project)
         if clients:
-            ctx.defs, notes = ed.defs_for(clients, ctx.project)
+            ctx.defs, notes = ed.defs_for(clients, ctx.project, getattr(args, "cmd", "") == "info")
             ctx.notes += notes
     elif need_project:
         die("needs --project FILE: the project the log was recorded with (.emub3, .emub or .emu)")
@@ -1426,6 +1437,11 @@ def cmd_info(args) -> int:
     o = Out(args, log)
     o.lines.append("detected and decided:")
     o.lines += [f"  {k}: {v}" for k, v in log.facts]
+    seg = segment_lines(log)
+    if seg:
+        o.lines.append("segments (time in s from the first frame):")
+        o.lines += [f"  {x}" for x in seg]
+        o.data["segments"] = segment_data(log)
     if log.columns and log.fmt != "csv":
         log.assumptions.insert(1, scaling_assumption(log))
     if log.assumptions:
@@ -1449,6 +1465,30 @@ def cmd_info(args) -> int:
                    "definition": str(log.logdef.path) if log.logdef else None, "definition_how": log.def_how})
     o.done(ctx, log)
     return 0
+
+
+def segment_data(log: Log) -> List[dict]:
+    ends = log.segments[1:] + [log.n]
+    out = []
+    for k, (a, b) in enumerate(zip(log.segments, ends)):
+        d = {"segment": k + 1, "start": log.time[a], "end": log.time[b - 1], "frames": b - a}
+        if k < len(log.gaps):
+            d["gap_after"] = {"from": log.gaps[k][0], "to": log.gaps[k][1], "source": log.gaps[k][2]}
+        out.append(d)
+    return out
+
+
+def segment_lines(log: Log) -> List[str]:
+    """One line per segment (start, end, frames) and one per gap with where its length came from."""
+    if len(log.segments) < 2 or not log.time:
+        return []
+    out = []
+    for d in segment_data(log):
+        out.append(f"segment {d['segment']}: {fmt(d['start'], 2)} .. {fmt(d['end'], 2)} s, {d['frames']} frames")
+        g = d.get("gap_after")
+        if g:
+            out.append(f"no frames from {fmt(g['from'], 2)} s to {fmt(g['to'], 2)} s; gap {g['source']}")
+    return out
 
 
 def cmd_channels(args) -> int:
@@ -1591,6 +1631,7 @@ def cmd_events(args) -> int:
     kinds = {k.strip() for k in args.kind.split(",")} if args.kind else None
     o = Out(args, log)
     found, problem = [], False
+    seg_start = {s: log.time[s - 1] for s in log.segments[1:]}   # first row of a segment -> time of the row before
     for c in log.columns:
         kind = event_kind(c)
         if kind is None or (kind == "other" and not (kinds and "all" in kinds)) or \
@@ -1598,7 +1639,7 @@ def cmd_events(args) -> int:
             continue
         prev, changes, total = None, [], 0
         countdown = c.pl is None and not is_state(c.ch)       # a plain counter (wasReset): collapse countdowns
-        for t, v in zip(log.time, c.values):
+        for i, (t, v) in enumerate(zip(log.time, c.values)):
             if not finite(v):
                 continue
             if countdown and prev is not None and v == prev - 1 and changes and changes[-1][2] == prev:
@@ -1613,6 +1654,9 @@ def cmd_events(args) -> int:
                     text = " ".join([f"+{x}" for x in on] + [f"-{x}" for x in off])
                 else:
                     text = f"{value_text(c, prev)} -> {value_text(c, v)}"
+                if i in seg_start:
+                    text += (f" (first frame after the gap; the previous value is from {fmt(seg_start[i], 2)} s, "
+                             f"so the change happened somewhere in between)")
                 if is_bad_state(kind, c, v):
                     problem = True
                 total += 1
@@ -1624,7 +1668,8 @@ def cmd_events(args) -> int:
     if (not kinds or kinds & {"reset", "all"}) and len(log.segments) > 1:
         problem = True
         o.lines.append(f"reset: frameStamp jumps {len(log.segments) - 1} time(s) (ECU restart, pause or dropped "
-                       f"frames): " + ", ".join(f"{fmt(log.time[s], 2)} s" for s in log.segments[1:]))
+                       f"frames): " + ", ".join(f"no frames from {fmt(a, 2)} s to {fmt(b, 2)} s (gap {src.split(' (')[0]})"
+                                                for a, b, src in log.gaps))
     o.lines.append(f"channels with changes: {len(found)} (kinds: cut, protection, sync, state, reset, errors; "
                    f"--kind all adds every other state channel)")
     data = []
@@ -1743,6 +1788,106 @@ def flat_runs(idx: Sequence[int], vals: Sequence[float], level: float, tol: floa
     return len(hits), out
 
 
+# "flat" class of `clipped`: sensor channels chosen by the Log definition's group and type (type="value"):
+#   Pressure, Temperature, EGT, Analog inputs, Analog inputs CAN: all channels of the group;
+#   WBO: only lambda and AFR (unit λ or AFR; the controller's own Vs, Ri, heater and pump current are regulated);
+#   Basic (Classic files every sensor there): only channels with a pressure or temperature unit.
+# MAP is the load axis and Baro is expected to stay put: both left out.
+FLAT_GROUPS = ("Pressure", "Temperature", "EGT", "Analog inputs", "Analog inputs CAN")
+FLAT_UNITS_WBO = ("λ", "AFR")
+FLAT_UNITS_BASIC = ("bar", "kpa", "°c", "c")
+FLAT_SKIP = ("MAP", "Baro")
+
+
+def flat_candidate(ch: ed.LogChannel) -> bool:
+    if ch.type != "value" or ch.name in FLAT_SKIP or re.search(r"target", ch.name, re.I):
+        return False
+    groups = {g.strip() for g in ch.group.split(",") if g.strip() and not g.strip().startswith("!")}
+    if groups & set(FLAT_GROUPS):
+        return True
+    if "WBO" in groups and ch.unit in FLAT_UNITS_WBO:
+        return True
+    return "Basic" in groups and ch.unit.lower() in FLAT_UNITS_BASIC
+
+
+RAIL_V = 0.1   # a voltage channel this close to 0 V or 5 V sits at a rail: an unused input with pull-up [assumed]
+
+
+def flat_not_run(log: Log, rows_run: Sequence[int]) -> str:
+    """Why the flat-sensor check cannot run on this log ('' when it can)."""
+    why = []
+    if log.col("RPM") is None:
+        why.append("no RPM channel")
+    elif not rows_run:
+        why.append("no running samples")
+    if log.col("MAP") is None and log.col("TPS") is None:
+        why.append("neither MAP nor TPS logged")
+    return "; ".join(why)
+
+
+def flat_sensors(log: Log, rows_run: Sequence[int], args, rails: Optional[List[str]] = None) -> List[dict]:
+    """Sensor channels that hold one non-zero value for a large share of the running samples while RPM
+    and load move over a wide range: a sensor stuck, saturated or a fixed value, not an end stop.
+    Voltage channels flat at a 0 V / 5 V rail go to `rails` instead (unused inputs)."""
+    rails = [] if rails is None else rails
+    rpm = log.col("RPM")
+    load = log.col("MAP") or log.col("TPS")
+    if rpm is None or not rows_run:
+        return []
+    hr, hl = log.held(rpm), (log.held(load) if load is not None else None)
+    out: List[dict] = []
+    for c in log.columns:
+        if c.ch is None or not flat_candidate(c.ch):
+            continue
+        h = log.held(c)
+        idx = [i for i in rows_run if finite(h[i])]
+        if len(idx) < 10:
+            continue
+        counts: Dict[float, int] = {}
+        for i in idx:
+            counts[h[i]] = counts.get(h[i], 0) + 1
+        level, n = max(counts.items(), key=lambda kv: kv[1])
+        share = n / len(idx)
+        # raw 0 (nothing received or no sensor, e.g. canEGT 200 °C at offset 200) and 0 itself are not "flat"
+        if level == 0 or abs(level - c.ch.display(0)) < 1e-9 or share < args.flat_share:
+            continue
+        if c.ch.unit == "V" and (level <= RAIL_V or level >= 5.0 - RAIL_V):
+            rails.append(f"{c.name} {fmt(level)} V")
+            continue
+        at = [i for i in idx if h[i] == level]
+        seconds = len(at) / max(len(idx), 1) * sum(log.time[b] - log.time[a] for a, b in runs_of(rows_run, log))
+        rp = [hr[i] for i in at if finite(hr[i])]
+        lp = [hl[i] for i in at if finite(hl[i])] if hl is not None else []
+        if len(rp) < 10:
+            continue
+        r_lo, r_hi = pct(rp, 5), pct(rp, 95)
+        l_lo, l_hi = (pct(lp, 5), pct(lp, 95)) if lp else (NAN, NAN)
+        load_span = (l_hi - l_lo) if lp else NAN
+        load_min = args.flat_load if load is not None and load.name == "MAP" else 40.0
+        if r_hi - r_lo < args.flat_rpm or not (finite(load_span) and load_span >= load_min) or seconds < args.flat_time:
+            continue
+        out.append({"channel": c.name, "value": level, "unit": c.unit, "share": share, "seconds": seconds,
+                    "rpm": (r_lo, r_hi), "load": (load.name if load else "", l_lo, l_hi, load.unit if load else ""),
+                    "group": c.ch.group, "distinct": len(counts)})
+    return out
+
+
+def runs_of(rows: Sequence[int], log: Log) -> List[Tuple[int, int]]:
+    """Consecutive stretches of row numbers, split at segment starts."""
+    seg = set(log.segments[1:])
+    out, start, prev = [], None, None
+    for i in rows:
+        if start is None:
+            start = i
+        elif i != prev + 1 or i in seg:
+            out.append((start, prev))
+            start = i
+        prev = i
+    if start is not None:
+        out.append((start, prev))
+    return out
+
+
 def cmd_clipped(args) -> int:
     ctx, log = load(args, need_client=True)
     need_columns(log)
@@ -1793,6 +1938,13 @@ def cmd_clipped(args) -> int:
                    f"storage, a 0 V / 5 V rail of a voltage channel or the project's MAP sensor calibration end, while "
                    f"the channel takes more than {args.min_distinct} values elsewhere [assumed thresholds]; --all adds "
                    f"runs at the channel's own minimum or maximum (closed throttle, standstill)")
+    rails: List[str] = []
+    names = {c.name for c in chosen}
+    flats = [f for f in flat_sensors(log, rows_run, args, rails) if f["channel"] in names]
+    rails = [r for r in rails if r.split()[0] in names]
+    flat_names = {f["channel"] for f in flats}
+    flat_names |= {r.split()[0] for r in rails}
+    found = [f for f in found if f["channel"] not in flat_names]   # one line per channel: flat says it
     flagged = [f for f in found if f["range_end"]]
     in_cut = [f for f in found if f["during_fuel_cut"]]
     own = [f for f in found if not f["range_end"] and not f["during_fuel_cut"]]
@@ -1803,12 +1955,31 @@ def cmd_clipped(args) -> int:
                           else ""))
     if not flagged:
         o.lines.append("no clipped channel found" + (" (runs during fuel cut listed above are not counted)" if in_cut else ""))
+    o.lines.append(f"flat sensors: one non-zero value in at least {100 * args.flat_share:.0f} % of running samples and "
+                   f"{fmt(args.flat_time)} s, while RPM spans {fmt(args.flat_rpm)} rpm and MAP {fmt(args.flat_load)} kPa "
+                   f"(or TPS 40 %) at that value [assumed thresholds]; groups checked: {', '.join(FLAT_GROUPS)}, WBO "
+                   f"(lambda, AFR), Basic (pressure and temperature units)")
+    for f in flats:
+        ln, llo, lhi, lu = f["load"]
+        o.lines.append(f"flat: {f['channel']} reads {fmt(f['value'])} {f['unit']} in {100 * f['share']:.0f} % of running "
+                       f"samples ({fmt(f['seconds'], 0)} s) at RPM {fmt(f['rpm'][0], 0)}..{fmt(f['rpm'][1], 0)} and "
+                       f"{ln} {fmt(llo, 0)}..{fmt(lhi, 0)} {lu} (5th..95th percentile): it does not move with RPM "
+                       f"or load (stuck or saturated sensor, fixed fail-safe value, or no sensor) [assumed]")
+    flat_skip = flat_not_run(log, rows_run)
+    if flat_skip:
+        o.lines.append(f"flat check not run: {flat_skip}")
+    elif not flats:
+        o.lines.append("no flat sensor found")
+    if rails:
+        o.lines.append(f"not listed as flat: {', '.join(rails)} at a 0 V / 5 V rail in most running samples (unused "
+                       f"input with pull-up?) [assumed]")
     if own and not args.all:
-        o.lines.append(f"{len(own)} flat run(s) at a channel's own minimum or maximum not listed (--all): "
-                       f"{', '.join(dict.fromkeys(f['channel'] for f in own))}")
-    o.data.update({"clipped": flagged, "during_fuel_cut": in_cut, "at_own_limit": own})
+        names_own = list(dict.fromkeys(f['channel'] for f in own))
+        o.lines.append(f"{len(own)} run(s) at a channel's own minimum or maximum in {len(names_own)} channels not listed "
+                       f"(--all): {', '.join(names_own[:6])}{' ...' if len(names_own) > 6 else ''}")
+    o.data.update({"clipped": flagged, "during_fuel_cut": in_cut, "at_own_limit": own, "flat": flats})
     o.done(ctx, log)
-    return 1 if flagged else 0
+    return 1 if flagged or flats else 0
 
 
 # ============================================================================ project tables
@@ -1866,11 +2037,28 @@ def project_value(ctx: Ctx, name: str) -> Optional[float]:
 # ============================================================================ ve
 
 
-VE_TEXT = """method [assumed]: VE_new = VE_logged x (lambda / lambda target) x trim factor
-  The V3 help and guide publish no fuel equation (fuel.md section 1), so every step is assumed:
-  fuel ~ 1/target, air ~ VE, the trim multiplies the dose. Lambda is read later by the project's
-  Lambda delay (lambdaDelay over airFlow) when both exist, else by --delay. Test before trusting:
-  change one VE cell by 5 % at a steady point with trims off; lambda should move by about 5 %."""
+VE_METHOD = "method [assumed]: VE_new = VE_logged x (lambda / lambda target) x trim factor"
+VE_SOURCE = {
+    "V3": ("  The V3 help and guide publish no fuel equation (fuel.md section 1), so every step is assumed:\n"
+           "  fuel ~ 1/target, air ~ VE, the trim multiplies the dose."),
+    # help2: Fuelling_General.html prints PW = INJ_CONST * VE(map,rpm) * MAP * AirDensity * Corrections / LambdaTrgt
+    # + AccEnrich + InjOpeningTime (v2-differences.md section 5)
+    "V2": ("  The V2 help publishes a fuel equation with VE as a factor and the lambda target as a divisor\n"
+           "  (v2-differences.md section 5); the correction here is still the ratio of measured to target lambda\n"
+           "  [assumed], and the trim multiplies the dose [assumed]."),
+    # help1: Fuelling_General.html prints the same equation without the / LambdaTrgt term
+    # (classic-differences.md section 7)
+    "Classic": ("  The Classic help publishes a fuel equation with VE as a factor and no lambda target term\n"
+                "  (classic-differences.md section 7); the correction here is still the ratio of measured to target\n"
+                "  lambda [assumed], and the trim multiplies the dose [assumed]."),
+}
+VE_TAIL = ("  Lambda is read later by the project's Lambda delay (lambdaDelay over airFlow) when both exist, else by\n"
+           "  --delay. Test before trusting: change one VE cell by 5 % at a steady point with trims off; lambda\n"
+           "  should move by about 5 %.")
+
+
+def ve_text(line: str) -> List[str]:
+    return [VE_METHOD] + VE_SOURCE.get(line, VE_SOURCE["V3"]).splitlines() + VE_TAIL.splitlines()
 
 
 def cmd_ve(args) -> int:
@@ -1879,7 +2067,7 @@ def cmd_ve(args) -> int:
     if ctx.defs is None:
         die("needs --client with the Project definitions as well (the VE table and its axes)")
     o = Out(args, log)
-    o.lines += VE_TEXT.splitlines()
+    o.lines += ve_text(ctx.project.line if ctx.project.line in VE_SOURCE else (ctx.defs.line or "V3"))
     warn: List[str] = []
     ft = ctx.project.raw("fuelingType")
     fs = ctx.defs.symbol("fuelingType")
@@ -2036,9 +2224,11 @@ def cmd_ve(args) -> int:
          [j >= log.n or not (finite(lamv[j]) and args.lambda_min <= lamv[j] <= args.lambda_max and finite(tgtv[i])
                              and tgtv[i] > 0 and finite(vev[i]) and finite(trim[i]))
           for i, j in enumerate(later)])
+    follows = follow_checks(ctx, log, running(log, args.min_rpm))
+    off = [f for f in follows if not f["ok"]]
     diffs = [abs(vev[i] - interp(grid, xs, ys, xv[i], yv[i])) for i in range(log.n) if keep[i]]
     diffs = [d for d in diffs if finite(d)]
-    if diffs and statistics.median(diffs) > max(sym.step(), 1.0):
+    if not any(f["kind"] == "VE" for f in follows) and diffs and statistics.median(diffs) > max(sym.step(), 1.0):
         warn.append(f"logged VE differs from the project's {name} at the logged axes (median {fmt(statistics.median(diffs))}"
                     f" %): the project is probably not the one this log was recorded with, or a VE blend or correction "
                     f"was active; run `match` before applying anything")
@@ -2068,6 +2258,22 @@ def cmd_ve(args) -> int:
     o.lines += [f"warning: {w}" for w in warn]
     if log.partial:
         o.lines.append("warning: the log was decoded with a fitted layout (see info)")
+    not_applicable = ""
+    not_compared = [k for k in FOLLOW_KINDS if k not in {f["kind"] for f in follows}]
+    not_verified = not follows
+    if off:
+        not_applicable = f"the log does not follow this project ({follow_summary(follows)})"
+        o.lines.append(f"the log does not follow {ctx.project.label()} (same checks as `match`):")
+        o.lines += [f"  NO {f['channel']} follows {f['table']}: {follow_detail(f)}" for f in off]
+        o.lines += [f"  ok {f['channel']} follows {f['table']}: {follow_detail(f)}" for f in follows if f["ok"]]
+        if args.force:
+            o.lines.append(f"WARNING (--force): {not_applicable}; the cells below rest on a VE, ignition or lambda "
+                           f"target table that is not this project's")
+    elif not_verified:
+        not_applicable = "nothing in this log could be compared with the project"
+        if args.force:
+            o.lines.append(f"WARNING (--force): {not_applicable} (VE, ignition, lambda target); the cells below may "
+                           f"rest on tables that are not this project's")
     cells, out_rows, small, thin = [], [], 0, 0
     for r in range(rows_n):
         for cc in range(cols_n):
@@ -2088,14 +2294,25 @@ def cmd_ve(args) -> int:
             cells.append({"row": r, "col": cc, "value": shown_t})
             out_rows.append([f"r{r} {fmt(ys[r])}", f"c{cc} {fmt(xs[cc])}", fmt(w, 1), fmt(cur), fmt(target),
                              fmt(shown_t), f"{change:+.1f}"])
-    o.lines.append(f"cells changed: {len(cells)} (at least {fmt(args.min_samples)} weighted samples, step cap "
-                   f"{fmt(args.max_step)} %, changes under {fmt(args.min_change)} % left) [assumed defaults]")
-    if out_rows:
-        o.lines.append(table(out_rows, ["Y (row)", "X (col)", "samples", "current", "computed", "proposed", "change %"]))
+    show = not not_applicable or args.force
+    if show:
+        o.lines.append(f"cells changed: {len(cells)} (at least {fmt(args.min_samples)} weighted samples, step cap "
+                       f"{fmt(args.max_step)} %, changes under {fmt(args.min_change)} % left) [assumed defaults]")
+        if out_rows:
+            o.lines.append(table(out_rows, ["Y (row)", "X (col)", "samples", "current", "computed", "proposed",
+                                            "change %"]))
+    else:
+        o.lines.append(f"cells: {len(cells)} computed, not listed and no --out file written: {not_applicable} "
+                       f"(--force lists them and writes --out, headed by this warning)")
     changes = {"title": f"VE from {Path(log.path).name} (emublack_log.py ve, method assumed)",
                "changes": [{"name": name, "cells": cells,
-                            "reason": "logged VE x lambda / target x trim; V3 publishes no fuel equation: assumed"}]}
-    if args.out:
+                            "reason": "logged VE x lambda / target x trim: method assumed"}]}
+    if not_applicable:
+        changes = {"warning": f"--force: {not_applicable}", **changes}
+    written = False
+    if args.out and not show:
+        o.lines.append(f"not written: {args.out} (--force to write it anyway)")
+    elif args.out:
         out = Path(args.out)
         if out.exists():
             raise FileExistsError(17, "exists", str(out))
@@ -2103,9 +2320,18 @@ def cmd_ve(args) -> int:
             die("--out must differ from the inputs")
         with open(out, "x", encoding="utf-8") as fh:
             json.dump(changes, fh, indent=1)
+        written = True
         o.lines.append(f"wrote {out}: emublack_project.py apply {args.project} {out} -o NEW{ed.LINE_SUFFIX.get(ctx.project.line, '.emub')} "
                        f"--client DIR")
-    if cells:
+    if not_compared:
+        o.tail.append(f"not compared: {', '.join(not_compared)} (channel, table or axes missing, or under 50 running "
+                      f"samples)")
+    if not_applicable:
+        verdict = f"verdict: {'NOT VERIFIED' if not_verified else 'NOT APPLICABLE'}: {not_applicable}"
+        if args.force:
+            verdict += (f"; under --force {len(cells)} cell(s) listed" +
+                        (f" and written to {args.out}" if written else ""))
+    elif cells:
         verdict = f"verdict: {len(cells)} cells to change"
     else:
         why = ([f"{small} cell(s) changed less than {fmt(args.min_change)} %"] if small else []) + \
@@ -2114,12 +2340,73 @@ def cmd_ve(args) -> int:
                                                                  " (no samples left after the exclusions)")
     o.tail.append(verdict)
     o.data.update({"table": name, "used": used, "excluded": excluded, "warnings": warn, "changes": changes,
-                   "verdict": verdict})
+                   "verdict": verdict, "not_compared": not_compared})
     o.done(ctx, log)
-    return 0
+    return 1 if not_applicable else 0
 
 
 # ============================================================================ match
+
+
+FOLLOW_KINDS = ("VE", "ignition", "lambda target")
+# kind, logged channels (first found), project table, channel of the table in use (rows where it is not 0 skipped)
+FOLLOW = (("VE", ("VE",), "veTable", "veTableIdx"),
+          ("ignition", ("ignFromTable",), "ignTable", None),
+          ("lambda target", ("lambdaTargetFromTable", "lambdaTarget"), "lambdaTable", None))
+
+
+def follow_checks(ctx: Ctx, log: Log, run: Sequence[bool], min_samples: int = 50) -> List[dict]:
+    """Does the log follow the project's VE, ignition and lambda target tables? Per table: the logged
+    value against the project table interpolated at the logged axes, on running samples. ok when 80 %
+    lie within max(table step, 3 % of the table's span) [assumed thresholds]. A V2 log without
+    lambdaTargetFromTable is compared through lambdaTarget, which may hold corrections: said in the detail."""
+    out = []
+    if not run:
+        return out
+    for kind, chans, name, idx_chan in FOLLOW:
+        c = next((log.col(x) for x in chans if log.col(x) is not None), None)
+        g = grid_of(ctx, name)
+        if c is None or g is None:
+            continue
+        grid, xs, ys, xdep, ydep, sym, _ = g
+        xc, yc = resolve(log, xdep), resolve(log, ydep)
+        if xc is None or yc is None:
+            continue
+        idxc = log.col(idx_chan) if idx_chan else None
+        hx, hy, hv = log.held(xc), log.held(yc), log.held(c)
+        hi = log.held(idxc) if idxc is not None else None
+        diffs = []
+        for i in range(log.n):
+            if not run[i] or not finite(hv[i]) or (hi is not None and hi[i] != 0):
+                continue
+            e = interp(grid, xs, ys, hx[i], hy[i])
+            if finite(e):
+                diffs.append(abs(hv[i] - e))
+        if len(diffs) < min_samples:
+            continue
+        span = max(max(map(max, grid)) - min(map(min, grid)), sym.step())
+        tol = max(sym.step(), 0.03 * span)
+        share = sum(d <= tol for d in diffs) / len(diffs)
+        out.append({"kind": kind, "channel": c.name, "table": name, "ok": share >= 0.8, "share": share,
+                    "samples": len(diffs), "tolerance": tol, "unit": sym.unit,
+                    "median": statistics.median(diffs),
+                    "note": ("lambdaTarget is the final target and may include corrections"
+                             if c.name == "lambdaTarget" else "")})
+    return out
+
+
+def follow_detail(f: dict) -> str:
+    u = f" {f['unit']}" if f["unit"] else ""
+    return (f"within {fmt(f['tolerance'])}{u} of the project table at the logged axes in {100 * f['share']:.0f} % of "
+            f"{f['samples']} running samples (median difference {fmt(f['median'])}{u})"
+            + (f"; {f['note']}" if f["note"] else ""))
+
+
+def follow_summary(follows: Sequence[dict]) -> str:
+    """'VE matches in 0 % of samples, ignition in 1 %, lambda target in 92 %'."""
+    parts = [f"{f['kind']} {'matches ' if k == 0 else ''}in {100 * f['share']:.0f} %{' of samples' if k == 0 else ''}"
+             for k, f in enumerate(follows)]
+    return ", ".join(parts)
 
 
 def cmd_match(args) -> int:
@@ -2139,8 +2426,11 @@ def cmd_match(args) -> int:
                 s, ns = sample_frames(c)
                 fit = check_fit(c, pld, s, ns)
                 ok = fit.fits and fit.plausible
-                checks.append(("version", ok, f"project {p.version}: its Log definition {pld.path.name} "
-                               f"{'fits' if ok else 'does not fit'} this file ({fit.size_note})"
+                checks.append(("version", ok, (f"definition of the project's version ({p.version}, {pld.path.name}) "
+                               f"fits the frame size; the file holds no firmware version, so this does not prove the "
+                               f"log came from this firmware" if ok else
+                               f"definition of the project's version ({p.version}, {pld.path.name}) does not fit this "
+                               f"file") + f" ({fit.size_note})"
                                + ("" if same else f"; decoded with {log.logdef.path.name} ({log.def_how})")))
     run = running(log, args.min_rpm) if log.columns else []
     for name in ("veTable", "ignTable", "lambdaTable"):
@@ -2158,34 +2448,10 @@ def cmd_match(args) -> int:
             out = sum(not (ax[0] <= v <= ax[-1]) for v in vals) / len(vals)
             o.lines.append(f"axis {name} {axis_name} ({dep}) {fmt(ax[0])}..{fmt(ax[-1])}: log {fmt(min(vals))}.."
                            f"{fmt(max(vals))}, {100 * out:.1f} % of running samples outside")
-    follow = (("VE", "veTable", "veTableIdx"), ("ignFromTable", "ignTable", None),
-              ("lambdaTargetFromTable", "lambdaTable", None))
-    for chan, name, idx_chan in follow:
-        c, g = log.col(chan), grid_of(ctx, name)
-        if c is None or g is None:
-            continue
-        grid, xs, ys, xdep, ydep, sym, _ = g
-        xc, yc = resolve(log, xdep), resolve(log, ydep)
-        if xc is None or yc is None:
-            continue
-        idxc = log.col(idx_chan) if idx_chan else None
-        hx, hy, hv = log.held(xc), log.held(yc), log.held(c)
-        hi = log.held(idxc) if idxc is not None else None
-        diffs = []
-        for i in range(log.n):
-            if not run[i] or not finite(hv[i]) or (hi is not None and hi[i] != 0):
-                continue
-            e = interp(grid, xs, ys, hx[i], hy[i])
-            if finite(e):
-                diffs.append(abs(hv[i] - e))
-        if len(diffs) < 50:
-            continue
-        span = max(max(map(max, grid)) - min(map(min, grid)), sym.step())
-        tol = max(sym.step(), 0.03 * span)
-        share = sum(d <= tol for d in diffs) / len(diffs)
-        checks.append((f"{chan} follows {name}", share >= 0.8, f"within {fmt(tol)} of the project table at the logged "
-                       f"axes in {100 * share:.0f} % of {len(diffs)} running samples (median difference "
-                       f"{fmt(statistics.median(diffs))})"))
+    follows = follow_checks(ctx, log, run)
+    for f in follows:
+        checks.append((f"{f['channel']} follows {f['table']}", f["ok"], follow_detail(f)))
+    decisive_fail = [f for f in follows if not f["ok"]]
     rpm, lim = log.col("RPM"), project_value(ctx, "rpmLimit")
     if rpm is not None and lim:
         top = max([v for v in rpm.values if finite(v)] or [NAN])
@@ -2199,14 +2465,30 @@ def cmd_match(args) -> int:
                        f"mapSensorCal max {fmt(cal)} kPa"))
     for what, ok, detail in checks:
         o.lines.append(f"{'ok  ' if ok else 'NO  '} {what}: {detail}")
+    missing = [k for k in FOLLOW_KINDS if k not in {f["kind"] for f in follows}]
+    if missing:
+        o.lines.append(f"not compared: {', '.join(missing)} (channel, table or axes missing, or under 50 running "
+                       f"samples)")
     judged = [ok for _, ok, _ in checks if ok is not None]
     agree = sum(judged)
-    verdict = ("cannot tell (nothing to compare)" if not judged else "fits" if agree == len(judged)
-               else "does not fit" if agree <= len(judged) / 2 else "partly fits")
-    o.tail.append(f"verdict: {verdict} ({agree} of {len(judged)} checks agree) [assumed thresholds]")
-    o.data.update({"verdict": verdict, "checks": [{"what": w, "ok": k, "detail": d} for w, k, d in checks]})
+    if decisive_fail:
+        verdict = "does NOT fit"
+        why = follow_summary(follows)
+    elif not judged:
+        verdict, why = "cannot tell", "nothing to compare"
+    elif agree == len(judged):
+        verdict, why = "fits", f"{agree} of {len(judged)} checks agree"
+    elif follows:
+        verdict, why = "partly fits", f"{agree} of {len(judged)} checks agree; the table checks pass"
+    else:
+        verdict, why = "cannot tell", (f"{agree} of {len(judged)} checks agree, but no VE, ignition or lambda target "
+                                       f"table could be compared")
+    o.tail.append(f"verdict: {verdict} ({why}) [assumed thresholds: a table check needs 80 % of samples within "
+                  f"tolerance and any failing one decides]")
+    o.data.update({"verdict": verdict, "checks": [{"what": w, "ok": k, "detail": d} for w, k, d in checks],
+                   "follow": follows})
     o.done(ctx, log)
-    return 1 if verdict == "does not fit" else 0
+    return 1 if decisive_fail else 0
 
 
 # ============================================================================ decode
@@ -2379,6 +2661,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--min-distinct", type=int, default=10, help="other values the channel must take (default 10)")
     p.add_argument("--channels", "-c", help="check these channels only")
     p.add_argument("--all", action="store_true", help="also list runs at a channel's own minimum or maximum")
+    p.add_argument("--flat-share", type=float, default=0.9, help="flat sensor: share of running samples at one "
+                   "value (default 0.9) [assumed]")
+    p.add_argument("--flat-time", type=float, default=30, help="flat sensor: s at that value (default 30) [assumed]")
+    p.add_argument("--flat-rpm", type=float, default=2000, help="flat sensor: RPM span at that value (default 2000)")
+    p.add_argument("--flat-load", type=float, default=50, help="flat sensor: MAP span kPa at that value (default 50)")
     p = add("ve", "VE correction per cell from lambda against target (method assumed)",
             "emublack_log.py ve Dyno.emublog --project car.emub --client DIR --out ve.json", cmd_ve)
     p.add_argument("--table", type=int, choices=(1, 2), default=1, help="1 veTable (default), 2 veTable2")
@@ -2396,7 +2683,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="use --delay even when the project has a lambdaDelay table")
     p.add_argument("--lambda-min", type=float, default=0.6)
     p.add_argument("--lambda-max", type=float, default=1.5)
-    p.add_argument("--out", help="write a changes JSON for emublack_project.py apply (never overwrites)")
+    p.add_argument("--out", help="write a changes JSON for emublack_project.py apply (never overwrites); not written "
+                   "when the log does not follow the project, unless --force")
+    p.add_argument("--force", action="store_true", help="list the cells and write --out even when the log does not "
+                   "follow the project (VE, ignition or lambda target table check fails); both carry the warning")
     add("match", "does this log fit this project", "emublack_log.py match Dyno.emublog --project car.emub "
         "--client DIR", cmd_match)
     p = sub.add_parser("decode", parents=[common, defargs], help="text of a state or bit-field value",

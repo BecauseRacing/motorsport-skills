@@ -19,6 +19,12 @@ import emublack_project as tool  # noqa: E402
 from test_emublack_defs import build_client, encrypted_zip, project_xml, run_tool  # noqa: E402
 
 
+def texts(m, cat: str, relevant=None) -> list:
+    """The lines of one migrate category (relevant: only those whose value differs from the V2 default,
+    or only those at the default)."""
+    return [x.text for x in m.items if x.cat == cat and (relevant is None or x.relevant == relevant)]
+
+
 class ToolCase(unittest.TestCase):
     def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory()
@@ -201,12 +207,13 @@ class CompareTest(ToolCase):
         self.assertIn("SAME NUMBER, DIFFERENT MEANING", out)
         self.assertIn("fuelingType = 1: V2 'Alpha N old', V3 'Alpha-N'", out)
         self.assertIn("overrunFuel: offset 0 -> -100 (V3: 0 % = no correction, V2: 100 %)", out)
-        self.assertIn("a stored 100 would mean +100 % in V3", out)
-        self.assertIn("(removed or renamed): 1\n  oldOnlySetting", out)
-        self.assertIn("matches settings by NAME ONLY", out)
+        self.assertIn("overrunFuel: cells -100..0 % in this file; a stored -100..0 would mean -100..0 % in V3", out)
+        self.assertIn("no V3 counterpart (no symbol of the name, no rename in the migration reference): 1\n"
+                      "    oldOnlySetting = 3 (V2 default 0)", out)
+        self.assertIn("plus the renames of migration-names.md section 2", out)
         self.assertIn("'File > Import EMU BLACK V2\nfile' as the migration guide writes it [pdf: migration p4]", out)
-        self.assertLess(out.index("DIFFERENT MEANING"), out.index("reworded only"))
-        self.assertLess(out.index("reworded only"), out.index("removed or renamed"))
+        self.assertLess(out.index("== IN THIS PROJECT"), out.index("DIFFERENT MEANING"))
+        self.assertLess(out.index("DIFFERENT MEANING"), out.index("== ABOUT THE DEFINITIONS"))
         code, out = self.run_tool("migrate", self.project("b.emub3"), "--client", self.client)
         self.assertEqual(code, 2)
 
@@ -274,17 +281,19 @@ class MigrationGroupsTest(unittest.TestCase):
                             '</variables><tables><symbol name="warmupTbl" storage="ubyte" width="2" height="1" '
                             'data="64 8C "/></tables></project>')
             m = tool.migration(ed.Defs(a), ed.Defs(b), ed.open_project(proj))
-        self.assertEqual(m.meaning, ["oilPressureInput = 5: V2 'Analog input #3 (B17)', V3 'User switch 2'",
+        self.assertEqual(texts(m, "meaning"), ["oilPressureInput = 5: V2 'Analog input #3 (B17)', V3 'User switch 2'",
                                      "tcActivationSwitch = 99: V2 'Always active', V3 'Latching switch 3 B'; V3 has "
                                      "'Always active' at 255 (text match, not a rule)"])
-        self.assertEqual(m.reworded, ["pidDebug = 0: V2 'noDebug', V3 'No debug'",
+        self.assertEqual(texts(m, "reworded"), ["pidDebug = 0: V2 'noDebug', V3 'No debug'",
                                       "spKey1Id = 1: V2 'CAN SW1', V3 'CAN switch 1'"])
         self.assertEqual(m.gone, ["gone"])
-        self.assertIn("idleCrankingDC = 80 % in V2; in V3 a 4 x 1 table of the same name over cltBins4", m.to_table[0])
-        self.assertEqual(m.scaled, ["stopSwitchTimeout: V2 shows 100 ms, the same stored 100 shows 2.00 s in V3"])
-        self.assertEqual(len(m.based), 1)
-        self.assertIn("warmupTbl: V2 cells 100..140 %", m.based[0])
-        self.assertIn("a stored 100 would mean +100 % in V3", m.based[0])
+        self.assertIn("idleCrankingDC = 80 % in V2; in V3 a 4 x 1 table of the same name over cltBins4",
+                      texts(m, "to_table")[0])
+        self.assertEqual(texts(m, "scaled"), ["stopSwitchTimeout: stored 100; V2 shows 100 ms (file value), V3 shows "
+                                             "2.00 s (file / 50)"])
+        self.assertEqual(len(texts(m, "based")), 1)
+        self.assertIn("warmupTbl: cells 100..140 % in this file", texts(m, "based")[0])
+        self.assertIn("a stored 100..140 would mean +100..+140 % in V3", texts(m, "based")[0])
         self.assertEqual(m.new, ["newOne"])
 
 
@@ -365,7 +374,7 @@ class ApplyTest(ToolCase):
             ([{"name": "fuelingType", "value": 7}], "not an option number"),
             ([{"name": "fuelingType", "value": "Turbo"}], "not an option of fuelingType"),
             ([{"name": "veTable", "cells": [{"row": 5, "col": 0, "value": 1}]}], "not a whole number"),
-            ([{"name": "veTable", "cells": [{"row": 0, "col": 0, "value": 42.85}]}], "not a step"),
+            ([{"name": "veTable", "cells": [{"row": 0, "col": 0, "value": 42.85}]}], "halfway between two stored"),
             ([{"name": "userFunctions", "values": [0, 0, 0, 0]}], "byte block"),
             ([{"name": "variablesChecksum", "value": 1}], "left as stored"),
             ([{"name": "iatSensorCal", "value": 1}], "a struct"),
@@ -459,3 +468,247 @@ class ReviewFixTest(ToolCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+REN_V2 = """<project><memorymap><variables>
+<symbol name="VSSFilter" storage="ubyte" type="paramList:ignInputFilter" divider="1" unit="" default="0"/>
+<symbol name="alsMaxDuration" storage="ubyte" type="value" divider="4" unit="sec" default="20" min="4" max="100"/>
+<symbol name="atDefault" storage="ubyte" type="paramList:ignInputFilter" divider="1" unit="" default="1"/>
+<symbol name="boostTarget1" storage="ubyte" type="value" divider="-2" offset="50" unit="kPa" default="50" min="0" max="600"/>
+<paramlist name="ignInputFilter"><list name="None" value="0"/><list name="Low" value="1"/><list name="High" value="2"/></paramlist>
+</variables><tables>
+<symbol name="fuelIATCorr" storage="ubyte" width="2" height="1" divider="1" unit="%" min="50" max="150" default="100"/>
+</tables></memorymap><configuration/></project>"""
+REN_V3 = """<project><memorymap><variables>
+<symbol name="VSSInputFilter" storage="ubyte" type="paramList:ignInputFilter" divider="1" unit="" default="0"/>
+<symbol name="alsMaxDurationTime" storage="ubyte" type="value" divider="10" unit="s" default="30" min="5" max="150"/>
+<symbol name="atDefault" storage="ubyte" type="paramList:ignInputFilter2" divider="1" unit="" default="1"/>
+<symbol name="boostTarget1" storage="u12" type="value" divider="1" unit="kPa g" default="20" min="0" max="1000"/>
+<paramlist name="ignInputFilter"><list name="None" value="0"/><list name="High" value="1"/><list name="Low" value="3"/></paramlist>
+<paramlist name="ignInputFilter2"><list name="None" value="0"/><list name="Other" value="1"/></paramlist>
+</variables><tables>
+<symbol name="fuelIATCorr" storage="ubyte" width="2" height="1" divider="1" unit="%" offset="-100" min="0" max="200" default="0"/>
+</tables></memorymap><configuration/></project>"""
+
+
+class BlindTestFixesTest(ToolCase):
+    """Changes after the blind tests: migrate's project block, renames and sentences; apply rounding;
+    origin and diff headers; explain of a list; the short guess note."""
+
+    def defs(self) -> tuple:
+        a, b = self.dir / "version2_175.xml", self.dir / "version3_061.xml"
+        a.write_text(REN_V2, encoding="utf-8")
+        b.write_text(REN_V3, encoding="utf-8")
+        p = self.dir / "r.emub"
+        p.write_text('<project version="2.175"><variables>'
+                     '<symbol name="VSSFilter" value="1" storage="ubyte" type="paramList"/>'
+                     '<symbol name="alsMaxDuration" value="80" storage="ubyte" type="value"/>'
+                     '<symbol name="atDefault" value="1" storage="ubyte" type="paramList"/>'
+                     '<symbol name="boostTarget1" value="138" storage="ubyte" type="value"/>'
+                     '</variables><tables><symbol name="fuelIATCorr" storage="ubyte" width="2" height="1" '
+                     'data="58 64 "/></tables></project>', encoding="utf-8")
+        return ed.Defs(a), ed.Defs(b), ed.open_project(p)
+
+    def test_migrate_lists_every_100_based_table(self):
+        v2 = build_client(self.dir / "v2client", line="V2")
+        xml = project_xml(version="2.175").replace('name="overrunFuel" storage="ubyte" width="3" height="1" '
+                                                   'data="0 -3C -64 "', 'name="overrunFuel" storage="ubyte" '
+                                                   'width="3" height="1" data="64 64 64 "')
+        self.assertIn('data="64 64 64 "', xml)
+        p = self.project("n.emub", xml)
+        code, out = self.run_tool("migrate", p, "--client", self.client, "--client", str(v2))
+        self.assertEqual(code, 0, out)
+        head = out.split("== ABOUT THE DEFINITIONS")[0]
+        self.assertIn("    at 100 in every cell, neutral in V2 and +100 % in V3 if copied unconverted: overrunFuel\n",
+                      head)
+        self.assertNotIn("overrunFuel: cells", head)
+        self.assertNotIn(" based", head.split("not listed")[-1] if "not listed" in head else "")
+
+    def test_migrate_first_below_zero(self):
+        v2 = build_client(self.dir / "v2client", line="V2")
+        p = self.project("a.emub", project_xml(version="2.175"))
+        code, out = self.run_tool("migrate", p, "--client", self.client, "--client", str(v2), "--first", "-1")
+        self.assertEqual(code, 2, out)
+        self.assertIn("--first -1: give 0 or more", out)
+
+    def test_rename_table_is_section_2_only_and_verified(self):
+        self.assertEqual(len(tool.RENAMES), 12)
+        self.assertNotIn("secTrigerType", tool.RENAMES)     # section 3 of migration-names.md: not a rename
+        self.assertEqual(tool.RENAMES["VSSFilter"][0], "VSSInputFilter")
+
+    def test_renamed_dropdown_in_use(self):
+        m = tool.migration(*self.defs())
+        lines = texts(m, "renamed", True)
+        self.assertIn("VSSFilter = 1 'Low' (V2) -> V3 VSSInputFilter: 1 is 'High'; the V2 text is at 3 in V3 ('Low') "
+                      "(text match, not a rule); rename per the migration reference (migration-names.md section 2)",
+                      lines[0])
+        self.assertIn("alsMaxDuration: stored 80; V2 shows 20.0 sec (file / 4), V3 alsMaxDurationTime shows 8.0 s "
+                      "(file / 10)", lines[1])
+        self.assertNotIn("VSSInputFilter", m.new)
+        self.assertNotIn("VSSFilter", m.gone)
+
+    def test_divider_and_reference_sentence(self):
+        m = tool.migration(*self.defs())
+        line = next(x for x in texts(m, "scaled") if x.startswith("boostTarget1"))
+        self.assertEqual(line, "boostTarget1: stored 138; V2 shows 276 kPa (file x 2), V3 shows 138 kPa g (file value); "
+                               "offset 50 -> 0 shifts the bounds only (the file holds the displayed value before "
+                               "scaling); V2 absolute, V3 gauge per the references (boost.md section 1)")
+        self.assertFalse(any("the file value in both" in x.text for x in m.items))
+
+    def test_based_table_shows_the_file_range(self):
+        m = tool.migration(*self.defs())
+        self.assertEqual(texts(m, "based"), ["fuelIATCorr: cells 88..100 % in this file; a stored 88..100 would mean "
+                                            "+88..+100 % in V3 (0 = no correction there)"])
+
+    def test_default_values_are_counted_not_listed(self):
+        m = tool.migration(*self.defs())
+        self.assertEqual(texts(m, "meaning", False), ["atDefault = 1: V2 'Low', V3 'Other'"])
+        self.assertEqual(texts(m, "meaning", True), [])
+
+    def test_migrate_layout_and_all(self):
+        v2 = build_client(self.dir / "v2client", line="V2")
+        p = self.project("a.emub", project_xml(version="2.175", fueling=1))
+        code, out = self.run_tool("migrate", p, "--client", self.client, "--client", str(v2), "--first", "1")
+        self.assertEqual(code, 0, out)
+        head = out.split("== ABOUT THE DEFINITIONS")[0]
+        self.assertIn("== IN THIS PROJECT: ", head)
+        self.assertIn("fuelingType = 1: V2 'Alpha N old', V3 'Alpha-N'", head)
+        self.assertIn("not this file's values: counts and the first 1 of each (--all lists everything)", out)
+        self.assertIn("  same name, something in the definition differs: 2\n    fuelingType", out)
+        self.assertIn("... 1 more (--all)", out)
+        code, full = self.run_tool("migrate", p, "--client", self.client, "--client", str(v2), "--all")
+        self.assertNotIn("more (--all)", full)
+
+    def test_apply_rounds_to_the_nearest_stored_value(self):
+        s = ed.Symbol("gearRatio1", "variable", "word", "value", divider=128, minimum=0, maximum=65535)
+        rounded: list = []
+        self.assertEqual(tool.file_value(s, "gearRatio1", 8.1484, False, rounded), 1043)
+        self.assertEqual(tool.file_value(s, "gearRatio1", 8.148, False, rounded), 1043)
+        self.assertEqual(tool.file_value(s, "gearRatio1", 8.1484375, False, rounded), 1043)
+        self.assertFalse(hasattr(tool, "ROUNDED"))
+        self.assertEqual(rounded, ["gearRatio1: 8.1484 stored as file value 1043 = 8.1484375 (the nearest step of "
+                                        "0.0078125)", "gearRatio1: 8.148 stored as file value 1043 = 8.1484375 (the "
+                                        "nearest step of 0.0078125)"])
+        with self.assertRaises(ed.ToolError):
+            tool.file_value(s, "gearRatio1", 1043.5 / 128, False)       # halfway: refused
+
+    def test_apply_prints_the_exact_stored_value(self):
+        src = self.project("a.emub3")
+        out = self.dir / "o.emub3"
+        code, text = self.run_tool("apply", src, self.changes([{"name": "veTable", "cells": [
+            {"row": 0, "col": 0, "value": 42.86}]}]), "-o", str(out), "--client", self.client)
+        self.assertEqual(code, 0, text)
+        self.assertIn("veTable r0 c0: 42.86 stored as file value 429 = 42.9 % (the nearest step of 0.1 %)", text)
+
+    def test_origin_dedupes_by_content(self):
+        maps = self.dir / "maps"
+        maps.mkdir()
+        bm = Path(self.client) / "Base maps"
+        bm.mkdir()
+        for folder in (maps, bm):
+            (folder / "base.emub3").write_text(project_xml(rpm=6000), encoding="utf-8")
+        code, out = self.run_tool("origin", self.project("a.emub3"), "--maps", str(maps), "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 base maps compared", out)
+        self.assertIn(f"base.emub3 (same file in {maps} and {bm})", out)
+
+    def test_diff_header(self):
+        code, out = self.run_tool("diff", self.project("a.emub3"), self.project("b.emub3", project_xml(rpm=7000)),
+                                  "--client", self.client)
+        self.assertEqual(out.splitlines()[0], "A is the first file, B the second; each line reads 'A value -> B value'")
+        self.assertIn("rpmLimit: 6600 rpm -> 7000 rpm", out)
+
+    def test_explain_a_list_name(self):
+        code, out = self.run_tool("explain", "pupdList", "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("pupdList  (option list, not a setting; version3_061.xml)", out)
+        self.assertIn("list used by: primTrigPullup", out)
+        self.assertIn("    4 = Pulldown 4K7", out)
+
+    def test_guess_note_short_except_info(self):
+        p = self.project("old.emub3", project_xml(version="0.000"))
+        code, out = self.run_tool("show", p, "rpmLimit", "--client", self.client)
+        notes = [x for x in out.splitlines() if x.startswith("note:")]
+        self.assertEqual(len(notes), 1, out)
+        self.assertIn("chosen by symbol names, a guess (names and scaling may be off; `info` gives the evidence)",
+                      notes[0])
+        code, out = self.run_tool("info", p, "--client", self.client)
+        self.assertIn("by symbol names and table sizes: ", out)
+        self.assertIn("fit equally well", out)
+
+
+class CaseRunFixesTest(ToolCase):
+    """Found while running the blind-test cases: diff units and repeated changes; a V3 0-based table at 100."""
+
+    def test_diff_table_unit_and_repeated_changes(self):
+        b = self.project("b.emub3", project_xml(ve="258 258 258 258 258 258 "))
+        code, out = self.run_tool("diff", self.project("a.emub3"), b, "--client", self.client)
+        self.assertIn("veTable  [Fueling / VE table]: 6 of 6 cells differ, %", out)
+        c = self.project("d.emub3", project_xml().replace('data="190 1A4 1B8 1C2 1D6 1EA "',
+                                                         'data="190 190 190 190 190 1EA "'))
+        e = self.project("e.emub3", project_xml().replace('data="190 1A4 1B8 1C2 1D6 1EA "',
+                                                         'data="258 258 258 258 258 1EA "'))
+        code, out = self.run_tool("diff", c, e, "--client", self.client)
+        self.assertIn("  40.0 -> 60.0 in 5 cell(s): r0 c0, r0 c1, r0 c2, r1 c0, r1 c1", out)
+
+    def test_check_v3_zero_based_table_full_of_100(self):
+        p = self.project("a.emub3", project_xml().replace('data="0 -3C -64 "', 'data="64 64 64 "'))
+        code, out = self.run_tool("check", p, "--client", self.client)
+        self.assertIn("warn: overrunFuel: every cell is 100 %: in V3 this table is 0-based (offset -100, 0 = no "
+                      "correction), so 100 adds 100 %", out)
+        code, out = self.run_tool("check", self.project("b.emub3"), "--client", self.client)
+        self.assertNotIn("every cell is 100", out)
+
+
+NEAR_V2 = REN_V2.replace('<paramlist name="ignInputFilter">', '<symbol name="secTrigerType" storage="ubyte" '
+                         'type="paramList" divider="1" unit="" default="0"/>\n<paramlist name="secTrigerType"><list '
+                         'name="Do not use cam sync" value="0"/><list name="N+1 60%" value="12"/></paramlist>\n'
+                         '<paramlist name="ignInputFilter">')
+NEAR_V3 = REN_V3.replace('<paramlist name="ignInputFilter">', '<symbol name="secTrigerPattern" storage="ubyte" '
+                         'type="paramList" divider="1" unit="" default="0"/>\n<paramlist name="secTrigerPattern"><list '
+                         'name="Do not use" value="0"/><list name="N+1 60%" value="9"/><list name="Lancer EVO / Mazda '
+                         'MX - 5 2 teeth" value="12"/></paramlist>\n<paramlist name="ignInputFilter">')
+
+
+class NearestTest(unittest.TestCase):
+    def test_nearest_dropdown_pair_in_use(self):
+        self.assertEqual(tool.NEAREST["secTrigerType"][0], "secTrigerPattern")
+        self.assertNotIn("etcEnable", tool.NEAREST)      # a bool in V2: not a drop-down pair
+        with tempfile.TemporaryDirectory() as d:
+            a, b, p = Path(d) / "version2_175.xml", Path(d) / "version3_061.xml", Path(d) / "n.emub"
+            a.write_text(NEAR_V2, encoding="utf-8")
+            b.write_text(NEAR_V3, encoding="utf-8")
+            p.write_text('<project version="2.175"><variables><symbol name="secTrigerType" value="12" storage="ubyte" '
+                         'type="paramList"/></variables><tables/></project>', encoding="utf-8")
+            m = tool.migration(ed.Defs(a), ed.Defs(b), ed.open_project(p))
+        self.assertEqual(texts(m, "meaning", True), [
+            "secTrigerType = 12 'N+1 60%' in V2; secTrigerPattern 12 is 'Lancer EVO / Mazda MX - 5 2 teeth' in V3; the "
+            "V2 text is at 9 in V3 ('N+1 60%') (text match, not a rule); " + tool.NEAREST_LABEL])
+        self.assertEqual(texts(m, "gone", True), [])
+
+    def test_nearest_pair_with_the_same_text_is_not_a_meaning_change(self):
+        with tempfile.TemporaryDirectory() as d:
+            a, b, p = Path(d) / "version2_175.xml", Path(d) / "version3_061.xml", Path(d) / "n.emub"
+            a.write_text(NEAR_V2, encoding="utf-8")
+            b.write_text(NEAR_V3.replace('name="Lancer EVO / Mazda MX - 5 2 teeth" value="12"',
+                                         'name="N+1 60%" value="12"'), encoding="utf-8")
+            p.write_text('<project version="2.175"><variables><symbol name="secTrigerType" value="12" storage="ubyte" '
+                         'type="paramList"/></variables><tables/></project>', encoding="utf-8")
+            m = tool.migration(ed.Defs(a), ed.Defs(b), ed.open_project(p))
+        self.assertEqual(texts(m, "meaning"), [])
+        self.assertEqual(texts(m, "gone"), [])
+        self.assertEqual(texts(m, "nearest_same", True), ["secTrigerType = 12 'N+1 60%' in V2; secTrigerPattern 12 "
+                                                          "is 'N+1 60%' in V3"])
+
+    def test_nearest_pair_reworded_only_uses_the_option_key(self):
+        with tempfile.TemporaryDirectory() as d:
+            a, b, p = Path(d) / "version2_175.xml", Path(d) / "version3_061.xml", Path(d) / "n.emub"
+            a.write_text(NEAR_V2, encoding="utf-8")
+            b.write_text(NEAR_V3.replace('name="Lancer EVO / Mazda MX - 5 2 teeth" value="12"',
+                                         'name="n+1 60 %" value="12"'), encoding="utf-8")
+            p.write_text('<project version="2.175"><variables><symbol name="secTrigerType" value="12" storage="ubyte" '
+                         'type="paramList"/></variables><tables/></project>', encoding="utf-8")
+            m = tool.migration(ed.Defs(a), ed.Defs(b), ed.open_project(p))
+        self.assertEqual(texts(m, "meaning"), [])
+        self.assertEqual(texts(m, "reworded", True), [
+            "secTrigerType = 12 'N+1 60%' in V2; secTrigerPattern 12 is 'n+1 60 %' in V3; " + tool.NEAREST_LABEL])

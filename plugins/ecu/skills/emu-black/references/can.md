@@ -361,7 +361,7 @@ PA = [shared-pmu-adu.md](shared-pmu-adu.md), by section.
 Cannot share one bus at one rate: ADU or PMU on CAN1 (1 Mbps only) with BT CAN (500 kbps) or a keypad of the old sheet
 (500 kbps at most); put the ADU or PMU on its CAN2 at 500 kbps. At the V3 default 500 kbps, modules at their 1 Mbps
 default (Lambda, Wheel Speed, GPS V2, Dual H-Bridge) need their rate changed with Light Client. Builds without a
-project: the planning command of `emublack_can.py`.
+project: `emublack_can.py plan`.
 
 `emublack_can.py conflicts` lists the IDs a project implies; vehicle stream TX IDs (section 3) come on top. Overlaps:
 Subaru GH sends 0x600-0x601 (default base); Lotus Elise S3 0x400 (CUP also 0x401); Mini R50/R53 0x61F (keypad node 0x1F

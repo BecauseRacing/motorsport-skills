@@ -515,3 +515,70 @@ class InputCapTest(Case):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlanTest(unittest.TestCase):
+    """plan: a build with no project yet (devices as options)."""
+
+    def run_plan(self, *args: str) -> tuple:
+        return run_tool("plan", *args)
+
+    def test_ewg_on_a_dual_hbridge_clashes_at_the_defaults(self):
+        code, out = self.run_plan("--dual-hbridge-ewg")
+        self.assertEqual(code, 1, out)
+        self.assertIn("0x773: Dual H-Bridge stream", out)
+        self.assertIn("ECU EWG control frame (EWG output 'Use CAN BUS', ewgCANControlID default 1907 = 0x773)", out)
+        self.assertIn("(a) bridge CAN Input ID 0x773, CAN ID 0x770, ECU ewgCANControlID left at 0x773", out)
+        self.assertIn("(b) bridge left at CAN Input ID 0x774, ECU ewgCANControlID set to 0x774 (raw 1908)", out)
+        self.assertEqual(tool.EWG_ID_DEFAULT, 0x773)
+
+    def test_rates_ids_and_sources(self):
+        code, out = self.run_plan("--pmu", "--adu", "--keypad", "0x15", "--lambda-can", "0x664", "--bt", "--json")
+        self.assertEqual(code, 0, out)
+        data = json.loads(out)
+        self.assertEqual(data["common_rates"], [500])
+        ids = {(c["first"], c["device"]) for c in data["claims"]}
+        self.assertIn((0x195, "CAN keypad node 0x15"), ids)
+        self.assertIn((0x615, "CAN keypad node 0x15"), ids)
+        self.assertIn((0x7DB, "BTCAN module"), ids)
+        self.assertIn((0x664, "Lambda to CAN 0x664"), ids)
+        self.assertTrue(all(c["source"] for c in data["claims"]))
+        rates = {(r["device"], r["bus"]): r for r in data["rates"]}
+        self.assertEqual(rates[("ADU", "CAN1")]["rates"], [1000])
+        self.assertIsNone(rates[("PMU-16", "CAN2")]["rates"])
+        code, out = self.run_plan("--egt")
+        self.assertIn("EGT to CAN: rates not documented here; default not documented here", out)
+        self.assertIn("left out, rates not documented here: EGT to CAN", out)
+
+    def test_keypad_node_in_the_stream_and_bt_against_1mbps(self):
+        code, out = self.run_plan("--keypad", "0x03")
+        self.assertEqual(code, 1, out)
+        self.assertRegex(out, r"  0x603: EMU stream \(.*\) and CAN keypad node 0x03")
+        self.assertNotIn("lies in the EMU stream", out)        # the collision line says it
+        code, out = self.run_plan("--stream", "0x700", "--bt")
+        self.assertIn("rates every device listed can use: 500 kbps", out)
+
+    def test_a_device_given_twice_collides(self):
+        code, out = self.run_plan("--keypad", "0x15", "--keypad", "0x15")
+        self.assertEqual(code, 1, out)
+        self.assertIn("  0x195, 0x615, 0x715: --keypad 0x15 given twice", out)
+        self.assertNotIn("none found", out)
+        self.assertEqual(out.count("keypad BASE = 0x180 + node"), 1)
+        self.assertEqual(out.count("CAN keypad node 0x15: 500 kbps"), 1)
+        code, out = self.run_plan("--lambda-can", "0x664", "--lambda-can", "0x664")
+        self.assertEqual(code, 1, out)
+        self.assertIn("--lambda-can 0x664 given twice: two modules on the same ID", out)
+        self.assertEqual(out.count("module frame"), 1)
+        code, out = self.run_plan("--lambda-can", "0x664", "--lambda-can", "0x644")
+        self.assertEqual(code, 0, out)
+
+    def test_hbridge_and_second_frame_claims_match_between_plan_and_project(self):
+        a = tool.hbridge_stream_claim("x", "y")
+        self.assertEqual((a.first, a.count, a.device), (tool.HBRIDGE_STREAM[0], 4, "Dual H-Bridge stream"))
+        b = tool.second_frame_claim(0x664, "Lambda to CAN 0x664", "w", "s")
+        self.assertEqual((b.first, b.count), (0x665, 1))
+        self.assertIn("[assumed]", b.note)
+        code, out = self.run_plan("--dual-hbridge-dbw", "--json")
+        claims = {(c["first"], c["count"], c["device"]) for c in json.loads(out)["claims"]}
+        self.assertIn((0x770, 4, "Dual H-Bridge stream"), claims)
+        self.assertIn((tool.HBRIDGE_DBW_ID, 1, "ECU DBW control frame"), claims)

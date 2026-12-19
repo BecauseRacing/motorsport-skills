@@ -174,7 +174,9 @@ class BinaryTest(LogCase):
         self.assertIn("decoded, fitted layout (PARTIAL: 9 bytes per frame are not in the definition)", out)
         self.assertRegex(out, r"a counter, 100 \.\. 149, \+1 every 2\d\.\d+ frames")
         self.assertIn("2 segment(s)", out)
-        self.assertIn("new segment at 46 s (gap from the tail counter)", out)
+        self.assertIn("segment 1: 0 .. 15.96 s, 400 frames", out)
+        self.assertIn("no frames from 15.96 s to 46 s; gap taken from the tail counter [assumed]", out)
+        self.assertIn("segment 2: 46 .. 49.96 s, 100 frames", out)
         self.assertIn("firmware version in the file: none found", out)
 
     def test_channels_decode_scaling_bits_and_offset(self):
@@ -300,7 +302,9 @@ class AnalysisTest(LogCase):
         code, out = self.run_tool("ve", self.write_log(), "--client", self.client, "--project", proj,
                                   "--out", str(out_json), "--max-step", "20", "--min-samples", "5")
         self.assertEqual(code, 0, out)
-        self.assertIn("V3 help and guide publish no fuel equation", out)
+        self.assertIn("The V2 help publishes a fuel equation", out)
+        self.assertIn("still the ratio of measured to target lambda\n  [assumed]", out)
+        self.assertNotIn("V3 help and guide publish no fuel equation", out)
         self.assertIn("engine not running", out)
         self.assertRegex(out, r"\s20\s+fuel or spark cut")
         self.assertRegex(out, r"\s30\s+cold: CLT below 70 C")
@@ -328,12 +332,14 @@ class AnalysisTest(LogCase):
     def test_match(self):
         code, out = self.run_tool("match", self.write_log(), "--client", self.client, "--project", self.project())
         self.assertEqual(code, 0, out)
-        self.assertIn("ok   version: project 2.175", out)
+        self.assertIn("ok   version: definition of the project's version (2.175, version2_175.xml) fits the frame "
+                      "size; the file holds no firmware version, so this does not prove the log came from this "
+                      "firmware", out)
         self.assertIn("ok   VE follows veTable", out)
         self.assertIn("verdict: fits", out)
         code, out = self.run_tool("match", self.write_log(), "--client", self.client, "--project",
                                   self.project("2.100"))
-        self.assertIn("NO   version: project 2.100", out)
+        self.assertIn("NO   version: definition of the project's version (2.100, version2_100.xml) does not fit", out)
         self.assertIn("PARTIAL", out)
 
     def test_decode(self):
@@ -457,3 +463,194 @@ class ReviewFixTest(LogCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+LAMBDA_DEF = ('<symbol name="lambdaTable" storage="ubyte" width="3" height="2" divider="100" unit="λ" min="0" '
+              'max="255" default="64" desc="Lambda" xBins="mapBins" yBins="rpmBins"/>\n    </tables>')
+FLAT_CHANNEL = ('      <symbol name="oilPressure" storage="ubyte" type="value" divider="10" unit="bar" group="Pressure" '
+                'gaugeMin="0" gaugeMax="10"/>\n      <symbol name="canEGT1" storage="ubyte" type="value" divider="-4" '
+                'offset="200" unit="°C" group="EGT"/>\n      <symbol name="analogIn5" storage="ubyte" type="value" '
+                'divider="51" unit="V" group="Analog inputs"/>\n      <symbol name="lcBoostTarget" storage="ubyte" '
+                'type="value" divider="1" unit="kPa" group="Pressure"/>\n')
+
+
+class BlindTestFixesTest(LogCase):
+    """Changes after the blind tests: ve / match on a log the project did not make, segments in info, flat
+    sensors in clipped."""
+
+    def other_project(self, ve: str = "258 258 258 258 258 258 ") -> str:
+        p = self.dir / "other.emub"
+        p.write_text(project_xml(version="2.175", rpm=7000, ve=ve), encoding="utf-8")
+        return str(p)
+
+    def test_ve_not_applicable_without_force_and_with_force(self):
+        out_json = self.dir / "ve.json"
+        code, out = self.run_tool("ve", self.write_log(), "--client", self.client, "--project", self.other_project(),
+                                  "--out", str(out_json), "--min-samples", "5")
+        self.assertEqual(code, 1, out)
+        self.assertIn("NO VE follows veTable", out)
+        self.assertNotIn("Y (row)", out)                       # no cell list
+        self.assertFalse(out_json.exists())
+        self.assertIn("not written: ", out)
+        self.assertTrue(out.rstrip().splitlines()[-1].startswith(
+            "verdict: NOT APPLICABLE: the log does not follow this project (VE matches in 0 % of samples"), out)
+        code, out = self.run_tool("ve", self.write_log("b.emublog"), "--client", self.client, "--project",
+                                  self.other_project(), "--out", str(out_json), "--min-samples", "5", "--force")
+        self.assertEqual(code, 1, out)
+        self.assertLess(out.index("WARNING (--force): the log does not follow this project"), out.index("Y (row)"))
+        spec = json.loads(out_json.read_text())
+        n = len(spec["changes"][0]["cells"])
+        last = out.rstrip().splitlines()[-1]
+        self.assertTrue(last.startswith("verdict: NOT APPLICABLE: the log does not follow this project"), last)
+        self.assertTrue(last.endswith(f"; under --force {n} cell(s) listed and written to {out_json}"), last)
+        self.assertEqual(list(spec)[0], "warning")
+        self.assertIn("does not follow this project", spec["warning"])
+        new = self.dir / "forced.emub"
+        code, applied = run_tool(project_tool.main, "apply", self.other_project(), str(out_json), "-o", str(new),
+                                 "--client", self.client)
+        self.assertEqual(code, 0, applied)
+        self.assertIn("WARNING from the changes file: --force: the log does not follow", applied)
+
+    def test_ve_method_note_per_line(self):
+        self.assertIn("V3 help and guide publish no fuel equation", "\n".join(tool.ve_text("V3")))
+        v2 = "\n".join(tool.ve_text("V2"))
+        self.assertIn("V2 help publishes a fuel equation with VE as a factor and the lambda target as a divisor", v2)
+        self.assertIn("[assumed]", v2)
+        classic = "\n".join(tool.ve_text("Classic"))
+        self.assertIn("no lambda target term", classic)
+        self.assertNotIn("V3 help", classic)
+
+    def test_match_table_checks_decide(self):
+        code, out = self.run_tool("match", self.write_log(), "--client", self.client, "--project", self.other_project())
+        self.assertEqual(code, 1, out)
+        self.assertIn("ok   line", out)                         # the other checks agree ...
+        self.assertIn("NO   VE follows veTable", out)
+        self.assertIn("verdict: does NOT fit (VE matches in 0 % of samples)", out)   # ... the VE check decides
+        self.assertNotIn("partly fits", out)
+
+    def test_match_lambda_target_table(self):
+        defs = Path(self.client) / "XML/Project/version2_175.xml"
+        defs.write_text(defs.read_text(encoding="utf-8").replace("    </tables>", "      " + LAMBDA_DEF, 1),
+                        encoding="utf-8")
+        for cache in (ed._INDEX, ed._DEFS, ed._NAMES):
+            cache.clear()
+        for name, cells, ok in (("same.emub", "64 64 64 64 64 64 ", True), ("lean.emub", "55 55 55 55 55 55 ", False)):
+            p = self.dir / name
+            p.write_text(project_xml(version="2.175", rpm=7000, tables_extra=(
+                f'\n    <symbol name="lambdaTable" storage="ubyte" width="3" height="2" data="{cells}"/>')),
+                encoding="utf-8")
+            code, out = self.run_tool("match", self.write_log(name + ".emublog"), "--client", self.client,
+                                      "--project", str(p))
+            if ok:
+                self.assertIn("ok   lambdaTarget follows lambdaTable", out)
+                self.assertIn("lambdaTarget is the final target and may include corrections", out)
+                self.assertIn("verdict: fits", out)
+            else:
+                self.assertIn("NO   lambdaTarget follows lambdaTable", out)
+                self.assertIn("verdict: does NOT fit (VE matches in 100 % of samples, lambda target in 0 %)", out)
+
+    def test_info_segments_and_events_gap(self):
+        code, out = self.run_tool("info", self.write_log(), "--client", self.client, "--json")
+        segs = json.loads(out)["segments"]
+        self.assertEqual([s["frames"] for s in segs], [400, 100])
+        self.assertEqual(segs[0]["gap_after"]["source"], "taken from the tail counter [assumed]")
+        code, out = self.run_tool("events", self.write_log("e.emublog"), "--client", self.client)
+        self.assertIn("no frames from 15.96 s to 46 s (gap taken from the tail counter [assumed])", out)
+
+    def test_clipped_flat_sensor(self):
+        path = Path(self.client) / "XML/Log/version2_175.xml"
+        path.write_text(log_def().replace("    </variables>", FLAT_CHANNEL + "    </variables>", 1)
+                        .replace(LISTS, LISTS, 1), encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("oilPressure", text)
+        ed._LOGS.clear()
+        self.ld = ed.load_log_definition(path)
+        data = rows()
+        for r in data:
+            r.update({"oilPressure": 60, "canEGT1": 0, "analogIn5": 254, "lcBoostTarget": 150})
+        code, out = self.run_tool("clipped", self.write_log(data=data), "--client", self.client, "--flat-rpm", "1000",
+                                  "--flat-load", "0", "--flat-time", "5")
+        self.assertEqual(code, 1, out)
+        self.assertIn("flat: oilPressure reads 6 bar in 100 % of running samples", out)
+        self.assertIn("groups checked: Pressure, Temperature, EGT, Analog inputs, Analog inputs CAN, WBO", out)
+        self.assertNotIn("flat: canEGT1", out)                  # raw 0 = nothing received
+        self.assertNotIn("flat: lcBoostTarget", out)            # a target, not a sensor
+        self.assertIn("not listed as flat: analogIn5 4.9804 V at a 0 V / 5 V rail", out)
+        code, out = self.run_tool("clipped", self.write_log("c.emublog", data=data), "--client", self.client)
+        self.assertNotIn("flat: oilPressure", out)              # default thresholds: RPM span under 2000 here
+
+    def test_flat_candidate_by_group_and_type(self):
+        ch = ed.LogChannel
+        self.assertTrue(tool.flat_candidate(ch("oilPressure", "ubyte", "value", unit="bar", group="Pressure")))
+        self.assertTrue(tool.flat_candidate(ch("oilPressure", "ubyte", "value", unit="Bar", group="Basic")))
+        self.assertTrue(tool.flat_candidate(ch("wboLambda", "ubyte", "value", unit="λ", group="WBO")))
+        self.assertFalse(tool.flat_candidate(ch("wboVS", "ubyte", "value", unit="V", group="WBO")))
+        self.assertFalse(tool.flat_candidate(ch("RPM", "word", "value", unit="rpm", group="Basic")))
+        self.assertFalse(tool.flat_candidate(ch("Baro", "ubyte", "value", unit="kPa", group="Basic,Pressure")))
+        self.assertFalse(tool.flat_candidate(ch("oilPressureSensorStatus", "ubyte", "paramList:sensorStatus",
+                                                group="Sensors")))
+        self.assertFalse(tool.flat_candidate(ch("boostTarget", "word", "value", unit="kPa", group="Pressure")))
+
+
+class ReviewRound2Test(LogCase):
+    def test_ve_not_compared_kinds_next_to_the_verdict(self):
+        code, out = self.run_tool("ve", self.write_log(), "--client", self.client, "--project", self.project(),
+                                  "--min-samples", "5")
+        self.assertEqual(code, 0, out)
+        tail = out.rstrip().splitlines()
+        self.assertTrue(tail[-1].startswith("verdict: "), tail[-1])
+        self.assertEqual(tail[-2], "not compared: ignition, lambda target (channel, table or axes missing, or under "
+                                   "50 running samples)")
+
+    def test_ve_nothing_compared_is_not_verified(self):
+        out_json = self.dir / "ve.json"
+        args = ("--client", self.client, "--project", self.project(), "--out", str(out_json), "--min-samples", "1")
+        code, out = self.run_tool("ve", self.write_log(data=rows(40)), *args)
+        self.assertEqual(code, 1, out)
+        self.assertIn("not compared: VE, ignition, lambda target", out)
+        self.assertEqual(out.rstrip().splitlines()[-1],
+                         "verdict: NOT VERIFIED: nothing in this log could be compared with the project")
+        self.assertFalse(out_json.exists())
+        self.assertNotIn("Y (row)", out)
+        code, out = self.run_tool("ve", self.write_log("f.emublog", data=rows(40)), *args, "--force")
+        self.assertEqual(code, 1, out)
+        self.assertTrue(out_json.exists())
+        self.assertIn("verdict: NOT VERIFIED: nothing in this log could be compared with the project; under --force",
+                      out)
+
+    def test_clipped_flat_check_not_run(self):
+        data = rows()
+        for r in data:
+            r.update({"EMUState": 1, "RPM": 0})
+        code, out = self.run_tool("clipped", self.write_log(data=data), "--client", self.client)
+        self.assertIn("flat check not run: no running samples", out)
+        self.assertNotIn("no flat sensor found", out)
+
+    def test_info_short_gap_with_a_valid_tail_counter(self):
+        data = rows()
+        for i, r in enumerate(data):
+            r["_tail"] = 100 + i // 25 - (1 if i >= JUMP else 0)
+        code, out = self.run_tool("info", self.write_log(data=data), "--client", self.client, "--json")
+        gap = json.loads(out)["segments"][0]["gap_after"]["source"]
+        self.assertIn("the tail counter gives less than its 1 s resolution", gap)
+        self.assertNotIn("no valid tail counter", gap)
+
+    def test_info_one_segment_prints_no_segment_lines(self):
+        data = rows()
+        for i, r in enumerate(data):
+            r["frameStamp"], r["_tail"] = i, 100 + i // 25
+        code, out = self.run_tool("info", self.write_log(data=data), "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("1 segment(s)", out)
+        self.assertNotIn("segment 1:", out)
+        self.assertNotIn("segments (time", out)
+
+
+class EventsGapTest(LogCase):
+    def test_change_at_a_segment_start_is_marked(self):
+        data = rows()
+        for r in data[JUMP:]:
+            r["EMUState"] = 1
+        code, out = self.run_tool("events", self.write_log(data=data), "--client", self.client)
+        self.assertIn("46 s  4 RUNNING -> 1 INACTIVE (first frame after the gap; the previous value is from 15.96 s, "
+                      "so the change happened somewhere in between)", out)

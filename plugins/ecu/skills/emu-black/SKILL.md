@@ -100,19 +100,19 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 | The user wants | Do this |
 | --- | --- |
 | A base map or a new engine set up | `emublack_basemap.py list`, `rank`, `show`, `presets`; then [base-map.md](references/base-map.md), [base-map-first-start.md](references/base-map-first-start.md), `emublack_project.py pins` and `check` |
-| A project reviewed | Ask for engine, fuel, boost, coils, injectors and sensors. `info`, `check`, `pins`, then `origin` to find the base map it came from and `diff` against it: that shows what the last tuner did. Then the tables with `show`, judged for the fuel in the tank. Then [tuning-workflow-red-flags.md](references/tuning-workflow-red-flags.md) and "Flaws to look for" at the end of each subject file |
+| A project reviewed | Ask for engine, fuel, boost, coils, injectors and sensors. `info`, `check`, `pins`, then `origin` to find the base map it came from and `diff` against it: that shows what the last tuner did; report the rest as base map values. Compare what the user named (injector flow, boost, rev limit, sensors) with what the file holds. Then the tables with `show`, judged for the fuel in the tank. Then [tuning-workflow-red-flags.md](references/tuning-workflow-red-flags.md) and "Flaws to look for" at the end of each subject file |
 | A V2 project moved to V3 | [migration-v2-v3.md](references/migration-v2-v3.md), then `emublack_project.py migrate FILE.emub`, then [migration-names.md](references/migration-names.md) and [migration-names-2.md](references/migration-names-2.md). The client does the conversion; you review it: compare the V2 file with the imported V3 file setting by setting |
 | A log explained, or a fault found | `emublack_log.py info` (check what the reader assumed), `match`, `events`, `clipped`, then [log-diagnosis.md](references/log-diagnosis.md), [log-diagnosis-drivetrain.md](references/log-diagnosis-drivetrain.md) for shifts, launch, anti-lag and traction, or [log-diagnosis-start.md](references/log-diagnosis-start.md) for no start, no sync, stalls and resets |
 | To know why power was cut | `emublack_log.py events`, `decode CHANNEL VALUE` for one number; the cut source masks in [protection.md](references/protection.md) and [control-logic.md](references/control-logic.md) |
 | VE corrected from a log | [lambda-ve-correction.md](references/lambda-ve-correction.md) first: every unpublished step is [assumed]. Then `emublack_log.py ve` with the matching project |
-| New injectors, fuel or sensors fitted | [fuel.md](references/fuel.md), [sensors.md](references/sensors.md), [sensors-oxygen.md](references/sensors-oxygen.md), [shared-sensors.md](references/shared-sensors.md) |
+| New injectors, fuel or sensors fitted | [fuel.md](references/fuel.md) (ethanol on Classic: [classic-differences.md](references/classic-differences.md)), [sensors.md](references/sensors.md), [sensors-oxygen.md](references/sensors-oxygen.md), [shared-sensors.md](references/shared-sensors.md) |
 | To tune from start to finish | [tuning-workflow.md](references/tuning-workflow.md), one stage at a time |
 | To know how the ECU works | [control-logic.md](references/control-logic.md), [control-logic-conflicts.md](references/control-logic-conflicts.md), then the subject file |
 | Logging set up | [logging.md](references/logging.md), [log-channels.md](references/log-channels.md), [shared-data-master.md](references/shared-data-master.md) |
-| A dash, keypad, module, PMU, ADU or OEM bus connected | [can.md](references/can.md), [can-stream.md](references/can-stream.md), the `shared-can-*` files, [shared-pmu-adu.md](references/shared-pmu-adu.md), `emublack_can.py project`, `conflicts`, `decode`, `dbc` |
+| A dash, keypad, module, PMU, ADU or OEM bus connected | [can.md](references/can.md) (its "Bus plan" section has IDs, bit rates and clashes), `emublack_can.py plan` for a build with no project yet, [can-stream.md](references/can-stream.md), the `shared-can-*` files, [shared-pmu-adu.md](references/shared-pmu-adu.md), `emublack_can.py project`, `conflicts`, `decode`, `dbc` |
 | A sequential, paddle shift or DSG gearbox, or a controlled differential | [gearbox.md](references/gearbox.md), [gearbox-paddle.md](references/gearbox-paddle.md), [gearbox-dsg.md](references/gearbox-dsg.md) |
 | A light, pump, fan, timer or custom logic | [outputs.md](references/outputs.md), [outputs-other.md](references/outputs-other.md), [functions.md](references/functions.md). The EMU Black has no scripting language; V3 has 12 user functions, V2 and Classic have parametric outputs |
-| Wiring or pin help, a plug-in ECU or adapter | [pinouts.md](references/pinouts.md), [hardware.md](references/hardware.md), [plug-in-ecus.md](references/plug-in-ecus.md), [plug-in-interconnectors.md](references/plug-in-interconnectors.md) |
+| Wiring or pin help, a plug-in ECU or adapter | [pinouts.md](references/pinouts.md), [inputs-switches.md](references/inputs-switches.md) (a switch to ground on an analog input), [hardware.md](references/hardware.md), [plug-in-ecus.md](references/plug-in-ecus.md), [plug-in-interconnectors.md](references/plug-in-interconnectors.md) |
 | Help with the client program | [software.md](references/software.md), [software-wizards.md](references/software-wizards.md), [software-tools.md](references/software-tools.md) |
 
 Subject files: [trigger.md](references/trigger.md) ([trigger-tools.md](references/trigger-tools.md),
@@ -149,7 +149,7 @@ source. They only read files and never overwrite an input.
 | `scripts/emublack_project.py` | `info`, `show`, `explain`, `diff`, `check`, `origin`, `pins`, `apply`, `migrate` |
 | `scripts/emublack_log.py` | `info`, `channels`, `stats`, `show`, `events`, `clipped`, `ve`, `match`, `decode`, `export` |
 | `scripts/emublack_basemap.py` | `list`, `show`, `rank`, `presets` |
-| `scripts/emublack_can.py` | `project`, `conflicts`, `decode`, `dbc` |
+| `scripts/emublack_can.py` | `project`, `conflicts`, `plan`, `decode`, `dbc` |
 
 `scripts/emublack_defs.py` is the shared loader they import.
 
@@ -171,6 +171,7 @@ python scripts/emublack_log.py stats run.emublog -c RPM,MAP --where 'RPM > 3000'
 python scripts/emublack_log.py ve run.emublog --project car.emub --client DIR --out changes.json
 python scripts/emublack_log.py decode injCutSrc 8200 --version 3.061 --client DIR
 python scripts/emublack_can.py conflicts car.emub3 --client DIR
+python scripts/emublack_can.py plan --stream 0x600 --pmu --adu --keypad 0x15 --lambda-can 0x664 --dual-hbridge-ewg
 python scripts/emublack_can.py dbc -o emu.dbc --base-id 0x600 --line V3
 ```
 
@@ -194,9 +195,11 @@ texts, and `row` and `col` count from zero in file order: row 0 is the first Y a
   clean result does not mean the calibration is right. Shipped base maps carry values outside
   their own definition's limits, so a warning is not proof of an edit. It does not check CAN
   IDs: run `emublack_can.py conflicts`.
-- `migrate` compares the V2 and V3 definitions by setting name and prints, first, the stored
-  numbers that mean another option in V3. It matches by name only, writes no file and does
-  not know what the client's importer does.
+- `migrate` prints first what concerns this project: stored numbers that mean another option
+  in V3, values whose scale changed, 100-based tables that become 0-based, settings with no V3
+  counterpart. The lists about the definitions follow (`--all` for all of them). It matches
+  by name, plus the renames the migration reference confirms; it writes no file and does not
+  know what the client's importer does.
 - `pins` identifies an output by its number, not by the pin label in the option text, and
   prints both texts where the vendor's lists disagree.
 - `apply` writes the same XML form as the input, and an empty change list gives a
@@ -212,11 +215,18 @@ texts, and `row` and `col` count from zero in file order: row 0 is the first Y a
   (`.bgc`; `.bg3` and `.bgg` appear in no vendor source) are refused: no source describes the
   format, so ask for a CSV export from Data Master. Run `info` first and read what it assumed
   ([logging.md](references/logging.md)).
-- `clipped` skips channels resting at their own end stops (`--all` lists them) and marks a
-  lambda channel at its limit during a fuel cut as expected. `ve` drops cold, transient,
-  fuel-cut, trim-at-limit and clipped-load samples, prints how many each exclusion removed,
-  and ends with a verdict line.
-- `emublack_can.py decode` and `dbc` cover the standard EMU stream only. The user defined CAN
+- `match` says whether a log follows a project: VE, ignition and lambda target must agree.
+  When they do not, the project is not the one that made the log, and nothing computed from
+  the pair is offered: `ve` then prints `NOT APPLICABLE` and writes no file. Say what is
+  needed: the project that was in the ECU.
+- `clipped` skips channels resting at their own end stops (`--all` lists them), marks a
+  lambda channel at its limit during a fuel cut as expected, and reports a sensor that reads
+  one value while RPM and load vary as flat. `ve` drops cold, transient, fuel-cut,
+  trim-at-limit and clipped-load samples, prints how many each exclusion removed, and ends
+  with a verdict line.
+- `emublack_can.py plan` lists the IDs and bit rates of the devices you name and the clashes
+  between them, from the same table as `conflicts`. `decode` and `dbc` cover the standard EMU
+  stream only. The user defined CAN
   stream is stored as one block with no documented layout and is shown as bytes.
 - Without Python, read the files directly: a project is XML, and
   [project-file.md](references/project-file.md) explains every element.
@@ -243,7 +253,8 @@ Read this before advising. Details and sources are in the linked files.
 - Table data is hexadecimal with a minus sign, X running fastest. Definition `min`, `max` and
   `default` are stored values. A drop-down is bounded by its option list, not by `max`.
 - A `.emub3` can be a zip of four `.crypted` files: encrypted, unreadable, and not tied to
-  firmware newer than the client. Three of the four V3 base maps are in that form.
+  firmware newer than the client. Three of the four V3 base maps are in that form. Ask for
+  the plain project saved from the client; do not describe a file you could not read.
 - Injector type and coil type are not stored in a V3 or V2 project. A sensor wizard leaves no
   record of the sensor chosen.
 - V3 user functions are stored twice in a project; operator and channel numbers are not
@@ -252,8 +263,9 @@ Read this before advising. Details and sources are in the linked files.
 **Defaults that act** ([protection.md](references/protection.md),
 [protection-overrun.md](references/protection-overrun.md), [knock.md](references/knock.md))
 - V3 has no single rev limit. The limiter target is the lowest of five tables, all 15000 rpm
-  by default, so in a new project the only limit is RPM Limit (6000 rpm, a full fuel cut). The
-  two help pages disagree on which of the two should sit lower.
+  by default, so in a new project the only limit is RPM Limit (6000 rpm, a full fuel cut). A
+  requested limit needs the tables set, not only RPM Limit. The two help pages disagree on
+  which of the two should sit lower.
 - Rev limiter, launch, traction, anti-lag and shift cuts default to Spark.
 - Overrun is off by default in V3. V2 and Classic cut fuel on deceleration with no enable.
 - Knock inputs default to Disable and maximum knock retard to 0.
@@ -272,8 +284,11 @@ Read this before advising. Details and sources are in the linked files.
   dose comes straight from the table) and milliseconds in V2 and Classic. A V3 project older
   than 3.019 holds milliseconds.
 - V3 has no stored long term trim. Short term trim stops above 70 kPa MAP by default.
-- V3 boost targets are gauge pressure; V2 and Classic targets are absolute
-  ([boost.md](references/boost.md)).
+- V3 boost targets are gauge pressure; V2 and Classic targets are absolute. Fuel cut above
+  pressure is absolute in all three ([boost.md](references/boost.md)).
+- On Classic the lambda target table holds lambda x 100 or AFR x 10 depending on the fuel
+  strategy, and in the Basic strategies the target does not enter the fuel dose
+  ([classic-differences.md](references/classic-differences.md)).
 - The logged ignition angle excludes knock retard and per-cylinder trims
   ([ignition.md](references/ignition.md)).
 
@@ -283,6 +298,8 @@ Read this before advising. Details and sources are in the linked files.
   limiter). The same cause has another mask in another channel: Overrun is 8192 in Fuel cut
   source 1 and 512 in Spark cut source. V2 and Classic trigger errors are plain codes.
 - A wideband channel at the end of its range during a fuel cut is free air, not a mixture.
+- A log holds no firmware version and no reason for a restart. Say which definition was
+  used to read it and that the layout is fitted.
 
 **Help older than the firmware** ([control-logic-conflicts.md](references/control-logic-conflicts.md))
 - The V3 help describes launch control PID and exit settings that left the definition in

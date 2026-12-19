@@ -1477,12 +1477,29 @@ def project_files(path, what: str = "--maps") -> List[Path]:
     return out
 
 
-def defs_for(clients: Sequence[Path], project: Project) -> Tuple[Optional[Defs], List[str]]:
-    """The definition of a project's version, and notes (fallbacks and guesses)."""
+GUESS_RX = re.compile(r"^(version=\"[^\"]*\"|no version attribute) matches no definition file; by symbol names and "
+                      r"table sizes: .*?used (version\d+_\d+\.xml)")
+
+
+def brief_note(note: str) -> str:
+    """The one-line form of the 'chosen by symbol names' guess (the full text with its evidence is for
+    `info`); any other note unchanged."""
+    m = GUESS_RX.match(note)
+    if not m:
+        return note
+    return (f"{m.group(1)} matches no definition file; {m.group(2)} chosen by symbol names, a guess (names and "
+            f"scaling may be off; `info` gives the evidence)")
+
+
+def defs_for(clients: Sequence[Path], project: Project, full: bool = False) -> Tuple[Optional[Defs], List[str]]:
+    """The definition of a project's version, and notes (fallbacks and guesses). The guess by symbol
+    names is one short line unless full (info prints the whole evidence)."""
     if not clients:
         return None, ["no client folder (--client DIR or EMUBLACK_CLIENT): raw names and file values only; "
                       "display names, units, scaling, option texts and limits could not be looked up"]
     key, path, notes = pick_definition(clients, project.version, project.shape(), str(project.path))
+    if not full:
+        notes = [brief_note(n) for n in notes]
     defs = load_definition(path)
     if project.line and defs.line and project.line != defs.line:
         notes.append(f"the project looks like {project.line} (by {project.line_from}) but the definition used "
