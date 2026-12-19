@@ -17,17 +17,15 @@ Contents (read only the section you need):
 - 11. Check engine light, protection codes, alarms, logbook
 - 12. Sensor failsafe values
 - 13. Device password
-- 14. Overrun (deceleration fuel cut, pops and bangs)
-- 15. Defaults that act
-- 16. Contradictions in the vendor files
+- 14. Defaults that act
+- 15. Contradictions in the vendor files
 - V2 and Classic differences
 - Flaws to look for
 
-Shown value = raw / `divider` (+ `offset` if given); definition defaults, min and max are raw. Base map facts come
-from the one readable V3 base map, `AUDIA3_R32_BUB_FW_3_057_V1` (client and web copy identical); the other three
-(`AUDIA3_R32_BUB_FW_3_047_V1`, `Ford_Focus_ST225_MK2_FL_FW_3_066_V1`, `Lexus_is200_1GFE_3_069_V1`) are encrypted.
-Launch, rolling start, pit limiter, flat shift, ALS: [motorsport.md](motorsport.md). Gear cut:
-[gearbox.md](gearbox.md). Traction: [traction.md](traction.md). Knock: [knock.md](knock.md). Idle cuts:
+Shown value = file value / `divider`; project `offset` is not applied (the file holds the shown value); definition
+defaults, min and max are file values. Base map = `AUDIA3_R32_BUB_FW_3_057_V1`, the one readable V3 base map (the
+other three are encrypted). Launch, rolling start, pit limiter, flat shift, ALS: [motorsport.md](motorsport.md).
+Gear cut: [gearbox.md](gearbox.md). Traction: [traction.md](traction.md). Knock: [knock.md](knock.md). Idle cuts:
 [idle.md](idle.md). Boost target and limit tables: [boost.md](boost.md). Functions: [functions.md](functions.md).
 
 ## 1. Reading why power was cut
@@ -35,13 +33,11 @@ Launch, rolling start, pit limiter, flat shift, ALS: [motorsport.md](motorsport.
 Channels (log name, symbol) [logdef: fuelCut, fcProbability, sparkCutPercent, injCutSrc, injCutSrc2, sparkCutSrc,
 activeRevLimiter, revLimiterTargetSource, revLimiterTarget, canBusRevLimiterTarget, engineProtection, cel]:
 
-- Fuel Cut `fuelCut` (NO/YES); Fuel cut percent `fcProbability` and Spark cut percent `sparkCutPercent` (%, all
-  strategies together).
-- Fuel cut source 1 `injCutSrc` and Fuel cut source 2 `injCutSrc2` (log group "FC reason"); Spark cut source
-  `sparkCutSrc`.
+- Fuel Cut `fuelCut` (NO/YES); Fuel cut percent `fcProbability`, Spark cut percent `sparkCutPercent` (%, all
+  strategies); Fuel cut source 1 `injCutSrc`, 2 `injCutSrc2` (group "FC reason"); Spark cut source `sparkCutSrc`.
 - Active rev. limiter `activeRevLimiter`; Rev. limiter target source `revLimiterTargetSource`; Rev. limiter target
-  `revLimiterTarget` and Rev limiter target CAN BUS `canBusRevLimiterTarget` (RPM).
-- Engine protection code `engineProtection`; Check engine code `cel`.
+  `revLimiterTarget`, Rev limiter target CAN BUS `canBusRevLimiterTarget` (RPM); Engine protection code
+  `engineProtection`; Check engine code `cel`.
 - Overrun status `overrunStatus`, Overrun fuel corr. `overrunFuelCorrection`, Overrun tables index `overrunIdx`
   [logdef: overrunStatus, overrunFuelCorrection, overrunIdx].
 - Lambda guard status `lambdaGuardStatus`; flags F. Lambda guard `lgFuelCorrection`, I. Lambda guard
@@ -51,29 +47,31 @@ activeRevLimiter, revLimiterTargetSource, revLimiterTarget, canBusRevLimiterTarg
 
 ## 2. Cut, limiter and protection lists in the log
 
-List values as given in `XML/Log/version3_061.xml`. "Bitfield" means `bitfield="1"`; whether `value` is a bit number
-or a mask is not stated (section 16).
+Lists with `bitfield="1"` are bit masks: list value N is logged as 2^(N-1), several at once; the V3 help prints each
+channel's masks (items Fn1 to Fn12) [help: Functions#Fn1]. Below: list value=text (logged mask), checked per list.
 
-- `injCutSrc` (Fuel cut source 1, word, bitfield): 0=None; 1=TC; 2=Idle; 3=LC; 4=Rev limiter; 5=Flat shift; 6=Pit
-  limiter; 7=ALS; 8=Rolling start; 9=Gear shift; 10=Overboost; 11=Oil press. cut; 12=Stuck throttle; 13=Start / stop;
-  14=Overrun; 15=Overpressure [enum: injCutSrc].
-- `injCutSrc2` (Fuel cut source 2, word, bitfield): 0=None; 1=Per inj. cut; 2=Cycling idle; 4=Cut over RPM
-  [enum: injCutSrc2]. Help maps them: Overpressure = Fuel cut above pressure, Per inj. cut = per cylinder fuel cut of
-  the rev limiter, Cut over RPM = the RPM Limit of section 3 [help: MiscElements#log_Fuelcutsource].
-- `sparkCutSrc` (Spark cut source, word, bitfield): 0=None; 1=TC; 2=Idle; 3=LC; 4=Rev limiter; 5=Flat shift; 6=Pit
-  limiter; 7=ALS; 8=Rolling start; 9=Gear shift; 10=Overrun; 11=Cycling idle; 12=DSG [enum: sparkCutSrc].
+- `injCutSrc` (Fuel cut source 1, word): 1=TC (1); 2=Idle (2); 3=LC (4); 4=Rev limiter (8); 5=Flat shift (16); 6=Pit
+  limiter (32); 7=ALS (64); 8=Rolling start (128); 9=Gear shift (256); 10=Overboost (512); 11=Oil press. cut (1024);
+  12=Stuck throttle (2048); 13=Start / stop (4096); 14=Overrun (8192); 15=Overpressure (16384) [enum: injCutSrc].
+- `injCutSrc2` (Fuel cut source 2, word): 1=Per inj. cut (1); 2=Cycling idle (2); 4=Cut over RPM (8, not 4)
+  [enum: injCutSrc2; help: Functions#Fn1]. Help: Overpressure = Fuel cut above pressure, Per inj. cut = per cylinder
+  fuel cut of the rev limiter, Cut over RPM = RPM Limit (section 3) [help: MiscElements#log_Fuelcutsource].
+- `sparkCutSrc` (Spark cut source, word): 1=TC (1) to 9=Gear shift (256) as above; 10=Overrun (512); 11=Cycling idle
+  (1024); 12=DSG (2048) [enum: sparkCutSrc]. Overrun is 8192 in Fuel cut source 1 but 512 here.
 - `activeRevLimiter` (3 bits): 0=None; 1=Limiter 1; 2=Limiter 2; 3=RPM fuel cut; 4=Launch control; 5=Rolling start
   [enum: activeRevLimiter].
 - `revLimiterTargetSource` (4 bits): 0=None; 1=CLT; 2=IAT; 3=Oil temp; 4=Custom; 5=Ethanol content; 6=User function;
   7=CAN BUS; 8=Fuel pressure prot.; 9=Launch control; 10=Rolling start [enum: revLimiterSource].
-- `engineProtection` (ubyte, bitfield): 0=NONE; 1=CLT; 2=EGT; 3=FPRD; 4=OILTL; 5=OILTH; 6=OVEB; 7=STT; 8=OILP
-  [enum: engineProtection]. Meanings: CLT coolant temperature, EGT exhaust gas temperature, FPRD fuel pressure
-  protection active, OILTL oil temperature low, OILTH oil temperature high, OVEB overboost, STT stuck throttle
-  protection active, OILP oil pressure low [pdf: guide3 p18]. Which V3 setting raises CLT, EGT, OILTL or OILTH is not
-  documented (V3 has no CLT or oil temperature protection block; see section 4 and V2 differences).
-- `cel` (word, bitfield): 0=NONE; 1=CLT; 2=IAT; 3=MAP; 4=WBO; 5=EGT1; 6=EGT2; 7=EGT ALARM; 8=KNOCK; 9=FF SENSOR;
-  10=DBW; 11=FPR; 12=DIFF CTRL; 14=EWG; 15=OILP [enum: checkEngine]. DIFF CTRL is a differential control (oil pump)
-  error, EWG an electronic wastegate position sensor error, OILP oil pressure below 0.25 bar [pdf: guide3 p18].
+- `engineProtection` (Engine protection code, ubyte): 1=CLT (1); 2=EGT (2); 3=FPRD (4); 4=OILTL (8); 5=OILTH (16);
+  6=OVEB (32); 7=STT (64); 8=OILP (128) [enum: engineProtection; help: Functions#Fn1]. Meanings: coolant temp., exhaust
+  gas temp., fuel pressure protection active, oil temp. low, oil temp. high, overboost, stuck throttle protection
+  active, oil pressure low [pdf: guide3 p18]. Which V3 setting raises CLT, EGT, OILTL or OILTH is not documented (V3
+  has no CLT or oil temperature protection block; see section 4 and V2 differences).
+- `cel` (Check engine code, word): 1=CLT (1); 2=IAT (2); 3=MAP (4); 4=WBO (8); 5=EGT1 (16); 6=EGT2 (32); 7=EGT
+  ALARM (64); 8=KNOCK (128); 9=FF SENSOR (256); 10=DBW (512); 11=FPR (1024); 12=DIFF CTRL (2048); 14=EWG (8192);
+  15=OILP (16384) [enum: checkEngine]. The V3 log list has no 13; the help lists DSG 4096, as the V2 list does
+  [help: Functions#Fn1; enum2: checkEngine]. DIFF CTRL: differential control (oil pump) error; EWG: electronic
+  wastegate position sensor error; OILP: oil pressure below 0.25 bar [pdf: guide3 p18].
 - `overrunStatus` (4 bits): 0=Disabled; 1=Inactive - conditions not met; 2=Enter ignition ramp; 3=Active; 4=Exit
   ignition ramp; 5=Blocked by idle; 6=Blocked by ALS; 7=Blocked by blip; 8=Blocked by CC; 9=Blocked by rev match;
   10=Blocked by DBW CAN control; 11=Disabled by switch [enum: overrunStatus].
@@ -87,12 +85,13 @@ Menu Fueling / Fuel cut, no enable switch: always armed [menu: Fueling/Fuel cut]
 map 120); Fuel cut above pressure delay `fuelCutAbovePressureDelay` (ms, 0 to 5000, default 0) [def: rpmLimit,
 fuelCutAbovePressure, fuelCutAbovePressureDelay; maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
-- RPM Limit: above it all injectors are off; the last-resort limit, rev limiters of section 4 sit below it
-  [help: Fueling#Fuelcut; help: Ignition#Revlimiters]. Log: Active rev. limiter = RPM fuel cut, Fuel cut source 2 =
-  Cut over RPM [enum: activeRevLimiter, injCutSrc2]. Hysteresis or resume RPM: not documented.
-- Fuel cut above pressure: all injectors off while MAP stays above it for the delay [help: Fueling#Fuelcut]. MAP is
-  absolute kPa: the naturally aspirated Audi R32 map holds 120 [maps: AUDIA3_R32_BUB_FW_3_057_V1]. Log: Fuel cut
-  source 1 = Overpressure [enum: injCutSrc]. Resume: not documented. 400 kPa never acts with a 250 kPa sensor.
+- RPM Limit: above it all injectors are off [help: Fueling#Fuelcut]. The rev limiter help calls it the primary
+  over-rev safeguard with the rev limiters below it [help: Ignition#Revlimiters]; the fuel cut help says the opposite
+  (section 15). Log: Active rev. limiter = RPM fuel cut, Fuel cut source 2 = Cut over RPM [enum: activeRevLimiter,
+  injCutSrc2]. Hysteresis or resume RPM: not documented.
+- Fuel cut above pressure: all injectors off while MAP stays above it for the delay [help: Fueling#Fuelcut]. Absolute
+  kPa: the naturally aspirated R32 map holds 120 [maps: AUDIA3_R32_BUB_FW_3_057_V1]. Log: Overpressure in Fuel cut
+  source 1 [enum: injCutSrc]. Resume: not documented. 400 kPa never acts with a 250 kPa sensor.
 
 ## 4. Rev limiters (Rev Limiter 1 and 2, target tables)
 
@@ -100,8 +99,10 @@ Menu Ignition / Rev limiters [menu: Ignition/Rev limiters]. V3 rebuilt the limit
 faster RPM control, shared with launch control [pdf: migration p13].
 
 Target RPM. There is no single "rev limit" parameter. The target is the lowest of: CLT limit, Ethanol limit, IAT
-limit, Oil temp. limit, Custom rev limit (only when its input is set), a function with action "Set rev limiter", the
-CAN BUS target, and the fuel pressure protection limit [help: Ignition#Revlimiters; pdf: guide3 p34]. Launch control
+limit, Oil temp. limit, Custom rev limit, a function with action "Set rev limiter", the CAN BUS target, and the fuel
+pressure protection limit [help: Ignition#Revlimiters; pdf: guide3 p34]. Whether Custom rev limit counts while Custom
+rev limit input is Disable is not documented (assumed: it does not); the base map has Custom 4000 with input Disable
+and CLT 5000, so a log of Rev. limiter target on that map settles it. Launch control
 and Rolling start drive the same mechanism with their own parameters while active [help: Ignition#Revlimiters].
 
 | Table | Variable | X axis (bins, default) | Default RPM | Base map |
@@ -112,9 +113,9 @@ and Rolling start drive the same mechanism with their own parameters while activ
 | Oil temp. limit | `revLimiterOILTarget` (5) | Oil temp. °C: 0, 60, 90, 120, 150 | 15000 | 15000 |
 | Custom rev limit | `revLimiterCustomTarget` (10) | Pos 0 to 9 (`tcAdjustBins`) | 15000 | 4000 (input Disable) |
 
-Cell range 2000 to 16000 RPM [def: revLimiterCLTTarget, revLimiterCLTTargetBins, revLimiterEthTarget,
-revLimiterIATTarget, revLimiterIATTargetBins, revLimiterOILTarget, revLimiterOILTargetBins, revLimiterCustomTarget;
-maps: AUDIA3_R32_BUB_FW_3_057_V1]. Bin values are the definition defaults, decoded from hex.
+Cells 2000 to 16000 RPM; bins are definition defaults (hex) [def: revLimiterCLTTarget, revLimiterCLTTargetBins,
+revLimiterEthTarget, revLimiterIATTargetBins, revLimiterOILTargetBins, revLimiterCustomTarget;
+maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
 General [menu: Ignition/Rev limiters/General]:
 
@@ -146,15 +147,17 @@ enum: revLimiterCutType; maps: AUDIA3_R32_BUB_FW_3_057_V1]
 - Cut type Spark: percentage spark cut; Fuel: percentage injector cut [help: Ignition#Revlimiters/RevLimiter1].
 - Max throttle position is greyed out unless Override DBW position is on [menu: Ignition/Rev limiters/Rev Limiter 1].
   Its variable name says Min but the display name and help say maximum opening [def: revLimit1MinThrottlePos].
-- Hidden: `revLimit1CutPercent` and `revLimit2CutPercent` (%, default 90) exist in the definition but in no menu; the
-  base map holds 100 [def: revLimit1CutPercent; maps: AUDIA3_R32_BUB_FW_3_057_V1]. Effect not documented.
+- Hidden: `revLimit1CutPercent` and `revLimit2CutPercent` (%, default 90) are in no 3_061 menu; 3.057 showed Cut
+  percent under Rev Limiter 2 only. Base map: 100 (L1) / 80 (L2) [def: revLimit1CutPercent, revLimit2CutPercent;
+  maps: AUDIA3_R32_BUB_FW_3_057_V1]. Effect in 3.061 not documented.
 - Log: Active rev. limiter, Rev. limiter target source, cut source Rev limiter (fuel or spark), Per inj. cut in Fuel
   cut source 2 for per cylinder cut [enum: activeRevLimiter, revLimiterSource, injCutSrc, injCutSrc2, sparkCutSrc].
   The ignition retard sets I.Rev limiter correction, `ignSRLCorr` [logdef: ignSRLCorr].
 
 ## 5. Overboost protection
 
-Menu Boost / Overboost protection, new in V3 [menu: Boost/Overboost protection; pdf: migration p11]. Enable
+Menu Boost / Overboost protection [menu: Boost/Overboost protection]; the migration guide presents it as new
+[pdf: migration p11], but V2 2.175 already has it (V2 differences). Enable
 `boostCutEnable` (default 0), Overboost limit `boostCutOverboostLimit` (kPa, 0 to 255, default 20), Overboost duration
 `boostCutOverboostDuration` (ms, 0 to 5000, default 200), Fuel cut duration `boostCutOverboostCutTime` (ms, 0 to 2000,
 default 200); base map: off, defaults [def: boostCutEnable, boostCutOverboostLimit, boostCutOverboostDuration,
@@ -183,7 +186,7 @@ lgIgnitionRetard, lgBoostCorr]:
 - Actions: Fuel correction `lgFuelCorrection0Based` (%, 0 to 100 added fuel; 0), Ignition retard `lgIgnitionRetard`
   (°, divider 2, 0 to 10; 0), Boost target correciton `lgBoostCorr` (%, -100 to 0; 0).
 - With all three actions at 0 the guard only detects and logs. How it leaves Active: not documented. Base map: off,
-  defaults [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+  defaults except the three hold-offs at 200 ms [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
 ## 7. Oil pressure cut and start interlock
 
@@ -255,17 +258,15 @@ Menu Engine protection / Check engine light [menu: Engine protection/Check engin
 - Check engine light output `checkEngineLightOutput` (list `auxOutputsIgnitionCanDash`): 0=None; Aux 1..6; Injector
   1..6; HBRIDGE1 A/B; HBRIDGE2 A/B; Ignition output 1..6; 99=CAN-Bus; default None, and the report boxes stay greyed
   until an output is chosen [enum: auxOutputsIgnitionCanDash; menu: Engine protection/Check engine light].
-- Invert output; report boxes, all default 0: `failReportWBO`, `failReportIAT`, `failReportCLT`, `failReportMAP`,
-  `failReportEGT1`, `failReportEGT2`, `failReportEGTAlarm`, `failReportKnocking`, `failReportFFSensor`,
-  `failReportDBW`, `failReportFPR` [def: failReportWBO, failReportFPR].
+- Invert output; 11 report boxes `failReport*` (WBO, IAT, CLT, MAP, EGT1, EGT2, EGTAlarm, Knocking, FFSensor, DBW,
+  FPR), all default 0 [def: failReportWBO, failReportFPR].
 - Vehicle CAN stream: choose CAN-Bus and tick the codes; the stream shows the lamp on whenever the engine is stopped
   [help: Engineprotection#Checkenginelight]. A function with action "Set check engine" also lights it (User fn check
   engine flag) [pdf: guide3 p34; logdef: userFnCheckEngineFlag]. Codes: section 2 [pdf: guide3 p18].
 
-Client alarms are display only (Channel Properties, Alarm tab, Greater or Lower than a value; shown in the toolbar and
-Tune Display) [pdf: guide3 p50, p72]; the log definition ships some, for example EGT 1 and 2 above 950 °C
-[logdef: Egt1, Egt2]. Logbook (Tools, in ECU flash): max RPM, MAP, CLT, IAT, EGT, VSS, full throttle time, error
-codes since reset, watchdog resets, WBO cal, last make permanent [pdf: guide3 p70]. Read it first after a failure.
+Client alarms are display only (Channel Properties, Alarm tab) [pdf: guide3 p50, p72]; shipped: EGT 1 and 2 above
+950 °C [logdef: Egt1, Egt2]. Logbook (Tools, ECU flash): max RPM, MAP, CLT, IAT, EGT, VSS, full throttle time, error
+codes since reset, watchdog resets, WBO cal, last make permanent [pdf: guide3 p70].
 
 ## 12. Sensor failsafe values
 
@@ -277,159 +278,105 @@ temperature failsafes, TPS/PPS valid voltage windows and the status channels: [s
 
 ## 13. Device password
 
-V3 has no password parameter in the project: Tools / Device password locks the ECU, shown by a padlock in the status
-bar. After an ECU restart the password is needed to connect; the client keeps it for the session. While locked, Quick
-save during Make permanent is off. On connect to a locked ECU: Quit, Enter password, Load package (encrypted
-calibration package; not yet available), Restore to default (erases all data and the password) [pdf: guide3 p42].
-A lost password cannot be recovered; only a factory reset helps [pdf: migration p6].
+No project parameter in V3: Tools / Device password locks the ECU (padlock in the status bar); needed after each ECU
+restart, kept by the client for the session; Quick save during Make permanent is off while locked. On connect: Quit,
+Enter password, Load package (not yet available), Restore to default (erases all data and the password)
+[pdf: guide3 p42]. A lost password cannot be recovered; only a factory reset helps [pdf: migration p6].
 
-## 14. Overrun (deceleration fuel cut, pops and bangs)
+Moved to [protection-overrun.md](protection-overrun.md): Overrun (deceleration fuel cut, pops and bangs).
 
-Menu Overrun [menu: Overrun]. Two table sets (index 1 and 2), switched by Tables switching / Switch Overrun tables
-`tblsOverrun` [help: Overrun#Overrun; def: tblsOverrun]. The V3 strategy is new: torque ramp before the cut, or an
-aggressive setup [pdf: migration p11].
+## 14. Defaults that act
 
-Parameters [menu: Overrun/Parameters]:
+Definition defaults of a new V3 project. Acting: RPM Limit 6000 rpm (full fuel cut); Fuel cut above pressure 400 kPa,
+0 ms delay. All five limiter tables 15000 RPM, above RPM Limit: no rev limiter acts until a table, function or CAN
+target is lowered; both limiters Cut type Spark [def: rpmLimit, fuelCutAbovePressure, fuelCutAbovePressureDelay,
+revLimiterCLTTarget, revLimiterEthTarget, revLimiterIATTarget, revLimiterOILTarget, revLimiterCustomTarget,
+revLimit1CutType, revLimit2CutType].
 
-| Display name | Variable | Unit, range (shown) | Default | Base map |
-| --- | --- | --- | --- | --- |
-| Enable | `overrunEnable` | bool | 0 | 1 |
-| Active when PPS below | `overrunPPSOn` | %, 0 to 100 (divider 10) | 2.0 | 2.0 |
-| Inactive when PPS above | `overrunPPSOff` | %, 0 to 100 (divider 10) | 3.0 | 3.0 |
-| Active when RPM above | `overrunRPMActive` | RPM, 600 to 10000 | 2200 | 2500 |
-| Inactive when RPM below | `overrunRPMInactive` | RPM, 600 to 10000 | 2000 | 1800 |
-| Ignition enter rate | `overrunIgnEnterRate` | °/cycle, 0.5 to 50 (divider 2) | 4 | 50 |
-| Ignition exit rate | `overrunIgnExitRate` | °/cycle, 0.5 to 50 (divider 2) | 4 | 2 |
-| Exit fuel enrichment (trailing space) | `overrunExitEnrich` | %, 0 to 250 | 30 | 30 |
-| Exit fuel enrich. decay rate | `overrunExitDecayRate` | %/cycle, 1 to 100 | 20 | 10 |
-| Override DBW | `overrunDBWOverride` | bool | 0 | 0 |
-| Disable switch | `overrunDisableSwitch` | switch list | 0 = None | None |
-
-[def: overrunEnable, overrunPPSOn, overrunPPSOff, overrunRPMActive, overrunRPMInactive, overrunIgnEnterRate,
-overrunIgnExitRate, overrunExitEnrich, overrunExitDecayRate, overrunDBWOverride, overrunDisableSwitch;
-maps: AUDIA3_R32_BUB_FW_3_057_V1]
-
-Tables, 8 cells each, X axis `overrunRPMBins` (Engine RPM, default 1000 to 8000 in 1000 steps; base map 1000 to 6000):
-
-| Table (set 1 / set 2) | Variable | Unit, range | Default | Base map set 1 |
-| --- | --- | --- | --- | --- |
-| Ignition angle 1 / 2 | `overrunIgnition` / `overrunIgnition2` | °BTDC, -30 to 30 (divider 2) | 0 | 7 in every cell |
-| Fuel corr. 1 / 2 | `overrunFuel` / `overrunFuel2` | %, -100 to 150 (offset -100) | -100 | 0, -60, -80, then -100 |
-| Spark cut 1 / 2 | `overrunSparkCut` / `overrunSparkCut2` | %, 0 to 100 | 0 | 0 |
-| DBW override 1 / 2 | `overrunDBW` / `overrunDBW2` | %, 0 to 25 (divider 10) | 5.0 | 10, 17, 22.1, then 25 |
-
-[def: overrunRPMBins, overrunIgnition, overrunFuel, overrunSparkCut, overrunDBW; maps: AUDIA3_R32_BUB_FW_3_057_V1].
-Base map set 2: fuel -100 everywhere, ignition 0, DBW 5.0 % [maps: AUDIA3_R32_BUB_FW_3_057_V1].
-
-States and sequence [help: Overrun#Overrun]:
-
-- Entry: PPS below Active when PPS below and RPM above Active when RPM above. On a cable throttle PPS equals TPS
-  [help: Overrun#Parameters]. The block has no entry delay parameter [menu: Overrun/Parameters].
-- Enter ignition ramp: timing moves to the Ignition angle table at Ignition enter rate; fuel still from VE, no fuel
-  correction; DBW from the override table if Override DBW is on.
-- Active: timing from Ignition angle; fuel times (1 + Fuel corr.): -100 % is a full cut, 0 % no change, 100 % double;
-  spark cut from Spark cut (percentage of ignition events) [help: Overrun#Fuelcorr_1, Overrun#Sparkcut1].
-- Exit (PPS above Inactive when PPS above, or RPM below Inactive when RPM below): Exit ignition ramp, timing returns at
-  Ignition exit rate, fuel correction replaced by Exit fuel enrichment that decays by Exit fuel enrich. decay rate per
-  engine cycle [help: Overrun#Parameters].
-- Blocked: idle, ALS, blip, cruise control, rev matching or DBW CAN control take precedence (statuses 5 to 10);
-  Disable switch gives status 11 [enum: overrunStatus]. 3.060 fixed a spark cut fault when overrun was blocked by
-  blip [pdf: changelog3 p1].
-- Log: Fuel cut source 1 = Overrun, Spark cut source = Overrun, DBW target source = Overrun [enum: injCutSrc,
-  sparkCutSrc, dbwTargetSource]. Blip and rev matching: [gearbox.md](gearbox.md).
-
-## 15. Defaults that act
-
-New V3 project (definition defaults):
-
-- Acting: RPM Limit 6000 rpm (full fuel cut); Fuel cut above pressure 400 kPa, 0 ms delay [def: rpmLimit,
-  fuelCutAbovePressure, fuelCutAbovePressureDelay].
-- Rev limiter tables 15000 RPM, above RPM Limit: no rev limiter acts until a table, function or CAN target is lowered;
-  both limiters default to Cut type Spark [def: revLimiterCLTTarget, revLimit1CutType, revLimit2CutType].
 - Off: overrun (no deceleration fuel cut at all), lambda guard, overboost, oil pressure cut, oil pressure start
   interlock (0 bar), fuel pressure protection and its rev limit, stuck throttle, EGT alarm, CEL output and all report
   boxes, CAN rev limit [def: overrunEnable, lgEnable, boostCutEnable, oilPressureCutEnable,
   minOilPressureToDeliverFuel, fprFailSafeEnable, fprLimitRPM, stEnable, egtAlarmType, checkEngineLightOutput,
   revLimitCanBusControlCondition].
-- Armed values once enabled: oil cut 0.5 bar at all RPM; overrun Fuel corr. -100 % (full cut above 2200 RPM);
-  overboost 20 kPa over target for 200 ms [def: oilPressureCutTbl, overrunFuel, boostCutOverboostLimit].
+- Armed once enabled: oil cut 0.5 bar at all RPM; overrun Fuel corr. -100 % (full cut above 2200 RPM); overboost 20
+  kPa over target for 200 ms [def: oilPressureCutTbl, overrunFuel, boostCutOverboostLimit].
 
-Readable V3 base map: RPM Limit 6600, Fuel cut above pressure 120 kPa, CLT limit 5000 RPM at every temperature (so
-the limiter target is 5000), both limiters Fuel, overrun on, sections 5 to 11 off [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+Base map: RPM Limit 6600, Fuel cut above pressure 120 kPa, CLT limit 5000 RPM at every temperature (target 5000,
+or 4000 if Custom counts: section 4), both limiters Fuel, overrun on, sections 5 to 11 off
+[maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
-## 16. Contradictions in the vendor files
+## 15. Contradictions in the vendor files
 
-- Help item "FC reason" lists V2 per-reason channels [help: MiscElements#log_FCreason]; the V3 log has only Fuel cut
-  source 1 and 2 in group FC reason [logdef: injCutSrc, injCutSrc2]. Use section 2.
+- Help item "FC reason" lists 15 reasons in the V2 style of one channel per reason [help: MiscElements#log_FCreason];
+  the V3 log has only Fuel cut source 1 and 2 in group FC reason [logdef: injCutSrc, injCutSrc2]. Use section 2.
 - Help swaps the texts of Spark cut percent and Fuel cut percent [help: Ignition#Revlimiters/logGroup_Revlimiters];
   the log definition puts `sparkCutPercent` under Ignition, `fcProbability` under Fueling [logdef: sparkCutPercent].
-- Help lists target sources up to Fuel pressure prot. and limiters up to RPM Fuel cut; the log definition adds Launch
-  control and Rolling start to both [enum: revLimiterSource, activeRevLimiter]. Overrun help blames rev matching for
-  "Blocked by DBW CAN control" and misses 11 "Disabled by switch"; Lambda guard help misses 3 "Not active"
-  [help: Overrun#Overrun; enum: overrunStatus, lambdaGuardStatus].
-- Bitfield values: `injCutSrc` 1 to 15 in a word (bit numbers?), `injCutSrc2` 1, 2, 4 (masks?), `engineProtection`
-  1 to 8 in a ubyte (bit 8 does not fit) [enum: injCutSrc, injCutSrc2, engineProtection]. Verify on a known cut.
+- Help item logGroup_Revlimiters lists target sources only up to Fuel pressure prot., and Ignition#Revlimiters lists
+  active limiters only up to RPM Fuel cut; the log definition and MiscElements#log_Revlimiters add Launch control and
+  Rolling start to both [enum: revLimiterSource, activeRevLimiter; help: MiscElements#log_Revlimiters]. Overrun help
+  blames rev matching for "Blocked by DBW CAN control" and misses 11 "Disabled by switch"; Lambda guard help misses 3
+  "Not active" [help: Overrun#Overrun, Fueling#Lambdaguard; enum: overrunStatus, lambdaGuardStatus].
+- Bit-field list values are bit numbers, not masks, so the raw log value differs from the list value: Cut over RPM
+  (list 4) logs 8, OILP logs 128 (protection code) or 16384 (CEL) (section 2) [help: Functions#Fn1]. The V3 log CEL
+  list lacks DSG (13), which the help prints as 4096 [enum: checkEngine].
 - `revLimit1CutType` max 11 for three options; `customRevLimitInput` unit % and min 20 [def: revLimit1CutType,
   customRevLimitInput]. No known effect.
-- Fuel cut help puts RPM Limit below the rev limiter [help: Fueling#Fuelcut]; rev limiter help puts the limiters below
-  RPM Limit [help: Ignition#Revlimiters]. The second fits the design (RPM Limit = full cut).
+- Fuel cut help says RPM Limit should be below the rev limiter [help: Fueling#Fuelcut]; rev limiter help says the
+  limiters should be below RPM Limit [help: Ignition#Revlimiters]. Not settled by the vendor; the second matches RPM
+  Limit being a full injector cut and the base map (RPM Limit 6600 over a 5000 target).
 
 ## V2 and Classic differences
 
-- Rev limiting: V2 and Classic have one Ignition / Soft Rev Limiter: Enable soft rev limiter `enableSoftRevLimiter`
-  (0), Rev limit `revLimit` (5000), Control range `controlRange`, Cut type `softRevLimiterCutType` (0=Spark; 1=Fuel),
-  Spark cut percent `softLimiterCurSparkPercent` (90), Ignition retard `softLimiterIgnRetard` [def2:
+- Rev limiting: V2 and Classic have one Ignition / Soft Rev Limiter: `enableSoftRevLimiter` (0), Rev limit `revLimit`
+  (5000), Control range, Cut type (0=Spark; 1=Fuel), Spark cut percent (90), Ignition retard [def2:
   enableSoftRevLimiter, revLimit, softRevLimiterCutType; enum2: cutType; def1: enableSoftRevLimiter; enum1: cutType;
-  help2: ignition_softrevlimiter.html]. No target tables, no Per cylinder fuel cut. Classic RPM maxima are 18000
-  [def1: rpmLimit, revLimit]. Migration: [migration-v2-v3.md](migration-v2-v3.md).
-- Per inj. fuel cut (Fueling): Injector 1..8 cut off RPM (default 20000), Hysteresis 50 rpm, V2 and Classic only
-  [def2: enablePerInjectorFuelCut, injCutHysteresis; def1: enablePerInjectorFuelCut].
+  help2: ignition_softrevlimiter.html]. No target tables, no Per cylinder fuel cut. Classic RPM maxima 18000 [def1:
+  rpmLimit, revLimit]. Migration: [migration-v2-v3.md](migration-v2-v3.md).
+- Per inj. fuel cut (Fueling), V2 and Classic only: Injector 1..8 cut off RPM (default 20000), Hysteresis 50 rpm
+  [def2: enablePerInjectorFuelCut, inj1RPMFuelcut, injCutHysteresis; def1: enablePerInjectorFuelCut].
 - Fuel cut above pressure delay: V2 and Classic divider 2, raw max 2000 (0 to 1000 ms); V3 divider 1, 0 to 5000 ms
   [def2: fuelCutAbovePressureDelay; def1: fuelCutAbovePressureDelay].
-- Overrun: no Overrun item. Decel cut is in Fueling / Fuel cut without an enable: Fuel cut under pressure
-  `fuelCutUnderPressure` (kPa, 15), Fuel cut TPS limit `fuelCutTPSLimit` (3 %), Fuel cut above RPM `fuelCutAboveRPM`
-  (2300), Fuel resume below RPM `fuelResumeBelow` (2000), Inc. cut RPM when afterstart, Overrun fuel cut decay rate
-  (100 % = full cut in one revolution), Overrun resume enrichment, Resume enrichment decay rate, Disable spark when
-  overrun fuel cut, Use PPS instead of TPS [def2: fuelCutUnderPressure, fuelCutTPSLimit, fuelCutAboveRPM,
-  fuelResumeBelow, overrunCutRate, disableSparkDuringDecceleration; def1: fuelCutUnderPressure; help2:
+- Overrun: no Overrun item. Decel cut is in Fueling / Fuel cut, no enable: Fuel cut under pressure (kPa, 15), Fuel
+  cut TPS limit (3 %), Fuel cut above RPM (2300), Fuel resume below RPM (2000), Overrun fuel cut decay rate (100 % =
+  full cut in one revolution), resume enrichment, Disable spark when overrun fuel cut [def2: fuelCutUnderPressure,
+  fuelCutTPSLimit, fuelCutAboveRPM, fuelResumeBelow, overrunCutRate; def1: fuelCutUnderPressure; help2:
   Fuelling_Fuelcut.html]. A fresh V2 or Classic project cuts fuel on decel; a fresh V3 project does not.
 - Temperature protection: V2 Engine protection / CLT protection and Oil temp. protection, each a high and a low
   temperature switch replacing the fuel cut limit and the soft limiter RPM (105 / 30 °C, 6000 / 5700 RPM, all off)
   [def2: enableHighCLTProtection, highCLTSRevLimiter, enableHighOilTempProtection; help2:
   Engineprotection_CLTprotection.html]. Classic: CLT only, Other / Engine protection [def1: enableHighCLTProtection;
   help1: other_engineProtection.html]. V3 uses the CLT and Oil temp. limit tables instead.
-- Lambda guard: V2 delays 50 to 255 ms (200); Fuel correction `lgFuelCorrection` 100 to 150 % (100 = none); WG DC
-  scale `lgWGDCScale` and DBW pos scale `lgDBWPosScale` instead of a boost target correction [def2: lgGearCutDelay,
-  lgFuelCorrection, lgWGDCScale, lgDBWPosScale; help2: Fuelling_LambdaGuard.html]. Classic: no lambda guard.
-- FPRD Failsafe (V2 Engine protection, Classic Sensors setup): Minimum FPR delta `fprMinDelta` (250 kPa) and Maximum
-  FPR delta `fprMaxDelta` (350 kPa), a valid window for fuel pressure minus MAP [def2: fprMinDelta, fprMaxDelta;
-  def1: fprMinDelta; help2: Engineprotection_FPRDFailsafe.html].
+- Lambda guard: V2 delays 50 to 255 ms (200); Fuel correction 100 to 150 % (100 = none); WG DC scale and DBW pos
+  scale instead of a boost target correction [def2: lgGearCutDelay, lgFuelCorrection, lgWGDCScale, lgDBWPosScale;
+  help2: Fuelling_LambdaGuard.html]. Classic: none.
+- FPRD Failsafe (V2 Engine protection, Classic Sensors setup): a valid window for fuel pressure minus MAP, 250 to 350
+  kPa by default [def2: fprMinDelta, fprMaxDelta; def1: fprMinDelta; help2: Engineprotection_FPRDFailsafe.html].
 - Overboost: V2 under Engine protection, same variables and defaults [def2: boostCutEnable]. Classic: none.
-- Oil pressure cut: Classic (Other / Oil press. cut) lacks Disable when the sensor fails [def2:
-  oilPressCutDisableWhenOilpSensorFails; help1: Other_Oilpress_cut.html]. Neither has Minimum oil pressure to start.
-- Stuck throttle: V2 and Classic add Brake switch src `stBrakeSwitch` and Throttle position `stThrottleSrc` (0=Use
-  pedal postion; 1=Use throttle plate position) [def2: stBrakeSwitch, stThrottleSrc; enum2: stuckthrottleTPS].
+- Oil pressure cut: Classic (Other / Oil press. cut) lacks Disable when the sensor fails; neither has Minimum oil
+  pressure to start [def2: oilPressCutDisableWhenOilpSensorFails; help1: Other_Oilpress_cut.html].
+- Stuck throttle: V2 and Classic add Brake switch src and Throttle position (0=Use pedal postion; 1=Use throttle
+  plate position) [def2: stBrakeSwitch, stThrottleSrc; def1: stBrakeSwitch; enum2: stuckthrottleTPS].
 - EGT alarm: texts "EGT Channel #1" etc.; Classic has no option 4 and no ALS LC temperature [enum2: egtAlarmType;
   enum1: egtAlarmType]. Failsafe values: V2 Engine protection / Failsafe, Classic Sensors setup / Failsafe
   [def2: failSafeCLTValue; def1: failSafeCLTValue].
 - Password is a project parameter (V2 Other / Password protection, Classic Other / Protection): `passwdEnabled`,
   Copyrights, Contact info, `password`, Enable log when protected, Logging level when protected (0=Log all; 1=Log
-  limited, hides ignition, injection, lambda target, cam and VE channels) [def2: passwdEnabled, password,
+  limited: no ignition, injector, AFR or lambda target, cam or VE channels) [def2: passwdEnabled, password,
   loggingLevel; help1: other_protection.html].
 - Log: V2 has one YES/NO channel per fuel cut reason in group FC reason (`fcrRevLimiter`, `fcrOverrun`, `fcrCLTProt`,
   `fcrOilProt`, `fcrOilTemp`, `fcrOverboost`, `fcrOverPressure`, `fcrPerInj` and others) and the same
   `engineProtection` list; its `checkEngine` adds 13=DSG [logdef2: fcrRevLimiter, engineProtection; enum2:
   checkEngine]. Classic: no FC reason channels, no protection code, CEL list ends at 11=FPR [enum1: checkEngine].
-- Base maps (6 V2, 25 Classic): RPM Limit 4000 to 9200; Fuel cut above pressure 110 to 120 kPa on naturally aspirated
-  maps, up to 400 elsewhere; soft limiter on in 2 V2 and 9 Classic maps; lambda guard on in `Opel_Astra_OPC_Z20LEH`
-  and `Subaru_Impreza_STI_EJ20_(4_triggers)`; oil pressure cut on only in `Nissan S13 CA18DET` [maps: GM_LS3_idle_only,
-  Honda_Civic_K20A2, Opel_Astra_OPC_Z20LEH, Nissan S13 CA18DET].
+- Base maps (6 V2, 25 Classic): RPM Limit 4000 to 9200; Fuel cut above pressure 110 to 400 kPa, not tied to aspiration
+  (110 to 120 on three naturally aspirated maps, 400 on `Honda S2000 F20C`); soft limiter on in 2 V2 and 9 Classic
+  maps; lambda guard on in `Opel_Astra_OPC_Z20LEH` and `Subaru_Impreza_STI_EJ20_(4_triggers)`; oil pressure cut on
+  only in `Nissan S13 CA18DET` [maps: GM_LS3_idle_only, Honda S2000 F20C, Opel_Astra_OPC_Z20LEH, Nissan S13 CA18DET].
 
 ## Flaws to look for
 
 - RPM Limit at or below the lowest rev limiter target: every hit is a full fuel cut (Active rev. limiter = RPM fuel
-  cut). All tables at 15000 with no function or CAN target: no rev limiter at all (sections 3, 4, 15).
-- CLT limit flat (base map: 5000 RPM at every temperature): the engine never revs past it hot (section 4).
+  cut). All tables at 15000 with no function or CAN target: no rev limiter at all (sections 3, 4, 14).
+- CLT limit flat (base map: 5000 RPM at every temperature): a fixed 5000 RPM cap at any temperature (section 4).
 - Cut type left at default Spark after migrating a V2 map that used Fuel (section 4, V2 differences).
 - Override DBW position on with Max throttle position 0: throttle shuts in the control range (section 4).
 - Fuel cut above pressure at 400 kPa with a 400 kPa sensor, or below peak boost (absolute): no overpressure
@@ -441,9 +388,10 @@ the limiter target is 5000), both limiters Fuel, overrun on, sections 5 to 11 of
 - Overboost on without boost control: the target-relative limit means nothing (section 5).
 - Stuck throttle on with no brake pedal input: never triggers (section 9).
 - CEL output None: report boxes greyed, nothing shown (section 11).
-- Overrun off after V2 to V3 migration: V2 cut fuel on decel without an enable, V3 does not (section 14).
-- Overrun RPM on at or below RPM off, or PPS on above PPS off: no hysteresis, status flips (section 14).
+- Overrun off after V2 to V3 migration: V2 cut fuel on decel without an enable, V3 does not ([protection-overrun.md](protection-overrun.md) section 1).
+- Overrun RPM on at or below RPM off, or PPS on above PPS off: no hysteresis, status flips ([protection-overrun.md](protection-overrun.md) section 1).
 - Overrun Fuel corr. above -100 % with a strongly retarded Ignition angle in the set in use: the pops-and-bangs setup
-  [help: Overrun#Ignitionangle1] on every lift. Check `overrunIdx` (section 14).
-- Exit fuel enrichment 0: lean tip-in after decel; check lambda after Overrun status 4 (section 14).
-- CEL or protection bits decoded with the wrong bit convention (section 16).
+  [help: Overrun#Ignitionangle1] on every lift. Check `overrunIdx` ([protection-overrun.md](protection-overrun.md) section 1).
+- Exit fuel enrichment 0: lean tip-in after decel; check lambda after Overrun status 4 ([protection-overrun.md](protection-overrun.md) section 1).
+- A raw cut, CEL or protection value read as a list value instead of a mask: 8 in Fuel cut source 2 is Cut over RPM,
+  not a fourth option; 128 in Engine protection code is OILP (section 2).

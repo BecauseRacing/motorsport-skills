@@ -82,7 +82,7 @@ Document version 2.0, 09 Dec 2025, EMU Classic firmware 1.1, 19 pages, for RB20D
   pump relay 18; 2A `G3` tacho 7; 2B `G11` ATTESA 4WD 56 (R34); WBO heater `G19` 115; WBO Vs `B5` 29; CLT `B4` 28;
   IAT `B21` 27 (RB26: 36); TPS `B12` 38; KS #1 `B2` 23 (knock 1-3); KS #2 `B10` 24 (knock 4-6); +5 V `B23` 48; VSS `B14` 53;
   primary `B7` 42 (R34: 41); CAM #1 `B15` 41 (R34: 42); Analog #1 `B20` 46 A/C switch; Analog #2 `B3` 104 FPCM voltage control
-  (RB26 R32/R33) [pdf: pnp-nissan76 p15-17]. The R34 column swaps primary and cam pins.
+  (RB25, RB26 R32/R33 and R34; empty for RB20DET) [pdf: pnp-nissan76 p15-17]. The R34 column swaps primary and cam pins.
 - S14 SR20DET table (same document): ignition `G8` 1, `G16` 12, `B8` 2, `G1` 11; injectors 101, 105 (radiator fan high),
   103, 114 (radiator fan low), `G14` 110, `G22` 112; AUX2 113 VTC; AUX3 25 boost; AUX4 9 A/C; AUX5 4 AAC; AUX6 16 ECCS; MIL
   32; fuel pump relay 18; tacho 7; WBO heater 115; KS #1 23 (knock 1-2), KS #2 24 (knock 3-4); trigger 42, cam 41
@@ -119,7 +119,8 @@ not say 64 pin; the catalogue lists a 64 pin connector for S13/S14/S15 [pdf: cat
   heater `G19` 111 NBO heater (jumper); WBO Vs `B5` 19 NBO signal; CLT `B4` 18; IAT `B21` external; TPS `B12` 20; KS #1 `B2` 27; +5 V
   `B23` 37; VSS `B14` 32; primary `B7` 30 "1 degree" (jumper); CAM `B15` 31 "180 degree" (jumper); Analog #1 `B20` 41 A/C switch
   (jumper); Analog #2 `B3` 43 power steering valve [pdf: pnp-sr20 p11-12].
-- Free: ignition 5, 6, AUX2, AUX5, EGT 1/2, CAM #2, stepper 2B, Analog #3, #4 [pdf: pnp-sr20 p12].
+- Free: ignition 5, 6, AUX2, AUX5, EGT 1/2, CAM #2, stepper 2B, Analog #3, #4 [pdf: pnp-sr20 p12]; the list prints `B2` for EGT 1,
+  which is KS #1 in the same table (EGT 1 is `B1` in the pinouts).
 - Output assignment the base config makes: Aux 1 Other/Check Engine; Aux 3 Boost/Solenoid output; Aux 4 Outputs/Tacho; Aux 6
   Outputs/Fuel Pump; Injector 1 to 4 Injector; Injector 5 Idle/idle PWM; Injector 6 VVT/VTEC output; Stepper 1A Outputs/AC fan
   output; Stepper 1B Outputs/Fuel Pump; Stepper 2A Outputs/AC clutch; ignition 1 to 4 Ignition event [pdf: pnp-sr20 p13].
@@ -137,7 +138,7 @@ Document "P&P adapter 3S-GTE", 12 pages; fits ST185, ST205, SW20 II and SW20 (II
   Step 2 of the manual says "DIP switch jumpers must be upward".
 - Six wires for ignition, four for grounds; unused slots stay empty [pdf: pnp-3sgte p5].
 - Pinout (EMU, ECU pin): ground `B17` 26 (E1); power ground `B24` 1 (E01), `G17` 14 (E02); +12 V `G18` 64 (+B EFI main relay);
-  sensor ground `B18` 42, 23; ignition `G8` 20 (IGT, one coil output: distributor ignition); injectors `G7` 2, `G15` 3, `G23` 15,
+  sensor ground `B18` 42, 23; ignition `G8` 20 (IGT, one coil output; the Classic map uses `sparkDistribution` Distributor); injectors `G7` 2, `G15` 3, `G23` 15,
   `G6` 16; stepper 1A `G2` 62 FC circuit opening relay; stepper 2A `G3` 35 fuel pump relay (FPR); stepper 1B `G10` 18 intercooler
   water pump relay (ST205, ST185 CS); AUX5 `G12` 49 check engine light; AUX1 `G21` 4 RSO idle solenoid; AUX2 `G13` 5 RSC idle
   solenoid; WBO heater `G19` 6 oxygen sensor heater; AUX4 `G20` 13 TVIS solenoid (ST185) or 17 VISC (ST205 models); AUX6 `G4` 12 TPC
@@ -154,7 +155,7 @@ Document "P&P adapter 3S-GTE", 12 pages; fits ST185, ST205, SW20 II and SW20 (II
 Document "P&P adapter Fiat 500 Abarth", 16 pages, Euro 5 1.4 T-Jet [pdf: pnp-abarth p1; catalogue p34]. The adapter has a DBW
 module built in [pdf: pnp-abarth p5].
 
-- Installation: battery out (washer reservoir removed, one M8 nut), OEM ECU on four M6 nuts, EMU behind the battery holder, 3M Dual
+- Installation: battery out (washer reservoir removed, one M8 nut), OEM ECU on four M6 nuts, EMU fitted between the metal mounting and the stock harness, 3M Dual
   Lock tape, heat shield bolts M6 at 12 Nm; connect CAN to the extension port; run the supplied vacuum hose from the intake
   manifold to the EMU with a T-piece in the fuel pressure regulator hose [pdf: pnp-abarth p6-8].
 - CAN data the EMU transmits or receives: RPM, coolant temperature and the coolant warning light, fuel consumption, check engine
@@ -207,8 +208,8 @@ Document "P&P adapter Mitsubishi Evolution 4 5 6 7 8", 12 pages, for 4G63 [pdf: 
 - Remove the MAF. The 4G63 IAT sits in the MAF before the turbocharger, so fit an extra IAT in the manifold; the adapter uses the
   MAF IAT ground (MAF pin 5, ECU pin 34) and signal (MAF pin 6, ECU pin 62) as the wiring for it [pdf: pnp-evo p8].
 - Pinout (EMU, ECU pin): ground `B17` A13; power ground `B24` `G24` A26; +12 V `G18` D82; sensor ground `B18` B40, D92; coils `G8` A10,
-  `G16` A23; injectors `G7` A1, `G15` A14, `G23` A2, `G6` A15; AUX5 `G12` A11 boost solenoid; AUX1 `G21` B32/B34 AC condenser fan
-  (Evo 7, 8) or radiator fan (Evo 4, 5); AUX2 `G13` A22 fuel pump relay (2, 3); AUX3 `G5` C57 (US) / C55 (EU) / B35 (Evo 7, 8) FMIC
+  `G16` A23; injectors `G7` A1, `G15` A14, `G23` A2, `G6` A15; AUX5 `G12` A11 boost solenoid; AUX1 `G21` B32/B34 "AC CON. FAN E7,8/6" and "EVO4,5 RAD FAN"
+  (so AC condenser fan on Evo 7, 8 and apparently 6, radiator fan on Evo 4, 5; the text is terse); AUX2 `G13` A22 fuel pump relay (2, 3); AUX3 `G5` C57 (US) / C55 (EU) / B35 (Evo 7, 8) FMIC
   spray; AUX6 `G4` A21, A20 fan (Evo 7, 8 / Evo 4, 5, 6); INJ5 `G14` A8 or A22 AC clutch (Evo 7, 8 / Evo 4, 5, 6); INJ6 `G22` B36 check
   engine; AUX4 `G20` C58 tacho; stepper 1A `G2` A4, 2A `G10` A17, 1B `G3` A5, 2B `G11` A18 ISC coils; WBO heater `G19` C60 front O2
   heater; WBO Vs `B5` D76; CLT `B4` D83; IAT `B21` D72; TPS `B12` D84; KS #1 `B2` D78; +5 V `B23` D81; VSS `B14` D86; primary `B7`
@@ -224,7 +225,7 @@ Document "P&P adapter Mitsubishi Evolution 4 5 6 7 8", 12 pages, for 4G63 [pdf: 
 - All manuals here are Classic (`.emu`, firmware 1.1 per the Nissan, Mini and 3S-GTE texts) [pdf: pnp-r53-old p3; pnp-nissan76 p4]. A Black
   connector has H-bridges instead of steppers, so "Stepper 2B" has no equal terminal; see [pinouts.md](pinouts.md).
 - Output names in Classic maps include the connector pin (Stepper 1A (1A, G2), Ignition 4 (10A, B16)); V3 names the Black pin
-  (Ignition output 4 (15A, B14)); the V2 base maps already use the Black labels [enum1: auxOutputsIgnition; enum: ignitionOutputs;
+  (Ignition output 4 (15A, B14)); the V2 base maps already use the Black labels [enum1: ignitionOutputs; enum: ignitionOutputs;
   maps: Honda_Civic_K20A2].
 - The manuals say "Outputs / Fuel pump", "Outputs / Coolant fan" and "Invert output": Classic client menu names; V3 menus are named
   in [outputs.md](outputs.md).
@@ -235,6 +236,8 @@ Document "P&P adapter Mitsubishi Evolution 4 5 6 7 8", 12 pages, for 4G63 [pdf: 
   Audi ABY versus 3B. Symptom: no cam sync or a wrong output, not a tuning fault.
 - RB20, RB25, SR20 and Evo with the MAF removed and no IAT fitted: an implausible IAT reading or the IAT failsafe value
   (`failSafeIATValue`) in the log.
-- SR20DET ignition and injector outputs left at RB26 numbering (Ign #1, #5, #6, #2) or the other way round: wrong firing order.
+- SR20DET ignition and injector outputs: the manual's two tables (pin 2 = Ign #2 on SR20, Ign #5 on RB26) and its "Cylinder
+  mapping" lines (cylinder 2 to out #5) disagree [pdf: pnp-nissan76 p13-14]. A wrong order shows as misfire or no sync; settle it
+  with Output Test and a timing light.
 - Wasted spark pairs in the Mini maps (events 1,2,1,2): strategies that assume one output per cylinder do not apply.
 - Base map output assignments (fuel pump, fans, boost, VTEC) kept on an engine out of the original car.

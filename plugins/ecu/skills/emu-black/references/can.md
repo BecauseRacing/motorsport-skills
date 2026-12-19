@@ -77,7 +77,7 @@ Menu `CAN, Serial / CAN setup` [menu: CAN, Serial/CAN setup]. Raw values; each c
 | Version | `fiat500Version` | 0 EU EURO 5, 1 EU EURO 6, 2 US Version [enum: fiat500Model] | 0 |
 | Reverse gear switch, Reverse gear switch GP | `fiat500ReverseGear` (both rows) | switch list | 0 |
 | 4WD switch, Front diff. lock switch | `rzr4WDSwitch`, `rzrFrontDiffLock` | switch list | 0 |
-| Drive mode switch | `rzrModeInput` | rotary or latching switch [enum: rotaryAndMSW]; 0 Sport, 1 Rock, 2 Race | 0 |
+| Drive mode switch | `rzrModeInput` | rotary or latching switch [enum: rotaryAndMSW]; switch position 0 Sport, 1 Rock, 2 Race (help) | 0 |
 | EVO X spray indicator | `evoXICSprayIdnicator` | switch list | 0 |
 | PMU analogs import | `pmuAnalogImport` | 0 Disable, 2 "Analog 1-8 (0x66a)", 1 "Analog 9-16 (0x66b)" | 1 |
 
@@ -87,10 +87,11 @@ the rules in the menu tree [menu: CAN, Serial/CAN setup]. RX8 rows at 12; VW row
 Production year at 55; Model and Boost display unit at 56; Type at 10; Version and Reverse gear switch at 16;
 Reverse gear switch GP at 58; EVO X spray at 19; RZR switches at 62. Bosch ABS and PMU analogs import are always shown.
 
-Definition quirks: `canLotusExigeSportRotary` is a 1-bit field with divider 2, unit % and default 30, left over from
-another use; only 0 and 1 exist. `machZType` is 2 bits wide (0-3) but lists 0-7; `canBoschABS` and `canRX8ABSModel`
-have max 1 although their lists go higher. How the client stores the higher options is not documented; check a saved
-project. [def: canLotusExigeSportRotary, machZType, canBoschABS, canRX8ABSModel]
+Definition quirks: `canLotusExigeSportRotary` is a 1-bit field with divider 2, unit %, default 30 and min 2, left
+over from another use; only 0 and 1 exist. `machZType` is a 2-bit field (0-3) but its list goes to 7; how options 4-7
+are stored is not documented (check a saved project). [def: canLotusExigeSportRotary, machZType] A definition `max`
+below the highest option (`canBoschABS`, `canRX8ABSModel` max 1) is common for drop-downs and is not a bound: the
+list decides which values are valid.
 
 - Bosch ABS: reads wheel speeds from the Bosch module; select "Vehicle specific CAN" as wheel speed source. The
   help names M4 and M5 only. [help: CANSerial#CANsetup]
@@ -154,7 +155,8 @@ the car bus). All from [help: CANSerial#CANsetup]; IDs as printed there:
   sends 0x300 only when the pump is removed; with the pump present it clashes.
 - Mini Cooper R50/R53 (14): TX 0x316, 0x329, 0x336, 0x545, 0x565, 0x61F. Brake, DSC sw 20, AC sw 19, wheel speeds.
 - Opel Corsa VXR (36): TX 0xC9, 0x1BC, 0x1F5, 0x4D1, 0x4C1, 0x1C1, 0x3D1, 0x1BD, 0x3E9, 0x3C9, 0x3F9, 0x2C5. Wheel
-  speeds, AC sw 1, crank sw 2; needs the clutch input and a reverse gear switch. No rule enables a reverse row for 36.
+  speeds, AC sw 1, crank sw 2; needs the clutch input and a reverse gear switch. The help labels `Reverse gear switch
+  GP` as the Corsa VXR input, but no rule enables a reverse row for 36 (only 16 and 58). [menu: CAN, Serial/CAN setup]
 - Polaris RZR 2024 (62): TX 18FECA00 (no 0x in the help), 0x18FEFC00, 0x0CFF2100, 0x18F00600, 0x1CFDDF00,
   0x0CFF6600, 0x18FEEE00, 0x18F00500, 0x18FF6D00, 0x18FEE500, 0x18FEF100 (29-bit). Gear sent as -1 R, 0 N, 1 P, 2 L,
   3 H; 4WD, diff lock and drive mode need EMU switches.
@@ -181,7 +183,7 @@ memory, not in the project file. [help: CANSerial#CANsetup] [pdf: guide3 p71] PI
 
 ## 5. Serial port
 
-`CAN, Serial / Serial` [menu: CAN, Serial/Serial]:
+`CAN, Serial / Serial`: [menu: CAN, Serial/Serial]
 
 - `Device` (`extPortDeviceID`, default 0): 0 None; 1 AIM Dashboard; 2 Race Technology Dashboard; 3 ECUMASTER serial
   protocol; 4 ECUMASTER logger EDL-1 (firmware 1.19 or higer). [def: extPortDeviceID] [enum: extensionPortDevice]
@@ -220,7 +222,9 @@ Opened from the tree (`CAN, Serial / User defined CAN`, a wizard) or `Tools / Us
 - Storage: the whole setup is one table, `userCANStream` (315 bytes, ubyte, 1 row) [def: userCANStream]. Its byte
   layout is not documented. Observed: the V3 Audi base map has non-zero bytes at offsets 1-8 (01 43 06 00 E0 00 00
   62) and 122-125 (1D 15 FF 01) [maps: AUDIA3_R32_BUB_FW_3_057_V1]; read little endian, bytes 2-3 give 0x643, which
-  looks like an ID [assumed]. Settle the layout by adding one known frame in the client, saving, and diffing.
+  looks like an ID [assumed]. The V2 Honda map with one frame has the same pattern (bytes 2-3 = 0x770, 5 = E0,
+  122-125 = 9E 1E 01 01) [maps: Honda_Civic_K20A2]. Settle the layout by adding one known frame in the client,
+  saving, and diffing.
   `emublack_project.py show userCANStream` prints the bytes.
 
 ## 7. CAN inputs used by other strategies
@@ -230,7 +234,7 @@ canBusRevLimiterTarget]:
 
 | Channels | Count | Filled by |
 | --- | --- | --- |
-| CAN Analog 1-12 (`CANain1`..`CANain12`, V, raw / 51) | 12 | user CAN Rx, switch board (1-8), PMU import (1-8) |
+| CAN Analog 1-12 (`CANain1`..`CANain12`, V, raw / 51) | 12 | user CAN Rx, switch board (1-8), PMU analogs import (1-8) |
 | CAN Switch 1-20 (`canSwitch1`..`canSwitch20`) | 20 | vehicle stream, user CAN, switch board, keypads |
 | Rotary switch CAN 1-4 (`rotarySwitchCAN1`..`4`) | 4 | switch board V3, user CAN, vehicle streams |
 | CAN EGT 1-8 (`canEGT1`..`canEGT8`) | 8 | EGT to CAN, 0x660 and 0x661 (V2 help) [help2: CANSerial_CAN.html] |
@@ -256,8 +260,10 @@ Strategy settings with a CAN source (options quoted from the definition; details
 - Boost: `EWG output` 1 "Use CAN BUS", `CAN ID(hex)` (`ewgCANControlID`, default 1907 = 0x773). [def: ewgCANControlID]
   See [boost.md](boost.md).
 - Paddle shift `Ouptut to` 1 "XAP CAN stream (ID 0x400)". [enum: paddleOutputs] Fuel pump, coolant fan, AC
-  clutch, main relay, shift light, starter and PWM 1-2 outputs offer 99 "CAN-Bus" instead of a pin
-  [enum: auxOutputsIgnitionCanDash, auxOutputsCanDash]; the PMU method that uses this with the stream's OUTFLAGS4 is
+  clutch, main relay, shift light, starter, check engine light, PWM 1-2, ALS actuator, throttle kicker and
+  `tBrakeOutput` offer 99 "CAN-Bus" instead of a pin [enum: auxOutputsIgnitionCanDash, auxOutputsCanDash]
+  [def: fuelPumpOutput, checkEngineLightOutput, alsActuatorOuptut, gearBoxShiftThrottleKickerOutput, tBrakeOutput]; the
+  PMU method that uses this with the stream's OUTFLAGS4 is
   in [shared-pmu-adu.md](shared-pmu-adu.md) section 3.
   Fuel pump `Control type` 1 "BMW E9x EKP CAN", power steering 1 "Volvo EHPS (CAN)". [enum: fuelPumpControlType,
   psType] See [outputs.md](outputs.md).
@@ -279,14 +285,16 @@ board/Configuration]. Supports V1 on 0x666 and V3 on 0x640-0x642; the Wireless R
 - Switch 1-8: target (`scbSW1Id`, [enum: spCANSW]: 0 None, 1-20 CAN switch 1-20, 100-103 Latching switch 1-4,
   199 DSG selector emulation, 200-209 Fn 1-10 "(only for indicators)"), type (0 Non latching, 1 Latching,
   2 Multistate; multistate must target a latching switch), LED (0 None, 1-4 Led 1-4). [enum: csbKeyTpe, csbLedType]
-- Board frames: [shared-can-io.md](shared-can-io.md) section 2.
+- Board frames: [shared-can-io.md](shared-can-io.md) section 2. That file names the menu `ECM switch board`, the V2
+  name; in V3 it is `CAN, Serial / CAN switch board`.
 
 **PMU keyboard** (`CAN, Serial / PMU keyboard`): `Enable`, `Key1`-`Key12` ([enum: spCANSWPMU]: CAN switch 1-20,
 Latching switch 1-4). In the PMU, tick "Export keyboard state and buttons over CAN" with ID 0x662.
 [help: CANSerial#PMUkeyboard]
 
-**PMU analogs import** (`pmuAnalogImport`, default 1 "Analog 9-16 (0x66b)", the V2 behaviour): PMU analog voltages
-go to CAN Analog 1-8; inputs already fed by user CAN or the switch board are not overwritten. Within one help entry
+**PMU analogs import** (`pmuAnalogImport`, default 1 "Analog 9-16 (0x66b)", the V2 behaviour; 2 "Analog 1-8 (0x66a)"):
+the eight PMU analog voltages of the chosen frame (PMU analogs 9-16 by default) land on CAN Analog 1-8; inputs already
+fed by user CAN or the switch board are not overwritten. [def: pmuAnalogImport] Within one help entry
 the text gives "base address 0x680" while the options give 0x66A and 0x66B. [help: CANSerial#CANsetup]
 
 **CAN keypad** (`CAN, Serial / CAN keypad / Keypad`, `/Keys 1-8`, `/Keys 9-15`), CANopen,
@@ -310,7 +318,8 @@ help in [help: CANSerial#CANkeypad/Keypad]:
 - BT CAN module: `Send data to BTCAN module`, ID 0x7DB [help: CANSerial#CANsetup]; it needs 500 kbps
   ([shared-can-io.md](shared-can-io.md) section 6). The two `bt-android` files are Classic notes: file
   `Bluetooth-CAN-BUS` (CAN module, Device CAN-Bus, 500 Kbps, BTCAN ticked) [pdf: bt-android p1]; file
-  `bluetooth-manual` (serial module, EMUDash app, ECUMASTER serial protocol, pairing code 1234) [pdf: bt-android p2].
+  `bluetooth-manual` (serial module, EMUDash app, ECUMASTER serial protocol, app password 1234)
+  [pdf: bt-android p2, p3].
 - EDL-1: wire to B39 ground, B11 TXD, B24 RXD, B26 +5 V; `Device` = EDL-1 logger. [pdf: edl1 p5-6] V3 talks both ways
   (Rx and Tx both wired) and reports logger health [pdf: migration p5]: `EDL connected`, `EDL SD card state` (0 No card,
   1 Mounting, 2 Idle, 3 Recording, 4 Card error), `EDL BT state`, `EDL write errors`, `EDL read errors`.
@@ -329,7 +338,7 @@ help in [help: CANSerial#CANkeypad/Keypad]:
 | 0x600-0x607 | EMU stream (movable base) | [def: canFrame600] |
 | 0x195+n, 0x615+n | Keypad, node 0x15+n | [enum: keypadID] |
 | 0x400 | GPS base (VSS option 4), XAP paddle output, Lotus Elise S3 TX | [enum: vssSource, paddleOutputs] |
-| 0x640-0x642 | CAN switch board V3 | [help: CANSerial#CANswitchboard] |
+| 0x640-0x642 | CAN switch board V3 (0x643 to the board: [shared-can-io.md](shared-can-io.md)) | [help: CANSerial#CANswitchboard] |
 | 0x644, 0x664 | Lambda to CAN | [enum: oxygenSensorType] |
 | 0x646 | Ecumaster GPS base (option 5) | [enum: vssSource] |
 | 0x660, 0x661 | EGT to CAN | [help2: CANSerial_CAN.html] |
@@ -343,7 +352,9 @@ help in [help: CANSerial#CANkeypad/Keypad]:
 | 0x2B1 | Haltech lambda controller | [enum: oxygenSensorType] |
 
 Vehicle stream TX IDs (section 3) come on top. Known overlaps: Subaru GH sends 0x600 and 0x601 (default stream
-base); Lotus Elise S3 sends 0x400 (GPS and XAP); a stream base of 0x640 or 0x660 lands on the switch board or EGT IDs.
+base); Lotus Elise S3 sends 0x400 (GPS and XAP); Mini Cooper R50/R53 sends 0x61F, the keypad receive ID of node 0x1F.
+The stream takes base to base+7: a base of 0x640 covers the switch board, 0x644 lambda and 0x646 GPS; a base of 0x660
+covers EGT, PMU keyboard, wheel speed, lambda, CSB V1 and the DBW default (0x660-0x667).
 
 ## V2 and Classic differences
 
@@ -352,7 +363,8 @@ base); Lotus Elise S3 sends 0x400 (GPS and XAP); a stream base of 0x640 or 0x660
 - `canBusSpeed` default 0 = "1 Mbps" (V3: 500 Kbps). [def2: canBusSpeed]
 - `CAN-Bus dashboard` (`canBusDashType`) has 99 "User defined". Values whose text differs from V3 [enum2: canBUSDash]:
   4 Volkswagen (V3: Audi / Volkswagen PQ35), 21 Audi, 27 Golf mk4 R32, 31 Fiat 500 EURO 6, 33 Audi A3 8P, Golf mk5
-  (none of these four in V3), 58 Opel Adam (V3 58 = Fiat Grande Punto 2008), 26 Nissan 350ZX. V3 adds 59-63. A V2
+  (none of these four in V3), 58 Opel Adam (V3 58 = Fiat Grande Punto 2008), 26 Nissan 350ZX, 14 Mini Cooper R53.
+  V3 adds 59-63. A V2
   project with 21, 27, 31, 33, 58 or 99 needs the stream re-chosen in V3. See [migration-v2-v3.md](migration-v2-v3.md).
 - No `pmuAnalogImport`: V2 reads PMU analogs on 0x66b. [help2: CANSerial_CAN.html] No `Sport mode`, reverse gear, RZR
   or EVO X spray rows; `boschABSType` lacks MK60; `rx8absModel` lacks "Model 02 B" and "User defined". [enum2:

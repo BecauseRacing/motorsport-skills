@@ -3,10 +3,10 @@ Citations: see [sources.md](sources.md). No marker means [assumed].
 
 Contents (read only the section you need):
 - Scope and reading notes
-- V2 history 2.014 to 2.169 (change log), by era
-- V2 definition steps 2_161 to 2_175 (what the change log does not cover)
-- Classic history 1.000 to 1.227 (change log), by era
-- Classic definition steps 1_216 to 1_227
+- V2 history 2.014 to 2.169, by era
+- V2 definition steps 2_161 to 2_175 (from `version2_NNN.xml`)
+- Classic history 1.000 to 1.227, by era
+- Classic definition steps 1_216 to 1_227 (from `version1_NNN.xml`)
 - Flaws to look for
 
 Version numbers, files per client, upgrade rules and the V3 change log are in
@@ -16,7 +16,7 @@ Version numbers, files per client, upgrade rules and the V3 change log are in
 
 - V2 change log: 27 pages, 2.169 (newest) down to 2.014 (oldest); nothing for 2.000 to 2.013 and nothing after 2.169
   [pdf: changelog2 p1, p27]. Client 2.175 ships definitions 2_000 to 2_175 and firmware 2_169 to 2_175.
-- Classic change log: 25 pages, 1.227 down to 0.999 EXP5 [pdf: changelog1 p1, p25]. Many entries carry EXP, RC or BETA
+- Classic change log: 25 pages (the last blank), 1.227 down to 0.999 EXP5 [pdf: changelog1 p1, p24]. Many entries carry EXP, RC or BETA
   labels.
 - Compressed here: only entries that change behaviour, a default, a scale or a range, or add or remove a function. Skipped:
   pure client or display fixes, and (except where they change what a project can hold) vehicle CAN dash streams.
@@ -74,7 +74,7 @@ Version numbers, files per client, upgrade rules and the V3 change log are in
 - 2.099 new WBO Ri algorithm and PID; parameter "Enable WBO when no RPM" removed (2.101 replaces it with heater
   strategies Conservative heat up, Fast heat up, Always active); parametric outputs can act as virtual outputs.
 
-### 2.101 to 2.129 [pdf: changelog2 p7 to p13]
+### 2.101 to 2.129 [pdf: changelog2 p7 to p12]
 - 2.101 channel "Lambda error mult." (lambda / lambda target) for VE correction; CAM sync tooth window parameters
   (min/max tooth, high compression engines). 2.104 fuel cut probability shown as 0 to 100 % (was 0 to 255); torque
   and power channels. 2.107 engine start blocked when DSG not in P/N or brake not pressed; boost target after scaling
@@ -90,10 +90,11 @@ Version numbers, files per client, upgrade rules and the V3 change log are in
   2.124 Custom fuel correction and custom ignition correction tables replace the TPS/MAP fuel and ignition correction
   tables (old tables must be rewritten by hand); a CAM missing tooth decoder bug fix changes engine phase, so the
   ignition output offset must be changed by 2 (4 cyl), 3 (6 cyl) or 4 (8 cyl). 2.128 oil metering pump can drive DC
-  motors; second speed limit; negative values in custom tables clamped to 0 on load. 2.129 equal min and max in the CAM sync
+  motors; second speed limit; a bug that clamped negative custom fuel and ignition correction values to 0 on project
+  load fixed. 2.129 equal min and max in the CAM sync
   tooth window forces that primary tooth during cranking (starting high compression engines).
 
-### 2.131 to 2.160 [pdf: changelog2 p2 to p7]
+### 2.131 to 2.160 [pdf: changelog2 p2 to p6]
 - 2.131 DSG torque table 12x10, DSG VE torque model removed; DSG blip changes through 2.134, 2.135, 2.150 (new DSG
   strategy). 2.135 log appending; cranking gap detection scale up to 250 %. 2.137 spark precision at high RPM; DBW
   autocalibration kP limited to +/-35 %; nitrous load max 700 kPa; soft rev limiter spark cut can be 0 %. 2.138 PWM fan
@@ -131,26 +132,35 @@ Version numbers, files per client, upgrade rules and the V3 change log are in
 
 Variable, table and paramlist differences between consecutive files; they confirm the change log up to 2.169 and fill
 the gap to the 2.175 client [client2: XML/Project/version2_175.xml].
-- 2_162: `ego*` variables (egoEnableControl, egoIntegralLimitPlus, egoNBORefTarget and others) and tables `egoKiTable`,
-  `egoKpTable`, `egoUpdateIntervalTable` removed; `shortTermEnable`, `shortTermMinRPM`, `shortTermLeanLimit`,
-  `lambdaTrimKP`, `lambdaTrimKI` and others added [def2: shortTermEnable, lambdaTrimKP].
-- 2_163: `po1VariableValue1` .. `po8VariableValue2` min -40 to -20000 (parametric outputs accept large negatives);
-  `alsTPSArming` min 5 to 0; `alsRPMArming` min 1000 to 500; `tpsLCBins` max 100 to 800 [def2: po1VariableValue1, alsRPMArming].
-- 2_164: parametric output on/off times max 3200 to 32000 [def2: po1OnTime].
-- 2_166: `customFuelCorrection` min 25 to 0 [def2: customFuelCorrection].
+- 2_162: 18 `ego*` variables (`egoEnableControl`, `egoIntegralLimitPlus`, `egoNBORefTarget`...) and tables `egoKiTable`,
+  `egoKpTable`, `egoUpdateIntervalTable` removed; 14 added (`shortTermEnable`, `shortTermMinRPM`, `shortTermLeanLimit`,
+  `lambdaTrimKP`, `lambdaTrimKI`...) with tables `airflowBins4`, `lambdaDelay`, `dsgTorqueReductionIgn`; `pidDebug`
+  option 4 "egoFeedback" became "shortTrim" [def2: shortTermEnable, lambdaTrimKP, lambdaDelay; enum2: pidDebug].
+- 2_163: `shortTermMaxLambda` and tables `shortTrimKPScale`, `shortTrimKIScale` added; `ignSyncCrankWithCam` from a
+  bool to a 3-bit list `ignCkpCamSync` (Disable 0, Sync only during cranking 1, Sync always 2, Sync always, skip 2nd
+  gap 3), so a raw 1 keeps its meaning; `po1VariableValue1` .. `po8VariableValue2` min -40 to -20000; `alsTPSArming`
+  min 5 to 0; `alsRPMArming` min 1000 to 500; `tpsLCBins` max 100 to 800; `dsgSportCutMinRPM` unit % to RPM [def2:
+  shortTermMaxLambda, ignSyncCrankWithCam, po1VariableValue1, alsRPMArming, dsgSportCutMinRPM; enum2: ignCkpCamSync].
+- 2_164: `po1OnTime` .. `po4OffTime` max 3200 to 32000 [def2: po1OnTime]. 2_165: `dsgAllowStartWhenP` added [def2:
+  dsgAllowStartWhenP]. 2_166: `customFuelCorrection` min 25 to 0 [def2: customFuelCorrection].
+- Mach Z (`machZType`): 2_167 field 2 to 3 bits, option 3 "900R, Year 2024 "; 2_168 option 3 renamed "900R, year 2024,
+  standard dash", option 4 added; 2_169 option 4 text corrected, option 5 "900R, year 2024, premium dash, air ride";
+  2_170 option 6 "900R, year 2025, premium dash, smart shocks"; 2_171 option 7 "900R, year 2024, premium dash, no smart
+  shocks"; 2_173 field 3 to 4 bits, option 12 "900 premium dash, air ride" [def2: machZType; enum2: machZType].
 - 2_170: `wboAFRAt0V` and `wboAFRAt5V` min 10 to 0 [def2: wboAFRAt0V]. 2_172: `dsgUseCombinedLoad` and four
-  `dsgCombinedLoad*` tables added (also in V3 from 3_040). 2_173: `machZType` field width 3 to 4 bits; 2_175:
-  `mavericProductionYear` width 2 to 3 bits [def2: dsgUseCombinedLoad, machZType, mavericProductionYear].
-- 2_174 is the file used for V2 project import in the V3 client; 2_175 differs from it only in `mavericProductionYear`
-  (widening) and the lists `mavericProductionYear` and `canBUSDash`. A V2 project saved by the 2.175 client with Maverick year 4..7 would not fit the 2_174 layout (assumed; the
-  field widening is the only difference).
+  `dsgCombinedLoad*` tables added (also in V3 from 3_040) [def2: dsgUseCombinedLoad].
+- 2_175: `mavericProductionYear` 2 to 3 bits with option 4 "2021 Max"; `canBUSDash` option 53 renamed from "Subaru STI "
+  to "Subaru GH" [def2: mavericProductionYear; enum2: mavericProductionYear, canBUSDash].
+- 2_174 is the file used for V2 project import in the V3 client [client: XML/Project/V2/version2_174.xml]; 2_175
+  differs from it only in the 2_175 step above. A 2.175 project with Maverick option 4 does not fit 2_174's 2-bit field
+  [assumed: how the importer handles it is not documented].
 
 ## Classic history 1.000 to 1.227, by era
 
 Dates exist only for 1.222 (03.11.2022), 1.223 (14.06.2023), 1.224 (13.10.2023), 1.225 (01.03.2024), 1.226 (02.03.2025),
 1.227 (14.03.2026) [pdf: changelog1 p1]. 1.223 and 1.224 both list the ALS pedal change.
 
-### 0.999 to 1.061 [pdf: changelog1 p15 to p25]
+### 0.999 to 1.061 [pdf: changelog1 p16 to p24]
 - 1.000: CLT range to 250 C; boost target may be below 100 kPa. 1.001 3D TPS vs MAP VE and ignition correction tables;
   Alpha-N with MAP-based ignition; acceleration enrichment limit 250, sustain rate 95 %. 1.003 boost closed loop fixed;
   boost PID scaling removed, so old boost PID parameters are not compatible (retune). 1.005 idle 3-wire PWM improved,
@@ -212,10 +222,15 @@ Dates exist only for 1.222 (03.11.2022), 1.223 (14.06.2023), 1.224 (13.10.2023),
   replaced `lcSparkCutPercent` [def1: lcCutType, lcCutPercent].
 - 1_223 `nitrousMinRPM`, `nitrousMaxRPM`, `nitrousReactRPM` max 12000 to 15000. 1_224 `acMaxCLT` storage ubyte to sword,
   max 125 to 300 (the change log text omits the new value). 1_225 RPM maxima 15000 to 18000 for `revLimit` (12000 to
-  18000), VTEC and per-injector cut RPMs and RPM axes (`rpmBins`, `rpmBins8`, `idleDCVERPM`, `lcRPMBoostBin`,
+  18000), the three nitrous RPMs, VTEC and per-injector cut RPMs and RPM axes (`rpmBins`, `rpmBins8`, `idleDCVERPM`, `lcRPMBoostBin`,
   `etcOpeningRPMBins`) [def1: acMaxCLT, revLimit, rpmBins].
-- 1_216, 1_217, 1_226, 1_227 change only paramlist options (primary trigger list, sync-without-cam types, analog input
-  lists, extension port device) [enum1: primTrigerType, extensionPortDevice].
+- 1_217: `secTrigerEnableSyncWithoutCamsync` from a bool to the list `enableSyncWithoutCamsyncTypes` (Disable 0, Sync
+  as soon as CAM is decoded 1, Sync at first fuel cut 2) [def1: secTrigerEnableSyncWithoutCamsync; enum1:
+  enableSyncWithoutCamsyncTypes]. 1_216, 1_226, 1_227 change only paramlist options: primary trigger 30 and 32
+  (CAM toothed wheel with missing tooth, with 2 missing teeth), extension port device 5 ("Ecumaster serial logger"
+  became "Ecumaster logger EDL (EDL-1 firmware 1.25 or higher)"), BT SWITCH inputs 80 to 95 in the analog input lists
+  [enum1: primTrigerType, extensionPortDevice, analogInputsAll]. 1_221 also adds primary trigger 31 (Suzuki 36-2-2),
+  1_222 secondary trigger 24 (Subaru EZ30) [enum1: secTrigerType].
 
 ## Flaws to look for
 
@@ -226,6 +241,8 @@ Dates exist only for 1.222 (03.11.2022), 1.223 (14.06.2023), 1.224 (13.10.2023),
 - V2 project older than 2.124 with TPS/MAP fuel or ignition correction tables in use: they were not converted
   to the custom correction tables [pdf: changelog2 p8]. V2 project older than 2.026 with pressure sensors: calibration
   scale changed [pdf: changelog2 p25]. V2 project older than 2.068: lambda table size/axes changed [pdf: changelog2 p19].
+  The definitions put that step one number earlier: `lambdaTable` 16 x 20 to 8 x 10 and `warmupTbl` 1 to 4 rows at
+  2_067 [client2: XML/Project/version2_066.xml, XML/Project/version2_067.xml]; decode with the file's own version.
 - V2 engine that stopped firing or ran out of phase after an upgrade across 2.124: ignition output offset must be moved
   by 2 (4 cyl), 3 (6 cyl) or 4 (8 cyl) [pdf: changelog2 p8].
 - V2 `customFuelCorrection` cells under 25 % in a project from 2.166 or later are legal; an older file cannot hold them [def2:
@@ -235,6 +252,6 @@ Dates exist only for 1.222 (03.11.2022), 1.223 (14.06.2023), 1.224 (13.10.2023),
   it across firmware only with the right scale.
 - Classic analog switch thresholds are 3.66 V on and 1.22 V off from 1.141; before that 3.9 V and 0.96 V [pdf: changelog1 p9].
 - Classic project older than 1.003 with boost PID values, older than 1.145 with launch control settings, older than 1.068
-  with a knock noise table: vendor says retune or lower the table about 0.22 V [pdf: changelog1 p5, p8, p15, p23].
+  with a knock noise table: vendor says retune or lower the table about 0.22 V [pdf: changelog1 p8, p15, p23].
 - Classic firmware 1.110 to 1.113 with negative charge air temperature: wrong fuel dose, fixed in 1.115 [pdf: changelog1 p12].
 - Dates in either change log are not a safe ordering of builds (see Scope).

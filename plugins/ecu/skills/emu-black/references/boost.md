@@ -1,9 +1,7 @@
 # EMU Black: boost control (V3)
-
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
 Contents (read only the section you need):
-
 - 1. Pressure reference and raw versus displayed
 - 2. Control types and which settings each one uses
 - 3. PWM solenoid output
@@ -24,26 +22,26 @@ Contents (read only the section you need):
 Overboost cut details: [protection.md](protection.md). Launch, rolling start, ALS: [motorsport.md](motorsport.md).
 Traction: [traction.md](traction.md). Pressure and EWG position sensors: [sensors.md](sensors.md).
 Switch and function lists: [inputs-switches.md](inputs-switches.md). DBW: [dbw.md](dbw.md). Lambda guard: [lambda.md](lambda.md).
-Pins: [pinouts.md](pinouts.md).
+Pins: [pinouts.md](pinouts.md). EWG and CO2: [boost-ewg.md](boost-ewg.md).
 
 Menu: top-level item `Boost` [menu: Boost]. Names are exact.
 
 ## 1. Pressure reference and raw versus displayed
 
-- The controller works on boost relative to atmosphere, not on absolute MAP. The help says so twice, and warns that the
-  Boost target tables hold boost, not MAP [help: Boost#Boost, Boost#Boosttarget1].
-- Evidence: target tables, limits, margins, LC and ALS targets and the `Boost` log channel carry the unit `kPa g` [def: boostTarget1,
-  boostCLTLimit, boostMarginBelowTarget, lcBoostTarget, alsBostTarget; logdef: Boost, boostTarget]; `boostTarget1` default 20 with
-  range 0 to 1000 only makes sense as gauge [def: boostTarget1]; the base map target is a flat 50 [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+- V3 boost targets are gauge (boost above atmosphere), not absolute MAP. Evidence: the help says the controller works on boost,
+  not MAP, and that Boost target cells are boost [help: Boost#Boost, Boost#Boosttarget1]; the migration guide calls this the main
+  change from V2, which used absolute MAP [pdf: migration p11]; target tables, limits, margins, LC and ALS targets and the `Boost`
+  and `Boost Target` channels carry the unit `kPa g` [def: boostTarget1, boostCLTLimit, boostMarginBelowTarget, lcBoostTarget,
+  alsBostTarget; logdef: Boost, boostTarget].
 - Boost source (`boostSource`): `MAP` (value 0) or `Pre throttle sensor` (value 1). With MAP, boost is MAP minus barometric
   pressure; with the pre-throttle option the sensor before the throttle body is used [enum: boostSource; help: Boost#Parameters].
   The pre-throttle sensor is set up under `Sensors and inputs/Pressure` (`prethrottleBoostInput`, `preThrottleBoostCal`,
   `prethrottleBoostFailSafe` default 200 kPa, absolute or gauge not documented) [menu: Sensors and inputs/Pressure; def: prethrottleBoostFailSafe].
 - `Disable output under MAP` (`boostDisableSolenoidUnderMap`, unit `kPa`, default 100) is written against MAP; the unit has no
   `g`, so it reads as absolute MAP [def: boostDisableSolenoidUnderMap; help: Boost#Parameters] [assumed].
-- Raw versus displayed is displayed = raw / `divider` (min and max in the definition are raw). Table data in a project
-  file is hexadecimal and already shows displayed values, offsets included: tables with `offset="-100"` such as `warmupTbl` hold
-  hex 0x32 for +50 % and `TPSScaleTbl` holds signed `-32`, so `boostCLTCorr` data 0 means 0 % [maps: AUDIA3_R32_BUB_FW_3_057_V1;
+- Scaling: displayed = file value / `divider`; min, max and default in the definition are file values. An `offset` on a
+  project table is not applied: the file already holds the displayed value (`warmupTbl`, `offset="-100"`, holds hex 0x32 for
+  +50 %; `TPSScaleTbl` holds `-32` for -50 %), so `boostCLTCorr` data 0 means 0 %, no correction [maps: AUDIA3_R32_BUB_FW_3_057_V1;
   def: boostCLTCorr, warmupTbl, TPSScaleTbl].
 
 ## 2. Control types and which settings each one uses
@@ -89,10 +87,10 @@ boostOverridenDC, boostPressureFilter; help: Boost#Parameters]
 - `Output` options [enum: auxOutputsBoost]: `None` 0; `Aux 1 (5A, G21)` 1, `Aux 2 (5A, G13)`, `Aux 3 (5A, G5)`, `Aux 4 (5A, G20)`,
   `Aux 5 (5A, G12)`, `Aux 6 (5A, G4)` 6; `Injector 1 (5A, G7)` 7, `Injector 2 (5A, G15)`, `Injector 3 (5A, G23)`, `Injector 4 (5A, G6)`,
   `Injector 5 (5A, G14)`, `Injector 6 (5A, G22)` 12; `HBRIDGE1 A (6A, G2)` 13, `HBRIDGE1 B (6A, G10)`, `HBRIDGE2 A (6A, G3)`,
-  `HBRIDGE2 B (6A, G11)` 16. Low side output per the help [help: Boost#Parameters]. The symbol says `max="1"` for a list to 16 [def: boostOutput].
+  `HBRIDGE2 B (6A, G11)` 16. Low side output per the help [help: Boost#Parameters].
 - `Boost pressure filter` options [enum: boostFilter]: `500Hz (no filter)` 0, `125Hz` 1, `31Hz` 2, `12Hz` 3, `6Hz` 4, `3Hz` 5,
   `1Hz` 6. Help: a low cut-off delays the signal and can produce boost oscillation [help: Boost#Parameters].
-- In EWG mode `Overriden DC` sets the EWG target; the EWG block has its own overrides (section 9) [help: Boost#Parameters].
+- In EWG mode `Overriden DC` sets the EWG target; the EWG block has its own overrides ([boost-ewg.md](boost-ewg.md)) [help: Boost#Parameters].
 - Output capability by pin: [pinouts.md](pinouts.md).
 
 ## 4. Targets: Boost target 1 and 2, X axis, blending and switching
@@ -219,56 +217,13 @@ cltBoostBins, oilTempBoostBins, iatBoostBins, boostVSSBins, boostEGTBins]
 
 ## 9. Electronic wastegate (EWG)
 
-Chain: Boost target, then `Duty cycle feedback` (gives EWG target in %), then boost PID, then EWG PID with position sensor
-feedback, then H-bridge DC from -100 to +100 [help: Boost#Boost, Boost#EWG].
-Convention for EWG position and target: 0 % = fully open (exhaust bypasses the turbo, minimum boost), 100 % = fully closed
-(maximum boost); the position sensor calibration must produce this [help: Boost#EWG, Sensorsandinputs#Othersensors/EWGpositionsensor].
-
-- Position sensor, menu `Sensors and inputs/Other sensors/EWG position sensor` [menu: Sensors and inputs/Other sensors/EWG position sensor]:
-  `Signal input` (`ewgInputMain`, list `analogInputsCAN`), `Voltage for 0% (open)` (`ewgMin`, raw 10, divider 51 = 0.20 V),
-  `Voltage for 100% (closed)` (`ewgMax`, raw 240 = 4.71 V), `Valid voltage min` (`ewgMainFailSafeMin`, raw 10 = 0.20 V),
-  `Valid voltage max` (`ewgMainFailSafeMax`, raw 245 = 4.80 V) [def: ewgInputMain, ewgMin, ewgMax, ewgMainFailSafeMin,
-  ewgMainFailSafeMax]. Channel `EWG pos sensor status`: Unassigned, OK, Short to ground, Short to 5V, CAN-BUS [logdef: ewgPosSensorStatus;
-  enum: sensorStatus]. Any status other than OK disables `HBRIDGE 2` [help: Boost#EWG]. Error list code `EWG` = position sensor issue
-  [pdf: guide3 p18].
-- `EWG type` (`ewgType`, menu `Boost/EWG`) [enum: ewgType]: `Without return spring` 0, `With return spring` 1. Without spring the
-  actuator holds position when unpowered; with spring the help uses the `EWG feedforward` table as the base, modified by the PID
-  [help: Boost#EWG].
-- `EWG feedforward` (`ewgFeedForwardDC`): 5 x 5, range -100 to 100, no unit, default 0. X axis: air flow, `g/s` (`airflowBins5`,
-  divider 10, default hex `1F4 3E8 5DC 7D0 9C4` = 50, 100, 150, 200, 250 g/s); Y axis: EWG target % (`ewgTargetBins5`, default
-  0, 25, 50, 75, 100). The help text prints the Y axis as `[g/s]`; the definition says `%` [def: ewgFeedForwardDC, airflowBins5,
-  ewgTargetBins5; help: Boost#EWGfeedforward]. Sign per help: -100 % = full closing current, +100 % = full opening current.
-  Airflow stands in for exhaust mass flow. This table is a motor current, so its sign differs from the "100 % = closed" position
-  convention [help: Boost#EWGfeedforward].
-- EWG PID (`Boost/EWG`): `ewgKP` (unit `%/%`, 0 to 32000, divider 1000, default raw 4000 = 4.0), `ewgKI` (default 4000), `ewgKD` (0),
-  `ewgIntegralLimitMin` (-100 to 0, -20 %), `ewgIntegralLimitMax` (0 to 100, 20 %); menu names `Proportional gain`, `Integral gain`,
-  `Derivative gain`, `Integral term limit min`, `Integral term limit max` [def: ewgKP, ewgKI, ewgKD, ewgIntegralLimitMin,
-  ewgIntegralLimitMax]. No output min and max exist for it.
-- Overrides: `Override target` with `Overriden target` (`ewgOverrideTarget`, `ewgOverridenTarget`, 0 to 100 %); `Override DC` with `Overriden DC`
-  (`ewgOverrideDC`, `ewgOverridenDC`, -100 to 100 %) [def: ewgOverrideTarget, ewgOverridenTarget, ewgOverrideDC, ewgOverridenDC].
-- `EWG freqeuncy` (`ewgControlFrequency`, vendor spelling) options [enum: ewgFrequency]: `1000 Hz` 0, `1500 Hz` 1, `2000 Hz` 2, `2500 Hz` 3.
-- `Max duty cycle` (default 90 %) caps the EWG target, so by default the gate never reaches 100 % closed [help: Boost#Parameters; def: boostValveMaxDC].
-- Help: `Invert output` reverses the EWG motor direction, but the editor disables it for type 2 [help: Boost#Parameters;
-  menu: Boost/Parameters]. Settle on the bench: small positive `Override DC`, watch `EWG position`.
-- `ewgEnableControl`, `ewgFeedbackInput`, `ewgInvertInput` exist in the V3 definition but no menu item uses them
-  [def: ewgEnableControl, ewgFeedbackInput, ewgInvertInput].
-- Wiring: motor to `HBRIDGE 2`, 8 A limit; the Dual H-Bridge module is configured in its own light client [help: Boost#EWG, Boost#Boost].
+Moved to [boost-ewg.md](boost-ewg.md): control chain, position sensor, `EWG type`, `EWG feedforward`, EWG PID and overrides,
+frequency, V2 EWG and EWG flaws.
 
 ## 10. CO2 dome pressure target
 
-`Control type` 3 [enum: boostControlType]. Two solenoids (pressure source and vent) and a wastegate dome pressure sensor. In this
-mode the Boost target tables hold the target dome pressure, not boost pressure [help: Boost#CO2].
-
-- Settings (`Boost/CO2`) [def: co2PressureSrcOutput, co2VentSrcOutput, co2Frequency, co2MinDC, co2MaxDC, co2OverrideDC, co2OverridenDC,
-  co2KP, co2KI, co2KD, co2IntegralLimitMin, co2IntegralLimitMax, co2Deadband, co2PIDOutputMin, co2PIDOutputMax]:
-  `Pressure source output`, `Vent output` (list `auxOutputsBoost`); `Solenoids frequency` 5 to 200 Hz, 30; `Solenoids min DC` 5 to 45 %, 15;
-  `Solenoids max DC` 55 to 95 %, 85; gains (divider 1024) 400, 4000, 11; integral limits -20 and 20 %; `Deadband` 1 to 20 kPa, 5;
-  `Output min` -90 %, `Output max` 90 %; `Override DC` with `Overriden DC` -100 to 100 %.
-- Output sign: `CO2 output DC` positive opens only the pressure source solenoid, negative opens the vent, 0 closes both
-  [help: Boost#CO2; logdef: co2OutputDC].
-- Dome sensor status not OK sets `CO2 output DC` to -50 % (dome vents to 0 kPa g); engine stopped sets 0 %; overboost protection still
-  works, based on boost pressure [help: Boost#CO2].
-- Channels: `Wastegate dome pressure` (`kPa g`) and `Wastegate dome press. status` [logdef: wastegateDomePressure, wastegateSensorStatus].
+`Control type` 3: two solenoids and a dome pressure sensor; the target tables hold dome pressure. Settings, output sign,
+failsafe and channels: [boost-ewg.md](boost-ewg.md).
 
 ## 11. Links to launch, rolling start, ALS, timers, lambda guard, DBW
 
@@ -321,7 +276,7 @@ All from `XML/Log/version3_061.xml`; group `Boost` unless noted [logdef: Boost].
 `Boost output disabled` (`boostOutputDisabled`), `Boost tables blend` (`boostTablesBlend`, %), `Boost lambda guard corr.`
 (`lgBoostCorrection`), `EWG target` (`ewgTarget`, %), `EWG output DC` (`ewgDC`, -100 to 100 %), `EWG position` (`ewgPosition`, divider 2.55),
 `EWG pos sensor status` (`ewgPosSensorStatus`), `CO2 output DC` (`co2OutputDC`), `Pre throttle boost pressure`
-(`preThrottleBoostPressure`, kPa g), `Turboshaft speed` (`turboShaftSpeed`, kRPM). Flags are NO/YES.
+(`preThrottleBoostPressure`, kPa g, group `Pressure`), `Turboshaft speed` (`turboShaftSpeed`, kRPM). Flags are NO/YES.
 
 [logdef: Boost, boostTarget, boostTargetFromTable, boostTargetLimit, boostTargetCorr, boostDC, boostDCFromTable, boostPIDCorrection,
 boostSource, boostOutOfMargins, boostOutputDisabled, boostTablesBlend, lgBoostCorrection, ewgTarget, ewgDC, ewgPosition,
@@ -335,8 +290,7 @@ ewgPosSensorStatus, co2OutputDC, preThrottleBoostPressure, turboShaftSpeed]
 
 [maps: AUDIA3_R32_BUB_FW_3_057_V1] (its note: 400 kPa MAP sensor). What ECUMaster shipped, not advice.
 
-- `boostControlType` 0 (Disable), `boostPIDEnable` 0, `boostCutEnable` 0, all other boost settings at definition defaults.
-  `boostXAxis` 1 (PPS). `boostTarget1` and `boostTarget2` flat 0x32 = 50 kPa g; `dcBoostRef1` and `ewgFeedForwardDC` all 0;
+- `boostControlType` 0 (Disable), `boostPIDEnable` 0, `boostCutEnable` 0, `boostXAxis` 1 (PPS). `boostTarget1` and `boostTarget2` flat 0x32 = 50 kPa g; `dcBoostRef1` and `ewgFeedForwardDC` all 0;
   limit tables 0x1F4 = 500 kPa g (not the 1000 default); corrections all 0; `lcBoostTarget` first column 0x40 = 64 then 0x28 = 40 kPa g;
   `boostBlendTargetSource` 0; `ewgType` 0; `ewgMin` 10 and `ewgMax` 240 [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - The web-site V3 maps Ford Focus ST225 and Lexus IS200 are encrypted and were not read. This map has boost control disabled.
@@ -348,10 +302,12 @@ V2 (`version2_175.xml`) and Classic (`version1_227.xml`) have one `Boost` menu w
 - Control type: `boostEnabled` checkbox `Enable boost control` plus `Boost control type` with `Open loop` 0 and `Closed loop` 1
   [def2: boostEnabled, boostControlType; enum2: boostControlType; def1: boostEnabled; enum1: boostControlType]. V3 has no
   `Enable` bool; `Disable` is a control type value.
-- Target tables are absolute in the sources: `boostTarget1` unit `kPa` (no `g`); V2 1-byte cells with `divider="-2"` and `offset="50"` (decoding not verified), Classic 16 x 20
-  `kPa` min 25 default 150 [def2: boostTarget1; def1: boostTarget1]. V2 overboost help defines the limit as "pressure
-  difference between MAP and Boost target" [help2: Engineprotection_Overboostprotection.html]. A V2 log shows `Boost Target` in `kPa`
-  [logdef2: boostTarget]. The absolute basis is read from these units and the help; do not carry `kPa g` values over.
+- V2 and Classic targets are absolute MAP. V2 `boostTarget1`/`2`: 10 x 10 bytes, unit `kPa`, `divider="-2"` so file x 2 = kPa
+  (`offset="50"` only shifts the bounds), default 25 = 50 kPa; Classic 16 x 20 words, `kPa`, min 25, default 150 [def2: boostTarget1;
+  def1: boostTarget1]. Base maps: cells at part throttle hold 100 kPa (atmosphere) and rise with throttle, V2 Subaru EJ20 to 200,
+  Classic Abarth T-Jet to 185 [maps: Subaru_Impreza_STI_EJ20_(4_triggers), Fiat 500 Abarth 1.4 T-Jet]; the migration guide names
+  MAP as V2's basis [pdf: migration p11]. V2 overboost limit = "pressure difference between MAP and Boost target"
+  [help2: Engineprotection_Overboostprotection.html]. Converting to V3: subtract barometric pressure (about 100 kPa).
 - Tables: V2 and Classic have two DC ref tables (`DC ref #1`, `#2`) as well as two target tables; V3 has one DC table, 8 x 8 over boost
   target. V2 grid 10 x 10 (TPS by RPM), Classic 16 x 20 [def2: dcBoostRef1, dcBoostRef2; def1: dcBoostRef1, dcBoostRef2]. V2/Classic `enableMAPControlBoost` changes the X axis: V2 list `boostDcRefXaxis`
   `TPS` 0, `MAP` 1, `Boost target` 2; Classic is a bool "MAP based DC REF table" [enum2: boostDcRefXaxis; def1: enableMAPControlBoost].
@@ -367,38 +323,33 @@ V2 (`version2_175.xml`) and Classic (`version1_227.xml`) have one `Boost` menu w
   (each 15 %: the maximum change the PID applies to the table DC); V3 has gains in `%/kPa` and min/max output and `Response delay`
   [def2: boostKp, boostKi, boostKd, boostIntegralLimit, boostFeedbackPlus, boostFeedbackMinus; help2: boost_PIDparameters.html].
   `DC error corr.` table (`boostErrDCCorrection`, 8 points, -50 to 50 %, bins `boostDCErrBins` in kPa error) corrects DC by pressure
-  error in open and closed loop; no V3 equivalent [def2: boostErrDCCorrection; help2: boost_DCerrorcorr_.html].
+  error (help: actual minus target) in open and closed loop; no V3 equivalent [def2: boostErrDCCorrection; help2: boost_DCerrorcorr_.html].
 - `Solenoid min DC`/`max DC`: defaults 15 and 85 %, divider 1 in V2 and Classic (Classic range 2 to 98); V3 uses divider 2
   [def2: boostValveMinDC, boostValveMaxDC; def1: boostValveMinDC, boostValveMaxDC].
 - Disable: V2 `Minimum MAP` (`boostDisableOutputUnder`, kPa, default 100), `Minimum RPM` (default 400, V2 only), `Disable solenoid input`
   (analog input), `Use undriven axle speed for VSS`; Classic `Disable output under` and `Disable solenoid input` [def2:
   boostDisableOutputUnder, boostMinRPM, boostDisableSolenoid, boostUseUndrivenSpeedAsVss; def1: boostDisableOutputUnder,
   boostDisableSolenoid]. No margins, no pre-throttle source, no `Boost source`, no CO2.
-- EWG in V2: a group `EWG` in the Boost menu with `Enable`, `Freqency`, `Invert direction`, `Position sensor`, `Invert position`, `Sensor min`,
-  `Sensor max` (divider 51), `kP`, `kI`, `kD`, `Integral limit`, and table `EWG base DC.` (8 x 5, X = EWG target, Y =
-  backpressure, `bar`, -100 to 100 %) [menu2: Boost/EWG; def2: ewgEnableControl, ewgInvertDirection, ewgInvertInput, ewgBaseDC,
-  ewgBackPressureBins]. No return spring option, no CAN control, no `EWG feedforward`. Classic has no EWG block [menu1: Boost].
-- Overboost: V2 has `boostCutEnable`, limit 20 kPa, duration 200 ms, cut 200 ms, same names as V3 [def2: boostCutEnable,
-  boostCutOverboostLimit, boostCutOverboostDuration, boostCutOverboostCutTime]; Classic has no `boostCutEnable` symbol [def1: boostCutEnable not present].
+- EWG in V2: a group `EWG` with an old-style controller, no CAN, no feedforward; Classic has none. Details: [boost-ewg.md](boost-ewg.md).
+- Overboost: V2 has it under `Engine protection/Overboost protection` with V3's names and defaults (20 kPa, 200 ms, 200 ms)
+  [menu2: Engine protection/Overboost protection; def2: boostCutEnable, boostCutOverboostLimit, boostCutOverboostDuration,
+  boostCutOverboostCutTime], although the migration guide presents overboost protection as new in V3 [pdf: migration p11].
+  Classic 1_227 defines no `boostCut*` symbol.
 - V2 log channels: `Boost Target`, `Boost DC`, `Boost DC From Table`, `Boost Correction`, `Boost Table set`, `Boost DC PID Correction`,
   `Boost DC error correction`, `Tables blend`, EWG channels; no limit, margin or source channels [logdef2: boostTarget, boostDC,
   boostCorrection, boostTableSet, boostPIDCorrection, boostDCErrCor, boostTablesBlend, ewgTarget].
 - Migration: [migration-v2-v3.md](migration-v2-v3.md), [v2-differences.md](v2-differences.md), [classic-differences.md](classic-differences.md).
-  V2 base maps for the Focus and Supra both have `boostEnabled` 1, `boostControlType` 0 (Open loop), `boostTarget1` flat hex 32
+  V2 base maps Focus and Supra: `boostEnabled` 1, `Open loop`, `boostTarget1` flat hex 32 = 100 kPa absolute, no boost
   [maps: Ford_Focus_ST_RS_Mk2_B5254T, Toyota_Supra_Mk4_2JZ-GTE].
 
 ## 16. Flaws to look for
 
 - `boostControlType` 1 or 2 with `Duty cycle feedback` all 0: the DC is only the PID's +/- `Output min`/`Max` band around 0, boost
   cannot be reached in open loop [help: Boost#Boost, Boost#Dutycyclefeedback; def: boostOutputMin, boostOutputMax].
-- Boost target cells around 100 kPa or more in low-load cells of a V3 project: values from an absolute V2 or Classic table [def2: boostTarget1].
+- V3 target cells near 100 kPa g at part throttle: probably copied from an absolute V2 or Classic table [def2: boostTarget1].
 - PID enabled with `Margin below target` near 0: the PID resets whenever boost is below target (`Boost out of margin` YES) [help: Boost#Margins].
-- `Margin above target` larger than `Overboost limit` (both kPa above target): the cut condition is met before the margin drops DC to
-  `Min duty cycle` [def: boostMarginAboveTarget, boostCutOverboostLimit; help: Boost#Margins].
-- EWG with `Max duty cycle` below 100 % (default 90 %): the target is capped, the gate never fully closes [help: Boost#Parameters].
-- `EWG pos sensor status` not OK in a log with a boost target above zero: `HBRIDGE 2` is inactive, the gate does not move [help: Boost#EWG].
-- `EWG type` `Without return spring` (0) on a sprung actuator with `EWG feedforward` all 0: the PID alone holds the spring force; the
-  map default is 0 and a zero table [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+- `Margin above target` larger than `Overboost limit` (both kPa above target; the defaults 30 and 20 are so): the cut condition is
+  met before the margin drops DC to `Min duty cycle` [def: boostMarginAboveTarget, boostCutOverboostLimit; help: Boost#Margins].
 - `Tables switch mode` 0 with `Target blend source` `No blend`, or mode 1 with `Tables switch` `None`: the second target table is never used
   [enum: boostBlendTargetSource, switches; menu: Boost/Parameters].
 - `Boost source` `Pre throttle sensor` with `Pre throttle boost sensor input` `None`: the failsafe pressure (default 200 kPa) probably feeds the

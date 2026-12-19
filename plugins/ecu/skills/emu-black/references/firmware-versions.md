@@ -6,7 +6,7 @@ Contents (read only the section you need):
 - Files each client ships
 - Upgrade, downgrade and compatibility
 - V3 change log (3.059 to 3.061)
-- What the V3 definition files show: overview, 3_047 to 3_057, 3_057 to 3_061, earlier steps
+- What the V3 definition files show
 - Web base maps newer than this client (3.066, 3.069), encrypted
 - Project and log version handling
 - Flaws to look for
@@ -43,11 +43,13 @@ V2 and Classic history (change logs 2.014 to 2.169, 1.000 to 1.227, plus definit
   does not describe them.
 - Hardware manual for EMU Black (v1.4, July 2026) is written for firmware "2.169 or later" [pdf: manual-black p1], i.e.
   for V2 software. The V3 guide is for "3.059 or later" [pdf: guide3 p5].
-- V3 builds before 3.059 are test or development builds; the first official release is 3.059 [pdf: changelog3 p1].
-  Test and development builds are published on a separate "test versions" page [pdf: guide3 p5].
-- A V3 firmware for EMU Classic is announced as planned [pdf: migration p3]. Classic 1.227 (14.03.2026) lists
-  "detection of Classic V3 firmware for downgrade" [pdf: changelog1 p1], so such firmware exists by then. No Classic V3
-  client, definition or project is in the sources; `.emu` always means Classic 1.x here.
+- 3.059 is the first official V3 release; the change log has no entry before it [pdf: changelog3 p1]. That earlier 3.0NN
+  builds were test builds is [assumed] from this. Test and development builds are published on a separate "test
+  versions" page [pdf: guide3 p5].
+- The sources disagree on a Classic V3 firmware: the migration guide (November 2025) calls it planned [pdf: migration
+  p3]; Classic 1.227 (14.03.2026) lists "Detection of Classic V3 firmware for downgrade" [pdf: changelog1 p1]. Whether
+  it was released is not documented. No Classic V3 client, definition or project is in the sources; `.emu` always means
+  Classic 1.x here.
 
 ## Files each client ships
 
@@ -124,9 +126,9 @@ Whole change log, 1 page [pdf: changelog3 p1]:
 
 ## What the V3 definition files show
 
-Method: `defdiff.py` (outside the repo, `/home/marcis/Downloads/ecumaster/fwdiff/`) parses `<variables>`, `<tables>`
-and `<paramlist>` of two `version3_NNN.xml` files and lists symbols added or removed, changed attributes (storage,
-type, divider, unit, default, min, max, width, height, desc) and paramlist options added or removed. Display names
+Method: a comparison of `<variables>`, `<tables>` and `<paramlist>` of consecutive `version3_NNN.xml` files: symbols
+added or removed, changed attributes (storage, type, divider, unit, default, min, max, width, height, desc) and
+paramlist options added or removed [client: XML/Project/version3_047.xml, XML/Project/version3_061.xml]. Display names
 are from `<configuration>` of 3_061 (menu paths below). This sees the settings layout, not firmware code; a bug fix
 that keeps the layout is invisible. A removed name means the project value for it is dropped (or ignored) in the new
 layout; a changed divider or storage means the same stored number reads differently.
@@ -179,8 +181,8 @@ Variables removed (29): the launch-control PID and exit variables `lcControlType
 `lcIgnKD`, `lcIgnIntegralLimitMax`, `lcIgnIntegralLimitMin`, `lcIgnIntegralLimitMaxRate`, `lcIgnOutputMax`,
 `lcIgnOutputMin`, `lcExitCutPercent`, `lcExitCutRestoreRate`, `lcExitIgnAngle`, the rolling-start set `ralKP`, `ralKI`,
 `ralIntegralLimit`, `ralMaxCut`, `ralRestoreCutRate`, and the old dyno names `dynoEnableAeroCorr`, `dynoFilerPower`,
-`dynoRPMRatio`, `dynoShowAFR`, `dynoShowMAP` (3_055). All gone in 3_057 (not in 3_061; present in 3_056
-[client: XML/Project/version3_056.xml]). Also removed: table `lcCylinderCutTable`; paramlists `ignCutType`,
+`dynoRPMRatio`, `dynoShowAFR`, `dynoShowMAP`. The five dyno names went in 3_055; the 19 `lc*` and 5 `ral*` names
+were still in 3_056 and went in 3_057 [client: XML/Project/version3_056.xml]. None is in 3_061. Also removed: table `lcCylinderCutTable`; paramlists `ignCutType`,
 `lcControlType`; PID debug options "LC Cut", "LC Ign", "Rolling start" from `pidDebug` [enum: pidDebug]. A 3_047
 project with launch-control PID values keeps no home for them in 3_057 or later.
 
@@ -233,23 +235,24 @@ Paramlist option changes:
   Rotary switch BT 1 in 3_050+ [enum: boostBlendTargetSource].
 - `boschABSType`: "ABS MK60 E1/E5" (3), first named "ABS MK60" in 3_049 [enum: boschABSType]. `extensionPortDevice`:
   EDL-1 text "firmware 1.14 or higer" became "firmware 1.19 or higer" (3_049) [enum: extensionPortDevice].
-- `pwm2AxisType`: "Secondary inj. split" 119, "Timer 1" 116, "Timer 2" 117, "Pre throttle boost" 118 (3_058)
-  [enum: pwm2AxisType].
 
-### 3_057 to 3_061 (detail; 3_058 is the only step with a change)
+### 3_057 to 3_061 (detail; changes in 3_058 and 3_059, none after)
 
-Variables added (7): `coolantFanForceOnInput` (Outputs/Coolant fan "Forceed on input"), `dsgEmulationDisableABS2`
-(DSG Gearbox/Emulation "Disable ABS 0x5A0"), `evoXICSprayIdnicator`, `vvtCam1OverrideTarget` (VVT/CAM 1/Parameters
+3_058: variables added (7): `coolantFanForceOnInput` (Outputs/Coolant fan "Forceed on input"), `dsgEmulationDisableABS2`
+(DSG Gearbox/Emulation "Disable ABS 0x5A0"), `evoXICSprayIdnicator` (CAN, Serial/CAN setup "EVO X spray indicator"),
+`vvtCam1OverrideTarget` (VVT/CAM 1/Parameters
 "Override target"), `vvtCam1DCOverridedTarget`, `vvtCam2OverrideTarget`, `vvtCam2DCOverridedTarget` [def:
 coolantFanForceOnInput, dsgEmulationDisableABS2, evoXICSprayIdnicator, vvtCam1OverrideTarget, vvtCam2OverrideTarget].
-Changed: `accAsyncMaxRPM` (Fueling/Acceleration/Parameters "Async. max RPM") min 2000 to 500 [def: accAsyncMaxRPM];
-`flatShiftInput` (Sport/Flat shift "Activation input") list `switches` to `switchesWithoutFunctions`, a new list
-without function inputs [def: flatShiftInput; enum: switchesWithoutFunctions]; `mainRelayControlOutput` list
-`auxOutputs` to `auxOutputsCanDash` [def: mainRelayControlOutput]; table `dsgTorqueLosses` (DSG Gearbox "Engine torque
-losses") default 30 to 0 [def: dsgTorqueLosses]. Tables and paramlist removals: none. Sizes unchanged (9904 / 1456).
-Log definition 3_057 to 3_061: channels `mainRelayStatus` ("Main relay state") and `triggerErrorCnt` ("Trigger error
-count", %) added; `knockIgnCorrAll` ("Knock ign corection", divider 8, degrees) replaced by `unused22` in the same group
-[logdef: mainRelayStatus, triggerErrorCnt, unused22]. 3_059, 3_060 and 3_061 are identical in both files.
+Changed in 3_058: `accAsyncMaxRPM` (Fueling/Acceleration/Parameters "Async. max RPM") min 2000 to 500 [def:
+accAsyncMaxRPM]; `flatShiftInput` (Sport/Flat shift "Activation input") list `switches` to `switchesWithoutFunctions`, a
+new list without function inputs [def: flatShiftInput; enum: switchesWithoutFunctions]; `pwm2AxisType` options
+"Timer 1" 116, "Timer 2" 117, "Pre throttle boost" 118, "Secondary inj. split" 119 added [enum: pwm2AxisType].
+3_059: `mainRelayControlOutput` (Outputs/Main relay "Main relay output") list `auxOutputs` to `auxOutputsCanDash` [def:
+mainRelayControlOutput]; table `dsgTorqueLosses` (DSG Gearbox "Engine torque losses") default 30 to 0 [def:
+dsgTorqueLosses]. Tables and paramlist removals: none. Sizes unchanged (9904 / 1456).
+Log definition: 3_058 adds `mainRelayStatus` ("Main relay state"); 3_059 adds `triggerErrorCnt` ("Trigger error
+count", %), drops `unused111` and replaces `knockIgnCorrAll` ("Knock ign corection", divider 8, degrees) by `unused22`
+in the same group [logdef: mainRelayStatus, triggerErrorCnt, unused22]. 3_059, 3_060 and 3_061 are identical in both files.
 
 ### Earlier steps (3_000 to 3_047, summary)
 
@@ -285,7 +288,7 @@ Counts are variables / tables added-removed between consecutive files. Names are
 | 3_047 | 2/0 | 0/1 | DSG idle creep target |
 
 Other steps (3_007, 3_011, 3_013, 3_015, 3_016, 3_020, 3_025 to 3_026, 3_028 to 3_029, 3_033 to 3_036, 3_038 to 3_039,
-3_042 to 3_043) are small additions or list changes: counts and names are reproducible with `defdiff.py` (list below).
+3_042 to 3_043) are small additions or list changes: counts and names are reproducible by the same comparison.
 Notable inside them: 3_026 `boostDCBelowMargin`, `idleAboveVSSTargetIncrease`; 3_033 `accEnrichCorXAxisT`/`YAxisT`;
 3_034 `alsUsePPSAsXAxis`, `idleMinMapToActivate`; 3_035 `boostSwitchMode`, `idleEnterMode`; 3_038 `gearsLayout`;
 3_042 `dsgUpshiftTqRedStrategy`, `vtecMinOilTemp`; 3_043 `rpmMultiplier2`, `nitrousPressureInput`.
@@ -296,8 +299,8 @@ reading an old project against a newer definition does not.
 ## Web base maps newer than this client (3.066, 3.069), encrypted
 
 - The web site's V3 maps `Ford_Focus_ST225_MK2_FL_FW_3_066_V1.emub3` and `Lexus_is200_1GFE_3_069_V1.emub3` are zip
-  files of three entries, `projectemublackv3.crypted`, `variables.crypted`, `tables.crypted`; the client's
-  `AUDIA3_R32_BUB_FW_3_047_V1.emub3` has the same three entries [maps: Ford_Focus_ST225_MK2_FL_FW_3_066_V1,
+  files of four entries, `projectemublackv3.crypted`, `variables.crypted`, `tables.crypted`, `data.crypted` (800 bytes
+  in all three); the client's `AUDIA3_R32_BUB_FW_3_047_V1.emub3` has the same four entries [maps: Ford_Focus_ST225_MK2_FL_FW_3_066_V1,
   Lexus_is200_1GFE_3_069_V1, AUDIA3_R32_BUB_FW_3_047_V1]. The contents are encrypted and are not read or decrypted
   here. Names, sizes and dates of the zip entries are visible without opening them.
 - Entry sizes: 3_047 map: `variables.crypted` 1440, `tables.crypted` 9744, the same as `variableSize` 1440 and
@@ -335,9 +338,10 @@ reading an old project against a newer definition does not.
 - Project `version` newer than the newest definition (V3 above 3.061, V2 above 2.175, Classic above 1.227): the tool
   cannot decode it; likely a map from the web (3.066, 3.069), probably encrypted.
 - Project `version` of `1.0` or `0.000`: a preset or old base map, not a firmware version.
-- A 3.047 or older V3 project read with 3_057+ definitions: `lg*Delay` storage changed from byte to word (3_049),
-  `diffCtrlTPSBin` divider 2 to 10 (3_054), `boostBlendTargetSource` "Ethanol content" 20 to 30 (3_050). Values in the
-  old file mean something else; look for `lgTransientDelay` far from 400 or `diffCtrlTPSBin` shaped like `0 28 50 3C`.
+- A 3.047 or older V3 project read with 3_057+ definitions: `diffCtrlTPSBin` divider 2 to 10 (3_054) and
+  `boostBlendTargetSource` "Ethanol content" 20 to 30 (3_050) change what a stored number means; look for
+  `diffCtrlTPSBin` shaped like `0 28 50 3C` or `boostBlendTargetSource` 20. `lg*Delay` (3_049) keeps divider and unit
+  (ms) but its min rose from 50 to 100, so an old 50..99 is now out of range.
 - A 3.057+ project with launch-control PID names (`lcCutKP`, `lcIgnKP`, `ralKP`) or `lcCylinderCutTable`: they do not
   exist in the definition; the project was edited by hand or converted wrongly.
 - `lcCutType` raw value above 1: from the 3_047 default 15 on a 1-bit field. Values should be Spark 0 or Fuel 1.

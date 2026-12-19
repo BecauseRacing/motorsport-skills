@@ -12,10 +12,9 @@ Contents (read only the section you need):
 - Who controls the throttle (target source and priority)
 - Failsafe and limp behaviour
 - CAN control
-- Cruise control
 - Stuck throttle
 - Log channels
-- V2 and Classic differences (incl. shipped throttle presets)
+- V2 and Classic differences
 - Flaws to look for
 
 Analog calibration of the sensors (voltages, filters) is in [sensors.md](sensors.md). Idle with DBW is in
@@ -28,10 +27,11 @@ wastegate and boost limits in [boost.md](boost.md), traction control in [tractio
 - One throttle motor on **H-Bridge 1** (`DBW Mode` = `Use H-BRIDGE 1`). Black hardware has two bridges. Grey
   connector pins: bridge 1 winding A pin 2, winding B pin 10; bridge 2 pins 3 and 11 [pdf: pinout-black p1]. The
   definition names them `HBRIDGE1 A (6A, G2)`, `HBRIDGE1 B (6A, G10)`, `HBRIDGE2 A (6A, G3)`,
-  `HBRIDGE2 B (6A, G11)` [enum: auxOutputs]. Current: pinout says 6.5 A per H-bridge output [pdf: pinout-black p1],
-  the spec table says full bridge up to 7 A [pdf: manual-black p4], the drop-down says 6A: three figures; 6 A is the safe design figure. Spec: DBW support 1, auto-calibration [pdf: manual-black p4].
-- Bridge 2 is not free by design of the menu: the electronic wastegate offers `Use H-Bridge 2` [enum: ewgOutput],
-  see [boost.md](boost.md).
+  `HBRIDGE2 B (6A, G11)` [enum: auxOutputs]. Current: 6.5 A per H-bridge output [pdf: pinout-black p1], full bridge up to
+  7 A [pdf: manual-black p4], `6A` in the option texts [enum: auxOutputs], 8 A for an EWG motor on bridge 2 [help: Boost#Boost]:
+  four figures. Spec: DBW support 1, auto-calibration [pdf: manual-black p4].
+- Bridge 2 doubles as the electronic wastegate output: `EWG output` `Use H-Bridge 2` is value 0, the default
+  [enum: ewgOutput; def: ewgOutput]. See [boost.md](boost.md).
 - `DBW Mode` options (exact texts) [enum: dbwMode]: `Disable` 0, `Use H-BRIDGE 1` 1, `Use DUAL H-BRIDGE CAN` 2,
   `Use ITB BMW module` 3. Stored in `dbwMode` [def: dbwMode] [menu: DBW/Parameters].
   - Mode 2: motor driven by the ECUMASTER Dual H-Bridge module over CAN, ECU transmits on ID 0x774 [help: DBW].
@@ -47,8 +47,6 @@ wastegate and boost limits in [boost.md](boost.md), traction control in [tractio
 - Classic hardware has no H-bridge (grey connector carries stepper outputs) [pdf: pinout-classic p1]. It needs the
   external DBW driver module: input from an AUX, injector or stepper output, +12 V ignition via a 7.5 A fuse, motor
   M+/M- [pdf: dbw-en p1-2; manual-classic p112].
-- The vendor restricts throttle use to stationary engines in dbw-en and the Classic manual; V3 help repeats it
-  [pdf: dbw-en p1; manual-classic p112; help: DBW].
 
 ## TPS and PPS setup, plausibility check
 
@@ -58,7 +56,7 @@ Menu [menu: Sensors and inputs/TPS, PPS] (path `Sensors and inputs/TPS, PPS/TPS`
 | --- | --- | --- |
 | TPS `Main signal input` | `tpsInputMain` | list `tpsInputs`: `TPS` 0, `Analog input 1 (B31)` 7, `2 (B4)` 6, `3 (B17)` 5, `4 (B30)` 4, `5 (B35)` 11, `6 (B37)` 13 |
 | PPS `PPS function` | `ppsFunction` | `TPS   (mechanical throttle)` 0, `Pedal (electronic throttle)` 1; 0 disables the other PPS fields |
-| PPS `Main signal input` | `ppsInputMain` | list `ppsInputs`: `Disable` 0, `TPS` 1, analog 1 to 6 (same values), `Analog input CAN 1` 200 up to CAN 9 208 |
+| PPS `Main signal input` | `ppsInputMain` | list `ppsInputs`: `Disable` 0, `TPS` 1, analog 1 to 6 (same values), `Analog input CAN 1` 200 up to `CAN 12` 211 |
 | `Voltage for 0%`, `Voltage for 100%` | `tpsMin`, `tpsMax`, `ppsMin`, `ppsMax` | /51 V; defaults 5 (0.10 V) and 250 (4.90 V) |
 | `Main valid voltage min/max` | `tpsMainFailSafeMin/Max`, `ppsMainFailSafeMin/Max` | /51 V; TPS 6 (0.12 V) / 248 (4.86 V); PPS 5 (0.10 V) / 248 |
 | `Check signal input` | `tpsInputCheck` (list `analogInputs`), `ppsInputCheck` (`analogInputsCAN`) | `None` 0 by default |
@@ -186,7 +184,7 @@ dbwUnderLimpFrictionFactor, frictionCharacteristic, frictionCharacteristicBin, s
   (-26 %) and positive on the opening side (27.5 % at +1 %, 29.5 % at +100 %) [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - `Friction factor` scales the friction table; too high oscillates [help: DBW#PIDabovelimpposition].
 - Duty at fully open should sit near the value at 80-90 % and at 0 % near 10-20 %; a much higher value means a wrong
-  `Voltage for 100%`/`0%` or a throttle needing adjustment, and overheats the motor [help: DBW (S54 note)].
+  `Voltage for 100%`/`0%` or a throttle needing adjustment, and overheats the motor (S54 notes) [help: DBW#Parameters].
 
 ## Overrides
 
@@ -194,7 +192,7 @@ dbwUnderLimpFrictionFactor, frictionCharacteristic, frictionCharacteristicBin, s
 - `Override DC` + `DC value` (/2, -100..100 %): fixed motor duty; positive opens. Also the connection test.
 - `Override target` + `Target` (/10 %, 0-100): fixed target. `Movement test`: sweeps 0 to 100 % and back. `PID tuning`: used by the tool.
 - The channel `DBW Override` shows `NONE` 0, `DC` 1, `TARGET` 2 [enum: dbwOverride]. Priority: override is highest [help: DBW].
-- The idle `DC overriden` state also takes the throttle unconditionally [help: Idle].
+- Idle `Airflow/Override` `Override airflow %` (`idleOverrideAirDC`) takes the throttle unconditionally with DBW [help: Idle#Airflow/Override].
 
 ## Target tables, limits, characteristic switching
 
@@ -231,7 +229,7 @@ Channel `DBW Target source` [enum: dbwTargetSource]: `Target table` 0, `Override
 `Pit limiter` 12, `ALS` 13, `Rolling start` 14, `Gear shift` 15. Priority high to low [help: DBW#DBW]: override, rev limiters,
 gear cut (cut and blip), CAN control, rev matching, DSG blip, overrun (disabled while cruise control is active), launch
 control, ALS, cruise control, rolling launch, flat shift, idle, idle blend, target table. Traction control is in neither list;
-its menu has no DBW output [menu: Traction control; see traction.md].
+its menu has no DBW setting [menu: Traction control]. See [traction.md](traction.md).
 
 | Strategy | DBW settings (menu path, variable) |
 | --- | --- |
@@ -266,35 +264,7 @@ bytes 0-1 target 0-1000 (0.1 %) big endian, byte 2 gear (when gear input is CAN)
 if no frame within `CAN timeout` (20 ms min) [help: DBW; def: dbwCANTimeout].
 `DBW Target source` = `CAN control` then.
 
-## Cruise control
-
-Menu `Other/Cruise control`. Works only with an electronic throttle; needs a brake switch; brake or clutch cancels; the
-brake pedal must be pressed during start after enabling or fuel is cut [help: Other#Cruisecontrol; menu: Other/Cruise control].
-
-| Display | Variable | Scale, default |
-| --- | --- | --- |
-| `Enable` | `cruiseControlEnable` | bool 0 (definition lists divider 4, max 400, treat as bool) |
-| `Set / Cancel	input`, `Resume input`, `Speed+ input`, `Speed- input` | `cruiseControlSetInput`, `...ResumeInput`, `...SpeedPlusInput`, `...SpeedMinusInput` | list `switches`, None |
-| `Speed change step` | `cruiseControlChangeStep` | km/h 1-20, 5 |
-| `Minimum speed to activate` | `cruiseControlMinSpeed` | km/h 30-255, 30 |
-| `Margin below target` | `cruiseControlMarginBelowTarget` | km/h 10-100, 50: PID starts only within this margin |
-| PID `Proportional/Integral/Derivative gain` | `ccKP`, `ccKI`, `ccKD` | /1024; 400 (0.39 %/(km/h)), 4000 (3.9), 11 (0.011) |
-| `Integral term max change rate`, `limit min`, `limit max` | `ccIntegralLimitMaxRate`, `ccIntegralLimitMin`, `ccIntegralLimitMax` | 5000 %/s; -20 %; 20 % |
-| `Output min`, `Output max`, `Deadband` | `ccOutputMin`, `ccOutputMax`, `ccDeadband` | -15 %, 15 %, 1 km/h |
-| `Throttle target` | `ccThrottleTarget` | 8 x 6: X gear `gearBins`, Y `ccTargetSpeedBin` /16 km/h, 20-250, default 16, 32, 48, 64, 80, 96; value /2 %, default 0 |
-[def: cruiseControlEnable, cruiseControlSetInput, cruiseControlResumeInput, cruiseControlSpeedPlusInput, cruiseControlSpeedMinusInput,
-cruiseControlChangeStep, cruiseControlMinSpeed, cruiseControlMarginBelowTarget, ccKP, ccKI, ccKD, ccIntegralLimitMaxRate,
-ccIntegralLimitMin, ccIntegralLimitMax, ccOutputMin, ccOutputMax, ccDeadband, ccThrottleTarget, ccTargetSpeedBin]
-
-- The throttle is a feed-forward from `Throttle target` (gear, target speed) plus the PID output clamped to `Output min/max`; fill the
-  table on level ground with a stationary vehicle per the help wording [help: Other#Cruisecontrol/Throttletarget].
-- States (`Cruise control state`, `ccStatus`): `Disabled` 0, `Inactive under vss` 1, `Inactive` 2, `Suspended` 3, `Active` 4,
-  `Active with PID` 5 [enum: ccStatus]. Suspended = the driver's request exceeds the cruise throttle; it resumes when the target falls below
-  [help: DBW; Other#Cruisecontrol]. Source in `DBW Target source` = `Cruise control`.
-- Channels: `Cruise control target` (/16 km/h), `Cruise control PID corr.` (%), `Cruise control is in margin` (the help says
-  `is in range`) [logdef: cruiseControlTargetSpeed, cruiseControlPIDCorrection, cruiseControlIsInMargin].
-- Sample map: enabled with `switches` list values 60, 61, 57, 58 for the four inputs, margin 20 km/h, step 2 km/h, default PID [maps: AUDIA3_R32_BUB_FW_3_057_V1].
-  Its table rows are 8, 12, 15, 16.5, 18.5, 20 % per speed row, equal in every gear [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+Moved to [dbw-cruise.md](dbw-cruise.md): Cruise control.
 
 ## Stuck throttle
 
@@ -307,7 +277,7 @@ is not documented in V3 (V2 had a `Throttle position` choice). Disabled by defau
 
 ## Log channels
 
-Group `DBW` plus `Cruise control` [logdef: DBW group; help: DBW]:
+Group `DBW` plus `Cruise control` [help: DBW#logGroup_DBW]:
 
 | Channel (userName) | Name | Unit, scale |
 | --- | --- | --- |
@@ -315,7 +285,7 @@ Group `DBW` plus `Cruise control` [logdef: DBW group; help: DBW]:
 | `TPS`, `PPS` | `TPS`, `PPS` | % /10 |
 | `DBW Target source`, `DBW Override` | `dbwTargetSource`, `dbwOverride` | lists above |
 | `DBW Out. DC` | `dbwOutputDC` | % sbyte, signed (negative closes) |
-| `DBW Delta error` | `dbwDeltaError` | % /10 sword, error between target and TPS |
+| `DBW Delta error` | `dbwDeltaError` | % /10 sword; help: error between TPS and target, sign not documented |
 | `DBW friction corr.` | `etcFrictionCorr` | sbyte /2 |
 | `DBW target blend percent`, `DBW characteristic 2` | `dbwBlendPercent`, `dbwChar2` | % ; yes/no |
 | `TPS main status`, `TPS check status`, `PPS main status`, `PPS check status` | `tpsStatusMain` ... | `tpsStatus` |
@@ -330,7 +300,8 @@ CAN stream: `DBW Position` and `DBW Target` at base ID + 5 (default 0x605) bytes
 
 - Architecture: V2 and Classic use the old algorithm: PID gains are tables, not scalars. `P table` (`etckPTbl`, 15 x 16, X error `etcErrBins`, Y
   position `etcPosBins`, /2), `I table` (`etckITbl`), `D table` (`etckDTbl`, X `etcDeltaErrBins`), `DC ref` (`etcStiction`), `Friction`
-  (`etcFriction`), `Friction char.` (`etcFrictionChar`) [def2: etckPTbl, etckITbl, etckDTbl, etcStiction, etcFriction, etcFrictionChar; def1: same names].
+  (`etcFriction`), `Friction char.` (`etcFrictionChar`). Only `P table` is 2D; `I table` 15 x 1, `D table` 17 x 1 [def2: etckPTbl, etckITbl,
+  etckDTbl, etcStiction, etcFriction, etcFrictionChar; def1: etckPTbl, etckITbl, etckDTbl, etcStiction, etcFriction, etcFrictionChar].
 - Parameters in V2 [menu2: DBW/Parameters]: `Enable` `etcEnable`, `EMU compatibility`, `Output freqency` `etcFreqency` (4000 Hz), `Throttle speed limit`
   `dbwSpeedLimit` (`None` 255, 500-1500 %/s, default 15 = 900 %/s), `Pos. sensor input`, `Pos. inv. sensor input` (analog inputs only, pot and inverted pot),
   `Max pot error` (/51 V, 6), `Pos. plausible check type` (`dbwThrottlePosCheckType`: `Pos sensors inverted` 0, `Honda FN2`, `Ford LT`, `Lotus Evora (2GR-FE)`,
@@ -351,7 +322,7 @@ CAN stream: `DBW Position` and `DBW Target` at base ID + 5 (default 0x605) bytes
 - Cruise control exists in V2 (`Other/Cruise control`: `kP`, `kI`, `kD`, `Max integral term change rate`, `Max TPS change rate`, `Maximum acceleration`, `Minimum speed to resume`,
   no throttle-target table, no Speed+/-); not in Classic [menu2: Other/Cruise control; def2: cruiseControlkP, cruiseControlMaxTPSChangeRate].
 - Stuck throttle has `Brake switch src` and `Throttle position` (`Use pedal postion` 0, `Use throttle plate position` 1; use plate for electronic throttle)
-  in V2 (`Engine protection/Stuck throttle`) and Classic (`Other/Stuck throttle`) [def2: stBrakeSwitch, stThrottleSrc; def1: stBrakeSwitch; help2: Engineprotection_stuckthrottle.html].
+  in V2 (`Engine protection/Stuck throttle`) and Classic (`Other/Stuck throttle`) [def2: stBrakeSwitch, stThrottleSrc; def1: stBrakeSwitch, stThrottleSrc; help2: Engineprotection_stuckthrottle.html].
   V2 help: always use it with an electronic throttle [help2: dbw_general.html].
 - V2 and Classic log: `DBW Out. DC` unsigned /2, `DBW target`, `DBW pos` (/2 %), `DBW error`, `DBW delta error` (/4), `DBW Pot error`, `DBW friction corr.`,
   `DBW Lambda guard corr.` in V2 [logdef2: etcDC, etcTarget, etcPos, etcError, etcDeltaError, dbwPotError, lgDBWCorrection; logdef1: etcDC, etcPos, dbwPotError].
@@ -361,13 +332,8 @@ CAN stream: `DBW Position` and `DBW Target` at base ID + 5 (default 0x605) bytes
 
 ### Shipped throttle presets
 
-V3 ships none: `XML/dbw` holds only `autotune.definition` [client: XML/dbw/autotune.definition]. V2 (86 files) and Classic (77 files) ship
-old-algorithm throttle projects in `XML/DBW` (`version="1.0"`, symbols such as `etcPositivekI`, `etcPowerMaxLimit`, `dbwType` that 2_175 no longer
-defines); 56 names are in both with identical values. `.emub` = Black calibration, `.emu` = EMU calibration [help2: dbwConnectors.html].
-Common values: PID constants fixed (`etcNegativekP` 16, `etcPositivekI` 4, `etcPositivekD` 1), `etcPowerMaxLimit` 95, frequency 1000 Hz where
-stored, motor invert 0. Per file only `etcIdleRange`, integral limits and position min/max voltage change. Full table: [dbw-presets.md](dbw-presets.md).
-Wiring pinouts per throttle body: `dbwConnectors.html` in both help sets [help2: dbwConnectors.html; help1: dbwConnectors.html].
-They are a starting point for a V2 or Classic project, not a V3 input.
+V3 ships none [client: XML/dbw/autotune.definition]; V2 and Classic ship 86 and 77 old-algorithm throttle projects in `XML/DBW`
+[client2: XML/DBW/*.emub; client1: XML/DBW/*.emu]. Contents, common constants and per-file values: [dbw-presets.md](dbw-presets.md).
 
 ## Flaws to look for
 
@@ -385,4 +351,4 @@ They are a starting point for a V2 or Classic project, not a V3 input.
 - Cruise control enabled with an all-zero `Throttle target` table or no brake switch input [def: ccThrottleTarget, brakePedalInput].
 - `Override DC` or `Override target` left on [def: dbwOverrideDC, dbwOverrideTarget].
 - Log: `DBW Out. DC` pinned at +/- `Max output DC` with `DBW Delta error` not closing: inverted motor, wrong limp voltage or sticking plate;
-  `DBW Out. DC` at 100 % TPS far above its 80-90 % value: wrong `Voltage for 100%` [help: DBW (S54 note)].
+  `DBW Out. DC` at 100 % TPS far above its 80-90 % value: wrong `Voltage for 100%` [help: DBW#Parameters].

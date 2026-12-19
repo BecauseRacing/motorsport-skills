@@ -25,18 +25,18 @@ holds what differs from V2. Every subject file has a `## V2 and Classic differen
 - Names: `.emu` project, `.emulog` log, scope `.emuscope` (manual) or `.emuscp` (change log), layouts `.emulayout` [pdf:
   manual-classic p14; changelog1 p13]. The V2 client also ships `.emu` files in `XML/DBW`, so the extension alone does not
   name the line; those carry `version="1.0"` and are partial [client2: XML/DBW/BMW M3 E46.emu].
-- Root `<project version="...">`: the 25 Classic base maps carry 1.071 to 1.183 (15 maps), `1.0` (3) or `0.000` (7)
+- Root `<project version="...">`: the 25 Classic base maps carry 1.062 to 1.183 (15 maps), `1.0` (3) or `0.000` (7)
   [maps: Honda S2000 F20C, Audi RS4 ASJ idle only]. Body: `<variables>` and `<tables>` only, no `<userNames>` and no
   `<userFunctions>`; strings are `storage="char"` padded with spaces (`copyrightsStr` = `mc` plus spaces) [maps: Honda S2000
-  F20C]. `1.0` and `0.000` do not name a definition: [project-file.md](project-file.md) section 10.
+  F20C]. `1.0` and `0.000` do not name a definition: [project-file-definition.md](project-file-definition.md) section 3.
 - Definitions: `XML/Project/version1_000.xml` to `version1_227.xml` with 39 numbers missing (13, 73 to 99, 191 to 199, 201,
   214), plus `version0_256` and `version0_972` to `version0_999`, 218 files; `XML/Log/` has the same numbers; firmware files
   1_100, 1_200, 1_211, 1_218, 1_227 [client1: XML/Project/version1_227.xml, XML/Log/version1_227.xml, Firmware]. A project
   numbered 1.075 has no definition of its own; the nearest file is a guess (check each scale, [project-file.md](project-file.md)
-  section 11). Sizes: `tablesSize` 10185, `variableSize` 1538 [def1: tablesSize absent; client1:
+  section 8). Sizes: `tablesSize` 10185, `variableSize` 1538 [client1:
   XML/Project/version1_227.xml].
-- Name test: `fuelStrategy`, `afrTable`, `egoEnableControl`, `extPortDeviceID` with `canFrame601`, `injTestOutput` exist in
-  Classic; `lambdaTable`, `shortTermEnable`, `po8Output` exist in V2 and not in Classic [def1: fuelStrategy, afrTable,
+- Name test: `fuelStrategy`, `afrTable`, `egoEnableControl`, `canFrame601`, `injTestOutput` exist in Classic and not in V2
+  or V3 (`extPortDeviceID` and `canFrame600` exist in all three lines); `lambdaTable`, `shortTermEnable`, `po8Output` exist in V2 and not in Classic [def1: fuelStrategy, afrTable,
   egoEnableControl, canFrame601, injTestOutput; def2: lambdaTable, shortTermEnable, po8Output].
 - Client versions: the number before the dot is the main version; a third digit marks client-only changes [pdf:
   manual-classic p12]. 1.227 is dated 14.03.2026 in the change log and adds detection of Classic V3 firmware for downgrade
@@ -56,16 +56,18 @@ Counts come from a script outside the repository that reads both definitions and
 | variables | 902 | 1236 | 747 |
 | tables | 182 | 301 | 167 |
 | paramlists | 77 | 123 | 67 (33 of them differ in at least one entry) |
-| menu leaf blocks (paramblock, group, wizard) | 107 | 166 | 52 with the same path |
+| menu blocks that hold a setting or table | 107 | 166 | 52 with the same path |
 
 Of the 1084 Classic names (variables and tables) 914, 84 %, exist in V2; they are 59 % of V2's 1537. Between V2 and V3
-the shared part is 788 names, 51 % of V2 and 44 % of V3 [def; def2]. Of 835 Classic names that sit in a menu in both lines, 782
+788 names are shared as the same kind (607 variables, 181 tables), 51 % of V2 and 44 % of V3's 1771; 792 counting four
+names that are a variable in one line and a table in the other (`ralBoostTarget`, `idleCrankingDC`, `shortTermRichLimit`,
+`shortTermLeanLimit`) [def; def2]. Classic and V3 share 421 names [def; def1]. Of 835 Classic names that sit in a menu in both lines, 782
 keep the same top-level item; 36 moved from Other into Engine protection, 9 from Sensors setup into Engine
 protection, 7 from Ext. port into CAN, Serial, 1 from Flex Fuel into Fueling. 35 shared settings have another display
 text (typos are the usual reason: `Momentart switch input` in Classic) [menu1; menu2]. Differences in `min`, `max`
 and `default` of shared variables are mostly RPM ceilings (`fuelCutAboveRPM` 12000 against 20000), unit spelling and a few
 defaults (`idlePIDEnable` 1 against 0, `acMaxCLT` 120 against 110) [def1: fuelCutAboveRPM, idlePIDEnable, acMaxCLT; def2:
-the same].
+fuelCutAboveRPM, idlePIDEnable, acMaxCLT].
 
 Classic has 18 top-level items against V2's 20, and its paramblocks sit directly under the item (no `<group>`). Where a
 Classic block lives in V2 [menu1: Sensors setup]:
@@ -92,14 +94,15 @@ Classic block lives in V2 [menu1: Sensors setup]:
 
 ## 3. Functions V2 has and Classic lacks
 
-Menu blocks of V2 whose symbols are absent from the Classic definition (shared count in brackets), by area
-[def2; def1]:
+Menu blocks of V2 whose symbols are absent from the Classic definition (shared count in brackets), by area:
+[def2; def1]
 
 - Fueling: Lambda guard (0 of 17), Second fuel line (0 of 12), Short term trim (0 of 18; Classic has EGO Feedback instead),
-  per-injector 7 and 8 trims [menu2: Fueling/Lambda guard; menu2: Fueling/Second fuel line].
+  injectors 7 and 8 in phase, EGT probe and per-injector fuel cut [menu2: Fueling/Lambda guard; menu2:
+  Fueling/Second fuel line; def2: injector7Phase, inj7EGTProbe, inj7RPMFuelcut].
 - Sensors: pull-up switches for analog 1 to 6 (0 of 8), analog 5 and 6, back pressure, coolant pressure, crankcase pressure,
   differential pressure inputs, diff oil, fuel, power steering and pre-intercooler temperatures, per-wheel CAN speed inputs,
-  non-driven axle (0 of 3), virtual TPS, WBO 2 and external lambda controller inputs [def2: an1Pullup, backpressureInput,
+  non-driven axle (0 of 3), virtual TPS, WBO 2 [def2: an1Pullup, backpressureInput,
   diffOilTempInput, vssFLSensorCANInput, nonDrivenAxleRatio, enableVirtualTPS, wbo2Enable].
 - Boost: EWG (0 of 12) and `Boost/Parameters` extras (`boostMinRPM`, `boostSwitchType`) [menu2: Boost/EWG/Parameters].
 - DBW: Overrides (0 of 5), blend characteristics, speed limit, plausibility check [menu2: DBW/Overrides].
@@ -110,18 +113,21 @@ Menu blocks of V2 whose symbols are absent from the Classic definition (shared c
   control/Parameters; def1: tcSensitivity].
 - Sport: Diff control (0 of 26), Paddle shift (0 of 20), Rev matching (0 of 12), two launch parameter sets (3 of 37 shared),
   `Pit limiter` second speed limit [menu2: Sport/Diff control; menu2: Sport/Rev matching].
-- Outputs: Alternator (0 of 9), Oil metering pump (0 of 7), PWM 2, parametric outputs 5 to 8, `Delay to activate` on every
-  parametric output [menu2: Outputs/Alternator; def2: po8Output, po1DelayToOn].
-- Engine protection: Oil temp. protection (0 of 8), Overboost protection (0 of 4) [menu2: Engine protection/Overboost
-  protection].
+- Outputs: Alternator (0 of 9), Oil metering pump (0 of 7), PWM 2, parametric outputs 7 and 8 (Classic has `po1` to `po6`),
+  `Delay to activate` on every parametric output [menu2: Outputs/Alternator; def2: po7VariableType1, po8Output,
+  po1DelayToOn].
+- Engine protection: Oil temp. protection (0 of 8), Overboost protection (0 of 4); 1_227 has no `lg*` (lambda guard) or
+  `boostCut*` (overboost) symbol. The MAP fuel cut `Fuel cut above pressure` (`fuelCutAbovePressure`, 400 kPa default,
+  with a delay) is in Classic under Fueling/Fuel cut [menu2: Engine protection/Overboost protection; menu1: Fueling/Fuel
+  cut; def1: fuelCutAbovePressure, fuelCutAbovePressureDelay].
 - Other: Cruise control (0 of 11), Delayed turn off, Internal buzzer, Start/Stop switch [menu2: Other/Start/Stop switch].
 - Gearbox and CAN: Automatic gearbox (0 of 35), ECM switch board (0 of 41), PMU keyboard (0 of 13), all CAN vehicle settings
   `vwEngineCode`, `fordFocusType`, `mavericProductionYear`... [menu2: Automatic gearbox/Parameters; menu2: CAN, Serial/ECM
   switch board].
 
-What Classic still has: per-injector fuel cut, per-cylinder knock sensor ignition events, staged injection, flex fuel, the
-five `Sport` strategies of V2 in a single-set form, 2nd engine TR [menu1: Fueling/Per inj. fuel cut; menu1: Sport/2nd engine
-TR].
+What Classic still has: per-injector fuel cut, per-cylinder knock sensor ignition events, staged injection, flex fuel, and in
+Sport ALS, Flat shift, Gear Cut, Launch control, Pit limiter, Shift light, Rolling antilag and 2nd engine TR [menu1:
+Fueling/Per inj. fuel cut; menu1: Sport/2nd engine TR].
 
 ## 4. Options numbered differently
 
@@ -139,14 +145,15 @@ The same variable name takes other option numbers in the two lines. Never copy a
 | 29, 31, 32 | none, Suzuki 36-2-2 at 31, CAM toothed wheel with 2 missing teeth at 32 | Yamaha FX 24-1 at 29, none at 31, 32 |
 | `secTrigerType` 23, 98 | none, User defined | Wrangler, none |
 | `oxygenSensorType` 2 | External controller | Wide band (LSU 4.9); External controller is 3 |
-| `extensionPortDevice` 4, 5, 6 | CAN-Bus, EDL-1 (firmware 1.25 or higher), RaceChrono over serial BT module | ECUMASTER logger EDL-1, EDL-1 V2 (1.08 or higher), none |
+| `extensionPortDevice` 4, 5, 6 | `CAN-Bus`, `Ecumaster logger EDL (EDL-1 firmware 1.25 or higher)`, `RaceChrono over serial BT module` | `ECUMASTER logger EDL-1`, `ECUMASTER logger V2 EDL-1 (EDL-1 firmware 1.08 or higher)`, none |
 | `vssSource` | 0 Sensor, 1 CAN wheel speed | 0 Sensor at VSS input, 2 FlexFuel input, 3 GPS speed, 4 and 5 and 6 CAN modules |
 | `gearDetectionType` 2 | CAN BUS | Calculated (Front wheels); 3 Calculated (Rear wheels) |
 | `gearCutSignalSrc` 2, 3, 4 | External controller, CAN BUS, none | Analog in. (ext. controller), Paddle shift staretgy, DSG gearbox |
 | `idleValveType` 10, 11 | S65B40 control module, S65B40 VDO idle throttle | "Not supported from version 2.111" |
 | `sparkDistribution` 3 | DLI | none |
 | `cam2Types` 8 | none | 1JZ, 2JZ second CAM |
-| `ainIgnCorrCond`, `timerTrigger`, `fuelCorrTrigger` | Virt. param out 1 is 5, 2 is 6; Parame. output #1 to #4 are 4 to 7 | Parametric out 5 is 5, Virt. 1 is 6, 2 is 7; Param. output #5 is 8 |
+| `ainIgnCorrCond` 5, 6, 7 | Virt. param out 1, Virt. param out 2, none | Parametric out 5, Virt. param out 1, Virt. param out 2 |
+| `timerTrigger`, `fuelCorrTrigger` 3, 8 | none | Virtual output #3, Param. output #5 (4 to 7 are `Param. output #1` to `#4`; Classic `timerTrigger` spells them `Parame. output #1` to `#4`) |
 | `fuelStrategy` (Classic only) | 0 Basic (AFR), 1 Basic (Lambda), 2 Advanced (Lambda) | no such variable |
 
 [enum1: primTrigerType, secTrigerType, oxygenSensorType, extensionPortDevice, vssSource, gearDetectionType,
@@ -180,9 +187,9 @@ Classic against V2 for tables and variables with the same name [def1; def2]:
 | `dcBoostRef1`, `2`; `nitrousFuel`, `nitrousIgn` | 16 x 20 | 10 x 10; 12 x 12 |
 | ALS tables `alsFuelCorr`, `alsIgnition`, `alsSparkCut` | 8 x 8 | 8 x 10 |
 | `knockNoiseTable` | 20 x 1 | 20 x 4 |
-| `oilPressureCal`, `fuelPressureCal`, `acPressureCal` | 16 cells (`fuelPressureCal` divider 32) | 2 cells (divider 16) |
+| `oilPressureCal`, `fuelPressureCal`, `acPressureCal` | 16 cells (`fuelPressureCal` divider 32) | 2 cells (oil and fuel divider 16, AC kPa divider 1) |
 | `etcOpening`, `etcOpeningLC` | 16 x 7; 12 cells | 16 x 8; 7 cells |
-| `rpmBins` and most RPM limits | max 18000 | max 20000 |
+| `rpmBins` and most RPM limits | max 18000 (15000 before 1_225) | max 20000 |
 | `ksSparkCutDelay`, `idleVSSIncrease` | `ubyte` max 255 | `word` max 1000 |
 
 [def1: tpsBins, veTable, afrTable, warmupTbl, crankingTbl, crankTimeCorrection, idleDCREF, boostTarget1, dcBoostRef1,
@@ -190,21 +197,24 @@ nitrousFuel, alsIgnition, knockNoiseTable, fuelPressureCal, etcOpening, etcOpeni
 tpsBins, veTable, lambdaTable, warmupTbl, crankingTbl, idleDCREF, idleIntWindup, boostTarget1, dcBoostRef1, nitrousFuel,
 alsIgnition, knockNoiseTable, fuelPressureCal, etcOpening, etcOpeningLC, rpmBins, ksSparkCutDelay].
 
-- **`afrTable` holds AFR or lambda.** One table, `fuelStrategy` decides: 0 AFR (raw 147 = 14.7, divider 10), 1 and 2 lambda.
-  In the base maps with strategy 1 or 2 the cells are 75 to 100 (Honda S2000 F20C 85 to 90, GM LS7 86 to 90), so lambda
-  is raw / 100 there, not the declared divider 10; with strategy 0 they are 115 to 148 [maps: Honda S2000 F20C, GM LS7
-  idle only, Nissan S14 SR20DET (EU)]. That the display switches the divider is inferred from these cells, not stated
-  [help1: Fuelling_AFRLambda_1.html; menu1: Fueling/Fuel tables].
+- **`afrTable` holds AFR or lambda.** One table, `fuelStrategy` chooses: 0 AFR (raw 147 = 14.7, divider 10), 1 and 2 lambda
+  [help1: Fuelling_AFRLambda_1.html; menu1: Fueling/AFR/Lambda #1]. In all 10 base maps with strategy 1 or 2 the cells lie
+  between 75 and 100 (Honda S2000 F20C 85 to 90, GM LS7 86 to 90), so lambda is raw / 100 there, not the declared divider
+  10; 6 of 7 maps with strategy 0 lie between 102 and 147. BMW E36 M50B25TU has strategy 0 and cells 78 to 100, and
+  BMW E36 M50B25 (1.100, no `fuelStrategy` symbol) also 78 to 100, so the saved strategy does not always agree with the
+  cell scale. That the display switches the divider is inferred from these cells, not stated [maps: Honda S2000 F20C,
+  GM LS7 idle only, Nissan S14 SR20DET (EU), BMW E36 M50B25TU idle only, BMW E36 M50B25 idle only].
+  `emublack_project.py show` applies the declared divider 10 whatever the strategy (lambda 0.90 prints as 9.0).
 - **Older Classic definitions have other shapes.** 1_017 widened `ignTable`, `veTable`, `afrTable`, `boostTarget1`,
   `nitrousFuel` and the RPM axes from 16 x 16 to 16 x 20 (`rpmBins` 16 to 20 cells); 1_007 widened `cam1AdvTbl`, `tpsMapFuelCorr`
   and `tpsMapIgnCorrection` from 8 x 8 to 12 x 12; 1_133 changed `veTable` from `word` to `sword`; 1_165 `etcOpening` 16 x 5
   to 16 x 7; 1_021 `etcOpening` 16 x 1 to 16 x 5; 1_103 the DBW P table from 15 x 10 to 15 x 16 [client1:
-  XML/Project/version1_017.xml, version1_007.xml, version1_133.xml]. Decode a Classic project with its own number.
+  XML/Project/version1_017.xml, XML/Project/version1_007.xml, XML/Project/version1_133.xml]. Decode a Classic project with its own number.
 - **Correction tables are 100-based, as in V2.** No Classic table has an `offset` [def1: warmupTbl, fuelIATCorr]; the map
   cell `64` in `fuelIATCorr` is 100 % [maps: Honda S2000 F20C]. Fuel trims `fuelTrim9` to `12` exist in Classic and not
   in V2 [def1: fuelTrim9].
-- **Trigger lists and fixed values.** `ignitionEventN` selects ignition outputs; `knockSensorIgnEventN` has unit deg with
-  max 60 in Classic and max 2 in V2 (`knockInput` list) [def1: knockSensorIgnEvent1; def2: knockSensorIgnEvent1].
+- **Knock events.** `knockSensorIgnEventN` has unit deg and max 60 in Classic, max 2 in V2 (both use the `knockInput` list,
+  so the declared max is not the list size) [def1: knockSensorIgnEvent1; def2: knockSensorIgnEvent1].
 
 ## 6. Classic-only items
 
@@ -213,7 +223,7 @@ All checked against `version1_227.xml` and absent from `version2_175.xml` [def1;
 - **EGO Feedback** (20 settings): `Enable EGO feedback` `egoEnableControl`, rich and lean limits, narrowband step, rate and
   reference (`egoNBORefTarget`, divider 51 V), warmup time, TPS, CLT, RPM and MAP windows, fuel cut delay, scalar PID gains
   `egokP`, `egokI`, `egoIntegralLimit`, and the "disturb lambda" strategy meant for running beside an OEM ECU
-  [menu1: Fueling/EGO Feedback; help1: Fuelling_EGOFeedback.html]. V2 had EGO tables until 2_161 (section 6 of v2-differences).
+  [menu1: Fueling/EGO Feedback; help1: Fuelling_EGOFeedback.html]. V2 had EGO tables until 2_161 ([v2-differences.md](v2-differences.md) section 7).
 - **Fuel model choice** `Fueling strategy` `fuelStrategy` and `TPSvsRPM table` use (`Do not use`, `Always use`, `Use when no
   ALS`), TPS vs MAP corrections for fuel and ignition [menu1: Fueling/General; enum1: tpsRPMCorrection; def1: tpsMapFuelCorr,
   tpsMapIgnCorrection]. The basic mode has no lambda term in the equation and the manual documents only that one (section 7)
@@ -221,10 +231,10 @@ All checked against `version1_227.xml` and absent from `version2_175.xml` [def1;
 - **Input scaling**: per analog input min, max, ratio, offset and unit (V, Bar, kPa, %, C), MAP range 100 to 800 kPa (default
   400), offset and filter modes, built-in BARO offset, alternative CLT and IAT inputs, `Rcal` (raw is twice the ohms) and
   heater and pump PID gains of the lambda controller [menu1: Sensors setup/MAP Sensor; menu1: Sensors setup/Oxygen Sensor;
-  def1: ainMin1, mapRange, wboRcal, wboHeaterKp, cltAlternativeInput, mapFilterMode].
-- **Wizards**: Injectors wizard (`injectorsType`), Coils dwell wizard (`coilType`), DBW wizard (`dbwType`), IAT and CLT sensor
-  wizards [menu1: Fueling/Injectors wizard; menu1: DBW/DBW wizard]. V2 has the same wizards but no `injectorsType` symbol
-  (checked in the definition) [def2: injectorsType absent from version2_175.xml is not shown here; not documented].
+  def1: ainMin1, mapRange, wboRcal, wboHeaterKp, cltAlternativeInput; enum1: mapFilterMode].
+- **Wizard symbols**: Injectors wizard (`injectorsType`), Coils dwell wizard (`coilType`), DBW wizard (`dbwType`) store their
+  choice in the project; V2 has wizards of the same names but no such symbols [menu1: Fueling/Injectors wizard; menu1:
+  DBW/DBW wizard; menu2: Fueling/Injectors/Injectors wizard; def1: injectorsType, coilType, dbwType].
 - **Injector test** output block (`injTestOutput`, `injTestDC`, `injTestFreqency`, `injTestTime`, activation switch) [menu1:
   Outputs/Injector test]. No help page for it exists in `Help/EN` (searched), and the manual TOC lists none [pdf:
   manual-classic p4-7].
@@ -232,34 +242,35 @@ All checked against `version1_227.xml` and absent from `version2_175.xml` [def1;
   supported" in change log 1.183 EXP1 [def1: dliIGt; pdf: changelog1 p4].
 - **Gear Cut strategy** (`gearCutStrategy`: 0 Disable, 1 Basic cut, 2 Advanced cut, tables "Gear cut level" and "Gear cut
   time" by gear), CAN input `gearCutCANID`; **Launch control** single set with analog RPM control, `lcBoost` table and
-  `lcVssLimit`; **2nd engine TR**; per-injector `Injectors trim` up to 12 (`fuelTrim9` to `12`) [menu1: Sport/Gear Cut;
-  menu1: Sport/Launch control; def1: gearCutStrategy, lcBoost, lcVssLimit, tr2ndEngineEnable].
-- **Serial stream**: the extension port (5 pins: RXD, TXD, 3.3 V, ground, 5 V) takes `extPortDeviceID` None, AIM Dashboard,
+  `lcVssLimit`; **2nd engine TR**; **injector trims** `fuelTrim9` to `12` (V2 stops at 8) [menu1: Sport/Gear Cut; menu1:
+  Sport/Launch control; def1: gearCutStrategy, lcBoost, lcVssLimit, tr2ndEngineEnable, fuelTrim9].
+- **Serial stream** (`extPortDeviceID` exists in V2 and V3 too, with other options, section 4): the extension port (5 pins:
+  RXD, TXD, 3.3 V, ground, 5 V) takes None, AIM Dashboard,
   Race Technology Dashboard, ECUMASTER serial protocol, CAN-Bus, Ecumaster logger EDL, RaceChrono over serial BT module
   [enum1: extensionPortDevice; pdf: manual-classic p122-123]. Stream layouts: [can-stream.md](can-stream.md) section 6.
 - **External CAN module** on the 6-pin port (CAN L, CAN H, EXT ANALOG #1 to #4); with `CAN-Bus` selected the block shows `CAN-Bus
   speed` (1 Mbps, 500, 250, 125 kbps), `Send EMU data over CAN-Bus`, `Send data to BTCAN module` and `CAN-Bus dashboard`
-  (28 vehicle and logger entries; 12 = Mazda RX8 enables `Mazda RX8 ABS type`); the EMU data stream base id is settable per
+  (30 list entries; 12 = Mazda RX8 enables `Mazda RX8 ABS type`); the EMU data stream base id is settable per
   frame 0x600 to 0x606 (`canFrame600`..`canFrame606`; V2 keeps only `canFrame600`) [menu1: Ext. port/General; menu1: Ext.
-  port/EMU CAN Data; enum1: canBUSDash, canBUSSPeed; pdf: can-classic p1, manual-classic p122-123]. The ECM switch panel
-  has 12 key symbols (`spKey1Id`..`spKey12Type`) and a help page, but no menu block in 1_227 [def1: spKey1Id, spKey1Type;
-  help1: ext_port_ECMswitchpanel.html].
-- **DBW module**: `DBW type` and `Module type` `etcModuleType` (0 DBW external module, 1 BMW ITB direct, 2 BMW ITB direct
-  inverted, 3 S65B40 control module) and `etcOutput` on an injector or AUX output; the module note and the manual limit it
-  to stationary engines, with a 7.5 A fuse [def1: etcModuleType, etcOutput; enum1: etcModuleType; pdf: dbw-module p1-2;
-  manual-classic p112]. V2 dropped the S65B40 entries in 2.111 [enum2: idleValveType].
+  port/EMU CAN Data; enum1: canBUSDash, canBUSSPeed; pdf: can-classic p1, manual-classic p122-123]. Not Classic-only:
+  the ECM switch panel key symbols (`spKey1Id`..`spKey12Type`) exist in V2 and V3 too; Classic has a help page for them
+  but no menu block in 1_227 [def1: spKey1Id, spKey1Type; def2: spKey1Id; help1: ext_port_ECMswitchpanel.html].
+- **DBW module**: `DBW type` and `etcModuleType` (display `Module type`: 0 DBW external module, 1 BMW ITB direct, 2 BMW ITB direct
+  inverted, 3 S65B40 control module) and `etcOutput` (`Module output`) on an injector, AUX or stepper output; the module
+  is fed from ignition +12 V through a 7.5 A fuse [def1: etcModuleType, etcOutput; enum1: etcModuleType; pdf: dbw-module
+  p1-2; manual-classic p112]. V2 dropped the S65B40 entries in 2.111 [enum2: idleValveType].
 
 ## 7. The Classic manual, the only full manual of the family
 
-`Manual/MANUAL_EN.pdf` (131 pages, same file as `manual-classic`) is the only complete manual for any line; V2 and V3 have
-only the V3 guide, hardware manual and help [client1: Manual/MANUAL_EN.pdf]. It says it covers firmware 1.1 (p3) and
+`Manual/MANUAL_EN.pdf` (131 pages, byte-identical to `manual-classic`) is the only full manual of the family: for V2 there
+are the help and the hardware manual, for V3 the software guide [client1: Manual/MANUAL_EN.pdf]. It says it covers firmware 1.1 (p3) and
 Windows XP to 8 (p12); parts are stale against 1.227. Printed page numbers equal PDF page indexes.
 
 | Subject | Pages | Subject | Pages |
 | --- | --- | --- | --- |
 | Device, specification | 8 to 10 | Boost | 109 to 111 |
 | Connector pinout | 11 | DBW (tables P, I, D, stiction) | 112 to 113 |
-| Software, firmware upgrade, files | 12 to 14 | Traction control | 114 to 115 |
+| Software, firmware upgrade, files, user interface | 12 to 18 | Traction control | 114 to 115 |
 | Client controls, tables, graph log | 19 to 30 | Other (tables switch, protection, check engine) | 116 to 120 |
 | Inputs and outputs, wiring | 31 to 35 | Dyno tool | 121 |
 | Sensors and calibration | 36 to 52 | Ext. port (serial, CAN module, dashboards) | 122 to 123 |
@@ -278,13 +289,13 @@ timers_Parameters.html]. The manual gives the speed-density equation without a l
 manual-classic p55; help1: fuelling_advancedFuelling_.html]. Classic help is HTML named like V2 (227 entries, same
 `<Item>_<Block>.html` scheme, [v2-differences.md](v2-differences.md) section 6); pages that only Classic has include
 `Fuelling_EGOFeedback.html`, `Fuelling_AFRLambda_1.html`, `Fuelling_AFRtable_1.html`, `ext_port_*.html`, `sport_gearcut.html`,
-`sport_rollingantilag.html`. The V2 help carries the same fuel equation and ignition sum as Classic
-(`IgnitionStrategies.html` is identical) [help1: Fuelling_General.html, IgnitionStrategies.html].
+`sport_rollingantilag.html`. The ignition sum page has the same text in the V2 and Classic help; the fuel equation page differs by the
+`/ LambdaTrgt` term [help1: Fuelling_General.html, IgnitionStrategies.html; help2: Fuelling_General.html, IgnitionStrategies.html].
 
 ## 8. The Classic log (`.emulog`) against V2
 
 No Classic log file is in the sources, so the format is not tested. The 1_227 definition has 208 channels (V2 384, V3 564)
-whose storage is only `ubyte`, `sbyte`, `word` and `sword` (no bit fields), a plain frame of 256 bytes, 8 presets (Fuel,
+whose storage is only `ubyte`, `sbyte`, `word`, `sword` and `percent7` (3 channels; no `ubyte:N` bit fields), a plain frame of 256 bytes, 8 presets (Fuel,
 Ignition, DBW, Boost, VVT, Idle, Launch control, WBO), no `<logGroups>`; the log rate and header are not documented
 [logdef1: frameStamp; logdef2: frameStamp]. The V2 header (`82 60 44 22`, 5, frame count) was seen only in V2 samples
 [sample: Drag.emublog]; check a Classic file by the same inflate test before trusting it.
@@ -299,24 +310,27 @@ Ignition, DBW, Boost, VVT, Idle, Launch control, WBO), no `<logGroups>`; the log
   (`fuelCorrections` 1 = ASE to 16, `ignCorrections` 1 = IDLE to 15, `miscFlags`, `canSwitch`): [log-channels-2.md](log-channels-2.md)
   section 3.
 - Scaling that differs from V2: `lcFuelEnrich` `sbyte` (V2 `ubyte`), `lcIgnRetard` `ubyte` divider 2 (V2 `sbyte`), `fuelPressure`
-  divider 32 (V2 16), `fcProbability` and `flexFuelFrequency` divider 2 (V2 1); flags are whole `ubyte` (V2 `ubyte:1`);
-  `wboLambda` and `gear` are ordinary channels in both [logdef1: lcFuelEnrich, lcIgnRetard, fuelPressure, fcProbability;
+  divider 32 (V2 16), `fcProbability` and `flexFuelFrequency` divider 2 (V2 1); flags are whole `ubyte` (V2 `ubyte:1`)
+  [logdef1: lcFuelEnrich, lcIgnRetard, fuelPressure, fcProbability;
   logdef2: lcFuelEnrich, lcIgnRetard, fuelPressure, fcProbability]. `afrTarget` is only valid while EGO feedback is active
   [pdf: manual-classic p124].
 - Channel names and meanings are in Appendix 1 (p124 to 131) of the manual and in `logChannels.html`, the same file in the
   V2 and Classic help [pdf: manual-classic p124-131; help1: logChannels.html]. The Graph Log shows 8 channels at once and
-  records all; conditional logging is a Classic Graph Log button [help1: graphLog.html]. CSV export covers visible channels
+  records all; the Classic toolbar lists "Configuration of conditional logging" (the V2 page has no such entry) [help1: graphLog.html;
+  help2: graphLog.html]. CSV export covers visible channels
   [pdf: manual-classic p27].
 
 ## 9. The hardware side
 
-The Classic box has two 24-pin connectors, no battery +12 V pin, six injector and six ignition outputs, four stepper outputs
+The Classic box has two 24-pin connectors with one supply pin `Power +12V` (grey 18) and no separate constant-battery pin, six injector and six ignition outputs, four stepper outputs
 instead of H-bridges, seven analog inputs without selectable pull-ups, a 5-pin extension port and an external CAN module,
-LSU 4.2 only, two EGT, two knock channels and 12000 rpm: tables in [hardware.md](hardware.md) section 12 and the pin map
+LSU 4.2 only, two EGT, two knock channels and 12000 rpm [pdf: manual-classic p9, p32, p43, p49; pdf: pinout-classic p1]:
+tables in [hardware.md](hardware.md) section 12 and the pin map
 Classic to Black in [pinouts.md](pinouts.md) section 9. Plug-in interconnectors are Classic manuals:
 [plug-in-interconnectors.md](plug-in-interconnectors.md). Software-visible effects: pin texts in the output and input lists
 (section 4), pull-up bool, `wboRcal`, no H-bridge DBW, the extension port block. A definition that allows `rpmBins` to 18000
-(1_225) does not lift the 12000 rpm of the box [def1: rpmBins; pdf: manual-classic p9].
+(from 1_225, change log 1.225) does not lift the 12000 rpm of the box [def1: rpmBins; pdf: changelog1 p1,
+manual-classic p9].
 
 ## 10. Which reference files apply to a Classic project
 
@@ -336,6 +350,9 @@ section and [v2-differences.md](v2-differences.md). Not = a V3-only design.
 | can.md, can-stream.md | care (module port, 0x600 to 0x606) |
 | logging.md, log-channels.md, log-channels-2.md | care (untested, 208 channels) |
 | dbw-presets.md | as written (the Classic client ships `XML/DBW`) [client1: XML/DBW/BMW M3 E46.emu] |
+| control-logic.md (section 11 for the Classic formulas), tuning-workflow.md | care |
+| log-diagnosis.md, log-diagnosis-start.md | care (fewer channels, whole-byte flags, untested) |
+| shared-*.md | as written for the module side; the Classic reaches modules through the 6-pin CAN module port |
 
 ## Flaws to look for
 

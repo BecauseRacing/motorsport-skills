@@ -4,11 +4,11 @@ Citations: see [sources.md](sources.md). No marker means [assumed].
 
 Contents (read only the section you need):
 
-- 1. Digital inputs: electrical settings (primary trigger, CAM 1, CAM 2, VSS)
-- 2. Vehicle speed chain (VSS input, speed source, wheels, driven and non-driven axle)
-- 3. Gear detection (gearbox, gear position sensor, gear lever, paddles)
+- 1. Digital inputs: electrical settings
+- 2. Vehicle speed chain
+- 3. Gear detection
 - 4. Switch types and their input choices
-- 5. Function input lists, who uses which, rotary consumers
+- 5. Function input lists
 - 6. One physical input serving several functions
 - 7. V2 and Classic differences
 - 8. Flaws to look for
@@ -119,7 +119,8 @@ Functions (Fn 1 to 12): [functions.md](functions.md). Traction control use of ax
   `switches`). Gearbox sensor: tables `Gear shift up threshold` (`gearShiftUpSensorV`, voltage above which a cut is requested) and
   `Gear shift down threshold` (`gearShiftDownSensorV`, below which a blip is requested; per gear, X -1..8), plus `Gear-in timeout`
   (`gearSensorLeverTimeout`, default 300 ms, 0..1000: no cut or blip request after a gear is engaged). The up threshold of a gear
-  must be below the lower voltage of the next gear and the down threshold above the previous gear's upper voltage. Log `Gear lever
+  must be below the next gear's `Gear-in lower voltage`; the down threshold must be above a value of the previous gear (the help
+  link names its own table; the previous gear's upper voltage is [assumed]). Log `Gear lever
   action` (`No action`, `Up shift request`, `Down shift request`, `Error`, `Unassigned`), `Gear lever load cell voltage`, `Gear
   lever switch up`/`down`. [menu: Sensors and inputs/VSS and Gearbox/Gear lever; enum: gearLeverType, gearLeverState; help:
   Sensorsandinputs#VSSandGearbox/Gearlever, Sensorsandinputs#VSSandGearbox/Gearlever/Gearshiftupthreshold]
@@ -127,7 +128,7 @@ Functions (Fn 1 to 12): [functions.md](functions.md). Traction control use of ax
   (`paddleShiftDebounceTime`, ms, default 20), `Hold time` (`psSwitchesHoldTime`, divider 100, default raw 80 = 0.8 s: press time
   that gives the `Hold` state). Log `Paddle up`, `Paddle down`, `N switch`, `R switch`, `Paddle hold switches`. [menu: Sensors and
   inputs/VSS and Gearbox/Paddle shifters; def: paddleShiftDebounceTime, psSwitchesHoldTime; logdef: paddleHoldSwitches]
-- The help items for `Gear leaver load cell` and `Gear lever load cell` are duplicates with empty text; the live one is `Gear lever`.
+- The help items `Gear leaver load cell` and `Gear lever load cell` hold placeholder text only; the live one is `Gear lever`.
   [help: Sensorsandinputs#VSSandGearbox/Gearleverloadcell]
 
 ## 4. Switch types and their input choices
@@ -180,7 +181,12 @@ directly). [menu: Sensors and inputs/Switches; pdf: migration p12, p13]
 - `Clutch, brake`: `Brake pedal switch input` and `Clutch pedal switch input` (`brakePedalInput`, `clutchPedalInput`, list
   `switchesPlusCANBUS`, default 254 `CAN-BUS`). Pick `CAN-BUS` when the pedal state comes from the vehicle CAN stream. Used by
   stuck-throttle protection, cruise control, DSG support and gear calculation. Log `Brake pedal switch`, `Clutch pedal switch`.
-  [menu: Sensors and inputs/Switches/Clutch, brake; enum: switchesPlusCANBUS; help: Sensorsandinputs#Switches/Clutchbrake]
+  Audi A3 map: brake on `User switch 1` (4), clutch `None`. [menu: Sensors and inputs/Switches/Clutch, brake; enum:
+  switchesPlusCANBUS; help: Sensorsandinputs#Switches/Clutchbrake; maps: AUDIA3_R32_BUB_FW_3_057_V1]
+- `Engine protection/Stuck throttle` (`stEnable`, `stMinRPM`, `stTPSLevel`, `stBrakeTimeout`) has no input of its own: it cuts
+  fuel on the brake state from `Brake pedal switch input`, so with that input `None` it cannot act. Other strategies read the
+  same state as `Brake pedal` (251) or `Clutch pedal` (252) in the `switches` list. [menu: Engine protection/Stuck throttle;
+  help: Engineprotection#Stuckthrottle; enum: switches]
 
 ## 5. Function input lists
 
@@ -222,8 +228,8 @@ directly). [menu: Sensors and inputs/Switches; pdf: migration p12, p13]
   switch: one `User switch 1` can feed launch control, ALS and a table switch at once. `Invert` is per switch, so a second strategy
   that needs the opposite polarity needs a second switch (or a function, [functions.md](functions.md)).
 - The Inputs assignment window (Tools) lists every input with its function and pin and shows red when more than one function is
-  assigned to the same input. It flags real conflicts such as an analog pin used both as a sensor input and a user switch, or
-  `Analog input 4` as gear sensor and as oil pressure. [pdf: guide3 p68]
+  assigned to the same input. [pdf: guide3 p68] Whether a pin used through a user switch counts as an assignment there is not
+  documented.
 - Shared digital inputs: VSS (B20) can be the speed sensor, a `Signal from VSS input` axle source, a turboshaft sensor or a user
   switch; CAM 2 (B7) can be the CAM 2 sensor (VVT), an axle source, a turboshaft sensor or a switch; CAM 1 is the secondary trigger
   and can be a switch only when no CAM 1 signal is needed; the Flex Fuel input (B9) is the ethanol sensor, fuel temperature, an axle source or a
@@ -276,12 +282,13 @@ directly). [menu: Sensors and inputs/Switches; pdf: migration p12, p13]
 - CAM 1, CAM 2 or VSS used as a switch with `Sensor type` VR or no pullup: input stuck at the VR reference, switch never changes. [help:
   Sensorsandinputs#Switches/Userswitches]
 - Flex Fuel input used as a switch without `Invert switch N` (the open circuit reads 1). [help: Sensorsandinputs#Switches/Userswitches]
-- Same pin chosen by two functions (red in the Inputs assignment window): for example `Analog input 3` as oil pressure and `Switch input 2`.
+- Same pin chosen by two functions (red in the Inputs assignment window): for example `Analog input 3` as oil pressure input
+  and as `User switch 2 input`.
   [pdf: guide3 p68]
 - `Gear-in lower voltage` equal to `Gear-in upper voltage` (the shipped default): `Gear unknown` stays 1 on real sensor noise. [def:
   gearSensorCalLower]
-- `Gear detection type` 0 with `Gear sensor input` `None` and the ratios still at the default 4096; or type 1 or 2 with ratios unset:
-  `Gear` wrong or 0. Clutch not assigned while gear calculation is used. [def: gearRatio1]
+- `Gear detection type` 0 with `Gear sensor input` `None`, or type 1 or 2 with the ratios still at the default 4096 (ratios are
+  disabled with type 0): `Gear` wrong or 0. Clutch not assigned while gear calculation is used. [def: gearRatio1]
 - `vssSource` 0 `None` while strategies need speed (launch, pit limiter, traction, cruise): `Vehicle Speed` stays 0. `Speed ratio`
   left at 128 with a wheel-based source: check against GPS speed. [enum: vssSource]
 - `Bias` 100 % with a limited-slip differential or 0 % without: traction control sees the wrong driven speed. [help:

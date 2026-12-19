@@ -25,8 +25,8 @@ ADU side: [shared-pmu-adu.md](shared-pmu-adu.md). Pins: [pinouts.md](pinouts.md)
 - Base ID: `EMU stream base ID(HEX)` (`canFrame600`, word, shown in hex, 0 to 2047, default 1536 = 0x600). The stream
   uses base+0 to base+7 (0x600 to 0x607 by default); move it only to clear a clash. [def: canFrame600]
   [help: CANSerial#CANsetup]
-- 11-bit standard IDs; every multi-byte value little endian (Intel). [help: CANSerial#CANSerial]
-  [pdf: manual-black p10] [help2: emuCANStream.html]
+- 11-bit standard IDs (stated in the V2 help; the V3 base ID field stops at 2047) [help2: emuCANStream.html]
+  [def: canFrame600]; every multi-byte value little endian (Intel) [help: CANSerial#CANSerial] [pdf: manual-black p10].
 - DLC: every frame lists bytes 0 to 7, so DLC 8 is implied; no source states the DLC. [pdf: manual-black p10-11]
 - Bit rate: whatever `CAN-Bus speed` is set to (section 7 for the default). The stream has no bus of its own.
 - Rates: the V3 help, guide and manual give none. The V2 help gives 20 Hz for every frame. [help2: emuCANStream.html]
@@ -207,18 +207,19 @@ Lines derived from section 2; no DBC or .canx file ships in the local clients (s
   and no channel for base+7 (Boost Target, PWM DC, DSG Mode, Lambda Target, Fuel Used). [pdf: adu-black p5-7]
 - ADU and PMU manuals: lambda in the stream is 0 to 255 with 128 = 1.0; on the ADU scale it with multiplier 1000,
   divider 128 (section 7 of [shared-pmu-adu.md](shared-pmu-adu.md)). This matches factor 1/128 above.
-- PMU: import `EMU_BLACK.canx` with the same base ID; channel names `c_ecu_*`; output states from OUTFLAGS4 drive PMU
-  outputs (fuel pump, fan). Steps and timeouts: [shared-pmu-adu.md](shared-pmu-adu.md) section 3.
+- PMU: import `EMU_BLACK.canx` with the same base ID; channel names `c_ecu_*`; output states (`c_ecu_fuelPumpSt`,
+  `c_ecu_coolantFanSt`, matching the OUTFLAGS4 bits [assumed]) drive PMU outputs. Steps and timeouts:
+  [shared-pmu-adu.md](shared-pmu-adu.md) section 3.
 - Data Master reads EMU Black log files, not CAN traces; its channel names are in
   [shared-data-master.md](shared-data-master.md).
 
 ## 6. Serial stream and BTCAN stream
 
 - RS232 `Device` "ECUMASTER serial protocol" is a separate serial stream (Bluetooth module, Android dash).
-  [help: CANSerial#Serial] Its byte format is not documented in any local source; the ADU note lists only the ADU
-  channels it fills (analog 1-4, AFR, baro, battery, CLT, ECU temp, EGT 1-2, ethanol, fuel temp, effective fuel
-  pressure, fuel level, fuel pressure, gear, IAT, inj PW and DC, ign angle and dwell, knock level, lambda and target,
-  MAP, oil temp and pressure, RPM, speed, secondary inj PW, table set, TPS). [pdf: adu-classic-serial p6]
+  [help: CANSerial#Serial] Its byte format is not documented in any local source; the ADU note for Classic lists
+  only the ADU channels it fills (analog 1-4, AFR, baro, battery, CLT, ECU temp, EGT 1-2, ethanol, fuel temp,
+  effective fuel pressure, fuel level, fuel pressure, gear, IAT, inj PW and DC, ign angle and dwell, knock level,
+  lambda and target, MAP, oil temp and pressure, RPM, speed, secondary inj PW, table set, TPS). [pdf: adu-classic-serial p6]
 - The EDL-1 (logger) serial protocol carries more channels, including error flags and flags 1, 2 and 5.
   [pdf: adu-classic-serial p3, p7] Byte format not documented.
 - `EMU classic serial protocol compatibility` (`emuClassicSerialCompatibility`, default 0): oil temperature and
@@ -277,8 +278,10 @@ in FLAGS1 in 2.072 [pdf: changelog2 p18]; stream expanded in 2.068 [pdf: changel
 
 - Receiver shows nothing: stream off (`canBusSendEMUDataOverCAN` = 0, the default) or base ID on the receiver not
   equal to `canFrame600`.
-- Bit-rate mismatch after a V2 to V3 move: V3 defaults to 500 kbps, V2 to 1 Mbps; an ADU on CAN1 needs 1 Mbps.
-- Decoding fuel or oil pressure, IAT or CLT with Motorola byte order: values jump by 256 steps.
+- Bit-rate mismatch: a V3 project built from definition defaults runs at 500 kbps, a V2 one at 1 Mbps; an ADU on CAN1
+  needs 1 Mbps. Compare `canBusSpeed` with every other node.
+- Decoding a 16-bit field (RPM, MAP, VSPD, CLT, EGT, battery, AIN, TC DRPM, boost target, fuel used) with Motorola
+  byte order: values jump in steps of 256 raw counts. The 8-bit fields are unaffected.
 - Lambda decoded with factor 0.01 (the Lambda Target factor) instead of 1/128: 1.0 shows as 1.28.
 - Fuel pressure from a Classic decoded at 1/16 (double reading), or from a V2/V3 at 1/32 (half).
 - PMU or ADU logic on PO/VPO bits from a V3 unit: V3 has functions instead; the bits may not move.

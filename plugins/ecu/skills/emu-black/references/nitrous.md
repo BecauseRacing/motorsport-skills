@@ -50,9 +50,7 @@ Per-stage `Nitrous type` (`nitrousS1Type`, `nitrousS2Type`), list `nitrousType` 
 | `Short term trim` | `nitrousShortTermTrimCorrModer` | list | 0 | | lambda trim behaviour, see Lambda handling [enum: nitrousShortTermTrimCorrModer] |
 | `Lambda target` | `nitrousLambdaTarget` | raw/100 λ | raw 75 = 0.75 | raw 50..120 | used with `Use fixed lambda target` [def: nitrousLambdaTarget] |
 
-- `nitrousActivationFn` is declared `max="5"` while list `switches` holds values up to 255 (`Always active` = 255) [def:
-  nitrousActivationFn; enum: switches]. The same declared-maximum pattern appears on the stage activation functions.
-  Use the paramlist, not the declared maximum, when checking a value.
+- A drop-down's declared `max` (5 here) does not bound it; the paramlist decides (`Always active` = 255) [enum: switches].
 - The unit of `NFR` is not given in the definition; the value is the nitrous-to-fuel ratio, 5.5 by default [def:
   nitrousToFuelRatio].
 - Dry fuel is computed from `Stage Total hp` and `NFR`; the exact formula is not documented [help: Nitrous#Parameters].
@@ -62,14 +60,14 @@ Per-stage `Nitrous type` (`nitrousS1Type`, `nitrousS2Type`), list `nitrousType` 
 
 `Nitrous/Stage 1/Parameters` and `Nitrous/Stage 2/Parameters`; Stage 2 variables use prefix `nitrousS2`, Stage 1
 `nitrousS1` [menu: Nitrous/Stage 1/Parameters, Nitrous/Stage 2/Parameters]. Units and defaults identical for both
-stages [def: nitrousS1*, nitrousS2*].
+stages [def: nitrousS1Delay, nitrousS2Delay, nitrousS1MaxActiveTime, nitrousS2MaxActiveTime, nitrousS1MaxMAP, nitrousS2MaxMAP].
 
 | Display name | Variable suffix | Unit, divider | Default | Range | Meaning |
 | --- | --- | --- | --- | --- | --- |
 | `Stage activation` | `Activation` | list | 0 | | how the stage starts, list below |
 | `Activation function` | `ActivationFn` | list `switches` | 0 | | used when `Stage activation` = `Use switch / function` (value 3) [menu: Nitrous; help: Nitrous#Stage1/Parameters] |
 | `Activation delay` | `Delay` | s, /10 | 0 | 0..20 | time from stage activation to solenoid on and timer start (state `Active delay`) |
-| `Max active time` | `MaxActiveTime` | s, /10 | 10.0 | 0..25.5 | longest stay in `Active timer` |
+| `Max active time` | `MaxActiveTime` | s, /10 | raw 10 = 1.0 s | 0..25.5 | longest stay in `Active timer` |
 | `Nitrous type` | `Type` | list | 0 | | `Dry` .. `Wet progressive` |
 | `Solenoid output` | `Output` | list `auxOutputsIgnition` | 0 | | output to the solenoid; optional for on/off if a PMU switches via CAN |
 | `Solenoid freq.` | `Frequency` | Hz | 20 | 10..30 | PWM frequency; higher frequency narrows the usable duty cycle range |
@@ -94,7 +92,7 @@ nitrousS1IgnitionOnDelay]; meaning [help: Nitrous#Stage1/Parameters]. The vendor
 
 - `Stage activation` list `nitrousStageActivation` [enum: nitrousStageActivation]: `Stage disabled` 0, `Use drag race
   timer` 1, `Use launch control` 2, `Use switch / function` 3. Drag race timer: stage starts when the Drag Race Timer
-  starts (see [motorsport.md](motorsport.md) for timers); launch control: stage starts when the Launch Control
+  starts (timer settings in [outputs-other.md](outputs-other.md)); launch control: stage starts when the Launch Control
   strategy is disengaged [help: Nitrous#Stage1/Parameters]. The system activation function and the stage conditions
   (min RPM, min TPS and so on) must all hold [help: Nitrous#Stage1/Parameters].
 - `If TPS released` list `nitrousS1ThrottleReleasedBehaviour` [enum: nitrousS1ThrottleReleasedBehaviour]: `Disable
@@ -108,22 +106,23 @@ nitrousS1IgnitionOnDelay]; meaning [help: Nitrous#Stage1/Parameters]. The vendor
 - Stage 2 menu entries `Fuel on  delay` and `Ign. corr on delay` are bound to the Stage 1 variables
   `nitrousS1FuelOnDelay` and `nitrousS1IgnitionOnDelay`; the definition also declares `nitrousS2FuelOnDelay` and
   `nitrousS2IgnitionOnDelay`, which the menu does not reference [menu: Nitrous/Stage 2/Parameters; def:
-  nitrousS2FuelOnDelay, nitrousS2IgnitionOnDelay]. So one on-delay is shared by both stages; whether the firmware reads
-  the S2 variables is not documented. Editing the S2 symbols in a project file changes nothing the menu shows.
+  nitrousS2FuelOnDelay, nitrousS2IgnitionOnDelay]. The help for stage parameters lists the same S1 variables
+  [help: Nitrous#Stage1/Parameters]. In the client, one on-delay pair is shared by both stages; whether the firmware reads
+  the S2 variables is not documented (test: different S1 and S2 values, log `Nitrous fuel adder` on a stage 2 start). Editing the S2 symbols in a project file changes nothing the menu shows.
 - Stage 1 launch control block `Nitrous/Stage 1/Launch control` [menu: Nitrous/Stage 1/Launch control]:
   `Enable` (`nitrousS1LCActive`) list `nitrousLCActivationType`: `Do not use during LC` 0, `Use during LC prestage only`
   1, `Use during LC` 2 [enum: nitrousLCActivationType]; `Max duration time` (`nitrousS1LCMaxDuration`) s, /10, default
   60 = 6.0 s, range 10..255 = 1.0..25.5 s [def: nitrousS1LCMaxDuration]. Purpose: spool a turbocharger during launch;
   after the launch Stage 1 works in its normal way [help: Nitrous#Stage1/Launchcontrol]. The paramlist
-  `nitrousLCMaxRPM` (`Use LC start RPM`, `Fixed`) exists in the definition without a menu setting using it [enum:
-  nitrousLCMaxRPM]. See [motorsport.md](motorsport.md) for LC and prestage.
+  `nitrousLCMaxRPM` (`Use LC start RPM`, `Fixed`) exists in the definition with no symbol using it [enum:
+  nitrousLCMaxRPM]. See [motorsport-als-launch.md](motorsport-als-launch.md) for LC and prestage.
 
 ## Stage state machine
 
 Log list `nitrousStageState` [enum: nitrousStageState] (log definition values; the help lists the same names in a
 different order):
 
-| Value | State | Meaning [help: Nitrous#Nitrous; MiscElements#log_Nitrous] |
+| Value | State | Meaning [help: Nitrous#Nitrous, MiscElements#log_Nitrous] |
 | --- | --- | --- |
 | 0 | `Inactive` | activation conditions not met |
 | 1 | `Active delay` | counting down `Activation delay`, solenoid still off |
@@ -133,7 +132,7 @@ different order):
 | 5 | `Finished` | time elapsed or interrupted (for example throttle released); to return to `Inactive` the conditions must be met again |
 
 - The `Launch control` help in `Sport` carries a copy of the heading "Meaning of Nitrous stage state" that lists the
-  launch control states instead; it is a documentation slip, not a Nitrous list [help: Sport].
+  launch control states instead; it is a documentation slip, not a Nitrous list [help: Sport#Launchctrl_/logGroup_Launchcontrol].
 - The stage state channel is a 3-bit frame field [logdef: nitrousStage1State, nitrousStage2State].
 
 ## Outputs, PWM and the DC table
@@ -199,18 +198,18 @@ nitrousShortTermTrimCorrModer; help: Nitrous#Parameters]:
 | 1 | `Use fixed lambda target` | short-term trim aims at `Lambda target` (default 0.75 λ) |
 | 2 | `Use lambda target` | trim follows the normal `Lambda target` table of fueling during nitrous |
 
-- The `Lambda target` setting is enabled only for option 1 [menu: Nitrous/Parameters rule]. Table reference:
+- A menu rule enables the `Lambda target` setting only for option 1 [menu: Nitrous/Parameters/Lambda target]. Table reference:
   [lambda.md](lambda.md).
 - The fueling help lists a `Nitrous corr. modify` setting ("fuel dose or Lambda target") among the custom corrections,
-  but no symbol `customNitrousCorrectionModify` is in the 3.061 definition [help: Fueling#Corrections/General; def: not
-  present]. Treat it as not available.
+  but no symbol `customNitrousCorrectionModify` is in `version3_061.xml` [help: Fueling#Corrections/General]. Treat it
+  as help-only.
 - Lambda guards and long-term learning during nitrous are not documented here.
 
 ## Pressure sensor and cut-offs
 
-- Bottle pressure input and failsafe: `Sensors and inputs/Pressure sensors/Parameters`: `Nitrous pressure sensor input`
-  (`nitrousPressureInput`, list `analogInputsCAN`) and `Nitrous pressure failsafe value` (`nitrousPressureFailSafe`, bar,
-  default 0) [menu: Sensors and inputs/Pressure Sensors/Parameters; def: nitrousPressureInput,
+- Bottle pressure input and failsafe: `Sensors and inputs/Pressure/Parameters`: `Nitrous pressure sensor input`
+  (`nitrousPressureInput`, list `analogInputsCAN`) and `Nitrous pressure failsafe value` (`nitrousPressureFailSafe`, Bar,
+  default 0) [menu: Sensors and inputs/Pressure/Parameters; def: nitrousPressureInput,
   nitrousPressureFailSafe]. Calibration table `Nitrous pressure cal.` (`nitrousPressureCal`): two points, voltage bins
   default 0.49 V and 4.49 V (hex `19 E5`, /51), bar 0 and 138 (hex `0 8A`) [def: nitrousPressureCal,
   nitrousPressureCalBins]. Sensor presets and wiring: [sensors.md](sensors.md), [shared-sensors.md](shared-sensors.md).
@@ -224,7 +223,7 @@ nitrousShortTermTrimCorrModer; help: Nitrous#Parameters]:
 
 ## Log channels
 
-Log group `Nitrous` [logdef: group Nitrous; help: MiscElements#log_Nitrous].
+Log group `Nitrous` [logdef: Nitrous; help: MiscElements#log_Nitrous].
 
 | Channel (user name) | Variable | Divider | Unit | Meaning |
 | --- | --- | --- | --- | --- |
@@ -259,14 +258,14 @@ control, no pressure sensor, no delays, no lambda option [menu2: Nitrous; menu1:
 - V2 and Classic have gear and CLT conditions; V3 does not [def2: nitrousMinGear, nitrousMinCLT; def: nitrousS1MinRPM].
 - Tables V2 [menu2: Nitrous; def2: nitrousFuelRPMCorrection, nitrousIgn, nitrousFuel, nitrousTorqueCorr]:
   `Fuel add.` (20 points by rpm, raw/8 ms, 0..31.9 ms, added to the final injector pulse width [help2:
-  Nitrous_Fueladd_.html]); `Ignition mod.` (12x12 by MAP and rpm, raw/2 °, -30..+30); `Fuel scale` (12x12, % change,
+  Nitrous_Fueladd_.html]); `Ignition mod.` (12x12 by MAP and rpm, raw/2 °, raw -30..30 = -15..+15 °); `Fuel scale` (12x12, % change,
   -125..125, "fuel dose modification in percent" [help2: Nitrous_Fuelscale.html]); `Torque Correction` (8 points,
-  unit Nm, raw/-10, 0..70). Classic: `Fuel add.` 20 points, `Ignition mod.` 16x20 raw/2 °, `Fuel scale` 16x20 [def1:
+  unit Nm, divider -10 so displayed = raw x 10, raw 0..70 = 0..700 Nm). Classic: `Fuel add.` 20 points, `Ignition mod.` 16x20 raw/2 °, `Fuel scale` 16x20 [def1:
   nitrousIgn, nitrousFuel, nitrousFuelRPMCorrection]. Classic has no `Torque Correction`.
 - V3 help still carries the old table items `Fuel add.`, `Ignition mod.`, `Fuel scale`, `Torque Correction` that are not
   in the V3 menu [help: Nitrous#Fueladd_, Nitrous#TorqueCorrection; menu: Nitrous]. They describe V2.
-- Log: V2 has `nitrousFuelScale` (%) and `nitrousFuelAdder` (raw/8 ms, unsigned) and `nitrousIgnMod`; V3 adds stage
-  states, timers, DC and outputs [logdef2: nitrousFuelAdder, nitrousFuelScale, nitrousIgnMod].
+- Log: V2 and Classic have `Nitrous Active`, `nitrousFuelScale` (%), `nitrousFuelAdder` (raw/8 ms, unsigned) and `nitrousIgnMod`; V3 adds stage
+  states, timers, DC and outputs [logdef2: nitrousActive, nitrousFuelAdder, nitrousFuelScale, nitrousIgnMod; logdef1: nitrousFuelAdder].
 - A V2 project cannot carry its nitrous tables into the V3 stage tables one to one: different axes (MAP and rpm versus
   rpm or DC) and a different fuel model. See [migration-v2-v3.md](migration-v2-v3.md).
 
@@ -294,7 +293,7 @@ control, no pressure sensor, no delays, no lambda option [menu2: Nitrous; menu1:
 - `Short term trim` = `Use lambda target` with a lean-leaning normal target: trim pulls the dose toward that target
   during nitrous [enum: nitrousShortTermTrimCorrModer]. `Use fixed lambda target` with the default 0.75 λ on an engine
   tuned for another target.
-- Log shows `Nitrous stage 1 state` 5 (`Finished`) early while the pedal is held: max active time, max MAP or rev
-  limiter ended it; compare `Nitrous stage 1 time` with `Max active time` [def: nitrousS1MaxActiveTime].
+- Log shows `Nitrous stage 1 state` 5 (`Finished`) early while the pedal is held: max active time or max MAP ended it;
+  compare `Nitrous stage 1 time` with `Max active time`, whose default is only 1.0 s (raw 10) [def: nitrousS1MaxActiveTime].
 - `Nitrous fuel adder` 0 while state is 3 and the solenoid output is on: tables are zero or `Fuel on  delay` is still
   ramping [def: nitrousS1Fuel, nitrousS1FuelOnDelay].

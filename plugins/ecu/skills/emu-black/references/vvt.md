@@ -5,12 +5,12 @@ Contents (read only the section you need):
 - Overview and where things live
 - Cam inputs and position measurement
 - Control types and solenoid outputs
-- CAM parameters (offset, limits, PWM, DC, conditions)
-- Target tables (axes, units, sign)
+- CAM parameters
+- Target tables
 - PID
 - Configuration procedure as the vendor documents it
 - Two-cam, V-engine and Double Vanos setups
-- VTEC control (on/off cam profile switch)
+- VTEC control
 - Log channels and statuses
 - Base maps and presets
 - V2 and Classic differences
@@ -98,11 +98,12 @@ vvtCam1DCOverridedDC, vvtCam1OverrideTarget, vvtCam1DCOverridedTarget, vvtCam1St
 vvtCam1MinCoolantTemp, vvtCam1MinRPM, vvtCam1MinOilTemp, vvtCAM1CtrlDelay, vvtiUseTableFromCAM1; enum: vvtCamDirection;
 help: VVT#CAM1/Parameters]
 
-- Frequency is displayed raw / 2, so a raw 400 in a project file is 200 Hz (min/max read as raw: [assumed]).
+- Frequency is displayed raw / 2: a project file value 400 is 200 Hz; min/max are file values too, so 12.5..400 Hz
+  [def: vvtCam1OutputFrequency; maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - `Overriden DC` replaces both clamps while `Override DC` is on; `Override target` is not described in the V3 help
   (fields have empty descriptions) and the matching status is `Active - Target override` [help: VVT#CAM1/Parameters;
   enum: vvtStatus].
-- `Min oil temp`: the oil temperature source is the oil temperature sensor ([sensors.md](sensors.md)). No status text
+- `Min oil temp`: the source is presumably the oil temperature sensor ([sensors.md](sensors.md)) [assumed]. No status text
   for "below oil temp" exists in the status list, so a block from this gate is not distinguishable in `VVT CAMn
   status`: not documented. Test: raise `Min oil temp` above the real value and read the status.
 - Min/Max solenoid DC clamp the PID output around Steady pos DC; hold duty is `Steady pos DC` (there is no separate
@@ -116,6 +117,8 @@ Four tables: `CAM1 angle 1`, `CAM1 angle 2`, `CAM2 angle 1`, `CAM2 angle 2` (`ca
 `cam2AdvTblB`) [menu: VVT/CAM 1; def: cam1AdvTbl, cam1AdvTblB, cam2AdvTbl, cam2AdvTblB].
 
 - Size 10 x 10, sbyte, unit deg, raw / 2 (0.5 deg steps), range -60 to 60 deg (raw -120..120), default 0 [def: cam1AdvTbl].
+  This shape holds from definition 3_023; 3_000 to 3_022 use 12 x 12 on `mapBins8` x `rpmBins8`, and cam 2 has its own
+  RPM axis only from 3_026 (3_023 to 3_025 share `vvtiRpmBins10`). Name the version before reading an older `.emub3`.
 - X axis: MAP sensor, kPa, 10 bins `vvtiMapBins10` (default 20, 43, 65, 88, 111, 134, 156, 179, 202, 225 kPa)
   [help: VVT#CAM1/CAM1angle1; def: vvtiMapBins10]. Absolute MAP, as bins reach 225 kPa [def: vvtiMapBins10].
 - Y axis: RPM, 10 bins. Cam 1 uses `vvtiRpmBins10` (default 500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 7000
@@ -129,9 +132,9 @@ Four tables: `CAM1 angle 1`, `CAM1 angle 2`, `CAM2 angle 1`, `CAM2 angle 2` (`ca
   table index`: `Table 1` 0, `Table 2` 1 [logdef: cam1Idx; enum: tableIdx].
 - `Use angle tbl. from CAM 1` (cam 2 group) lets cam 2 follow `CAM1 angle` tables, for V engines with two intake
   cams [help: VVT#CAM1/Parameters].
-- Sign: the target is the cam angle relative to the crank, limited by `Maximum retard/advance` [help: VVT#CAM1/Parameters].
-  The help says "retard/advance" without stating which sign is advance. Base map Audi R32: table 1 for cam 1 holds
-  0 to +36 deg, table 1 for cam 2 holds 0 to -18 deg, with `Higher DC` 0 for cam 1 and 1 for cam 2
+- Sign: the target is the cam angle relative to the crank [help: VVT#logGroup_VVT]. `Maximum retard/advance` is the
+  largest cam angle; that it clips the target is [assumed] [help: VVT#CAM1/Parameters]. The help never says which sign
+  is advance. Base map Audi R32: table 1 for cam 1 holds 0 to +36.5 deg, table 1 for cam 2 holds 0 to -18 deg, with `Higher DC` 0 for cam 1 and 1 for cam 2
   [maps: AUDIA3_R32_BUB_FW_3_057_V1]. So sign and cam role are per project; the log channel `VVT CAMn angle` is in the
   same sign as the table. Test: move the cam by override and see the angle channel.
 
@@ -153,9 +156,9 @@ Menu `VVT/CAM 1/PID` and `VVT/CAM 2/PID` [menu: VVT/CAM 1/PID].
 [def: vvtCam1KP, vvtCam1KI, vvtCam1KD, vvtCam1IntegralLimitMin, vvtCam1IntegralLimitMax, vvtCam1tOutputMin,
 vvtCam1OutputMax, vvtCam1Deadband, vvtCam2IntegralLimitMin]
 
-- The controller output is added to `Steady pos DC` to make the solenoid duty; Min/Max solenoid DC bound it [help: VVT#CAM1/PID].
-  Whether Output min/max bound the PID output (the D/I terms) or the duty offset is as the names say; the help text of
-  Output min/max copies the integral-limit sentence, so the exact point of clamping is not documented.
+- The PID modifies `Steady pos DC` to make the solenoid duty; Min/Max solenoid DC bound the duty [help: VVT#CAM1/PID,
+  VVT#CAM1/Parameters]. The help text of Output min/max copies the integral-limit sentence, so what they clamp (the
+  PID sum added to Steady pos DC is the likely reading) is not documented.
 - No update while |error| <= Deadband [help: VVT#CAM1/PID].
 - Vendor guidance: most VVT systems need mainly the proportional term; set the PID with RPM above 2000 for oil
   pressure [help: VVT#VVT]. The monitor `Other` > `PID monitor` > `PID controller` (`pidDebug`) can select `vvtCam1`
@@ -230,15 +233,15 @@ the first six only; value 6 appears in the log definition only.
 
 Preset `VVT` in the log definition holds angle, target, DC and status channels for both cams [logdef: VVT].
 The `Active` status means the PID is working; `Active - DC override` means the duty is forced [help: VVT#VVT].
-A log read for tuning: target minus angle over time, DC against `Steady pos DC`, status stays 5. A DC pinned at
-Min or Max DC with an error means the clamp or the direction is wrong.
+A log read for tuning ([assumed]): target minus angle over time, DC against `Steady pos DC`, status stays 5. A DC
+pinned at Min or Max DC with an error points at the clamp or the direction.
 
 ## Base maps and presets
 
 - Audi A3 R32 (BUB, 3.057): cam 1 and cam 2 both `VVTi`; cam 1 output `Aux 2`, cam 2 output `Aux 1`; frequency raw
-  400 (200 Hz); Steady DC 35 and 27; Min/Max DC 20 and 60; min CLT 30 deg C, min RPM 1200; offsets 447 and 141; table
+  400 (200 Hz); Steady DC 35 and 27; Min/Max DC 20 and 60; min CLT 30 deg C, min RPM 1200; offsets 447 and 141;
   `Higher DC` cam 1 = 0, cam 2 = 1; VTEC output `None`; table 2 for cam 1 is all zero [maps: AUDIA3_R32_BUB_FW_3_057_V1].
-  Client copy: 3_047 and 3_057 base maps [client: Base maps].
+  The client also ships `AUDIA3_R32_BUB_FW_3_047_V1`, an encrypted zip that cannot be read [client: Base maps].
 - Trigger wizard presets that carry cam offsets, `vvtCam1TriggerOffset` / `vvtCam2TriggerOffset` [client: XML/triggers]:
 
 | Preset | Cam 1 offset | Cam 2 offset |
@@ -254,8 +257,8 @@ Min or Max DC with an error means the clamp or the direction is wrong.
 | NISSAN VQ35 | 409 | 315 |
 | VW R32 BUB BFH | 447 | 141 |
 
-- Preset values are starting points; the offset depends on sensor installation. A preset with 0 (M52B20) means the
-  value must be measured [client: XML/triggers].
+- The M52B20 preset stores 0 for both offsets; whether that is a measured value or a placeholder is not stated
+  [client: XML/triggers].
 - The `2JZ VVTI` preset uses CAM1 pattern `2JZ VVTi` (8) and CAM2 `Do not use`; the V3 change log lists `2JZ VVTi`
   added to the trigger wizard (3.061) and the CAM decoder tooth range changed in 3.060 and restored in 3.061
   [client: XML/triggers; pdf: changelog3 p1].
@@ -273,16 +276,19 @@ V2 (2.175) and Classic (1.227) menu `VVT` exists in both, with the same overall 
 | Override DC / target, Min oil temp | present | absent: only `Steady pos DC`, `Max DC`, `Min DC` [menu2: VVT/CAM #1] | absent [menu1: VVT] |
 | Invert output | present | present [def2: vvtCam1InvertOutput] | absent in the menu [menu1: VVT] |
 | Min coolant temp | -40..90 | -30..90 [def2: vvtCam1MinCoolantTemp] | -30..90 [def1: vvtCam1MinCoolantTemp] |
-| Table | 10 x 10 (`vvtiMapBins10` x `vvtiRpmBins10`) | 12 x 12 on `mapBins8` x `rpmBins8` (12 bins each); one shared RPM axis for both cams [def2: cam1AdvTbl, mapBins8, rpmBins8] | 12 x 12 [def1: cam1AdvTbl, mapBins8] |
+| Table | 10 x 10 (`vvtiMapBins10` x `vvtiRpmBins10`) | 12 x 12 on `mapBins8` x `rpmBins8` (12 bins each); one shared RPM axis for both cams [def2: cam1AdvTbl, mapBins8, rpmBins8] | 12 x 12 from 1_007; 8 x 8 in 0_994 to 1_006 [def1: cam1AdvTbl, mapBins8] |
 | Table switching | `Switch CAM 1 tables` list incl. VTEC | bool `tblSwitchVVT1`, `tblSwitchVVT2` (menu `Switch CAM#1 Table`) plus `VTEC override VE table switch` (`tblSwitchVtecVeOverride`) [def2: tblSwitchVVT1, tblSwitchVtecVeOverride] | bool `tblSwitchVVT1/2` [def1: tblSwitchVVT1] |
 | VTEC conditions | same sets; plus `Min. oil temperature` | same sets, no oil temperature [menu2: VVT/VTEC Control] | same sets; `RPM Min/Max` bounds to 18000, TPS Hist 2 default 100 [def1: vtecRPMMin1, vtecTPSHist2] |
 | Log | `VVT CAMn status`, `table index`, `VVT` labels | `CAM1 angle`, `CAM1 angle target`, `CAM1 valve DC`, `VTEC Active`; no status or table-index channel [logdef2: cam1Angle, cam1AngleTarget, cam1ValveDC, vtecOn] | same four [logdef1: cam1Angle, cam1ValveDC, vtecOn] |
 | Solenoid wiring note | INJ and AUX1/AUX2 need external diode | same, `AUX3..6` and H-bridges have flyback [help2: vvt_solenoid_wiring.html] | diode always required; Double Vanos solenoids are high side, EMU switches low side, so the connector diodes must be reversed [help1: vvt_solenoid_wiring.html] |
-| Steady pos DC for Double Vanos | not stated | "should be 50%" [help2: vvt_cam_1parameters.html] | help describes Steady pos DC for single-solenoid VVT; the 50 % rule was not found [help1: vvt_CAM1Control.html] |
+| Steady pos DC for Double Vanos | not stated | "should be 50%" [help2: vvt_cam_1parameters.html] | same 50 % rule [help1: vvt_CAM1Control.html] |
 
-- The V2 secondary trigger list `secTrigerType` (V3 name `secTrigerPattern`) names VVT patterns differently (`2JZ VVT 3 teeth` 4, `1UZ-fe vvt-i` 22, `3UZ-fe vvt-i` 14, `Subaru EJ20 vvt 3 cam
-  sensors` 18) [enum2: secTrigerType]. A V2 to V3 migration of cam
-  tables must resample 12 x 12 to 10 x 10 and map duty clamp defaults: [migration-v2-v3.md](migration-v2-v3.md).
+- The V2 secondary trigger list `secTrigerType` (V3 name `secTrigerPattern`) names VVT patterns differently
+  (`2JZ VVT 3 teeth` 4, `1UZ-fe vvt-i` 22, `3UZ-fe vvt-i` 14, `Subaru EJ20 vvt 3 cam sensors` 18) [enum2:
+  secTrigerType]. A V2 to V3 migration of cam tables must resample 12 x 12 to 10 x 10 and map duty clamp defaults:
+  [migration-v2-v3.md](migration-v2-v3.md).
+- V2 and Classic help: in Double Vanos each solenoid moves the cam in one direction [help2: vvt_cam_1parameters.html;
+  help1: vvt_CAM1Control.html].
 - V2 and Classic PID gains are not numerically comparable with V3: V2 `kP` raw 8 shows 4.0, V3 `kP` raw 1024 shows 1.0
   with a different unit [def2: vvtCam1PTerm; def: vvtCam1KP]. Do not copy numbers across; re-tune.
 
@@ -294,12 +300,13 @@ V2 (2.175) and Classic (1.227) menu `VVT` exists in both, with the same overall 
   `VVT CAMn solenoid DC` pins at Min or Max DC [help: VVT#VVT].
 - Both solenoids of a two-cam engine on the same H-bridge, or a solenoid on `INJ` / `AUX1` / `AUX2` without flyback
   diode [help: VVT#VVT].
-- Table targets beyond `Maximum retard/advance` (30 default) so the target is clipped [def: vvtCam1MaxAdvance].
+- Table targets beyond `Maximum retard/advance` (30 default): probably clipped [assumed] [def: vvtCam1MaxAdvance].
 - Target tables left at 0 in table 2 while `Switch CAM n tables` selects a switch that is on: cam goes to 0 [def: cam1AdvTblB].
 - `Min RPM` above the idle speed: status `Inactive - below RPM` at idle is normal; above cruise RPM means VVT never runs [enum: vvtStatus].
 - Large `Start delay` or low `Min coolant temp` gate vs actual warm-up in a log: status `Inactive - start delay` / `Inactive - below CLT`.
-- PID `Integral gain` high with low integral limit: no effect (limit clamps), or high limit with deadband 0: hunting
-  [def: vvtCam1KI, vvtCam1IntegralLimitMax].
+- PID `Integral gain` high with a low integral limit has little effect; a high limit with deadband 0 invites hunting
+  [assumed] [def: vvtCam1KI, vvtCam1IntegralLimitMax].
 - `Override DC` or `Override target` still on in a delivered project: status `Active - DC override` / `Active - Target override` [enum: vvtStatus].
-- VTEC set 1 and set 2 with MAP bounds in gauge units different from MAP (kPa absolute): output never turns on [def: vtecMAPMin1].
+- VTEC set 1 edited but set 2 left at defaults: set 2 defaults equal set 1 defaults (RPM 5000..7500, MAP 50..115 kPa,
+  TPS 50..100 %) and either set turns the output on [def: vtecRPMMin2, vtecMAPMin2; help: VVT#VTECControl].
 - V2 `kP`/`kI` values carried into V3 without conversion [def2: vvtCam1PTerm].

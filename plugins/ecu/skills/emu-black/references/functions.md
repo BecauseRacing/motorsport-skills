@@ -33,10 +33,13 @@ Functions/Fn 12].
 
 ## Limits and evaluation
 
-- 12 functions; the help says 32 operators "available" to combine and the guide says "32 available types" [help:
-  Functions#Functions; pdf: guide3 p33]. Operators are one shared pool of 32 slots: the edit window title reads "free operators
-  29/32", and the project file holds exactly 32 operator records [help: Functions#Functions] (image functions_definition_window) [maps: AUDIA3_R32_BUB_FW_3_057_V1]. Operator types documented: 19 (below). The migration guide lists 18 (no Hysteresis)
-  [pdf: migration p12]. So the limit that bites is 32 operators in total across all functions, not per function.
+- 12 functions share one pool of 32 operators. The help gives 32 operators for the 12 functions, the migration guide says
+  the 12 functions "utilize 32 operators", and the guide's "32 available types" means the same 32 (only 19 types exist)
+  [help: Functions#Functions; pdf: migration p12, guide3 p33]. The R32 project holds exactly 32 operator records for all
+  12 functions, each function pointing into them by start index and count [maps: AUDIA3_R32_BUB_FW_3_057_V1]. The help
+  dialog title "free operators 29/32" for a function with 3 operators fits this but does not prove it alone (image
+  functions_definition_window). So the limit is 32 operators in total, not per function. Operator types documented: 19
+  (below); the migration guide lists 18 (no Hysteresis) [pdf: migration p12].
 - Function name: up to 8 characters; shown wherever a function can be selected [pdf: guide3 p34].
 - Evaluation: sequential from F1 to F12, so a function may use the result of a lower-numbered one in the same pass; the rate is
   25 Hz, same as the log channels, so a change reaches the output up to 40 ms late [help: Functions#Functions; pdf: guide3
@@ -96,12 +99,11 @@ changes state [pdf: guide3 p35]. The help lists the two delays on Testing, Compa
 [pdf: guide3 p35-37; help: Functions#Functions ; pdf: migration p12]
 
 - Toggle table, rising edge: no set, no reset gives a state change on a rising edge and keeps the state on a falling edge; set true
-  gives 1; reset true gives 0 [help: Functions#Functions]. The help prints no row for set and reset both true; precedence is
-  "reset wins" from the last row [help: Functions#Functions].
+  and reset false gives 1; reset true gives 0 whatever Set is, so reset wins [help: Functions#Functions].
 - Dialog examples: Hysteresis on "Analog 4" lower 2 V upper 3 V; Changed on "Analog 4" threshold 1 V, Time on 1 s; Flash on
   "Switch 1" 1 s / 1 s; Pulse on "CAN Switch 3" rising, count 1, 1 s / 1 s [help: Functions#Functions] (images). Constants are typed in
   display units (V, °C, %), not raw counts [same images].
-- The operator type is stored as a number: 0 = Is True in the one sample where it is certain; the order Is True, Is False, Equal,
+- The operator type is stored as a number: 0 on the CAN-switch operator of the "Launch" function, read as Is True; the order Is True, Is False, Equal,
   Not Equal, Less, Less or Equal, Greater, Greater or Equal then the rest follows the help order and is consistent with the sample
   (5 and 7 next to RPM and PPS) but the codes above 7 are not documented [maps; assumed].
 
@@ -110,9 +112,11 @@ changes state [pdf: guide3 p35]. The help lists the two delays on Testing, Compa
 - Any log channel can be an operand: "Channel #1/#2" are chosen from the logging channels [help: Functions#Functions]. Function
   results Fn 1 to Fn 12, switch states (Switch 1..3, User switch 1..8, CAN Switch 1..20, MUX switch, Latching SW, BT switches)
   and flags are channels too [logdef: fn1, canSwitch1; help: Functions#Fn1].
-- The project file stores the channel as a number equal to the `guid` attribute of the log definition symbol: 20 = RPM, 23 = PPS,
-  196 = CAN Switch 15 in the sample map [logdef: RPM, PPS, canSwitch15; maps: AUDIA3_R32_BUB_FW_3_057_V1]. A table of guid values per version is in the log
-  definition; `guid` values are stable per definition file, so decode with the definition that matches the project version.
+- The project file stores the channel as a number. In the one sample it matches the `guid` attribute of a log definition
+  symbol: 20 = RPM, 23 = PPS, 196 = CAN Switch 15, plausible for functions named "intake f" and "Launch" [logdef: RPM, PPS,
+  canSwitch15; maps: AUDIA3_R32_BUB_FW_3_057_V1] [assumed]; the mapping rests on this one map. Guids differ between log definitions
+  (`analogIn4` is guid 4 in version3_000.xml, 6 in 3_061 [logdef: analogIn4]), so decode with the Log definition of the
+  project's version.
 - Units: a log channel is stored as raw/divider (for example PPS and TPS divider 10, Vehicle Speed divider 16, Battery voltage
   divider 37, Lambda 1 divider 1024) [logdef: PPS, TPS, vssSpeed, Batt, wboLambda]. Whether the operator's stored `value` is in
   raw or display units is not settled by the sources; the R32 sample holds RPM 3900 and PPS 100 [maps]. Test: set a constant
@@ -137,7 +141,7 @@ changes state [pdf: guide3 p35]. The help lists the two delays on Testing, Compa
 
 - Constants are 16 bit, so flag words wider than 16 bits cannot be tested [help: Functions#Functions] (bitwise: 16 bits constant).
 - Enumerations useful as Equal / Not Equal operands: ECU State (UNKNOWN 0, INACTIVE 1, CRANKING 2, AFTERSTART 3, RUNNING 4, DELAYED
-  TURN OFF 5), LC State, ALS state, Idle state, DBW Target source, Overrun status, Trans-brake state, Nitrous stage state, CANBUS
+  TURN OFF 5), LC State, ALS state, Idle state, DBW Target source, Overrun status, Trans-brake state, Nitrous stage 1 / 2 state, CANBUS
   State, ECU reset cause, table indexes ("Table 1" 0, "Table 2" 1). The one-bit flags (every "F.xxx correction" and "I.xxx
   correction", "Fuel Cut", "Shift light", "Idle control active", "Brake pedal switch", "Clutch pedal switch", "AC Clutch", ...)
   read NO 0 / YES 1 [help: Functions#Fn1].
@@ -145,10 +149,14 @@ changes state [pdf: guide3 p35]. The help lists the two delays on Testing, Compa
 ## What a function can drive
 
 1. Outputs: set the Output field (a pin or Virtual) [pdf: guide3 p34].
-2. Strategies, as a switch: 88 menu parameters (87 variables) accept a function. In `switches` lists Fn n has value 19 + n (20..31); in the trigger-type
-   lists `fuelCorrTrigger`, `timerTrigger`, `outputsOnlyFunctions`, `dragRaceTrigger`, `csbOutputControlOptions` it has value n
-   (1..12) [enum: switches, fuelCorrTrigger, timerTrigger, outputsOnlyFunctions, dragRaceTrigger, csbOutputControlOptions]. Parameters
-   (menu path, display name):
+2. Strategies, as a switch: 88 menu parameters (87 variables) accept a function. In the switch-type lists (`switches`,
+   `switchesTbl`, `switchesTblFF`, `switchesPaddle`, `switchesIdle`, `switchesPlusCANBUS`, `analogInputsWihtSwitches`,
+   `analogInputsWihtSwitchesRotary`) Fn n has value 19 + n (20..31); in the trigger-type lists `fuelCorrTrigger`,
+   `timerTrigger`, `outputsOnlyFunctions`, `dragRaceTrigger`, `csbOutputControlOptions` it has value n (1..12) [enum: switches,
+   switchesTbl, switchesPaddle, analogInputsWihtSwitchesRotary, fuelCorrTrigger, timerTrigger, outputsOnlyFunctions,
+   dragRaceTrigger, csbOutputControlOptions]. A third numbering: the CAN switch board switches and CAN keypad keys (23
+   parameters, list `spCANSW`) offer "Fn 1 (only for indicators)" to "Fn 10 (only for indicators)" = 200..209, no Fn 11, 12
+   [enum: spCANSW]. Parameters (menu path, display name):
    - Sensors and inputs: Switches/Clutch, brake (Brake pedal switch input, Clutch pedal switch input), Latching switch 1 input,
      Rotary switch input 1 to 5, Pressure/Parameters (Oil pressure sensor input), VSS and Gearbox: Paddle shifters (Paddle up
      input, Paddle down input, N switch, R switch), Gear lever (Shift up switch, Shift down switch).
@@ -156,10 +164,11 @@ changes state [pdf: guide3 p35]. The help lists the two delays on Testing, Compa
      switching input, CAN BUS target control. Overrun: Disable switch. Idle: Activation switch, Cycling idle Activation input,
      Airflow custom correction Activation intput.
    - Outputs: AC clutch Activation input, Coolant fan "Forceed on input", Tacho Multiplier switch, PWM 1 / PWM 2 Activation function.
-   - Boost: Tables switch, Disable solenoid func. DBW: Switch source, Disable otuput func. Traction control: Activation switch.
+   - Boost: Tables switch, Disable solenoid func. DBW: Switch source. Traction control: Activation switch.
    - Sport: Rev matching Enable input, Trans-brake Activation input / Bump button / Creep button, ALS Activation input / Tables
      switch, Diff control Enable switch / Handbrake input, Gear shifts Ext. controller up and down shift, Launch ctrl. Activation
-     input, Pit limiter Activation input, Rolling start Activation input. Nitrous: system activation, Stage 1 and Stage 2
+     input, Pit limiter Activation input, Rolling start Activation input. DBW: Disable otuput func. (`timerTrigger`, value n).
+     Nitrous: system activation, Stage 1 and Stage 2
      Activation function.
    - Tables switching: all nine selectors. Timers: Drag race timer trigger and activation switch, Timer 1 trigger, Timer 2 trigger.
    - DSG Gearbox: Paddle UP and DOWN input. Other: Cruise control Set / Cancel, Resume, Speed+, Speed- inputs, Delayed turn off
@@ -174,39 +183,48 @@ changes state [pdf: guide3 p35]. The help lists the two delays on Testing, Compa
 
 ## Storage in the project file
 
+Everything in this section comes from one readable V3 project, the R32 base map; neither the guide nor the help describes
+the stored form. Attribute values are observed [maps: AUDIA3_R32_BUB_FW_3_057_V1]; what each attribute and number means is
+[assumed] unless a marker says otherwise.
+
 `<userFunctions ver="1">` holds 12 `<function>` and 32 `<operator>` elements, in that order; the same data also appears as a
-380-byte table `userFunctions` in `<tables>` [maps: AUDIA3_R32_BUB_FW_3_057_V1; def: userFunctions]. In the R32 file the two
-forms agree.
+380-byte table `userFunctions` in `<tables>` (definition desc "User CAN Stream", a vendor leftover) [maps; def: userFunctions].
+In the R32 file the two forms agree on every value present.
 
 `<function id name output value opStartIdx numOps action invert>`:
-- `id` 0..11 = Fn 1..Fn 12. `name` the user name, may be empty. `invert` the Invert output flag. `action` the Action (0 = "Set output
-  only" in the sample; the other three numbers are not in the sample and follow the guide order: Set output only, Set rev limiter,
-  Set ignition correction, Set check engine [pdf: guide3 p34] [assumed]).
+- `id` 0..11 = Fn 1..Fn 12, `name` the user name (may be empty), `invert` the Invert output flag [assumed]. `action` the Action:
+  all sample functions hold 0, read as "Set output only"; numbers for the other three actions are not in any source, the guide
+  order (Set output only, Set rev limiter, Set ignition correction, Set check engine) would give 0..3 [pdf: guide3 p34]
+  [assumed].
 - `output` 0 for all Virtual functions; the sample function "intake f" has output 3, with Aux 1 and 2 used by VVT outputs and Aux 5 and
-  6 by the fan and pump, so 3 is probably Aux 3 on the `auxOutputs` numbering [maps; assumed]. The output list is built in the client,
-  not in the definition XML.
-- `value` the Value field (per-action scaling not documented).
+  6 by the fan and pump, so 3 is probably Aux 3 on the `auxOutputs` numbering [maps] [assumed]. The definition XML has no
+  list with a "Virtual" entry, so the function output numbering is not documented anywhere.
+- `value` the Value field, 0 in every sample function (per-action scaling not documented) [assumed].
 - `opStartIdx`, `numOps`: the operators of a function are `numOps` consecutive records starting at index `opStartIdx` of the shared
   operator pool. In the sample, functions are packed with no gaps: an empty function's `opStartIdx` is the next free slot
-  (Fn 2 to Fn 4 start at 2, Fn 5 to Fn 12 at 3) [maps]. Adding or removing an operator renumbers every later function.
+  (Fn 2 to Fn 4 start at 2, Fn 5 to Fn 12 at 3) [maps]. Adding or removing an operator then shifts every later function's
+  start index [assumed].
 
 `<operator id value channelIdx timeOn timeOff flags operator orGroup>`:
-- `id` the pool slot 0..31, `channelIdx` the log `guid` of the channel (operand #1), `operator` the type number, `value` the Constant
-  (or another per-type parameter), `timeOn` / `timeOff` the True / False delay, `orGroup` the OR group the operator belongs to
-  (all 0 in the sample), `flags` 1 on every used operator and 0 on every empty slot [maps].
+- Observed: `flags` is 1 on the three used operators and 0 on the 29 empty slots, `orGroup` 0 everywhere [maps]. Read from
+  the attribute names [assumed]: `id` the pool slot 0..31, `channelIdx` the operand #1 channel (log `guid`, see Operands),
+  `operator` the type number, `value` the Constant (or another per-type parameter), `timeOn` / `timeOff` the True / False
+  delay, `orGroup` the OR group.
 - The sample uses `timeOn=1` for a default operator whose dialog shows 0.1 s, so the unit of `timeOn` and `timeOff` is probably 0.1 s
   [maps; assumed]. How operands #2 (Logic, latch, toggle) and the other parameters (Count, Threshold, Lower value, Retrigger,
   Default state) are stored is not documented; no sample holds those operators.
 - Table form, derived from one sample and consistent on all 3 operators in it [assumed]: 12 function records of 13 bytes (name 8 ASCII
-  padded with 0, then output, value, one byte for action and invert, opStartIdx, numOps) followed by 32 operator records of 7 bytes
+  padded with 0, then output, value, one byte for action and invert, opStartIdx, numOps; a one-byte value cannot hold a rev
+  limit such as 4500, so this split is doubtful while every sample value is 0) followed by 32 operator records of 7 bytes
   (value 16 bit little endian, a 32-bit little-endian word holding channel index in bits 0..9, timeOn bits 10..19, timeOff bits
   20..29, the flags bit 30 and orGroup after it, then the operator type byte). 156 + 224 = 380.
 
 The R32 sample, two functions in use [maps]:
 - Fn 1 "intake f": output 3, two operators: channel 20 (RPM), type 5, value 3900, and channel 23 (PPS), type 7, value 100. With the
   help order that reads RPM less-or-equal 3900 AND PPS greater-or-equal 100 (units of 100 unresolved, see Operands) [assumed].
-- Fn 5 "Launch": Virtual, one operator: channel 196 (CAN Switch 15), type 0 (Is True), delays 1 and 1. The launch control Activation
-  input `lcActivationInput` is value 24 = "Fn 5" [maps; enum: switches].
+- Fn 5 "Launch": output 0 (read as Virtual), one operator: channel 196 (CAN Switch 15), type 0 (read as Is True), delays 1
+  and 1 [assumed readings]. The launch control Activation input `lcActivationInput` is value 24, which the `switches` list
+  names "Fn 5" [maps; enum: switches].
 
 ## Worked examples
 
@@ -233,38 +251,41 @@ for that list (see What a function can drive).
    as PWM 1 Activation function (value 7) or as a table selector.
 7. Flashing warning. Fn 8, Virtual: Greater on CLT, Constant 108 °C. Fn 9, Output "Aux 6 (5A, G4)": Flash, Channel "Fn 8", Time
    on 0.2 s, Time off 0.2 s. The flasher is the higher number, so it sees Fn 8 from the same pass.
-8. Two conditions OR: output when (CLT Greater 105 °C) OR (CAN Switch 1 is true AND Battery voltage Greater 13 V): two groups,
-   the second with two operators. This is the layout the help dialog shows [help: Functions#Functions] (image
+8. Two groups OR: output when (CLT Greater 90 °C AND Battery voltage Greater 13 V) OR (CAN Switch 1 is true), output Aux 1,
+   all delays 0.1 s. This is the example the help dialog shows [help: Functions#Functions] (image
    functions_definition_window).
 
 ## V2 and Classic differences
 
 Neither line has functions: there is no Functions item, no `<userFunctions>` element in a project and no Fn 1..12 channel
 (checked: no `<function>` item and no `userFunctions` symbol in version2_175.xml or version1_227.xml; the V2 and Classic
-base maps hold no `<userFunctions>`). Switch lists are different: V2 and Classic selectors take an analog or digital input
-directly (`analogInputsAll`), with no Fn entries [enum2: analogInputsAll; enum1: analogInputsAll].
+base maps hold no `<userFunctions>`). Switch lists are different: V2 and Classic selectors take an input directly from
+`analogInputsAll` (99 entries in V2, 63 in Classic), which also offers the virtual outputs and, in V2, "Param. output #1" to
+"#5" (66..70); there are no Fn entries [enum2: analogInputsAll; enum1: analogInputsAll].
 
 What replaces them is the parametric output [help2: Outputs_param_output1.html; pdf: migration p12]:
 - V2: Param. output 1 to 5 (output 1 has three conditions, 2 to 5 have two) with a physical Output, and Virt. param out 1 to 3 with
   none; Classic: Param. output 1 to 4 and Virt. param out 1 to 2 [menu2: Outputs/Parametric; menu1: Outputs].
 - Fields per output: User name, Output, Invert output, per condition Variable #n type, operator, value and hysteresis, the Logical
-  operator between conditions ("Or" 0, "And" 1), V2 only Delay to activate (0.1 s steps, up to 25.4 s), Enable cycling, Cycling on
-  time and off time (1/16 s steps), Cycle once [def2: po1Name, po1Output, po1InvertOutput, po1VariableType1, po1Operator1,
+  operator between conditions ("Or" 0, "And" 1), Enable cycling, Cycling on time and off time (1/16 s steps), Cycle once; V2
+  only: Delay to activate (0.1 s steps, up to 25.4 s) [def2: po1Name, po1Output, po1InvertOutput, po1VariableType1, po1Operator1,
   po1VariableValue1, po1VariableHyst1, po1LogicalOperator, po1DelayToOn, po1EnableCycling, po1OnTime, po1CycleOnce; def1: po1OnTime].
 - Operators `paramOutputOperator`: "GREATER THAN" 0, "LOWER THAN" 1, "EQUAL OR GREATER THAN" 2, "EQUAL OR LOWER THAN" 3; in V2 the first
   condition of every output adds "PULSE (FALLING EDGE)" 4 and "PULSE (RISING EDGE)" 5 [enum2: paramOutputOperator,
   paramOutputOperatorPulse; enum1: paramOutputOperator]. The hysteresis is a value, not an upper/lower pair.
-- Variables (`paramOutputVar`): 96 entries in V2, 36 in Classic, in the unit shown in the text: RPM, MAP, TPS, IAT (°C), CLT (°C),
-  VSS (km/h), Analog In #1..#6 (mV), Battery (mV), Oil pressure (mbar), Fuel pressure (mbar), AC pressure (bar), Gear, Lambda x 100,
-  EGT#1, EGT#2, CAN EGT#1..#8, CAN Swich #1..#16, MSW1_A..C, "Parametric output 1 (0-off, 100-on)" to 5, "Virtual output 1" to 3, EMU state and others
-  [enum2: paramOutputVar; enum1: paramOutputVar]. Switch-type entries are 0 or 100; the constant is typed in that unit.
+- Variables (`paramOutputVar`): 96 entries in V2, 36 in Classic, in the unit shown in the text. V2: RPM, MAP, TPS, IAT (°C), CLT
+  (°C), VSS (km/h), Analog In #1..#6 (mV), Battery (mV), Oil pressure (mbar), Fuel pressure (mbar), AC pressure (bar), Gear,
+  Lambda x 100, EGT#1, EGT#2, CAN EGT#1..#8, CAN Swich #1..#16, MSW1_A..C, "Parametric output 1 (0-off, 100-on)" to 5, "Virtual
+  output 1" to 3, EMU state and others. Classic: a subset (Analog In #1..#4, CAN Swich #1..#8, Virtual output 1 and 2, no EGT, no
+  parametric outputs) [enum2: paramOutputVar; enum1: paramOutputVar]. V2 switch-type entries read 0 or 100 as their text says.
 - Output list `auxOutputsCheckEngineIgn` adds "Check engine lamp" and "Act as virtual output" (V2); Classic uses
   `auxOutputsCheckEngine` with "Can bus" 99 and "Check engine lamp" 100 [enum2: auxOutputsCheckEngineIgn; enum1:
   auxOutputsCheckEngine]. Timers, PWM activation and table switching take a parametric or virtual output as trigger [enum2:
   timerTrigger].
-- Porting to V3: the importer cannot carry parametric logic over; each parametric output becomes one function with one group (AND
-  between conditions) or two groups (OR), the hysteresis becomes a Hysteresis operator, the cycling becomes a Flash or Pulse
-  operator, "Delay to activate" becomes True delay. Check each [pdf: migration p4, p12] [assumed].
+- Porting to V3: the guide says functions replace parametric outputs and warns that the importer has limited capabilities,
+  but not what it does with parametric outputs [pdf: migration p4, p12]. Rebuilding by hand [assumed]: one function per
+  parametric output, one group (And between conditions) or one group per condition (Or), the hysteresis as a Hysteresis
+  operator, cycling as a Flash or Pulse operator, "Delay to activate" as True delay.
 
 ## Flaws to look for
 
@@ -273,13 +294,14 @@ What replaces them is the parametric output [help2: Outputs_param_output1.html; 
 - A selector pointing at "Fn n" with the wrong numbering: 20..31 in a trigger list or 1..12 in a `switches` list picks another
   switch or function [enum: switches, fuelCorrTrigger].
 - A function referenced by a strategy but with `numOps` 0: what an empty condition evaluates to is not documented; test it.
-- A function depending on a higher-numbered function: one pass late [help: Functions#Functions].
+- A function depending on a higher-numbered function: evaluation runs F1 to F12, so it probably sees the previous pass
+  [help: Functions#Functions] [assumed].
 - Hysteresis with Lower above Upper (Above polarity), a latch with Set and Reset both true for long (reset wins, output stays 0), a Toggle
   left with default state true.
 - Delay values compared against the 25 Hz evaluation: a delay below 0.04 s is meaningless [help: Functions#Functions].
 - Operand constants copied from raw counts: units differ from display for channels with a divider (PPS divider 10, Vehicle
   Speed divider 16, Battery voltage divider 37) [logdef: PPS, vssSpeed, Batt].
 - Two functions driving one output (Outputs assignment shows red) [pdf: guide3 p69].
-- A "Set rev limiter" or "Set ignition correction" function left Virtual with an output set, so a pin toggles as well
+- A "Set rev limiter" or "Set ignition correction" function whose Output is not Virtual: that pin switches as well
   [pdf: guide3 p34].
-- An imported V2 project whose parametric outputs were not rebuilt as functions: the logic is gone [pdf: migration p4].
+- An imported V2 project whose parametric outputs were not checked and rebuilt as functions [pdf: migration p4, p12].

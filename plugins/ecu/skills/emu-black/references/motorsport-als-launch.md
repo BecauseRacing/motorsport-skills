@@ -4,8 +4,8 @@ Citations: see [sources.md](sources.md). No marker means [assumed].
 
 Contents (read only the section you need):
 - Scope and conventions
-- Launch control: enable and activation, state machine, parameters, prestage, exit, tables, how RPM is held, overrides
-- ALS (anti-lag): activation and states, parameters, exit, tables and axes, air supply, limits, overrides
+- Launch control
+- ALS (anti-lag)
 - Log channels and state lists (launch, ALS)
 - V2 and Classic differences
 - Flaws to look for
@@ -17,13 +17,13 @@ Switch names in every "Activation input": [inputs-switches.md](inputs-switches.m
 ## Scope and conventions
 
 - All Sport items sit in the top-level menu item `Sport` [menu: Sport]. Launch is `Sport/Launch ctrl.`, ALS is `Sport/ALS`.
-- Values below are raw definition values: displayed = raw / divider. Project files store raw values, tables as hex words,
-  negative values as `-A` style (hex) [maps: AUDIA3_R32_BUB_FW_3_057_V1]. `min`/`max` in the definition are compared with
-  raw values (example: `lcPrestageTimeout` max 80 with divider 4 fits one byte only as raw) [def: lcPrestageTimeout].
-- Tables with `offset="-100"` (`lcFuelEnrichment`) show 0 as "no correction" in the project, as the zero-valued
-  correction tables of the Audi map do; the device value is displayed + 100 [def: lcFuelEnrichment; maps: AUDIA3_R32_BUB_FW_3_057_V1].
-  The map's `lcFuelEnrichment` holds 3 in every cell.
-- Switch-type inputs use paramlist `switches` (None 0, Always active 255, Switch 1-3, User switch 1-8, Fn 1-12, MUX, BT, CAN) [enum: switches].
+- Values below are file values: displayed = file value / divider; definition `min`, `max` and `default` are file values too
+  (`lcPrestageTimeout` 4..80 at divider 4 = 1..20 s) [def: lcPrestageTimeout]. Tables are hex words, negatives written `-A`
+  [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+- `offset="-100"` on a project table (`lcFuelEnrichment`) is not applied to the display: the file already holds the displayed %,
+  0 = no correction; `min`/`max` 50..200 bound (file value + 100), so the usable range is -50..100 % [def: lcFuelEnrichment].
+  The Audi map holds 3 (+3 %) in every cell [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+- Switch-type inputs use paramlist `switches` (full list with numbers in [motorsport.md](motorsport.md)) [enum: switches].
 - Help text for launch control describes parameters that are not in the 3.061 definition (see Flaws). The 3.061 definition and menu rule.
 - Rotary selectors use paramlist `rotarySwitches`: Not assigned 0, Rotary switch 1-5, CAN 1-4 (10-13), BT 1-4 (20-23) [enum: rotarySwitches].
 
@@ -32,8 +32,9 @@ Switch names in every "Activation input": [inputs-switches.md](inputs-switches.m
 ### Enable and activation
 
 No enable checkbox. The strategy runs when `Activation input` (lcActivationInput, `switches`, default 0 = None) is active.
-Choose `Always active` (255) to use only the pedal and speed conditions: then it can start whenever VSS is 0 and the
-pedal is above the activate threshold; with a switch it additionally needs the switch [help: Sport#Launchctrl_; def: lcActivationInput].
+Choose `Always active` (255) to use only the pedal and speed conditions: the help says it can then start whenever the car is stationary
+and the pedal is above the activate threshold; with a switch it additionally needs the switch [help: Sport#Launchctrl_; def: lcActivationInput].
+The speed limit in the definition is `Max VSS` (default 1 km/h) [def: lcMaxVSS].
 The Audi map uses value 24 (Fn 5) [maps: AUDIA3_R32_BUB_FW_3_057_V1; enum: switches].
 
 Conditions (menu `Sport/Launch ctrl./Parameters`) [menu: Sport/Launch ctrl./Parameters; def: lcActivateOverPPS]:
@@ -52,8 +53,8 @@ Conditions (menu `Sport/Launch ctrl./Parameters`) [menu: Sport/Launch ctrl./Para
 | Min CLT | lcMinCLT | C, 10..90 | 60 | below: cannot activate |
 | Max CLT | lcMaxCLT | C, 10..200 | 100 | above: cannot activate, running strategy is interrupted |
 | Max VSS | lcMaxVSS | km/h, 0..50 | 1 | above: cannot activate, running strategy is interrupted |
-| Activation delay | lcActivationDelay | divider 250, s, raw 0..250 | 0 | time spent in Wait for activation |
-| Deactivation delay | lcDeactivationDelay | divider 250, s, raw 0..250 | 0 | time spent in Wait for exit |
+| Activation delay | lcActivationDelay | divider 250, s, raw 0..250 (0..1 s) | 0 | time spent in Wait for activation |
+| Deactivation delay | lcDeactivationDelay | divider 250, s, raw 0..250 (0..1 s) | 0 | time spent in Wait for exit |
 
 All rows [def: lcActivateOverPPS, lcActivateUnderPPS, lcRPMActivationDelta, lcMaxEGT, lcMinCLT, lcMaxCLT, lcMaxVSS, lcActivationDelay,
 lcDeactivationDelay, lcCutType]. Two menu rules veto an Activate above value lower than Deactivate under (and the reverse), so
@@ -115,29 +116,36 @@ In the Exit state the throttle opens to the pedal-derived position at that speed
 | RPM target | lcRPMTarget | X = rotary position (rotarySwitchBins) | 10 | 4000 (0xFA0) each, raw 2000..15000 | RPM |
 | Boost target | lcBoostTarget | X = rotary position | 10 | 40 each, 0..800 | kPa g |
 | Ignition angle | lcIgnitionAngleTable | X = RPM target (lcDBWTargetRPMBins) | 5 | raw -10 (-5 deg), divider 2, raw -60..20 | deg |
-| Fuel enrichment | lcFuelEnrichment | X = RPM target (lcDBWTargetRPMBins) | 5 | 0 (offset -100, raw 50..200) | % |
+| Fuel enrichment | lcFuelEnrichment | X = RPM target (lcDBWTargetRPMBins) | 5 | 0 = no correction (offset -100; usable -50..100) | % |
 | DBW target | lcDBWTargetTable | X = RPM target, Y = Boost target (lcDBWBoostBins) | 5 x 4 | 60 | % |
 
 [def: lcRPMTarget, lcBoostTarget, lcIgnitionAngleTable, lcFuelEnrichment, lcDBWTargetTable; menu: Sport/Launch ctrl.].
 Bins: `lcDBWTargetRPMBins` 2000, 3000, 4000, 5000, 6000 RPM; `lcDBWBoostBins` 0, 20, 40, 60 kPa g [def: lcDBWTargetRPMBins, lcDBWBoostBins].
-- RPM target and Boost target: the selector rotary picks the column; with the selector Not assigned the first column is used [help: Sport#Launchctrl_/RPMtarget, #Launchctrl_/Boosttarget].
+- RPM target and Boost target: the selector rotary picks the column; with the selector Not assigned the first column is used [help: Sport#Launchctrl_/RPMtarget, Sport#Launchctrl_/Boosttarget].
   The Boost target table replaces the boost target of the boost control strategy while LC runs [help: Sport#Launchctrl_/Boosttarget]; see [boost.md](boost.md).
-- Ignition angle: "base ignition advance for a given RPM target" [help: Sport#Launchctrl_/Ignitionangle]. The log channel is in deg BTDC [logdef: lcIgnRetard].
+- Ignition angle: base ignition advance for a given RPM target; the help adds that an Ignition PID modifies it, but that PID left the definition after 3.056
+  [help: Sport#Launchctrl_/Ignitionangle]. The log channel is in deg BTDC [logdef: lcIgnRetard].
   Whether the value is absolute or relative to the main ignition table is not documented for 3.061 (ALS has an explicit mode; launch has none).
   Test: log `LC ignition angle` against `Ignition angle` while the strategy is Active.
 - Fuel enrichment: enrichment or lean-out versus RPM target [help: Sport#Launchctrl_/Fuelenrichment].
 - DBW target: throttle with an electronic throttle, versus RPM target and boost target [help: Sport#Launchctrl_/DBWtarget]; see [dbw.md](dbw.md).
-- The "Cylinder cut" table of the help (`Launchctrl_/Cylindercut`) has no variable in 3.061 (see Flaws).
+- The "Cylinder cut" table of the help (`Launchctrl_/Cylindercut`, `lcCylinderCutTable`) is not in 3.061; last defined in 3.056 [help: Sport#Launchctrl_/Cylindercut].
 Audi map: RPM target 4000 in every column; Boost target 64 kPa g in column 0 and 40 kPa g in the others; ignition angle raw 10 (+5 deg) in all five cells;
 fuel enrichment 3; DBW target rows 50, 50, 40, 20, 20 %, equal in every boost row [maps: AUDIA3_R32_BUB_FW_3_057_V1].
-Data order inside a table: width values per row, X fastest [assumed]; the DBW target rows repeat identically so the map cannot confirm it.
+Data order inside a table: X fastest, row 0 = first Y bin (checked on all readable base maps by the script author).
 
 ### How the RPM is held
 
 Launch (and rolling start) use the rev limiter mechanism: while active, the rev limiter takes its parameters from the launch settings and the log shows
-`Rev limiter target source` = Launch control (value 9) and `Active rev limiter` = Launch control (value 4) [help: Ignition (Rev limiters); enum: revLimiterSource, activeRevLimiter].
+`Rev limiter target source` = Launch control (value 9) and `Active rev limiter` = Launch control (value 4) [help: Ignition#Revlimiters; enum: revLimiterSource, activeRevLimiter].
 The cut type is `Cut type` (spark or fuel) [help: Sport#Launchctrl_/Parameters]. Fuel-cut and spark-cut source bitfields flag it as LC (value 4) [help: Functions].
-Not documented for 3.061: any control range, cut percentage or PID gain for this limiter (older firmware had Cut PID and Ignition PID, see Flaws).
+Not documented for 3.061: any control range, cut percentage or PID gain for this limiter.
+Help-only settings (the V3 help still describes them; absent from `version3_061.xml`, last defined in `version3_056.xml`): Cut PID
+(`lcCutKP`, `lcCutKI`, `lcCutKD`, `lcCutIntegralLimitMin`, `lcCutIntegralLimitMax`, `lcCutIntegralLimitMaxRate`, `lcCutOutputMax`), Ignition PID
+(`lcIgnKP`, `lcIgnKI`, `lcIgnKD`, `lcIgnIntegralLimitMin`, `lcIgnIntegralLimitMax`, `lcIgnIntegralLimitMaxRate`, `lcIgnOutputMin`, `lcIgnOutputMax`),
+`Exit ign. angle` (lcExitIgnAngle), `Exit cut percent` (lcExitCutPercent), `Cut restore rate` (lcExitCutRestoreRate) and the Cylinder cut table
+[help: Sport#Launchctrl_/CutPID, Sport#Launchctrl_/IgnitionPID, Sport#Launchctrl_/Strategyexit]. The help's statement that LC holds RPM with a PID
+controller dates from those versions [help: Sport#Launchctrl_].
 The held target is logged as `LC RPM target` (lcRPMTarget) [logdef: lcRPMTarget].
 
 ### What overrides what
@@ -145,7 +153,7 @@ The held target is logged as `LC RPM target` (lcRPMTarget) [logdef: lcRPMTarget]
 - Boost target: launch table replaces boost control target [help: Sport#Launchctrl_/Boosttarget].
 - DBW: in the DBW target priority list Launch control ranks below Rev limiters, Gear cut, CAN control, Rev matching, DSG blip and Overrun, and above ALS,
   Cruise control, Rolling launch control, Flat shift, Idle, Idle blend and the Target table [help: DBW]. Source enum: Launch control = 6 [help: Functions].
-- Ignition correction flag `I.LC Correction` marks an active launch correction [help: Ignition].
+- Ignition correction flag `I.LC correction` marks an active launch correction [logdef: ignLCCorr].
 
 ## ALS (anti-lag)
 
@@ -153,7 +161,7 @@ The held target is logged as `LC RPM target` (lcRPMTarget) [logdef: lcRPMTarget]
 
 The strategy keeps the turbo spinning with the throttle closed: with DBW it controls the throttle, with a kicker or solenoid it adds air, with a mechanical throttle it
 needs a partly open throttle (then idle must use cycling idle or cut idle) [help: Sport#ALS]. Late combustion is made by ignition retard plus cut [help: Sport#ALS].
-The help warns of a drag effect under braking; and, because boost behind a part-open throttle is far lower than before it, advises a pre-throttle boost sensor [help: Sport#ALS].
+Boost measured behind a part-open throttle reads far lower than before it, so the help prefers a pre-throttle boost sensor [help: Sport#ALS].
 
 | Value | State | Meaning [help: Sport#ALS; enum: alsStatus] |
 | --- | --- | --- |
@@ -198,7 +206,7 @@ Exit goes to Not armed as soon as the ignition angle is restored and the cut is 
 alsMinCLT, alsMaxCLT, alsMaxEGT, alsMinVSS, alsMaxDurationTime, alsOverrideBostTarget, alsBostTarget, alsIgnAngleMode, alsUsePPSAsXAxis; menu: Sport/ALS/Parameters;
 enum: alsActuatorType, alsCutType, alsIgnAngleMode, alsPPSorTPS].
 Menu rules grey Boost target unless Override boost target is set, and grey Actuator output unless Actuator type is Throttle kicker (2) [menu: Sport/ALS/Parameters].
-`alsActuatorType` has max 4 in the definition but 3 options, and its unit field reads kPa g (vendor leftovers) [def: alsActuatorType].
+`alsActuatorType` and `alsActuatorOuptut` carry unit kPa g in the definition, a vendor leftover [def: alsActuatorType, alsActuatorOuptut].
 Audi map: every ALS parameter at its default, Activation input None, so ALS is off [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
 Actuator options [help: Sport#ALS/Parameters]:
@@ -233,14 +241,14 @@ Cylidner cut (alsCut, alsCut2; sic), Ignition correction (alsIgnAngle, alsIgnAng
 | Fuel correction | X = RPM | 6 | 0 | %, -100..100 |
 | DBW target | X = RPM, Y = Boost | 6 x 4 | raw 30 (15 %) | divider 2, %, raw 0..200 |
 
-[def: alsIgnAngle, alsCut, alsFuelCorr, alsDBWTarget; help: Sport#ALS/Ignitioncorrection, #ALS/Cylidnercut, #ALS/Fuelcorrection, #ALS/DBWtarget].
+[def: alsIgnAngle, alsCut, alsFuelCorr, alsDBWTarget; help: Sport#ALS/Ignitioncorrection, Sport#ALS/Cylidnercut, Sport#ALS/Fuelcorrection, Sport#ALS/DBWtarget].
 Bins: RPM 3000, 3500, 4000, 4500, 5000, 5500; TPS 0, 5, 10, 15 % (alsTPSBins divider 2, raw 0, 10, 20, 30); Boost 0, 25, 50, 75 kPa g [def: alsRPMBins, alsTPSBins, alsBoostBins].
 The X axis of ignition correction and cut is TPS or PPS per `X axis ign corr. and cyl cut` [help: Sport#ALS/Parameters]. DBW target applies while Active [help: Sport#ALS/DBWtarget].
 The help names the cut table "Cut" with axes TPS and RPM [help: Sport#ALS/Cut]. The Audi map holds the default values in all four tables of both sets [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
 ### What overrides what
 
-- Overrun is blocked while ALS runs ("Blocked by ALS") [help: Overrun]. Fuel correction flag `F.ALS correction` and ignition flag `I.ALS Correction` mark it [help: Fueling, Ignition].
+- Overrun is blocked while ALS runs ("Blocked by ALS") [help: Overrun]. Fuel correction flag `F.ALS correction` and ignition flag `I.ALS correction` mark it [logdef: fuelCorrALS, ignALSCorr].
 - Cut flags: ALS = 64 in the fuel-cut and spark-cut source bitfields; DBW target source ALS = 13 [help: Functions].
 - DBW priority: Launch control above ALS, ALS above Cruise control [help: DBW].
 - ALS and LC share the EGT alarm limit `EGT temperature ALS LC` [help: Engineprotection].
@@ -262,7 +270,7 @@ The help names the cut table "Cut" with axes TPS and RPM [help: Sport#ALS/Cut]. 
 | ALS tables set | alsTablesSet | 1 or 2 | |
 
 [logdef: lcState, lcIgnRetard, lcFuelEnrich, lcSparkCut, lcRPMTarget, lcBoostTarget, alsStatus, alsSparkCut, alsIgnAngle, alsFuelCorr, alsTablesSet; enum: lcState, alsStatus].
-Log groups `Launch control` (adds RPM, Boost, clutch pedal switch, PPS, CLT, Vehicle Speed, EGT 1 and 2) and `ALS` (adds RPM, TPS) [logdef: logGroups Launch control, ALS].
+Log groups `Launch control` (adds RPM, Boost, clutch pedal switch, PPS, CLT, Vehicle Speed, EGT 1 and 2) and `ALS` (adds RPM, TPS) [logdef: Launch control, ALS].
 The ALS help lists a channel `ALS Active` (alsActive) that does not exist in the V3 log definition [help: Sport#ALS/logGroup_ALS; logdef: alsStatus].
 Status line markers: LC "Launch control strategy active", ALS#1 "ALS strategy active" [pdf: guide3 p18]. CAN stream flags: see [can-stream.md](can-stream.md).
 
@@ -277,7 +285,7 @@ Launch control:
   Ign. restore rate, Cut restore rate, Override WG DC, Override throttle pos [def2: lcActivationRPM1, lcHardCutType1, lcIgnCtrlType1; enum2: lcHardCutType, lcIgnCtrlType].
   The numbering of Absolute and Relative is the reverse of V3's ALS `Ignition control mode` (Relative 0) [enum: alsIgnAngleMode].
   `lcSparkRestoreRate1` has divider 1 but `lcSparkRestoreRate2` divider 2 [def2: lcSparkRestoreRate1, lcSparkRestoreRate2].
-- V2 tables are 7 x 7 (TPS by RPM): Fuel mod (default 100 %), Ignition mod, Spark cut, WG override, plus Throttle pos 1-D vs RPM [def2: lcFuelEnrichTbl1, lcIgnRetardTbl1, lcSparkCutTbl1, lcWGOverrideTbl1, etcOpeningLC].
+- V2 tables are 7 x 7 (TPS by RPM): Fuel mod (default 100 = no change), Ignition mod, Spark cut, WG override, plus Throttle pos 1-D vs RPM [def2: lcFuelEnrichTbl1, lcIgnRetardTbl1, lcSparkCutTbl1, lcWGOverrideTbl1, etcOpeningLC].
   V3 has no WG override table, no second set and no spark cut table.
 - Classic has a single set: Activation RPM 3000, Cut off RPM 4000, Fuel enrichment, Ignition retard (both interpolated from the activation RPM to the cut-off RPM), Cut type, Cut percent, VSS to off enabled, Min TPS,
   Cut spark/fuel over cut-off RPM, interpolation switches, Enable throttle control (table LC throttle pos), Override WG DC (table LC WG DC, 5 x 5), Analog RPM control input and RPM increase per volt
@@ -286,22 +294,22 @@ Launch control:
 
 ALS:
 - Parameter set differs: `ALS enable input`, `TPS limit` (20), `TPS arming` (50), `RPM min` (2000), `RPM max` (3500), `RPM arming` (4000), `Max IAT` (95), `Max CLT` (105), `Max EGT` (900), `Max duration` (divider 4 s, default 20, so 5 s),
-  `Use idle valve` with two duty cycles, `Use DBW` (No, Fixed target, Target table) with two opening values, `Solenoid output` and invert, `Disable nitro if active`, fuel-cut idle control with three parameters
+  `ALS tables switch` with table sets ALS#1 and ALS#2 (as Classic), `Use idle valve` with two duty cycles, `Use DBW` (No, Fixed target, Target table) with two opening values, `Solenoid output` and invert, `Disable nitro if active`, fuel-cut idle control with three parameters
   [menu2: Sport/ALS/Parameters; def2: alsTPSLimit, alsRPMMax, alsMaxIAT, alsMaxDuration, alsUseDBW; enum2: alsDBWUsage].
 - V2 only: `Ign. retard rate` (alsRetardIgnRate, 10 deg per rev), `Disable TPSvsRPM fuel corr.`, `ALS cut type` Spark/Fuel [def2: alsRetardIgnRate, alsDisableRPMvsTPS, alsCutType]. Classic has only a spark cut table, no cut type [menu1: Sport/ALS].
 - Tables: V2 ignition, fuel and cut are 8 (TPS) x 10 (RPM), DBW target is 8 (MAP) x 10 (RPM), defaults -60 raw (-30 deg), 30 %, 10 %, DBW 20 %; Classic ignition/fuel/cut are 8 x 8 and DBW target is 1-D vs RPM
-  [def2: alsIgnition, alsFuelCorr, alsSparkCut, alsDBWTarget1; def1: alsIgnition, alsDBWTarget1]. Whether V2 ignition values are absolute or relative is not stated in the V2 help [help2: sport_ALSignition.html].
+  [def2: alsIgnition, alsFuelCorr, alsSparkCut, alsDBWTarget1; def1: alsIgnition, alsDBWTarget1]. The V2 help calls the ignition table the ignition advance versus TPS and RPM, which reads as an absolute angle [help2: sport_ALSignition.html].
 - No states, no Min CLT, Min VSS, arming hysteresis, boost override or exit-angle/cut parameters; the only restore setting is `Ign. restore rate`. Log: `ALS Active` yes/no and `ALS set #2` (V2)
   [logdef2: alsActive, alsSet2; logdef1: alsActive].
-- Help warns of catalyst and brake-vacuum effects [help2: sport_ALSParameters.html].
 
 ## Flaws to look for
 
 - Launch Activation input left on None: the strategy can never start; the Audi map shows a working choice (Fn 5) [def: lcActivationInput; maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - RPM target 4000 in every column with RPM delta 2000 default: activation begins above 2000 RPM, so a launch can start at low revs; check the delta against the target [def: lcRPMTarget, lcRPMActivationDelta].
-- Max VSS default 1 km/h: rolling launches never start; raise it for them [def: lcMaxVSS].
+- Max VSS default 1 km/h: LC cannot start, and is interrupted, above 1 km/h; moving starts are the job of Rolling start [def: lcMaxVSS; help: Sport#Launchctrl_/Parameters].
 - Prestage enabled with Boost target lower than what the turbo reaches at the prestage RPM: ends only on the Timeout (default 4 s); compare `LC boost target` and `Boost` in the log [def: lcPrestageBoostTarget].
-- Project from firmware below 3.057 holding launch Cut PID/Ignition PID/Cylinder cut values: the 3.061 definition has no such variables, so those settings no longer act [def: lcCutKP absent in 3_061; present in 3_056].
+- Project from firmware 3.056 or older holding launch Cut PID, Ignition PID, exit angle/cut or Cylinder cut values: 3.057 and later define none of them,
+  so a tune that relied on them behaves differently after an update (see "How the RPM is held").
 - ALS `Min RPM` not lower than `Arming above RPM`: the help requires lower; defaults 1800 and 2000 [def: alsMinRPM, alsArmingRPM].
 - ALS Actuator type Throttle kicker with Actuator output None, or DBW with empty DBW target table: air is never added [def: alsActuatorType, alsActuatorOuptut].
 - ALS Max duration raw 30 is 3 s, not 30 s [def: alsMaxDurationTime].

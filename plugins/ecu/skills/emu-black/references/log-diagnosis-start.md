@@ -18,8 +18,8 @@ Contents (read only the section you need):
 From key-on to the first seconds of running. Running faults, cut sources and the bit-mask rule for `injCutSrc` and
 `ignError`: [log-diagnosis.md](log-diagnosis.md) (read its sections 1 and 2 first). Trigger set-up and the Scope:
 [trigger.md](trigger.md). Start fuel: [fuel-start.md](fuel-start.md). Idle after start: [idle.md](idle.md). V3
-(3.061) channel names are the Log definition symbols. Log reading is untested against a real V3 or Classic file
-([logging.md](logging.md) section 12).
+(3.061) channel names are the Log definition symbols. No log format is known to decode: the V2 samples fit no shipped
+definition and no V3, Classic or EDL-1 sample exists ([logging.md](logging.md) sections 11, 12).
 
 ## 1. Before reading a start log
 
@@ -39,12 +39,12 @@ From key-on to the first seconds of running. Running faults, cut sources and the
 
 | Value | Text | Meaning |
 | --- | --- | --- |
-| 0 | UNKNOWN | not documented |
+| 0 | UNKNOWN | not documented [pdf: guide3 p17] |
 | 1 | INACTIVE | powered, no crank signal, no fuel, no spark |
 | 2 | CRANKING | fuel and spark while cranking (about 200 rpm); left when RPM exceeds Cranking threshold |
 | 3 | AFTERSTART | running with afterstart enrichment |
 | 4 | RUNNING | normal operation |
-| 5 | DELAYED TURN OFF | ECU held on after ignition off by the Delayed turn off strategy |
+| 5 | DELAYED TURN OFF | no text; by its name the Delayed turn off hold after ignition off [assumed] |
 
 - Cranking threshold `crankingThreshold` (default 400, unit blank, 100 to 2000) and Engine stall rev limit
   `engineStallRevs` (default 60, 60 to 250), Engine start / Cranking / Parameters [def: crankingThreshold,
@@ -55,9 +55,12 @@ From key-on to the first seconds of running. Running faults, cut sources and the
 - `idleState` 3 "Cranking", then 5 "Afterstart delay" for Idle / Activation / Afterstart delay
   (`idleControlAfterstartDelay`, default 0.5 s), then idle control [enum: idleState; def: idleControlAfterstartDelay;
   help: Idle#Idle].
-- The guide's status bar says that in CRANKING the dose comes from the Cranking fuel table [pdf: guide3 p17]; the
-  V3 help says the dose is the normal VE-based dose scaled by Cranking fuel, with the cranking Lambda target
-  [help: Enginestart#Enginestart, Enginestart#Cranking/Crankingfuel1]. Trust the help ([fuel-start.md](fuel-start.md)).
+- **Contradiction**: the guide's status bar says that in CRANKING the dose comes straight from the Cranking fuel table
+  [pdf: guide3 p17]; the V3 help says the dose is the normal VE-based dose scaled by Cranking fuel (0 % = no change),
+  with the cranking Lambda target [help: Enginestart#Enginestart, Enginestart#Cranking/Crankingfuel1]. The log channel
+  `crankingFuelCorrection` (Cranking correction, %, offset -100) fits the help's reading [logdef:
+  crankingFuelCorrection] [assumed]; a start log where `pulseWidth` follows `VE` and `lambdaTarget` at constant
+  correction settles it ([fuel-start.md](fuel-start.md)).
 
 ## 3. No sync, or sync lost
 
@@ -95,7 +98,8 @@ From key-on to the first seconds of running. Running faults, cut sources and the
   - SYNCHRONISING for the whole crank with `camSyncPresent` NO: cam signal missing; with YES: wrong primary type, edge
     or cam pattern, or poor ground routing (the help's list) [help: Ignition#Triggers].
   - Syncs, then drops back during cranking with `ignError` 1 or 2: gap detection on a slow, uneven crank (high
-    compression); Cranking gap detection scale and the CAM sync tooth window exist for this ([trigger.md](trigger.md)).
+    compression); Cranking gap detection scale and Enable CAM sync tooth window exist for this
+    [help: Ignition#Triggers/Primarytrigger] ([trigger.md](trigger.md)).
   - Sync lost while running, `triggerErrorCnt` stepping with `ignError` FALSE ... FILTERED: noise. Look for a load
     switching at the same rows (fan, pump, coils) and shielding grounded at one end only
     [help2: Ignition_troubleshooting.html].
@@ -104,7 +108,7 @@ From key-on to the first seconds of running. Running faults, cut sources and the
 - **The Scope is the tool here** [help: Ignition#Triggers]: configure sensors and trigger, click the blue arrow in the
   Scope window (F5), crank; the bar fills and the capture shows primary, CAM1, CAM2, ignition and injection rows. A
   bar that does not move means no pulses on Primary trigger, CAM1 or CAM2 [pdf: guide3 p52, p54;
-  help: MiscElements#log_Scope]. Reading the capture: [trigger.md](trigger.md) Scope section.
+  help: MiscElements#log_Scope]. Reading the capture: [trigger-tools.md](trigger-tools.md) Scope tool section.
 
 ## 4. Synced, cranks, no start
 
@@ -119,7 +123,7 @@ From key-on to the first seconds of running. Running faults, cut sources and the
   - `injCutSrc` set: it names the strategy (Start / stop, Oil press. cut) [enum: injCutSrc].
   - Fuel TPS correction (anti-flood): fuel is suspended with the throttle open
     [help: Enginestart#Cranking/FuelTPScorrection]. A TPS reading high at rest (calibration, or a DBW plate at limp
-    position) clears flood on every start.
+    position) would cut fuel on every start [assumed].
   - Start delay (`engineStartDelay`, crank revolutions by CLT, default 0) delays the start to build oil pressure;
     with Disable spark when start delay also no spark [help: Enginestart#Cranking/Startdelay,
     Enginestart#Cranking/Parameters; def: engineStartDelay, disSparkWhenCrankDelay].
@@ -134,8 +138,9 @@ From key-on to the first seconds of running. Running faults, cut sources and the
   (`fuelPumpASActivity`, default 0.2 s), then again once RPM is seen; the pump stops when the engine stops
   [def: fuelPumpASActivity; help: Outputs#Fuelpump]. Test pump (Outputs / Fuel pump / Parameters) runs it regardless
   of RPM [help: Outputs#Fuelpump/Parameters]. With Control type "BMW E9x EKP CAN" the pump runs from a CAN frame and
-  Output should be None [enum: fuelPumpControlType; help: Outputs#Fuelpump/Parameters]; `fuelPumpDC` is then the
-  likely duty channel, its meaning is not documented [logdef: fuelPumpDC]. `fuelPressure` (bar) with sensor status OK
+  Output should be None [enum: fuelPumpControlType; help: Outputs#Fuelpump/Parameters]; the duty comes from the EKP
+  pump DC table over airflow [def: fuelPumpDC; help: Outputs#Fuelpump]. Log `fuelPumpDC` (Fuel pump DC, %) has no help
+  text; that it is that duty is [assumed] [logdef: fuelPumpDC]. `fuelPressure` (bar) with sensor status OK
   shows whether pressure built; a failed sensor reads Fuel pressure failsafe value (raw 48 = 3.0 bar)
   [def: fuelPressureFailSafe].
 - **Main relay**: Outputs / Main relay, output `mainRelayControlOutput`, switched on when the EMU powers up; inactive
@@ -155,7 +160,8 @@ From key-on to the first seconds of running. Running faults, cut sources and the
   that time or until CRANKING ends. With only a start button a second press stops the engine by cutting injectors; the
   stop button must be held for Stop switch timeout [help: Other#StartStopswitch; def: startSwitchEnable,
   stopSwitchTimeout]. The stop shows as `injCutSrc` "Start / stop" [enum: injCutSrc]. No crank at all with the switch
-  enabled: Starter output or Start switch input not assigned, or Start delay set.
+  enabled: Starter output or Start switch input not assigned [assumed]. Its Start delay (`startDelay`, default 0 s) only
+  delays the relay after the press [def: startDelay; help: Other#StartStopswitch].
 - **Oil pressure start interlock**: Minimum oil pressure to start (`minOilPressureToDeliverFuel`, Engine start /
   Cranking / Parameters, bar /16, default 0 = off): no fuel below it; ignored on an oil pressure sensor error
   [def: minOilPressureToDeliverFuel; help: Enginestart#Cranking/Parameters]. Compare `oilPressure` with it while
@@ -169,7 +175,7 @@ From key-on to the first seconds of running. Running faults, cut sources and the
 - **Immobiliser and OEM CAN**: the 3.061 definition has no immobiliser setting outside CAN, Serial / CAN setup.
   Documented cases, all from [help: CANSerial#CANsetup]
   - Renault Clio 3 RS: the immobiliser frame 0x511 must match the car. Send IMMO code (ID 0x511)
-    (`sendClio3ImmoMessage`, CAN, Serial / CAN setup, default on, enabled only with that stream) can be turned off and
+    (`sendClio3ImmoMessage`, CAN, Serial / CAN setup, default on) can be turned off and
     the frame read from the OEM ECU sent by User defined CAN [def: sendClio3ImmoMessage].
   - Alfa Romeo GT 937/947: frame 0x40 read from the OEM ECU, sent by User defined CAN.
   - Fiat Grande Punto 2008 and Fiat 500 streams list "Immo" among the transmitted data and CAN Switch 16 as crank
@@ -215,8 +221,8 @@ From key-on to the first seconds of running. Running faults, cut sources and the
   from the battery and Ignition +12V from the switch, and drops its hold below 10 V [help: Other#Delayedturnoff].
 - Watchdog: uncommon; the vendor asks for log and project [help: MiscElements#log_ECU]. The Logbook counts them
   (WDR cntr) [pdf: guide3 p70].
-- `tablesCRCError` or `variablesCRCError` 1 "Data corrupted" after a reset: calibration in flash damaged; reload the
-  project [enum: crc; logdef: tablesCRCError].
+- `tablesCRCError` or `variablesCRCError` 1 "Data corrupted" after a reset [enum: crc; logdef: tablesCRCError]: no help
+  text; read as calibration in flash damaged, reload the project [assumed].
 - A reset during firmware upgrade: restart the device and repeat the upgrade [pdf: guide3 p6].
 
 ## 8. Password-locked device, wrong firmware or project version
@@ -252,24 +258,27 @@ From key-on to the first seconds of running. Running faults, cut sources and the
   def1: engineStallRevs; def2: engineStallRevs].
 - **Trigger error** `ignError` (V2 and Classic): 0 NO ERROR, 1 TOOTH OUT OF RANGE, 2 UNEXPECTED MISSING TOOTH, 4 CAM
   SYNC ERROR, 5 CAM SYNC ERROR, TOOTH OUT OF RANGE, 8 FALSE SEC TRIGGER, FILTERED, 16 FALSE PRIM TRIGGER, FILTERED
-  [enum2: ignError; enum1: ignError]. These read as masks (5 = 4 + 1) [assumed]; no CAM2 entry. The V3 masks for the
-  same texts differ (section 3). V2 help: FALSE SEC TRIGGER can appear only with Secondary trigger / Advanced filter
-  on [help2: Ignition_troubleshooting.html].
+  [enum2: ignError; enum1: ignError]. Not marked bitfield: the values are the codes, 5 has its own text (4 + 1); no
+  CAM2 entry. The V3 masks for the same texts differ (section 3): V2 code 16 is FALSE PRIM, V3 mask 16 FALSE SEC.
+  V2 help: FALSE SEC TRIGGER can appear only with Secondary trigger / Advanced filter on
+  [help2: Ignition_troubleshooting.html].
 - **Fuel pump**: V2 `fpumpOutput`; Classic packs it in `miscOutputs` (list entry 4 FPUMP) [logdef2: fpumpOutput;
   enum1: miscOutputsMask]. After start activity default 0.2 s in both [def2: fuelPumpASActivity;
   def1: fuelPumpASActivity].
-- **Interlocks**: Minimum oil pressure to start is absent from `version2_175.xml`. V2 logs `fcrStartStop`,
-  `fcrOilProt` and `atEngineStartBlock` (AT Blocks START) [logdef2: fcrStartStop, atEngineStartBlock]; V2
-  `torqueCorrFlags` has 11 ENGINE START BLOCKED [enum2: torqueCorrectionFlags].
-- **CAN**: Classic `canBusState` 1 MODULE DISCONNECTED means the external CAN module is not on the extension port;
+- **Interlocks**: Minimum oil pressure to start is absent from `version2_175.xml` and `version1_227.xml`. V2 logs
+  `fcrStartStop`, `fcrOilProt` and `atEngineStartBlock` (AT Blocks START) [logdef2: fcrStartStop,
+  atEngineStartBlock]; V2 `torqueCorrFlags` has 11 ENGINE START BLOCKED [enum2: torqueCorrectionFlags].
+- **CAN**: Classic `canBUSState` 1 MODULE DISCONNECTED means the external CAN module is not on the extension port;
   4 BOOTLOADER [enum1: canBusState; help1: statusBar.html].
 - **Password**: V2 and Classic keep it in the project: Enable password protection, Password, Enable log when
   protected (V2 Other / Password protection, Classic Other / Protection) [def2: passwdEnabled, enableLogWhenProtected;
-  def1: passwdEnabled]. Without the log option a locked device gives no log; Classic Logging level when protected
-  "Log limited" leaves out ignition angle, injector PW and DC, lambda and AFR targets, cam angles and VE
-  [enum1: loggingLevel; pdf: changelog1 p6]. A lost password: factory reset, all data lost
+  def1: passwdEnabled]. Without the log option a locked device gives no log [help2: other_passwordprotection.html].
+  Both have Logging level when protected (0 Log all, 1 Log limited) [enum2: loggingLevel; enum1: loggingLevel]; in
+  Classic 1.161 "Log limited" leaves out ignition angle, injector PW and DC, lambda and AFR targets, cam angles and
+  targets, VE [pdf: changelog1 p6]. A lost password: factory reset, all data lost
   [help2: other_passwordprotection.html].
-- **Scope**: V2 and Classic need Enable scope in the trigger settings ([trigger.md](trigger.md)).
+- **Scope**: V2 and Classic need Enable scope in the primary trigger settings [def2: primTriggerEnableScope;
+  def1: primTriggerEnableScope] ([trigger.md](trigger.md)).
 
 ## Flaws to look for
 

@@ -37,9 +37,10 @@ ECU State (`EMUState`): 0 UNKNOWN, 1 INACTIVE, 2 CRANKING, 3 AFTERSTART, 4 RUNNI
   bin of the ASE table, then RUNNING [help: Enginestart#Afterstart].
 - Below Engine stall rev limit the ECU stops fuel and spark and returns to INACTIVE
   [help: Enginestart#Cranking/Parameters].
-- The guide's status bar text says that in CRANKING the dose is "taken directly from Cranking fuel table"
-  [pdf: guide3 p17]; the V3 help and the table's definition say it scales the normal VE-based dose (section 3).
-  The help matches the 3.061 definition [def: crankingCorrTbl].
+- **Sources contradict on the cranking dose.** The guide's status bar text says that in CRANKING the dose is "taken
+  directly from Cranking fuel table" [pdf: guide3 p17] (as V2 did, see V2 differences); the V3 help says the
+  VE-based dose is scaled by the table (section 3) [help: Enginestart#Enginestart]. The 3.061 table is a % with
+  offset -100 and description "VE scale", which sides with the help [def: crankingCorrTbl].
 
 ## 2. Cranking parameters
 
@@ -49,7 +50,7 @@ ECU State (`EMUState`): 0 UNKNOWN, 1 INACTIVE, 2 CRANKING, 3 AFTERSTART, 4 RUNNI
 | --- | --- | --- | --- |
 | Cranking threshold | `crankingThreshold` | rpm (unit blank), 100-2000 | 400 |
 | Engine stall rev limit | `engineStallRevs` | rpm (unit blank), 60-250 | 60 |
-| Cranking ign. angle | `crankingIgnAnlge` (sic) | °, divider 2, -5.0..25.0 | raw 20 = 10° |
+| Cranking ign. angle | `crankingIgnAnlge` (sic) | ° (unit blank), divider 2, -5.0..25.0 | raw 20 = 10° |
 | Lambda target | `crankingLambdaTarget` | λ, divider 100, 0.60-1.20 | 1.00 |
 | Minimum oil pressure to start | `minOilPressureToDeliverFuel` | bar, divider 16, 0-5.6 | 0 |
 | Disable spark when start delay | `disSparkWhenCrankDelay` | bool | 0 |
@@ -190,7 +191,8 @@ Start/Stop switch, a paramblock in [menu: Other] [help: Other#StartStopswitch]:
 - Autostart time 0: starter relay on while the button is held or until the state leaves CRANKING; above 0: on for that
   time or until CRANKING ends. Start delay: button to relay. With only a start button, a second press stops the
   engine by cutting injectors; the stop button must be held for the timeout [help: Other#StartStopswitch].
-- A stop shows as Fuel cut source 1 = Start / stop [enum: injCutSrc].
+- A stop should show in Fuel cut source 1 as the Start / stop bit (mask 4096; the channel is a bit field)
+  [enum: injCutSrc] [help: Functions].
 - Fuel pump: After start activity runs the pump at key-on (default 0.2 s), then on RPM ([fuel.md](fuel.md) section 13)
   [help: Outputs#Fuelpump].
 
@@ -213,14 +215,14 @@ Cranking threshold, stall limit, cranking lambda target, cranking ignition angle
 
 R32 BUB VR6, 3.057 (identical file in the client and on the web site); the client's 3.047 R32 map is an encrypted
 zip and unreadable [maps: AUDIA3_R32_BUB_FW_3_057_V1]:
-- Cranking threshold 400, stall 60, cranking lambda target 0.80, cranking ign. angle 20°.
+- Cranking threshold 400, stall 60, cranking lambda target 0.80, cranking ign. angle 20° (file value 40, divider 2).
 - Cranking fuel: revolution bins 1, 3, 6, 8, 10; +100 % at -40..0 °C on the first revolution, +70 % hot; +20 % at 8
   revolutions; +6..7 % at 10.
 - Fuel TPS correction: 0 % to 44 % TPS, -50 % at 70 %, -100 % at 100 % (TPS bins 0, 7.6, 23.1, 44.2, 70, 100).
 - Prime pulse 5 ms at all CLT; start delay 0; oil pressure minimum 0; cranking airflow 30, 30, 20, 20 %.
 - ASE 10, 10, 8, 5, 3, 0 % over 0-10 s, same at every CLT row: afterstart lasts 10 s.
-- Warmup 50, 48, 41, 34, 27, 16, then 0 % from 63 °C, same in all MAP rows; Lambda target corr. -0.10 to -0.14 λ
-  below 32 °C, -0.03 at 47 °C, 0 above.
+- Warmup 50, 48, 41, 34, 27, 16, then 0 % from 63 °C (CLT bins -30..110 °C), same in all MAP rows; Lambda target
+  corr. -0.10 to -0.14 λ up to 32 °C, -0.03 at 47 °C, 0 from 63 °C.
 - Ignition lock off; table switching None; Start/Stop off.
 
 ## 14. Reading a start in a log
@@ -237,15 +239,16 @@ Channels to plot together [logdef: EMUState, ignSyncStatus, RPM, CLT, engineRunt
 - In AFTERSTART: Afterstart Enrichment decays with Engine runtime (s); Warmup enrichment follows CLT. RUNNING begins
   when ASE reaches 0 % or runtime passes the last bin.
 - Lambda 1 is useful only once Lambda is valid = yes (sensor heated) ([lambda.md](lambda.md)).
-- Fuel cut source 1 non-zero during a failed start names the blocker (for example Start / stop, Oil press. cut)
-  [enum: injCutSrc].
+- Fuel cut source 1 non-zero during a failed start names the blocker; it is a bit field, decode the mask (Start / stop
+  4096, Oil press. cut 1024) [enum: injCutSrc] [help: Functions].
 - V3 logs some channels (RPM, MAP, TPS) at 50 Hz; V2 logged all at 25 Hz [pdf: migration p5]. Log decoding of
   `.emublog3` is untested: no V3 sample log exists ([logging.md](logging.md)).
 
 ## V2 and Classic differences
 
 - **Cranking fuel is an absolute injector time** in V2 and Classic: Cranking fuel #1/#2 (`crankingTbl`), ubyte,
-  divider 10, ms, 0-25.5 ms; V2 16 x 5 (CLT x revolutions), Classic 16 x 1 (CLT only) plus Time correction
+  divider 10, ms, 0-25.5 ms; V2 16 x 5 (CLT x revolutions) from definition 2_010, 16 x 1 before it; Classic 16 x 1
+  (CLT only) plus Time correction
   (`crankTimeCorrection`, 8 x 1, 100 = none, scales the cranking pulse by cranking time)
   [def2: crankingTbl] [def1: crankingTbl, crankTimeCorrection] [help1: enginestart_timeCorrection.html].
   In CRANKING the dose is the Cranking fuel table; VE starts in AFTERSTART [help2: enginestart_parameters.html].
@@ -260,7 +263,8 @@ Channels to plot together [logdef: EMUState, ignSyncStatus, RPM, CLT, engineRunt
 - Afterstart in V2/Classic is in Enrichments/Afterstart: ASE table#1/#2, 16 x 1 over CLT, 100-based (min 100);
   ASE Duration (`aseDuration`, cycles, default 100): the initial value decays linearly to none over that many cycles
   [def2: aseTbl, aseDuration] [help2: enrichments_afterstart.html].
-- Warm-up in V2: Enrichments/Warmup, Warmup #1/#2 16 x 4 (CLT x MAP), 100 = no enrichment; Classic 16 x 1. No Lambda
+- Warm-up in V2: Enrichments/Warmup, Warmup #1/#2 16 x 4 (CLT x MAP) from definition 2_067, 16 x 1 up to 2_066 (a
+  2.035 or 2.056 project must be read with its own shape), 100 = no enrichment; Classic 16 x 1. No Lambda
   target corr. tables in V2 or Classic [def2: warmupTbl] [def1: warmupTbl] [help2: enrichments_warmup_1.html].
 - Ignition lock: V2 has it under Enrichments/Afterstart with Lock duriation divider 20 (V3: 25): the same raw value
   means a different time [def2: afterstartIgnitionLockTime]. Classic has no ignition lock.

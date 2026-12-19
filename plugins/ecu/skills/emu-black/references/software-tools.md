@@ -3,7 +3,7 @@
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
 Contents (read only the section you need):
-- 1. Visualization windows: Text Log, Tune Display, Scatter Plot, Gauge, Dyno, Scope, Graph Log
+- 1. Visualization windows
 - 2. Tools menu items and Alarms
 - 3. General options, default shortcuts, default desktop
 - 4. V2 and Classic differences
@@ -49,7 +49,7 @@ channels: [logging.md](logging.md); Scope reading: [trigger.md](trigger.md).
   - Capture: configure the trigger, press the blue arrow, crank; a progress bar fills with the buffer; Cancel shows what was
     captured; a bar that does not move means no pulses on the three inputs.
   - Always enabled in V3; grey pulses (skipped edges of multitooth wheels) need `Take skipped edges on scope` in Primary trigger
-    [def: scopeTakeSkippedEdges; pdf: guide3 p75].
+    [def: scopeTakeSkippedEdges; pdf: guide3 p55, p75].
   - Title bar: number of teeth, first tooth, trigger angle, cylinders, phase inversion, firing order, ignition angle at capture,
     file path. Keys Q or Up zoom in, A or Down zoom out, Z zoom to selection. Files `.emubscp3` [pdf: guide3 p75]. F5 [pdf:
     migration p4].
@@ -108,22 +108,41 @@ scheme` (the guide says 3D tables [pdf: guide3 p64]), `Load on Y axis`, `Display
 default gauge size, type and style, the three RTA settings, `Don't ask at app exit`. Schemes: Standard, Blue-Violet,
 Blue-Green-Red. Whether Imperial changes only the display is not documented; stored values keep the definition's units [assumed].
 
-Default shortcuts. No source has one table; this is compiled from the help [help: GeneralHelp#menu_bar, GeneralHelp#table_2d,
-GeneralHelp#table_3d, Fueling#Autotune, MiscElements#log_Graph_1, MiscElements#log_Scope]. `Customize keys` edits them.
+Default shortcuts. No source has one table; this is compiled from the guide and the help [pdf: guide3 p8-9, p14-15, p19,
+p24-25, p28-29, p48-53, p58; help: GeneralHelp#menu_bar, GeneralHelp#table_2d, GeneralHelp#table_3d,
+GeneralHelp#tree_view_panel, Fueling#Autotune]. `Customize keys` edits them.
 
 | Key | Function |
 | --- | --- |
-| F1, F2, F5, F6, F7 | General help, Make permanent, Scope, Graph Log, Tune Display |
-| F9, Shift+F9 | Tree view panel, Event log |
-| Ctrl+O, Ctrl+S, Ctrl+F, Alt+X | Open, save, full screen, exit |
-| Ctrl+Shift+P, Ctrl+Shift+O, Ctrl+0 to 9 | Next, previous desktop, desktop by number |
-| Ctrl+Shift+C, Tab, Ctrl+\ | Close all windows, tree or workspace, collapse tree |
+| F1 | General Help window [help: GeneralHelp#help_panel] |
+| F2 | Make permanent |
+| F5, F6, F7 | Scope, Graph Log, Tune Display [pdf: guide3 p52, p47, p58] |
+| F9, Shift+F9 | Show or hide Tree view panel, Event log |
+| Ctrl+O, Ctrl+S, Ctrl+F, Alt+X | Open project, save project (the help also gives Ctrl+S to Save as XML), full screen, exit |
+| Ctrl+Shift+P, Ctrl+Shift+O | Next, previous desktop |
+| Ctrl+1..0 or Ctrl+0 to 9 | Desktop by number; the desktop help prints `Ctrl + 1..0`, the menu help `Ctrl + 0 - 9` |
+| Ctrl+Shift+C | Close all windows on the desktop |
+| Tab, Ctrl+\ | Switch Tree view and workspace, collapse all tree categories |
+| Arrow Up/Down, Left/Right, Enter | Tree: move, collapse or expand, expand or open the window |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
-| `=` and `-` with Shift or Alt | Cell value up or down, coarse, fine |
-| Ctrl+H, Ctrl+L, Ctrl+D, E | Interpolate horizontally, vertically, diagonally; equalize |
-| S, Alt+S | Autotune apply 100 %, 50 % |
-| F, D | 3D table follow cursor, automodify above |
-| Shift+S, M, Q, A, Z | Graph Log line style, flag, zoom in, zoom out, zoom selection |
+| `=`, `-` | Cell value up, down (also `+` in the 2D help) |
+| Shift+`=`, Shift+`-`; Alt+`=`, Alt+`-` | Coarse step up, down; fine step up, down |
+| Ctrl+C, Ctrl+V, Ctrl+A | Copy, paste, select all cells |
+| Ctrl+arrows | Copy the cell value to the neighbour in that direction |
+| Shift+arrows | Select an area (3D table; the 2D help does not list it) |
+| Ctrl+H | Interpolate horizontally (2D and 3D) |
+| Ctrl+L, Ctrl+D | Interpolate vertically, diagonally (3D only) |
+| E | Equalize selection |
+| F, D | 3D table: toggle cursor tracking, toggle auto-modification of cells above |
+| S, Alt+S | Autotune: apply selection 100 %, 50 % |
+| Alt+Up, Alt+Down | Text Log Custom panel: move the row up, down |
+| 0 to 9 or Ctrl+Left/Right | Graph Log tabs |
+| Up/Down or Q/A | Graph Log and Scope: zoom in, zoom out |
+| Z | Graph Log and Scope: zoom to selection |
+| Shift+S | Graph Log line style, lines or dots |
+| M | Graph Log: flag marker at the current moment, only while logging |
+| Left/Right, Shift+Left/Right | Graph Log: shift the graph by a small, large step; Home, End: start, end of the log |
+| Shift+arrows (with a selection) | Graph Log: move the selection along the time axis, width unchanged |
 
 Default desktop `XML/programDefault.emublayout` [client: XML/programDefault.emublayout]:
 - 12 desktop tabs: logs, cranking, triggers, ignition, fuel, idle, boost, Extra 1, Extra 2, outputs, test, LOG. Ctrl+0 to 9
@@ -135,7 +154,7 @@ Default desktop `XML/programDefault.emublayout` [client: XML/programDefault.emub
 
 ## 4. V2 and Classic differences
 
-Per window and per menu item: [software.md](software.md) section 10. Short list for this file: Scope needs `Enable scope` and has
+Per window and per menu item: [software.md](software.md) section 8. Short list for this file: Scope needs `Enable scope` and has
 no ignition or injection lanes, Dyno has `RPM ratio`, `Filter power`, `Aero correction` and no efficiency parameter, Graph Log
 logs at a fixed 25 Hz in V2, only 8 channels per view in the old help, the V2 and Classic Tools menu is shorter, and the
 default desktops arrive pre-filled (V2 29 windows, Classic 34) [help2: scope.html, other_dyno.html, graphLog.html; client2:

@@ -34,8 +34,8 @@ Injector 4 (5A, G6) 10; Injector 5 (5A, G14) 11; Injector 6 (5A, G22) 12; HBRIDG
 HBRIDGE1 B (6A, G10) 14; HBRIDGE2 A (6A, G3) 15; HBRIDGE2 B (6A, G11) 16 [enum: auxOutputs].
 
 Where each list is used:
-- `auxOutputs`: Tacho output, Speedometer output, Honda CLT Dash, Frequency output [def: tachoOutput, speedoOutput,
-  hondaS2000DashCltOutput, freqOutput].
+- `auxOutputs`: Tacho output, Speedometer output, Honda CLT Dash, Frequency output (and settings in other subjects)
+  [def: tachoOutput, speedoOutput, hondaS2000DashCltOutput, freqOutput].
 - `auxOutputsCanDash` (18) = `auxOutputs` plus "CAN-Bus" 99: AC clutch Clutch output, Main relay output, Starter output [def:
   acClutchOutput, mainRelayControlOutput, starterOutput].
 - `auxOutputsIgnitionCanDash` (24) = `auxOutputs` plus "Ignition output 1 (15A, G8)" 17, "Ignition output 2 (15A, G16)" 18,
@@ -45,13 +45,13 @@ Where each list is used:
 - `auxOutputsIgnition` (23): the ignition entries without "CAN-Bus", spelled differently (next point): AC fan output [def:
   acFanOutput].
 
-- Ignition output 4 and 5 are labelled "(15A, B14)" and "(15A, B1)" in the first lists and "Ignition output 4 (10A, B16))",
-  "Ignition output 5 (10A, B8))" (stray bracket, other pins) in `auxOutputsIgnition`; all six carry 10A instead of 15A
-  there [enum: auxOutputsIgnition]. The pinout puts coil #4 on B14 and coil #5 on B1, and gives the ignition outputs 7A,
+- Ignition output 4 and 5 are labelled "(15A, B14)" and "(15A, B1)" in `auxOutputsIgnitionCanDash` and "Ignition output 4
+  (10A, B16))", "Ignition output 5 (10A, B8))" (other pins) in `auxOutputsIgnition`; there all six ignition entries carry
+  10A instead of 15A and end in a stray "))" [enum: auxOutputsIgnition, auxOutputsIgnitionCanDash]. The pinout puts coil #4 on B14 and coil #5 on B1, and gives the ignition outputs 7A,
   15A peak [pdf: pinout-black p1-2]. Trust the first lists for pins.
-- "CAN-Bus" (99) sends the output state to the CAN stream instead of a pin; which frame carries it is not documented in the
-  outputs help. Check engine and brake/clutch inputs use the same word in Engine protection and Sensors help
-  [help: Engineprotection; Sensorsandinputs].
+- "CAN-Bus" (99) sends the output state over CAN instead of a pin; which frame carries it is not documented in the
+  outputs help. The Engine protection help uses the same option for the check engine light, sent through a
+  vehicle-specific CAN stream [help: Engineprotection].
 - Only Aux 4 has a built-in pull-up to +12 V; the other low-side outputs need an external pull-up for a low-voltage
   signal such as an original tach [help: Outputs#Tachooutput].
 - One output used by two functions shows red in Outputs assignment (below). All "Invert output" options are plain booleans,
@@ -64,7 +64,7 @@ Menu Outputs/Fuel pump/Parameters, table `EKP pump DC` [menu: Outputs/Fuel pump]
 
 | Display name | Variable | Default | Notes |
 | --- | --- | --- | --- |
-| Control type | `fuelPumpControlType` | 0 | list: "On / Off" 0, "BMW E9x EKP CAN" 1 [enum: fuelPumpControlType] |
+| Control type | `fuelPumpControlType` | 0 | list: "On / Off" 0, "BMW E9x EKP CAN" 1 [enum: fuelPumpControlType]; first in definition 3_056 |
 | After start activity | `fuelPumpASActivity` | raw 2 = 0.2 s | divider 10, s, raw 0..100 = 0 to 10 s [def: fuelPumpASActivity] |
 | Output | `fuelPumpOutput` | None | `auxOutputsIgnitionCanDash` |
 | Invert output | `fuelPumpInvertOutput` | 0 | On / Off mode only [help: Outputs#Fuelpump/Parameters] |
@@ -75,10 +75,12 @@ Menu Outputs/Fuel pump/Parameters, table `EKP pump DC` [menu: Outputs/Fuel pump]
   AUDIA3_R32_BUB_FW_3_057_V1].
 - BMW E9x EKP CAN (M2, M3 type pumps): the EMU sends a CAN frame to the EKP module, which must be on the EMU CAN bus; set
   Output to None because the module drives the pump. The duty comes from table `EKP pump DC`
-  (`fuelPumpDC`): 5 points, X = Air flow in g/s (bins default 10, 50, 100, 200, 300; stored divider 10), value 10..100 %,
-  default 100. Higher airflow, higher duty. The mode also works when the "BMW E90 CAN stream" is selected in CAN
+  (`fuelPumpDC`): 5 points, X = Air flow in g/s (bins default 10, 50, 100, 200, 300; stored divider 10), value 10..100
+  (no unit in the definition; the log channel is in %), default 100. Higher airflow, higher duty. The mode also works when the "BMW E90 CAN stream" is selected in CAN
   configuration [help: Outputs#Fuelpump, Outputs#Fuelpump/Parameters, Outputs#Fuelpump/EKPpumpDC; def: fuelPumpDC, fuelPumpAirflowBins].
-  The CAN stream itself belongs to [can.md](can.md).
+  The CAN stream itself belongs to [can.md](can.md). Control type and the table first appear in definition 3_056, so a
+  project older than 3.056 has neither [def: fuelPumpControlType, fuelPumpDC]. The migration guide describes the EKP
+  feature as pump flow against engine load; the table axis is airflow [pdf: migration p12].
 - Log: "Fuel pump state" (on/off) and "Fuel pump DC" (%, EKP duty) [logdef: fpumpOutput, fuelPumpDC].
 
 ## Coolant fan
@@ -165,8 +167,9 @@ acEvapMinTemp, acTimeToEngage, acFanOutput; help: Outputs#ACclutch]
 - Scaling: `rpmMultiplier` divider 100, raw 1..9000 (multiplier 2: 1..5000), so 0.01 steps; `speedoMultiplier` divider 64,
   raw 1..2000, 1/64 steps [def: rpmMultiplier, rpmMultiplier2, speedoMultiplier]. The R32 map stores 100 and 64, which
   both mean 1.00 [maps].
-- A tacho wanting `p` pulses per engine revolution needs multiplier p/60 (Hz = RPM/60 x p), for example 0.05 for 3 pulses;
-  the 0.01 step limits the match: 4 pulses (0.0667) rounds to 0.07, 5 % high. Check the cluster's pulses per revolution.
+- Taken literally, Hz = RPM x multiplier gives 60 pulses per revolution at the default 1.00, so the real time base of the
+  formula is not documented [assumed]. Settle it by measuring the output frequency at a known RPM, then scale the
+  multiplier by indicated/actual RPM. The 0.01 step limits how finely the cluster can be matched.
 - Tacho and speedo outputs are limited to the `auxOutputs` list (no ignition outputs, no CAN-Bus) [enum: auxOutputs].
   For a low-voltage tach signal use Aux 4 (pull-up) or an H-bridge output [help: Outputs#Tachooutput].
 - Main relay output is ground-switching like any other output; with Delayed turn off the ECU itself stays powered (below).
@@ -271,8 +274,8 @@ pwmTableDisableOutputIfNoRPM, pwmTrigger, pwmMinDCWhenACActive, pwm2Trigger]
   pwmXAxis, pwmYAxis]. The bins are fixed symbols, so after changing the axis type the bin values must be retyped [assumed].
 - The activation function is an Fn number (see [functions.md](functions.md)): note Fn n is value n here and in the timer,
   buzzer and delayed-turn-off lists, but value 19 + n in every `switches` list [enum: fuelCorrTrigger, switches].
-- The help names PWM 1's activation parameter `pwm2Trigger` in the PWM 1 Parameters item; the menu uses `pwmTrigger`
-  for PWM 1 [help: Outputs#PWM/PWM1Parameters; menu: Outputs/PWM/PWM 1 Parameters].
+- The help's PWM 1 Parameters item lists the PWM 2 variables (`pwm2TableXAxisType` ... `pwm2Trigger`); the menu uses
+  `pwmTableXAxisType` ... `pwmTrigger` for PWM 1 [help: Outputs#PWM/PWM1Parameters; menu: Outputs/PWM/PWM 1 Parameters].
 - The R32 map: both functions "PWM table", outputs None, frequency 200 Hz (PWM 1) and 30 Hz; PWM 2 table all 40 %,
   PWM 1 table all 0 [maps].
 - Log: "PWM1 DC" and "PWM2 DC" in % [logdef: pwmOutputDC, pwm2OutputDC].
@@ -324,9 +327,12 @@ V2 (2.175) and Classic (1.227) have no user functions. Their outputs menu is bui
   [help2: Outputs_AlternatorParameters.html]): `Used PWM output` (`altUsedPWM`: "Use PMW#1 output" 0, "Use PMW#2 output" 1), `PID kP/kI/kD` (divider
   16, defaults 16, 4, 16), `Integral limit` (divider 4), table `Voltage trgt`; no output/DC limits [def2: altCtrlkP, altCtrlkI,
   altCtrlkD, altCtrlIntegralLimit, altUsedPWM]. Classic: none.
-- PWM: V2 `Function` list is "Use DC for PWM output" 0, "Use DC for spark cut %" 1, "Use DC for fuel cut %" 2; tables are
-  16x20 (X axis MAP..Analog #6), activation is `timerTrigger` (virtual or parametric outputs) [def2: pwm1Function, pwmTable, pwmTrigger; enum2: pwmXAxisType]. No Alternator, Differential or EWP function. Classic: PWM #1 only, X axis MAP, TPS, CLT, table
-  `PWM #1 CLT scale` [enum1: pwmXAxisType; def1: pwm1CLTSclae].
+- PWM: V2 has PWM 1 and PWM 2, each with its own `Function` ("Use DC for PWM output" 0, "Use DC for spark cut %" 1,
+  "Use DC for fuel cut %" 2), output and frequency in Outputs/PWM. PWM #1 table is 16x20 (X axis list MAP, TPS, CLT, IAT,
+  Analog #1..#6; Y = RPM bins), PWM #2 table 8x8 with X and Y chosen from `pwm2AxisType`. Activation of both is
+  `timerTrigger` (None, Virtual output #1..#3, Param. output #1..#5) [menu2: Outputs/PWM; def2: pwm1Function, pwmTable,
+  pwmTable2, pwmTrigger, pwm2Trigger; enum2: pwmFunction, pwmXAxisType, timerTrigger]. No Alternator, Differential or EWP
+  function. Classic: PWM #1 only, X axis MAP, TPS, CLT, table `PWM #1 CLT scale` [enum1: pwmXAxisType; def1: pwm1CLTSclae].
 - CLT Freq. output and its table (16 points, 1..120 Hz) exist in both; V3 replaced them with Frequency output [def2:
   cltFrequencyOutputTbl; def1: cltFreqOutput].
 - Oil metering pump (V2 only): Enable, Pos. sensor input, Pos. voltage min/max, Motor type ("Stepper motor (Hbridge 1,2)" 0, "DC

@@ -10,10 +10,8 @@ Contents (read only the section you need):
 - 5. Toolbar, status bar
 - 6. Tree view, available strategies, parameters, rules
 - 7. Tables: 2D, 3D, axes, X/Y layout
-- 8. Wizards
-- 9. Autotune
-- 10. V2 and Classic differences
-- 11. Flaws to look for
+- 8. V2 and Classic differences
+- 9. Flaws to look for
 
 Visualization windows (Graph Log, Scope, Dyno ...), Tools menu items, General options, shortcuts and the default
 desktop: [software-tools.md](software-tools.md). Behind the windows: Autotune strategy [lambda.md](lambda.md), trigger and
@@ -112,10 +110,12 @@ GeneralHelp#logbook, GeneralHelp#device_password].
      then firmware and calibration are written to the device. Purpose: send a customer a new calibration without
      revealing it. The guide (1.1, 2025-11-17) says the function is not yet available.
   4. `Restore to default`: factory reset, removes all data and the password.
-- Observed: `Ford_Focus_ST225_MK2_FL_FW_3_066_V1` and `Lexus_is200_1GFE_3_069_V1` are zip archives named `.emub3` holding
-  `projectemublackv3.crypted`, `variables.crypted`, `tables.crypted`; the plain base map is XML [maps:
-  Lexus_is200_1GFE_3_069_V1, AUDIA3_R32_BUB_FW_3_057_V1]. That they are the guide's "packages" is not documented.
-  They cannot be read or compared here; ask for an unprotected project.
+- Observed: three base maps are zip archives named `.emub3`, each with four members: `projectemublackv3.crypted`,
+  `variables.crypted`, `tables.crypted`, `data.crypted`. They are `AUDIA3_R32_BUB_FW_3_047_V1` (in the client's `Base maps`
+  folder), `Ford_Focus_ST225_MK2_FL_FW_3_066_V1` and `Lexus_is200_1GFE_3_069_V1`; only `AUDIA3_R32_BUB_FW_3_057_V1` is plain
+  XML [maps: AUDIA3_R32_BUB_FW_3_047_V1, Ford_Focus_ST225_MK2_FL_FW_3_066_V1, Lexus_is200_1GFE_3_069_V1,
+  AUDIA3_R32_BUB_FW_3_057_V1]. Encryption is not tied to a firmware newer than the client (3_047 predates 3_061). That they are
+  the guide's "packages" is not documented. They cannot be read or compared here; ask for an unprotected project.
 - No symbol with `passw` or `crypt` in its name exists in `version3_061.xml` (searched): protection is a device state,
   not a project setting.
 
@@ -151,16 +151,18 @@ Status bar [help: GeneralHelp#status_bar; pdf: guide3 p17]:
 - CEL meanings: EGT ALARM = exhaust temperature above a limit; FPR = effective fuel pressure outside limits; DIFF CTRL =
   differential oil pump problem; EWG = electronic wastegate position sensor; OILP = oil pressure below 0.25 bar. Value 13
   is unused in the log list.
-- The numbers in bitfield lists are not masks (OILP is 8 in a one-byte channel), so probably 1-based bit positions;
-  several codes can be active at once. Channel details: [log-channels.md](log-channels.md).
+- The numbers in these lists are not masks: `checkEngine`, `engineProtection` and `ignError` are `bitfield="1"` lists, where
+  option N is bit 2^(N-1) (OILP = 8 in the one-byte `engineProtection` is bit 128; OILP = 15 in the word `cel` is bit 16384).
+  Several codes can be active at once [logdef: cel, engineProtection, ignError]. Channel details:
+  [log-channels.md](log-channels.md).
 
 ## 6. Tree view, available strategies, parameters, rules
 
 - Top-level items in 3_061: Sensors and inputs, Engine start, Fueling, Ignition, Overrun, Knock sensors, Idle, Functions,
   Outputs, Boost, DBW, Traction control, VVT, Sport, Nitrous, Tables switching, Engine protection, Timers, DSG Gearbox,
-  Other, CAN, Serial [menu: Sensors and inputs, Engine start, Fueling, Ignition, Overrun, Knock sensors, Idle, Functions,
-  Outputs, Boost, DBW, Traction control, VVT, Sport, Nitrous, Tables switching, Engine protection, Timers, DSG Gearbox,
-  Other, CAN, Serial]. The help picture adds `Log` and `Gauges`, which are not in the definition [help:
+  Other, and one item named `CAN, Serial` (21 in all) [menu: Sensors and inputs, Engine start, Fueling, Ignition, Overrun,
+  Knock sensors, Idle, Functions, Outputs, Boost, DBW, Traction control, VVT, Sport, Nitrous, Tables switching, Engine
+  protection, Timers, DSG Gearbox, Other, CAN, Serial]. The help picture adds `Log` and `Gauges`, which are not in the definition [help:
   GeneralHelp#tree_view_panel].
 - Element types: Wizard, Parameters, Table 2D, Table 3D, Text Log, Graph Log, Gauge, Dyno, Scope, Tune Display, Autotune,
   DBW Autotune, Scatter Plot, Project comment, User defined CAN stream, Functions. Double-click opens it in the workspace
@@ -172,9 +174,9 @@ Status bar [help: GeneralHelp#status_bar; pdf: guide3 p17]:
   translation, seven languages) [help: GeneralHelp#help_panel; pdf: migration p4]. F1 opens General Help.
 - `Available strategies` (Tools, toolbar): a list; "when the strategy is unchecked, it disappears from the parameters tree
   view", to simplify navigation for unused strategies [help: GeneralHelp#available_strategies; pdf: guide3 p67]. The
-  documented effect is the tree only. Neither source says the strategy is disabled or that its settings are ignored:
-  assume a hidden strategy keeps running on whatever its parameters say. The choice is not stored in the project
-  (section 1). Test: hide Boost with boost control enabled and watch the boost channels.
+  documented effect is the tree only. Neither source says the strategy is disabled or that its settings are ignored; what a
+  hidden strategy does at run time is not documented. The choice is not stored in the project (section 1). Test: hide Boost
+  with boost control enabled and watch the boost channels.
 - Parameters window: two columns, name and value; a value is a drop-down, a tick or typed [help: GeneralHelp#parameters].
 - Rules in `<configuration>`: 281 `<rule>` elements (counted with a script). Conditions: `eq` 215, `neq` 38, `true` 9,
   `false` 8, `lte` 4, `gte` 4, `lt` 2, `gt` 1. Actions: `disable` 124, `enable` 85, `gray` 35, `control` 27, `veto` 10.
@@ -185,9 +187,11 @@ Status bar [help: GeneralHelp#status_bar; pdf: guide3 p17]:
   - A disabled or grayed row is not used by the firmware in that mode, so an odd stored value there is harmless
     [assumed]; `veto` refuses an inconsistent pair [assumed]; `control` (for example `Trigger edge` when `Trigger type` is
     not 14) is not documented.
-- `initMask` on 136 parameters (ignition 36, canBus 26, vss 16, knock 15, eventQueueAndFuel 13, sensors 8, tpsPpsDbw 6,
-  others fewer) [menu: Ignition/Triggers/Primary trigger] probably names the firmware subsystem restarted when the value
-  changes [assumed]; trigger, CAN and VSS edits are the likeliest to disturb a running engine.
+- `initMask` is set on 135 `<param>` entries of `<configuration>` (ignition 36, canBus 26, vss 16, knock 15, eventQueueAndFuel
+  13, sensors 8, tpsPpsDbw 6, others fewer) and on one memory-map symbol; its values come from the list `initMask` (knock,
+  ignition, eventQueue, idle, fuel, wbo, tpsPpsDbw, vss, vtt, flexFuel ...) [menu: Ignition/Triggers/Primary trigger; enum:
+  initMask]. It probably names the firmware subsystem re-initialised when the value changes [assumed]; trigger, CAN and VSS
+  edits are the likeliest to disturb a running engine [assumed].
 
 ## 7. Tables: 2D, 3D, axes, X/Y layout
 
@@ -208,7 +212,7 @@ Editing, 2D and 3D [help: GeneralHelp#table_2d, GeneralHelp#table_3d]:
   project is stale text; V3 projects are `.emub3`.
 - Axis wizard (`X Axis bins wizard` in 2D; `X Axis wizard` and `Y Axis wizard` in 3D): `min value`, `max value`,
   `Interpolation type` (Linear interpolation; Exponential interpolation #1 with exponent 1.4, #2 with 1.6, denser at the
-  start), number of points. Inputs beyond the end bins give the end value. The help says the wizard sets a new number of
+  start), number of points. In the 2D help, inputs beyond the end bins give the end value. The help says the wizard sets a new number of
   columns or rows, but the definition fixes `width` and `height` per table [def: veTable]: whether the count can change is
   not documented.
 - Shared axes: a bins symbol can serve several tables; a change in one changes all; `Axes usage info` lists them. In 3_061
@@ -217,80 +221,16 @@ Editing, 2D and 3D [help: GeneralHelp#table_2d, GeneralHelp#table_3d]:
   and re-check every sharing table.
 
 X/Y layout. `veTable` is width 16 with `xBins` = `mapBins` (load, kPa) and height 20 with `yBins` = `rpmBins` [def: veTable,
-mapBins, rpmBins]. The first 16 data words of a base map rise 0x1AC to 0x383 (42.8 to 90 %): the load axis runs fastest,
+mapBins, rpmBins]. The first 16 data words of a base map rise 0x1AC to 0x383 (42.8 to 89.9 %): the load axis runs fastest,
 one row per RPM bin [maps: AUDIA3_R32_BUB_FW_3_057_V1]. The help picture of `VE table 1` has load (MAP, kPa) along the
 horizontal axis and RPM up the vertical axis, 750 at the bottom [help: GeneralHelp#table_3d] (image `General_help/3Dtable_1.png`). The option `Load on Y axis` "sets the load axis direction in VE, AFR and IGN tables" [help:
 GeneralHelp#general_options]; `XML/config.xml` ships `loadOnYAxis="1"` and `colorScheme="0"` [client: XML/config.xml]. Which
 flag value gives which orientation is not documented (the picture has load horizontal); test: toggle the option and look at
 `VE table 1`. Scripts and arithmetic use the definition's `xBins`/`yBins`, whatever the window shows.
 
-## 8. Wizards
+Moved to [software-wizards.md](software-wizards.md): Wizards; Autotune.
 
-Eleven `<wizard>` entries in 3_061 [menu: Sensors and inputs/IAT, CLT/IAT sensor wizard; Sensors and inputs/IAT, CLT/CLT
-sensor wizard; Sensors and inputs/Pressure/Sensor wizard; Sensors and inputs/Temperature/Sensor wizard; Fueling/Autotune;
-Fueling/Injectors/Injectors wizard; Ignition/Trigger wizard; Ignition/Coils/Coils dwell wizard; DBW/DBW autotune;
-Other/Project comment; CAN, Serial/User defined CAN]. Wizards only generate values; none remembers the choice, the sensor or
-part must be picked again on every run [help: Sensorsandinputs#IATCLT/IATsensorwizard, Ignition#Coils/Coilsdwellwizard].
-
-| Wizard | Writes |
-| --- | --- |
-| IAT sensor wizard | `iatTbl`, IAT calibration: 14 points, signed byte, C, bins `voltage5VIATBin` [def: iatTbl] |
-| CLT sensor wizard | `cltTbl`, 14 points [def: cltTbl] |
-| Sensor wizard (Temperature) | The table picked in `Sensor cal. table` |
-| Sensor wizard (Pressure) | The `xxxx pressure cal.` table picked in `Sensor cal. table`; predefined sensor or 2 voltage/bar pairs |
-| Injectors wizard | `Injectors cal.` = `injOpeningTimeTbl`, 12 x 4, ms, divider 32, bins `vbattVBins` and `effectiveFuelPressureBins` [def: injOpeningTimeTbl] |
-| Trigger wizard | Trigger parameters, firing order, coil and injector assignment from a preset [help: Ignition#Triggerwizard] |
-| Coils dwell wizard | `Coil dwell time` = `dwellTime`, 12 points, ms, divider 20, x = battery voltage [def: dwellTime] |
-| Autotune | Opens the Autotune tool (section 9) |
-| DBW autotune | See below |
-| Project comment | `commentData`, 64 characters |
-| User defined CAN | Custom frames, up to 8 [pdf: guide3 p38]; [can.md](can.md) |
-
-- Temperature wizards take three resistance and temperature points (X values optimised against quantisation), the pull-up
-  `Rx` (default 2200 ohm), then a second screen for the voltage and temperature span. A wrong pull-up can make 0 to 5 V miss
-  part of the span [help: Sensorsandinputs#IATCLT/IATsensorwizard]. The base map stores `iatSensorCal` only as a struct with
-  value 0, no sensor choice [maps: AUDIA3_R32_BUB_FW_3_057_V1].
-- Injectors wizard: `injectorsSize` (cc/min, default 240) is handed to the wizard; whether it is written is not documented
-  [def: injectorsSize]. The wizard's `Sensor type` field (`injectorsType`) and the coil wizard's (`coilType`) have no symbol in
-  the memory map (searched), so they are not stored [menu: Fueling/Injectors/Injectors wizard/Sensor type;
-  Ignition/Coils/Coils dwell wizard/Sensor type].
-- Trigger wizard presets are 11 files in `XML/triggers`: 2JZ VVTI, BMW E36 M52B20, BMW E46 N42B18, BWM E46 M54B30, FORD
-  FOCUS MK2 ST225 B5254, LEXUS IS200 1G-FE, LOTUS ELISE CUP 2ZR-FE, MAZDA MX-5 NC, MINI COOPER R50 R53, NISSAN VQ35, VW R32
-  BUB BFH [client: XML/triggers]. Detail: [trigger.md](trigger.md).
-- DBW calibration tool (Tools menu or the wizard; engine off) [help: DBW#DBWautotune; pdf: guide3 p43-45]:
-  - Before: set TPS check and PPS check inputs to None for the run, enable DBW, set the motor PWM frequency (DBW Parameters /
-    Output Frequency, default 4000 Hz), pick `Standard throttle` or `BMW S54 ITB`. Check the motor first with DBW /
-    Overrides, `Override DC`: the TPS channel must follow the DC Value.
-  - Writes: DBW / Parameters `Enable`, `Disable when no RPM`, `TPS limp position voltage`, `Integrator reset threshold`,
-    `Throttle plate speed limit`, `Invert motor direction`; Sensors and inputs / TPS, PPS `Voltage for 0%`, `Voltage for
-    100%`; DBW `PID above limp position` and `PID below limp position` (P, I, D, Friction factor); tables `Spring DC
-    reference`, `Friction characteristic`.
-  - Progress channel `dbwCalibrationToolState` (TPS sensor dir, Find 10%, Find 90%, PID tuning, Write data to ECU ...)
-    [logdef: dbwCalibrationToolState]. Error messages: [dbw.md](dbw.md).
-
-## 9. Autotune
-
-Turns a log into a proposed VE table. Strategy and lambda target: [lambda.md](lambda.md).
-- Conditions for the log: steady state at as many load and RPM points as possible (transients are discarded), coolant at
-  normal temperature, Short term trim may stay on, a Lambda target table must exist, the calibration used for the log is
-  loaded (or the ECU holding it connected), varied gears and throttle positions [help: Fueling#Autotune; pdf: guide3 p30-31].
-- Open: Tools / Autotune, the toolbar icon or Fueling / Autotune; result also under Log / Autotune. Dialog options:
-  `Min./Max. RPM`, `Min./Max. TPS`, `Min./Max. MAP` (valid sample ranges), `Transients delay` (data ignored after fuel
-  resume or acceleration or deceleration enrichment), `VE table` (table to modify; must be the one used while logging)
-  [help: Fueling#Autotune].
-- Views: proposed VE (cells with data clear, the rest hatched), actual lambda, number of samples, lambda difference (target
-  against measured), VE difference (proposed against current). Selected cells are selected in the VE table too.
-  `Apply selection 100%` (key S) copies proposed values; `Apply selection 50%` (Alt+S) averages current and proposed
-  [help: Fueling#Autotune].
-- Procedure in the help: a VE that runs the engine and is rich at high load, lambda target, drive, run the tool, apply,
-  fix unvisited cells by hand (Equalize, E), clear the log, repeat [help: Fueling#Autotune].
-- Rejected samples are explained by `autoTuneRejectionReason`: Accepted, Rejected RPM, MAP, TPS, transient, overrun, fuel
-  cut, spark cut, acc enrich, WBO [enum: autotuneRejection; logdef: autoTuneRejectionReason].
-- Real-time autotune: General options `RTA algorithm`, `RTA delay(ms)` (time between lambda re-evaluations of the cell),
-  `RTA power factor(%)` (share of the computed VE change applied: VE 40, target 50, factor 50 % gives 45) [help:
-  GeneralHelp#general_options]; channel `realTimeAutoTune` [logdef: realTimeAutoTune]. How it is started: not documented.
-
-## 10. V2 and Classic differences
+## 8. V2 and Classic differences
 
 The V2 and Classic help HTML is dated 2014 and partly stale [help2: menu.html; help1: menu.html]. Windows of the client
 (Graph Log, Scope, Dyno, Tools): see also [software-tools.md](software-tools.md), which lists V3 behaviour.
@@ -299,8 +239,8 @@ The V2 and Classic help HTML is dated 2014 and partly stale [help2: menu.html; h
   Tools / Autotune and `CANuserDefinedStream.html` Tools / User defined CAN stream, so the V2 menu help is incomplete [help2:
   menu.html, autotune.html, CANuserDefinedStream.html]. Classic `menu.html` Tools: assigned outputs and inputs, Customize
   keys, Configuration, `Available strategies`, Logbook, Autotune [help1: menu.html]; the Classic manual (firmware 1.1) shows two
-  Tools items [pdf: manual-classic p16]. Neither has Import V2, Compare project, Save as XML or Show pinout; their Desktops
-  menu says "Switch to desktop 1-7".
+  Tools items [pdf: manual-classic p16]. Neither menu help lists Import V2, Compare project, Save as XML or Show pinout, yet the
+  V2 change log 2.109 lists "Calibrations comparator" [pdf: changelog2]; their Desktops menu says "Switch to desktop 1-7".
 - Classic `Available strategies`: "unused strategies could be disabled and will not displayed in parameter panel", stronger
   wording than V3; the effect is not documented [help1: menu.html].
 - Make permanent: help text "store all parameters inside EMU device data flash", toolbar icon, key F2 [help2: menu.html,
@@ -330,8 +270,8 @@ The V2 and Classic help HTML is dated 2014 and partly stale [help2: menu.html; h
   min, Load max, Interpolation type Linear, Exponential 1, Exponential 2) and `RPM bins wizard` for Y [pdf: manual-classic p25].
   `loadOnYAxis="1"` is in both `XML/config.xml` [client2: XML/config.xml; client1: XML/config.xml].
 - Status bar: V2 shows (V3 does not) `TBL SET`, `OT` (outputs test), `PO1-PO5`, `VO1 - VO3`, `BST#`, `FW VER` and the CAN state
-  `MODULE DISCONNECTED` (CAN module absent from the extension port); Classic `PO1-PO4`, `VO1 - VO2`, `CF`, `FP`. Neither has
-  `TERR`, `T:`, F1-F12 [help2: statusBar.html; help1: statusBar.html; pdf: manual-classic p30].
+  `MODULE DISCONNECTED` (CAN module absent from the extension port); Classic the same with `PO1-PO4` and `VO1 - VO2`, and no `OT`
+  or `EP`. Neither has `TERR`, `T:`, F1-F12 [help2: statusBar.html; help1: statusBar.html; pdf: manual-classic p30].
 - Scope: needs `Enable scope` in Primary trigger [def2: primTriggerEnableScope; def1: primTriggerEnableScope]; trace fetched
   with the blue arrow or Ctrl+Space; selection readout `t`, `ts`, `te`, `dt`, `RPM`, `NE`; no ignition or injection lanes; no F5
   or Tools entry (V3 only) [help2: scope.html; pdf: guide3 p75-77].
@@ -346,24 +286,25 @@ The V2 and Classic help HTML is dated 2014 and partly stale [help2: menu.html; h
   dynoShowAFR, dynoShowMAP; def1: dynoRPMRatio; help2: other_dyno.html]. The V2 help says the dyno estimates power at the wheels.
 - Firmware upgrade: the Classic manual adds that parameters and tables are imported automatically afterwards and the device
   is then switched off and on [pdf: manual-classic p13]. Classic versions: a third digit marks a client-only change [pdf:
-  manual-classic p12]. Classic client 1.227 detects Classic V3 firmware for downgrade [pdf: changelog1].
+  manual-classic p12]. Classic client 1.227 lists "Detection of Classic V3 firmware for downgrade" [pdf: changelog1 p1], while the migration guide
+  says a V3 firmware for Classic is only planned [pdf: migration p3]: whether one was ever released is not documented.
 - Desktops: Classic manual: ten desktops, Ctrl+1 to Ctrl+7 [pdf: manual-classic p18]. Default layouts ship with windows placed:
   V2 29, Classic 34, V3 none [client2: XML/programDefault.emublayout; client1: XML/programDefault.emulayout].
 - User defined CAN stream (V2): needs `CAN-Bus dashboard` = User Defined; up to 8 messages, 3 of them RX; per message up to 15
   channels, 32 in total [help2: CANuserDefinedStream.html]. V3 works alongside other CAN options [pdf: migration p5].
 
-## 11. Flaws to look for
+## 9. Flaws to look for
 
 - Online edits with no Make permanent: Logbook `Last make permanent` older than the session, no new QuickSave file (sections 1, 2).
 - Project file and ECU disagree after offline edits: no Compare project run, table differences left unresolved (section 3).
 - An imported V2 project used without reading the importer messages; trigger angle and firing order unchecked, no timing light
   check (section 3, [migration-v2-v3.md](migration-v2-v3.md)).
-- A strategy missing from the tree assumed off, though it may still run (section 6).
+- A strategy missing from the tree assumed off: the sources only say it leaves the tree (section 6).
 - `rpmBins` or `mapBins` edited without re-checking `veTable`, `ignTable`, `dwellRPMCorr`: cells now sit at other points
   (section 7).
 - Autotune applied to a `VE table` other than the logged one, without a Lambda target, or on a log mostly rejected by
-  `autoTuneRejectionReason` (section 9).
-- A sensor table from a wizard whose pull-up `Rx` does not match the wiring (section 8).
-- A `.emub3` that is a zip of `.crypted` files: firmware newer than the client; unreadable here (section 4).
+  `autoTuneRejectionReason` ([software-wizards.md](software-wizards.md) section 2).
+- A sensor table from a wizard whose pull-up `Rx` does not match the wiring ([software-wizards.md](software-wizards.md) section 1).
+- A `.emub3` that is a zip of four `.crypted` files: an encrypted project of any firmware; unreadable here (section 4).
 - Status bar or log codes the help lists but the Log definition lacks (`ignError` 3 and 4) (section 5).
 - Windows-side flaws (dyno, scope, logging): see [software-tools.md](software-tools.md).

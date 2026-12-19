@@ -4,11 +4,11 @@ Citations: see [sources.md](sources.md). No marker means [assumed].
 Contents (read only the section you need):
 - Overview and what counts as knock
 - Sensor inputs and wiring
-- Sensor parameters (frequency, integrator, gain lists, stored versus displayed)
-- Sampling (knock window, sensor to cylinder)
+- Sensor parameters
+- Sampling
 - Engine noise table
 - Gear correction table
-- Action (retard strategy, enables, defaults, signs)
+- Action
 - Log channels and statuses
 - Calibration as the vendor documents it
 - Related settings elsewhere
@@ -22,9 +22,11 @@ Contents (read only the section you need):
 - Per cylinder, the ECU integrates the band-pass filtered sensor voltage during the knock window and compares the
   result with the reference from the Engine noise table. Above the reference means knock; the larger the difference,
   the more severe [help: Knocksensors#Knocksensors, Knocksensors#Enginenoise].
-- Knock level (V) is voltage peak minus engine noise, 0 when not above [help: Knocksensors#Knocksensors; help2:
-  Knocksensors_Action.html]. The V3 help writes the subtraction the other way round (noise minus peak) but says
-  0 = no knock and above 0 = knock; V2 help gives peak minus noise. Use peak minus noise [help: Knocksensors#logGroup_KnockSensing].
+- Sign of knock level, a contradiction in the V3 help: it defines `Knock Level Peak` as Engine noise minus Knock voltage
+  peak cyl, yet says 0 = no knock, above 0 = knock, and knock = peak above noise [help: Knocksensors#Knocksensors,
+  Knocksensors#logGroup_KnockSensing]. V2 help gives sensor value minus noise [help2: Knocksensors_Action.html]. The
+  channel is unsigned (ubyte /51) [logdef: knockLevel], so read it as max(peak minus noise, 0); the printed formula is
+  the outlier.
 - Every engine cycle with knock increments `Knock count` (saturates at 65535) [help: Knocksensors#Knocksensors].
 - Detection (log channels, window, noise table) works whether or not the Action strategy is on. `knockActionActive`
   defaults to 0 and `knockMaxIgnRetard` to 0, so a fresh project detects but never retards [def: knockActionActive,
@@ -74,7 +76,7 @@ scale the stored number [enum: knockFrequency, knockIntegrator, knockSensorGain]
 
 ### Knock frequency (`knockFrequency`, stored 0..63)
 
-The text is the band-pass centre frequency. Steps widen as a group of 16 then restart finer: values 0..15 run 1.22 to
+The text is the band-pass centre frequency. Steps are roughly proportional (3 to 7 % per step): 0..15 run 1.22 to
 2.31 kHz, 16..31 run 2.46 to 4.66 kHz, 32..47 run 4.95 to 9.5 kHz, 48..63 run 10.12 to 19.98 kHz [enum: knockFrequency].
 
 | Stored | Text | Stored | Text | Stored | Text | Stored | Text |
@@ -149,7 +151,8 @@ The text is the analogue gain factor. Stored number up means gain down. Texts by
 - Vendor aim: gain such that the voltage for normal combustion stays at or below 2 to 3 V over the whole RPM range, and
   per-cylinder gain to bring all cylinders to similar voltage (sensor placement differences) [help: Knocksensors#Sensorparameters; pdf: migration p10].
 - Per-cylinder gains that differ are valid only in full sequential mode (cam sync). Otherwise set all eight equal [help: Knocksensors#Sensorparameters].
-- Cylinders above the engine's cylinder count are shown but unused: not documented; values in a project are 29 by default.
+- The gains carry `cylindersDependent="1"` in the definition, so presumably only `numCylinders` of them are shown
+  [def: knockSensorGainCyl1]; [assumed], unused ones keep 29.
 
 ## Sampling
 
@@ -157,21 +160,21 @@ Menu `Knock sensors/Sampling` [menu: Knock sensors/Sampling].
 
 | Display name | Variable | Raw / displayed | Default | Bounds in definition |
 | --- | --- | --- | --- | --- |
-| Knock window start | `knockWindowStart` | raw / 2, unit `°ATDC` | raw 20 = 10 °ATDC | 0..50 |
-| Knock window duration | `knockWindowDurationEx` | raw / 2, unit `°` | raw 120 = 60 ° | 20..120 |
-| Cylinder 1 input .. Cylinder 8 input | `ksInputCylinder1`..`8` | index | 0 `Disable` | 1..2 in definition |
+| Knock window start | `knockWindowStart` | raw / 2, unit `°ATDC` | raw 20 = 10 °ATDC | raw 0..50 = 0..25 ° |
+| Knock window duration | `knockWindowDurationEx` | raw / 2, unit `°` | raw 120 = 60 ° | raw 20..120 = 10..60 ° |
+| Cylinder 1 input .. Cylinder 8 input | `ksInputCylinder1`..`8` | index | 0 `Disable` | list 0..2 |
 
 [def: knockWindowStart, knockWindowDurationEx, ksInputCylinder1]
 
 - Reference angle: crankshaft degrees after TDC of the cylinder whose event is sampled. The figure shows start measured
   from TDC and duration from the window start. The help puts knock typically at about 10 to 12 degrees ATDC
   [help: Knocksensors#Knocksensors, Knocksensors#Sampling; client: Resources/Help/EN/Images/Knock/knockWindow.png].
-- The min/max of the definition are read here as raw values (window 0 to 25 deg start, 10 to 60 deg duration): [assumed],
-  confirm by opening the dialog. Base map Audi stores 20 and 120 (10 deg, 60 deg) [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+- Definition min/max are file values, so displayed bounds are half (column above). Base map Audi stores 20 and 120
+  (10 deg, 60 deg) [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - Sensor to cylinder: each cylinder is assigned `Disable`, `Knock sensor input 1` or `Knock sensor input 2`
-  [enum: knockInput]. V and some inline engines use both sensors [help: Knocksensors#Knocksensors]. The paramlist
-  allows 0 even though the symbol lists min 1 [def: ksInputCylinder1]; default is 0, so a cylinder left at `Disable`
-  is never sampled (no voltage, no knock) [def: ksInputCylinder1].
+  [enum: knockInput]. V and some inline engines use both sensors [help: Knocksensors#Knocksensors]. The symbol's min 1
+  is not a bound (drop-downs are bounded by their list); default is 0, so a cylinder left at `Disable` is never
+  sampled (no voltage, no knock) [def: ksInputCylinder1].
 - Base map Audi (6 cyl, two sensors): cylinders 1 to 3 on input 1, 4 to 6 on input 2, 7 and 8 at 0
   [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - Window length is in degrees, so the time length changes with RPM; the integrator formula uses the window in ms
@@ -244,11 +247,12 @@ knockIgnitionRetardControlType, knockIgnRetardRate, knockMaxIgnRetard, knockRest
 - Retard accumulates from knock level: rate in degrees per volt per engine cycle. Example: level 0.5 V, rate 1.0 °/V,
   adds 0.5 deg per knocking cycle [help: Knocksensors#Action].
 - Interaction with ignition: the correction is outside the base ignition angle and outside any ignition trims, applied
-  per cylinder in sequential mode [help: Knocksensors#Knocksensors, Ignition#Corrections]. See [ignition.md](ignition.md).
+  per cylinder in sequential mode [help: Knocksensors#Knocksensors, Ignition#Corrections, MiscElements#log_Ignition].
+  See [ignition.md](ignition.md).
 - A function can switch to a more conservative ignition table when `Knock count` exceeds a threshold [help:
   Knocksensors#Knocksensors, Tablesswitching#Tablesswitching]. See [functions.md](functions.md).
-- Base map Audi: `Active` 0, Max ignition retard 0, rate 4, restore 10, control type 0: strategy shipped off
-  [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+- Base map Audi: `Active` 0, Max ignition retard 0, rate 4, restore 10, control type 0, `kscutDelay` 0 (not the
+  default 300): strategy shipped off [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
 ## Log channels and statuses
 
@@ -294,9 +298,7 @@ elements, in this order of dependency [help: Knocksensors]:
 5. Enable `Action`, set rpm/TPS gates, rate, max retard and restore rate; check `Knock action status` and the
    per-cylinder retard channels, not `Ignition angle`.
 
-The text sequence is the vendor's content; the numbering is a summary, not a documented procedure. The V3 help warns
-that knock under load can destroy the engine quickly and that the table should keep the strategy from firing in normal
-running [help: Knocksensors#Knocksensors].
+The text sequence is the vendor's content; the numbering is a summary, not a documented procedure.
 
 ## Related settings elsewhere
 
@@ -311,7 +313,7 @@ V2 (`.emub`, 2.175) and Classic (`.emu`, 1.227) have a different strategy layout
 
 | Topic | V3 | V2 | Classic |
 | --- | --- | --- | --- |
-| Gain | 8 per-cylinder `knockSensorGainCyl1..8`, index 0..63, default 29 | one `knockSensorGain`, symbol 0..31, default 0 (text 2.00) [def2: knockSensorGain] | one `knockSensorGain`, 0..31, default 0 [def1: knockSensorGain] |
+| Gain | 8 per-cylinder `knockSensorGainCyl1..8`, index 0..63, default 29 | one `knockSensorGain`, same 64-text list (symbol max 31), default 0 (text 2.00) [def2: knockSensorGain; enum2: knockSensorGain] | same, default 0 [def1: knockSensorGain; enum1: knockSensorGain] |
 | Sensor to cylinder | `Cylinder N input`, 8 cylinders (`ksInputCylinderN`) | `Ignition event N knock input`, 12 events (`knockSensorIgnEvent1..12`), list text `No sampling` for 0 [def2: knockSensorIgnEvent1; enum2: knockInput] | 12 events [def1: knockSensorIgnEvent1] |
 | Window duration | `knockWindowDurationEx` default raw 120 | `knockWindowDuration` default raw 100 [def2: knockWindowDuration] | same, 100 [def1: knockWindowDuration] |
 | Noise table | 8 x 6 (RPM x MAP) | 20 x 4, X `rpmBins` (20), Y `mapKnockBin` 50, 80, 110, 125 kPa [def2: knockNoiseTable, mapKnockBin] | 20 x 1, RPM only [def1: knockNoiseTable] |
@@ -327,8 +329,9 @@ V2 (`.emub`, 2.175) and Classic (`.emu`, 1.227) have a different strategy layout
 | Knock level | `Knock Level Peak` | `Knock Level` = knock sensor value minus engine noise [help2: Knocksensors.html] | same names [logdef1: knockLevel] |
 
 - Migration: a V2 project loses the fuel enrichment and boost reduction settings and the 12-event sensor map; the V3
-  strategy corrects only ignition. The V2 single gain must be copied to the per-cylinder gains by hand, converting
-  through the text, since V2 and V3 share the text list for indices 0..31 but V2 default 0 (2.00) is not V3 default 29 [enum2: knockSensorGain].
+  strategy corrects only ignition. The V2 single gain must be copied to the per-cylinder gains by hand
+  (same index: the gain, frequency and integrator lists are identical in all three lines), but V2 default 0 (2.00) is
+  not V3 default 29 [enum2: knockSensorGain, knockFrequency, knockIntegrator].
 - In V2 the knock frequency formula in the help is 1800/(pi x D), D the bore in mm, equal to V3 with R = D/2 [help2: Knocksensors_Sensorparameters.html].
 
 ## Flaws to look for

@@ -13,13 +13,11 @@ Contents (read only the section you need):
 - 7. Corrections, one by one
 - 8. Ignition angle lock, cranking, afterstart lock, output test
 - 9. Spark cut and the rev limiter's ignition part
-- 10. Log channels
-- 11. Base maps and presets as observations
 - V2 and Classic differences
 - Flaws to look for
 
 Scope: from the TDC reference to the spark. Trigger decoding, First trigger tooth, Trigger angle and the
-Scope: [trigger.md](trigger.md). Knock retard: [knock.md](knock.md). Idle ignition control: [idle.md](idle.md).
+scope tool: [trigger.md](trigger.md). Knock retard: [knock.md](knock.md). Idle ignition control: [idle.md](idle.md).
 Launch, ALS, rolling start, pit limiter, flat shift: [motorsport.md](motorsport.md). Gear shift torque
 reduction, DSG, rev matching: [gearbox.md](gearbox.md). Traction control: [traction.md](traction.md).
 Nitrous: [nitrous.md](nitrous.md). Rev limiters beyond the ignition part: [protection.md](protection.md).
@@ -77,8 +75,8 @@ Menu `Ignition/Coils/Ignition outputs` [menu: Ignition/Coils/Ignition outputs].
     passive coils on one output. Two active coils on one output are allowed [help: Ignition#Coils].
   - "CDI pulse, spark at falling" / "spark at rising": for CDI modules; spark on that edge, then the
     module's capacitor recharges.
-- The definition gives `coilsType` max 2, so value 3 "CDI pulse, spark at rising" lies outside its own
-  min/max [def: coilsType]. Whether the client accepts it is not documented.
+- The definition declares `coilsType` max 2 although the list has option 3 [def: coilsType]; for drop-downs
+  the list, not `max`, decides which values are valid (many V3 drop-downs declare a `max` below their options).
 - A wrong coil type can give no spark even with a correct trigger [help: Ignition#Coils]. Guide step:
   passive coils = "Coils without amplifier", active coils or module = "Coils with built in amplifier"
   [pdf: guide3 p78].
@@ -103,8 +101,8 @@ Menu `Ignition/Coils` [menu: Ignition/Coils].
 | Table (variable) | Size, X axis | Storage, unit | Range | Default |
 | --- | --- | --- | --- | --- |
 | Coil dwell time (`dwellTime`) | 12, `vbattVBins` battery V | ubyte, divider 20, `ms` | raw 10..250 = 0.5..12.5 ms | see below [def: dwellTime] |
-| Dwell RPM corr. (`dwellRPMCorr`) | 20, `rpmBins` | ubyte, offset -100, `%` | raw 50..150 | 0 [def: dwellRPMCorr] |
-| Dwell MAP corr. (`dwellMAPCorr`) | 16, `mapBins` | ubyte, offset -100, `%` | raw 25..200 | 0 [def: dwellMAPCorr] |
+| Dwell RPM corr. (`dwellRPMCorr`) | 20, `rpmBins` | ubyte, offset -100, `%` | -50..+50 % | 0 [def: dwellRPMCorr] |
+| Dwell MAP corr. (`dwellMAPCorr`) | 16, `mapBins` | ubyte, offset -100, `%` | -75..+100 % | 0 [def: dwellMAPCorr] |
 
 - `vbattVBins`: word, divider 37, default `DE`..`275` hex = 6.0 to 17.0 V in 1 V steps [def: vbattVBins].
 - `dwellTime` default (6 to 17 V): 12.5, 9.05, 6.6, 5.55, 4.5, 4.25, 3.75, 3.4, 3.05, 2.6, 2.4, 2.2 ms
@@ -114,22 +112,20 @@ Menu `Ignition/Coils` [menu: Ignition/Coils].
 - Dwell RPM corr. and Dwell MAP corr.: 0 = no correction, positive lengthens dwell, negative shortens
   [help: Ignition#Coils/DwellRPMcorr_, Ignition#Coils/DwellMAPcorr_]. Typical uses per help: more dwell at
   low RPM, more dwell at high MAP (boost).
-- The scaling of these two is not fully clear: the definition has `offset="-100"` with raw min 50 / max
-  150 (RPM) and 25 / 200 (MAP), the default is 0 and base maps store `0` for "no correction"
-  [def: dwellRPMCorr, dwellMAPCorr; maps: AUDIA3_R32_BUB_FW_3_057_V1]. The editable range is probably
-  -50..+50% (RPM) and -75..+100% (MAP) [assumed]; confirm by entering the limit in the client and
-  reading the saved project.
+- Scaling: the project file holds the displayed % directly (0 = no correction, as in the base map); the
+  `offset="-100"` only shifts the bounds, which apply to file value + 100: `min`/`max` 50/150 (RPM) and
+  25/200 (MAP) give -50..+50 % and -75..+100 % [def: dwellRPMCorr, dwellMAPCorr; maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - Shared axes: `dwellRPMCorr` uses `rpmBins` and `dwellMAPCorr` uses `mapBins`, the same breakpoints as
   Ign. table 1 and VE table 1. Changing those axes moves the dwell corrections too [def: dwellRPMCorr,
   dwellMAPCorr, ignTable, veTable].
 - Coils dwell wizard (`Ignition/Coils/Coils dwell wizard`): fills `dwellTime` from a coil preset. It does
   not store which coil was chosen, so pick the coil again on every run [menu: Ignition/Coils/Coils dwell
   wizard; help: Ignition#Coils/Coilsdwellwizard]. Its "Sensor type" field (`coilType`) is not a project
-  variable [def: coilType is absent].
+  variable: no symbol of that name in the memory map of `version3_061.xml`.
 - Presets come from `<coils>` in `XML/Sensors.xml`: 14 entries, each 12 hex raw values for the 12
   voltage bins [client: XML/Sensors.xml]:
-  Bosch double fire 0 221 503 002 (5 A / 7 A), 0 221 503 407 (5 A / 7 A), Bosch P35 0 221 504 030
-  (5 A / 7 A), Bosch P65 0 221 50 40 24 (5 A / 7 A), Magneti Marelli BAE 801, Magneti Marelli BAEQ029,
+  Double Fire Coil 3x 0 221 503 002 and 2x 0 221 503 407, Single Fire Coil P35 0 221 504 030 and P65
+  0 221 50 40 24 (each as 5A and 7A entries), Magneti Marelli BAE 801, Magneti Marelli BAEQ029,
   NGK U5014 (10A), NGK U5018 48061 (8A), BMW BOSCH 0 221 504 464, VW 06E 905 115 E.
   Example: "VW 06E 905 115 E" = 7.15 ms at 6 V, 2.1 ms at 14 V, 1.65 ms at 17 V.
 - Three presets hold first values above the table maximum of 250 raw (`10E`, `106`, `12C` = 13.5, 13.1,
@@ -183,10 +179,12 @@ Fuel", 1..3 "Switch 1 (B10)", "Switch 2 (B23)", "Switch 3 (B36)", 4..11 "User sw
     "Knock ign retard cyl 1..8" [pdf: migration p10; logdef: knockIgnCorrCyl1].
   - "Ignition From Table" (`ignFromTable`) is the value read from the ignition table(s), after the
     Flex Fuel blend [help: MiscElements#log_Ignition] [assumed for "after the blend"].
-  - Each active correction raises a yes/no flag in the log group "Ignition active corr." (section 10).
-  - Some strategies replace the angle instead of adding to it: Ignition angle lock, afterstart lock,
-    cranking angle, overrun ignition table, pit limiter "Ignition angle" (`pitLimitIgnition`, `°BTDC`)
-    [help: Enginestart#Afterstart/Ignitionlock, Overrun; def: pitLimitIgnition]. Whether launch "Ignition
+  - Each active correction raises a yes/no flag in the log group "Ignition active corr." ([ignition-log-channels.md](ignition-log-channels.md) section 1).
+  - Some strategies set a fixed angle instead of adding to it: Ignition angle lock, afterstart lock,
+    cranking angle, overrun ignition table [help: Ignition#Triggers/Primarytrigger,
+    Enginestart#Afterstart/Ignitionlock, Enginestart#Cranking/Parameters, Overrun]. Pit limiter "Ignition
+    angle" (`pitLimitIgnition`) has the absolute unit `°BTDC` [def: pitLimitIgnition], so it probably
+    replaces the angle [assumed]. Whether launch "Ignition
     angle" (`lcIgnitionAngleTable`, unit `°`, -30..+10°) replaces or adds is in [motorsport.md](motorsport.md).
   - The angle actually fired is visible per cylinder in the Scope: dashed line = expected angle, real
     spark angle and dwell length are printed [pdf: guide3 p56].
@@ -247,7 +245,7 @@ Ignition angle lock, in `Ignition/Triggers/Primary trigger` [menu: Ignition/Trig
 | Display name (variable) | Range | Notes |
 | --- | --- | --- |
 | Ignition angle lock (`lockIgnition`) | bool, default 0 | fixes the angle to Locked angle [def: lockIgnition; help: Ignition#Triggers/Primarytrigger] |
-| Locked angle (`lockIgnitionAngle`) | sbyte divider 2, raw -60..120 = -30..+60°, default 0; unit empty | grayed out unless the lock is on [def: lockIgnitionAngle] |
+| Locked angle (`lockIgnitionAngle`) | sbyte divider 2, raw -60..120 = -30..+60°, default 0; unit empty | angle used while the lock is on [def: lockIgnitionAngle; help: Ignition#Triggers/Primarytrigger] |
 | Disable fuel delivery (`disableFuelDelivery`) | bool, default 0 | injectors off while checking timing on the starter [def: disableFuelDelivery; help: Ignition#Triggers/Primarytrigger] |
 
 - Guide procedure: lock at 0°, crank, align marks with First trigger tooth and Trigger angle, then lock at
@@ -295,69 +293,24 @@ Test outputs (`Tools / Test outputs`, toolbar) [pdf: guide3 p69]:
   the Control range below the target RPM [help: Ignition#Revlimiters/RevLimiter1]. The default Cut type of
   a new project is "Spark" [def: revLimit1CutType]. Target sources (CLT, IAT, oil, ethanol, custom,
   function, CAN) and the lowest-wins rule: [protection.md](protection.md) [help: Ignition#Revlimiters].
+- Contradiction: help `Ignition#Revlimiters` says the Rev limiter target must sit below `Fueling/Fuel cut/RPM
+  Limit` (`rpmLimit`), help `Fueling#Fuelcut` says the RPM Limit must sit below the rev limiter
+  [help: Ignition#Revlimiters, Fueling#Fuelcut]. The V2 help agrees with the first [help2: ignition_softrevlimiter.html].
 - In V3 the limiter works at trigger-decoding level, for ignition cut and fuel cut, and launch control
   uses the same mechanism [pdf: migration p13].
 - Spark cut pattern or random/sequential choice: no setting in V3 (V2 and Classic had one, see below).
   How V3 distributes cut events is not documented.
 - Spark cut sources, log `sparkCutSrc` (word, `bitfield="1"`): 0 "None", 1 "TC", 2 "Idle", 3 "LC", 4 "Rev
   limiter", 5 "Flat shift", 6 "Pit limiter", 7 "ALS", 8 "Rolling start", 9 "Gear shift", 10 "Overrun",
-  11 "Cycling idle", 12 "DSG" [logdef: sparkCutSrc; enum: sparkCutSrc]. Whether the numbers are bit
-  positions or plain values is not documented; decode both ways if a log shows values above 12.
-- Spark cut percent (`sparkCutPercent`) is the aggregate of all active strategies [help: Ignition#Revlimiters/logGroup_Revlimiters].
+  11 "Cycling idle", 12 "DSG" [logdef: sparkCutSrc; enum: sparkCutSrc]. The list is a bit field: option N
+  is mask 2^(N-1) (TC 1, Idle 2, Rev limiter 8, Overrun 512, Cycling idle 1024, DSG 2048), several at once
+  [help: Functions#Fn1].
+- Spark cut percent (`sparkCutPercent`) is the share of ignition events cut, all active strategies together
+  [help: MiscElements#log_Ignition]. Help item `Ignition#Revlimiters/logGroup_Revlimiters` swaps the texts of
+  "Spark cut percent" and "Fuel cut percent" (`fcProbability`); `MiscElements#log_Flatshift` has them right.
 - Overrun has its own spark cut tables (`overrunSparkCut`, 8 cells, 0..100 %) [def: overrunSparkCut].
 
-## 10. Log channels
-
-From `XML/Log/version3_061.xml` (display = raw / divider):
-
-| Channel (symbol) | Storage, divider, unit | Meaning |
-| --- | --- | --- |
-| Ignition Angle (`IgnAngle`) | sbyte, 2, `°BTDC` | final angle without cylinder trims and knock [logdef: IgnAngle; help: MiscElements#log_Ignition] |
-| Ignition From Table (`ignFromTable`) | sbyte, 2, `°` | value from the ign. table(s) [logdef: ignFromTable] |
-| Ign. custom correction 1/2/3 (`ignCustomCorr1Value`..`3Value`) | sbyte, 2, `°` | custom correction values [logdef: ignCustomCorr1Value] |
-| Dwell Time (`dwellTime`) | ubyte, 20, `ms` | actual dwell [logdef: dwellTime] |
-| Dwell Error (`dwellError`) | sbyte, 62, `ms` | difference between requested and actual dwell (sign not documented); from angular acceleration or trigger errors [logdef: dwellError; help: MiscElements#log_Ignition] |
-| Overdwell (`overdwell`) | bit, yes/no | requested dwell longer than time between events [logdef: overdwell] |
-| Wasted spark (`ignWastedSpark`) | bit, yes/no | running in wasted spark [logdef: ignWastedSpark] |
-| Executed sparks count (`ignSparkCount`) | ubyte | +1 per spark, rolls over [logdef: ignSparkCount] |
-| Spark cut percent (`sparkCutPercent`) | `percent7`, 1, `%` | spark events cut now [logdef: sparkCutPercent] |
-| Spark cut source (`sparkCutSrc`) | word, list | section 9 [logdef: sparkCutSrc] |
-| I. Spark cut active (`ignSparkCutActive`) | bit | [logdef: ignSparkCutActive] |
-| FF Blend Ign. (`ffBlendIgn`) | ubyte, 2, `%` | table 1 share [logdef: ffBlendIgn] |
-| Ign. afterstart lock (`ignAfterstartLock`) | 2 bits, yes/no | [logdef: ignAfterstartLock] |
-| Knock ign retard cyl 1..8 (`knockIgnCorrCyl1`..`8`) | ubyte, 8, `°` | [logdef: knockIgnCorrCyl1]; see [knock.md](knock.md) |
-| Idle ignition correction (`idlePIDIgnCorr`), Idle ignition target (`idleIgnTarget`) | sbyte, 2 | see [idle.md](idle.md) [logdef: idlePIDIgnCorr, idleIgnTarget] |
-| Timer ign. corr. (`timerIgnCorr`), LC ignition angle (`lcIgnRetard`, `° BTDC`), ALS ignition angle (`alsIgnAngle`), Rolling start ign. correction (`ralIgnition`), Nitrous ign. mod. (`nitrousIgnMod`) | sbyte, 2 | strategy values [logdef: timerIgnCorr, lcIgnRetard, alsIgnAngle, ralIgnition, nitrousIgnMod] |
-
-Flags in group "Ignition active corr." (bit, yes/no): `ignIdlCorr` "I.Idle", `ignKSCorr` "I.KS
-correction", `ignCustomCorr1..3` "I.Custom correction 1..3", `ignLCCorr` "I.LC correction", `ignSRLCorr`
-"I.Rev limiter correction", `ignNitrousCorr` "I.Nitrous correction", `ignPitLimitCorr` "I.Pit limit
-correction", `ignRLCCorr` "I.Rolling LC correction", `ignLockCorr` "I.Ignition angle lock", `ignALSCorr`
-"I.ALS correction", `ignFSCorr` "I.FS correction", `ignTimerCorr` "I.Timer correction", `lgIgnCorrection`
-"I. Lambda guard", `dsgIgnCorr` "I.DSG correction", `ignRevMatching` "I.Rev Matching", `userFnIgnCorr`
-"I.User fn correction", `ignRTCCorr` "I.TC correction" [logdef: ignIdlCorr, ignSRLCorr, userFnIgnCorr].
-The help list names some differently, for example "I.Soft Rev Limiter Correction" and "I.Pit Limiter
-Correction" [help: Ignition#Corrections]; the log definition names are what a log file holds.
-
-Trigger channels (sync status, trigger error, CAM sync trigger tooth): [trigger.md](trigger.md).
-
-## 11. Base maps and presets as observations
-
-`AUDIA3_R32_BUB_FW_3_057_V1` (VR6 3.2, 6 cylinders) [maps: AUDIA3_R32_BUB_FW_3_057_V1]:
-
-- Firing order 1-5-3-6-2-4, Invert phase 1, Coils, "Coils with built in amplifier", Mode "Wasted spark
-  only during cranking", cylinder N on Ignition output N.
-- Dwell 11.25 ms at 6 V, 3.0 at 11 V, 2.15 at 13 V, 1.8 at 14 V, 1.35 at 15 V, 0.95 at 17 V; RPM and
-  MAP dwell corrections all 0.
-- Ign. table 1: MAP axis 20..105 kPa, RPM axis 750..7500. 750 rpm row 5.0 to 11.5°; 4658 rpm row 37.5°
-  at 20 kPa to 19.5° at 105 kPa; table range 5.0 to 42.0°. Ign. table 2 left at default 10.0°,
-  `tblsIGN` 0 "None".
-- Cranking ign. angle raw 40 = 20.0°; afterstart lock off; Rev Limiter 1 "Fuel", retard raw 40 = 20°,
-  control range 100 rpm; Rev Limiter 2 "Fuel", retard 10°.
-- The client's `AUDIA3_R32_BUB_FW_3_047_V1.emub3` is a zip holding an encrypted project; it cannot be read.
-
-Trigger wizard presets (11 files) set `coilsType` 0 in 7 and 1 in 4, `ignOutputsMode` 0 in 5 and 2 in 6,
-`sparkDistribution` 0 in all [client: XML/triggers/2JZ VVTI.xml, XML/triggers/NISSAN VQ35.xml].
+Moved to [ignition-log-channels.md](ignition-log-channels.md): Log channels; Base maps and presets as observations.
 
 ## V2 and Classic differences
 
@@ -405,7 +358,7 @@ Limiter`, `Ignition/General`; Classic has most of these items directly under `Ig
   [enum2: ignCutType; enum1: ignCutType]. Soft Rev Limiter: enable, Rev limit (default 5000), Control
   range (300), Cut type 0 "Spark" / 1 "Fuel", Spark cut percent (default 90), Ignition retard
   [def2: revLimit, softLimiterCurSparkPercent; enum2: cutType; help2: ignition_softrevlimiter.html].
-- Classic has no afterstart ignition lock [def1: afterstartEnableIgnLock is absent]; V2 has it under
+- Classic has no afterstart ignition lock (no `afterstartEnableIgnLock` in `version1_227.xml`); V2 has it under
   `Enrichments/Afterstart/Parameters` [menu2: Enrichments/Afterstart/Parameters].
 - Log: V2/Classic have `iatIgnTrim`, `cltIgnTrim`, a single `knockIgnRetard` and `accIgnCorr`; no
   per-cylinder knock channels [logdef2: iatIgnTrim, knockIgnRetard; logdef1: cltIgnTrim]. Classic spells
@@ -416,7 +369,7 @@ Limiter`, `Ignition/General`; Classic has most of these items directly under `Ig
 - `lockIgnition` = 1 in a project, or "I.Ignition angle lock" = yes in a log (section 8).
 - `disableFuelDelivery` = 1 left on after a timing check.
 - `coilsType` 1 "Coils without amplifier" with active coils, or 0 with passive coils (no spark, or wrong
-  polarity on Test outputs); `coilsType` 3 is outside the definition's max.
+  polarity on Test outputs).
 - Two cylinders on one output with `coilsType` 1 (passive): forbidden by the help.
 - `ignOutputsMode` 0 "Sequential" or 2 on a setup without a cam signal; mode 2 on a multitooth primary.
 - Backfire or no start with plausible trigger values: check `ignInvertPhase`.
@@ -425,8 +378,8 @@ Limiter`, `Ignition/General`; Classic has most of these items directly under `Ig
 - Non-zero `ignitionTrim` values with no cam sync: the trims do nothing.
 - `dwellTime` copied from another coil; flat dwell across voltage; `overdwell` = yes at high RPM
   (distributor); `dwellError` swinging in one RPM band (trigger problem per help).
-- V2 import: `dwellRPMCorr`/`dwellMAPCorr` still at 100 (V2 "no correction") in a V3 project, meaning
-  +100% in V3 terms [assumed until the scaling is confirmed, section 4].
+- V2 import: `dwellRPMCorr`/`dwellMAPCorr` still at 100 (V2 "no correction") in a V3 project: +100 % in V3
+  terms, and beyond the +50 % bound of the RPM table (section 4).
 - VE axes rescaled after the ignition table was tuned (shared `mapBins`/`rpmBins`).
 - `tblsIGN` 253 "Flex Fuel" with Ign. table 2 still at the 10.0° default.
 - Custom correction condition 99 "Always active" with a table left from testing; axis changed but

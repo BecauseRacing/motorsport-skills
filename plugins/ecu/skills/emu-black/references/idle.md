@@ -6,18 +6,15 @@ Contents (read only the section you need):
 
 - 1. Strategy and idle state list
 - 2. Activation (menu Idle/Activation)
-- 3. Target RPM, ramp down, corrections (Idle/Target)
-- 4. Ignition control (Idle/Ignition)
-- 5. Airflow: actuator types, PID, tables (Idle/Airflow)
-- 6. Spark / Fuel cut idle
-- 7. Cycling idle
+- 3. Target RPM, ramp down, corrections (menu Idle/Target)
+- 4. Ignition control (menu Idle/Ignition)
+- 5. Airflow (menu Idle/Airflow)
+- 6. Spark / Fuel cut idle (menu Idle/Spark / Fuel cut)
+- 7. Cycling idle (menu Idle/Cycling idle)
 - 8. Cranking and afterstart airflow
-- 9. Corrections by load (AC, fan, voltage, DSG, custom)
-- 10. Log channels and neighbouring status lists
-- 11. Vendor tuning order
-- 12. Base map observations
-- 13. V2 and Classic differences
-- 14. Flaws to look for
+- 9. Corrections by load
+- 10. V2 and Classic differences
+- 11. Flaws to look for
 
 DBW throttle, characteristic and target source chain: [dbw.md](dbw.md). Cut and overrun: [fuel.md](fuel.md),
 [ignition.md](ignition.md). AUX output pins: [outputs.md](outputs.md), [pinouts.md](pinouts.md). Engine start tables:
@@ -36,8 +33,8 @@ around 2-3%" [def: idleDBWTargetMin; help: Idle#Airflow/Actuator]. Values below 
   between `Idle ignition target` and the actual idle ignition angle, so the two PIDs cooperate. For the airflow PID to
   work the ignition PID (or the correction table) must be configured as well [help: Idle#Ignition,
   Idle#Airflow/AirflowPID; pdf: migration p9-p10].
-- Idle state channel `idleState` (user name "Idle state"), 3-bit [logdef: idleState]. Paramlist exactly [enum:
-  idleState]:
+- Idle state channel `idleState` (user name "Idle state"), 3-bit; its paramlist in the Log definition is exactly
+  as below; meanings from the help [logdef: idleState; enum: idleState; help: Idle#Idle].
 
 | Value | Text | Meaning (help) |
 | --- | --- | --- |
@@ -49,8 +46,6 @@ around 2-3%" [def: idleDBWTargetMin; help: Idle#Airflow/Actuator]. Values below 
 | 5 | Afterstart delay | After cranking, for the time in `Afterstart delay`; airflow computed as in Cranking |
 | 6 | Cycling idle | Cycling idle strategy active |
 | 7 | DC overriden | `Override airflow %` selected; airflow set to the override value |
-
-  [help: Idle#Idle; enum: idleState]
 
 - Airflow source per state [help: Idle#Idle]:
   - Inactive, engine not running, non-DBW actuator: Airflow % = 0. Inactive with engine Running: value from `Armed
@@ -105,8 +100,8 @@ Tables [menu: Idle/Target]:
   Aggressive cams, oversized injectors or a light flywheel need a higher target than stock; a higher target generally
   gives more stable idle [help: Idle#Idle].
 - `Afterstart RPM increase` (`idleAfterstartRPMincrease`): 4 x 4, X Engine runtime [s] (`idleRPMIncreaseRuntimeBin`
-  default 0, 20, 40, 60 s), Y Coolant Temp. (`idleRPMIncreaseCltBin` default -40, 0, 40, 90 °C), RPM, limits 0 to
-  1000. Value decays to 0 with runtime [def: idleAfterstartRPMincrease, idleRPMIncreaseRuntimeBin,
+  default list `0 20 40 60`, hex = 0, 32, 64, 96 s), Y Coolant Temp. (`idleRPMIncreaseCltBin` default -40, 0, 40,
+  90 °C), RPM, limits 0 to 1000. Value decays to 0 with runtime [def: idleAfterstartRPMincrease, idleRPMIncreaseRuntimeBin,
   idleRPMIncreaseCltBin; help: Idle#Target/AfterstartRPMincrease].
 - Help names `DSG target increase` and `DSG target correction` tables; no symbol or menu entry exists for them in 3_061
   [help: Idle#Target/DSGtargetincrease; menu: Idle/Target].
@@ -164,7 +159,7 @@ Tables [menu: Idle/Ignition]:
 
 | Display name | Variable | Size, axes | Unit, default |
 | --- | --- | --- | --- |
-| Ignition correction | `idleIgnAngleCorrection` | 8 x 1, X RPM Error: `idleErrBins` -250, -150, -75, -25, 25, 75, 150, 250 | ° (divider 2), 0 |
+| Ignition correction | `idleIgnAngleCorrection` | 8 x 1, X RPM Error: `idleErrBins` -250, -150, -75, -25, 25, 75, 150, 250 | ° (divider 2), -20..+20, 0 |
 | Max torque ign. angle | `idleIgnitionMaxTorqueAngleTbl` | 4 x 1, X `idleIgnitionRPMTargetBin` | °BTDC, divider 2, default 15 |
 | Min torque ign. angle | `idleIgnitionMinTorqueAngleTbl` | 4 x 1, same X | °BTDC, default -5 |
 | Target ign. angle | `idleIgnitionTargetTbl` | 4 x 4, X same, Y `idleIgnitionTargetCLTBins` (-30, 10, 70, 110 °C) | °BTDC, default 6 |
@@ -194,8 +189,8 @@ Paramblock `Actuator` [menu: Idle/Airflow/Actuator; help: Idle#Airflow/Actuator]
   and `Solenoid output 2` (`idlePWMOutput2`) from paramlist `auxOutputs` (None, Aux 1 to 6, Injector 1 to 6, HBRIDGE1
   A/B, HBRIDGE2 A/B); help says Aux 3 to 6 are typical because of built-in flyback diodes; `Invert output`
   (`idleInvertOutput`) inverts DC (20 % becomes 80 %); `Solenoid min. DC` (`idleValveMinDC`, 0) and `Solenoid max. DC`
-  (`idleValveMaxDC`, 100): 0 to 100 each; `DBW target min` (`idleDBWTargetMin`, 2.0 %) throttle position at Airflow 0
-  %; `DBW target max` (`idleDBWTargetMax`, 100.0 %) throttle at Airflow 100 %, must reach the cold max RPM; `Coolant
+  (`idleValveMaxDC`, 100): 0 to 100 each; `DBW target min` (`idleDBWTargetMin`, 2.0 %) throttle position at Airflow
+  0 %; `DBW target max` (`idleDBWTargetMax`, 10.0 %) throttle at Airflow 100 %, must reach the cold max RPM; `Coolant
   fan DC corr.` (`idleCoolantFanCorr`, 0 to 30 %) additive airflow while the radiator fan is on; `Keep stepper powered
   above MAP` (`idleKeepSteperPowerdOverMAPValue`, 400 kPa, 20 to 700) so boost does not push the stepper shaft and
   force recalibration [def: idleFrequency, idleStepperNumSteps, idleReverse, idlePWMOutput, idlePWMOutput2,
@@ -250,7 +245,7 @@ Airflow tables [menu: Idle/Airflow]:
 | Inactive state air flow | `idleInactiveAirFlow` | 8 x 1, X RPM | stepper position or PWM DC when Inactive; no DBW effect; default 0 |
 | Airflow VE correction | `idleDCVECorrection` | 8 x 4, X Idle DC (`idleDCBin` 0 to 84 %), Y RPM (`idleDCVERPM` 500, 1000, 1500, 2000) | % divider 4 |
 | PWM Batt. corr. | `idlePWMBattCorr` | 12 x 1, X battery V (`vbattVBins`, divider 37, 6 to about 17 V) | % divider 2, PWM solenoids |
-| DSG airflow correction | `idleDSGTorqueCorr` | 6 x 1, X DSG torque losses % (`idleDSGTorqueLosesBin`, divider 2) | has `offset -100` |
+| DSG airflow correction | `idleDSGTorqueCorr` | 6 x 1, X DSG torque losses % (`idleDSGTorqueLosesBin`, divider 2, default 0 to 20) | %, file holds the % (0 = none); `offset -100` shifts bounds: -100..+155 |
 | Custom air flow correction | `idleCustomCorrection` | 5 x 5, axes chosen by Correction X/Y axis | % , 0 = none |
 
 [def: idleActiveAirflow, cltBins8, idleTargetBins, idleArmedAirFlow, idleRPMBins, idleInactiveAirFlow,
@@ -264,7 +259,7 @@ idleDCVECorrection, idleDCBin, idleDCVERPM, idlePWMBattCorr, vbattVBins, idleDSG
 - `Airflow VE correction` (also in the help as "DC VE correction", id `Airflow/DCVEcorrection`): for Alpha-N engines
   with an extra air solenoid, adds VE as a function of Airflow % because airflow no longer changes load; axes X Idle
   DC [%], Y RPM [help: Idle#Airflow/AirflowVEcorrection]. Sign and effect on fuel are not documented beyond the
-  definition range (raw -120 to 120, divider 4).
+  definition range (raw -120 to 120, divider 4 = -30 to +30 %).
 - Idle fuel: no dedicated idle fuel table. Help says to fix the VE map in the idle range, use a stable lambda (lambda
   below 1 usually idles more stable), a lower lambda target or a higher idle target [help: Idle#Idle, Idle#Airflow].
 
@@ -275,15 +270,15 @@ target. It disables actuator control: `Idle Air %` is set to 0 %. Spark cut leav
 (vendor) [help: Idle#SparkFuelcut].
 
 - `Cut type` (`idleCutCutType`, default Disable): Disable 0, Spark 1, Fuel 2; fuel is the help's preferred method
-  [enum: idleCutType; help: Idle#SparkFuelcut/Cutparameters]. The symbol declares max 1 although the paramlist reaches
-  2 [def: idleCutCutType].
+  [enum: idleCutType; def: idleCutCutType; help: Idle#SparkFuelcut/Cutparameters]. The paramlist decides valid
+  values; the symbol's `max` 1 is not a bound (common for V3 drop-downs).
 - `Max cut %` (`idleMaxCutPercent`, 80, 10 to 100) maximum share of events cut.
 - Cut PID: `Proportional gain` `idleCutKP` (%/RPM), `Integral gain` `idleCutKI` (%/(RPM*s)), `Derivative gain`
   `idleKD` (%/(RPM/s), note the vendor name lacks "Cut"), all default 0, 0 to 25.0; `Integral term limit min/max`
   `idleCutIntegralLimitMin/Max` default -5 and 10, range -100 to 100 [def: idleCutKP, idleCutKI, idleKD,
   idleCutIntegralLimitMin, idleCutIntegralLimitMax, idleMaxCutPercent; menu: Idle/Spark / Fuel cut].
-- Channel `idleIgnCutPercent` ("Idle cut percent") [logdef: idleIgnCutPercent]. Cut sources show as `Idle` (2) in
-  `injCutSrc` and `sparkCutSrc` [enum: injCutSrc, sparkCutSrc].
+- Channel `idleIgnCutPercent` ("Idle cut percent") [logdef: idleIgnCutPercent]. Cut sources show as `Idle` (option 2,
+  bit mask 2) in the bit fields `injCutSrc` and `sparkCutSrc` [enum: injCutSrc, sparkCutSrc; help: Functions#Fn1].
 
 ## 7. Cycling idle (menu Idle/Cycling idle)
 
@@ -313,7 +308,7 @@ Idle/Cycling idle]
 - With DBW, `Apply airflow % directly to DBW` opens the throttle equal to Airflow %; otherwise throttle runs from DBW
   target min (0 %) to DBW target max (100 %) [help: Idle#Cyclingidle].
 - Related channels: `fuelCorrCyclingIdle` ("F.Cycling idle correction"); `injCutSrc2` "Cycling idle" (2) and
-  `sparkCutSrc` "Cycling idle" (11) [logdef: fuelCorrCyclingIdle; enum: injCutSrc2, sparkCutSrc].
+  `sparkCutSrc` "Cycling idle" (11, mask 1024) [logdef: fuelCorrCyclingIdle; enum: injCutSrc2, sparkCutSrc].
 
 ## 8. Cranking and afterstart airflow
 
@@ -341,60 +336,9 @@ idleDCCorrActivationInput, idleDCCorrXAxisType, idleDCCorrYAxisType, idleDCCorrB
 `Custom air flow correction` axes bins `idleCustomCorrX` (CLT 0 to 48) and `idleCustomCorrY` (800 to 1600): bin values
 do not follow the chosen axis type automatically; set them to match [def: idleCustomCorrX, idleCustomCorrY].
 
-## 10. Log channels and neighbouring status lists
+Moved to [idle-log-tuning.md](idle-log-tuning.md): Log channels and neighbouring status lists; Vendor tuning order; Base map observations.
 
-Idle log group items in order [logdef: Idle group, presets Idle]: `idleControlActive`, `idleState`, `idleTarget`,
-`RPM`, `idleRampDownOffset`, `idleEffectiveDC`, `idleAirflow`, `idleStep`, `curentPIDCorrection`,
-`idleCustomAirflowCorr`, `idleIsCustomAirflowCorrActive`, `idleIgnTarget`, `idlePIDIgnCorr`, `idleIgnCutPercent`,
-`idleForceOpenLoop`.
-
-Storage and scaling [logdef: idleControlActive, idleState, idleTarget, idleRampDownOffset, idleAirflow, idleEffectiveDC,
-idleStep, curentPIDCorrection, idleIgnTarget, idlePIDIgnCorr, idleIgnCutPercent, idleCustomAirflowCorr,
-idleIsCustomAirflowCorrActive, idleForceOpenLoop; help: Idle#logGroup_Idle, MiscElements#log_Idle]: `idleState` ubyte:3;
-`idleTarget` word rpm; `idleRampDownOffset` word RPM; `idleAirflow` "Idle air %" and `idleEffectiveDC` "Idle effective
-DC" ubyte divider 2 %; `idleStep` "Idle motor step" ubyte, capped at 255; `curentPIDCorrection` "Idle PID air %
-correction" sword divider 16; `idleIgnTarget` "Idle ignition target" sbyte divider 2 °BTDC; `idlePIDIgnCorr` "Idle
-ignition correction" sbyte divider 2 °; `idleIgnCutPercent` "Idle cut percent" ubyte %; `idleCustomAirflowCorr` "Idle
-airflow custom corr." sbyte; `idleControlActive`, `idleIsCustomAirflowCorrActive` ("Idle airflow custom corr. active")
-and `idleForceOpenLoop` ("Idle force open loop") are yes/no.
-
-- Help wording conflicts: it says `idleControlActive` is Yes when the state is Inactive (reads inverted vs the name);
-  `curentPIDCorrection` is described as airflow correction in most places but as ignition correction in the Idle log
-  group item; the main help names the channel "Idle PID airflow % correction", the definition "Idle PID air %
-  correction"; `idleEffectiveDC` is "Idle effective DC %" in text. Verify from a log: with the airflow PID gains 0
-  `curentPIDCorrection` stays 0 [help: Idle#Idle, Idle#logGroup_Idle].
-- Other places that name idle: `overrunStatus` 5 "Blocked by idle"; `dbwTargetSource` 2 "Idle", 3 "Idle blend"; cut
-  sources `Idle` (2); `pidDebug` options idle ignition 3, idle airflow 4, idle cut 5 [enum: overrunStatus,
-  dbwTargetSource, injCutSrc, sparkCutSrc, pidDebug]. Preset "Idle" in the log definition also pulls `wboLambda`,
-  `lambdaTarget`, `ignAngle` [logdef: preset Idle].
-
-## 11. Vendor tuning order
-
-[help: Idle#Idle] (ten steps, paraphrased): (1) set Activation, Off threshold above On, defaults acceptable; (2) fill
-`Idle Target RPM` (colder = higher) and `Afterstart RPM increase`; (3) fill `Target ign. angle` (a few degrees BTDC,
-symmetric response) with all ignition PID gains 0; (4) pick the actuator and check it gives enough air for cold max
-RPM and does not stall at minimum (DBW target min/max or solenoid min/max DC); (5) use the Override airflow, log RPM
-against CLT and Airflow %; (6) fill `Active state air flow` so changing the target makes RPM follow without PIDs; (7)
-if unstable, fix fuel in the idle region, use a lower lambda target or raise the idle target; (8) tune `Armed state
-air flow`: if RPM does not fall and state stays Armed, reduce its values; (9) with throttle taps in neutral, tune Ramp
-down decay rate and Ramp down delay so RPM falls in step with the offset; (10) set the ignition PID last of all,
-defaults a good start, and the airflow PID only after it. The base state should hold idle without PID; PIDs correct
-for CLT and load changes. Instability with constant airflow means fuel or injection problems, which PIDs cannot fix.
-
-## 12. Base map observations
-
-`AUDIA3_R32_BUB_FW_3_057_V1` (Audi A3, DBW, DQ250) [maps: AUDIA3_R32_BUB_FW_3_057_V1]; vendor values for one car:
-
-- `idleValveType` DBW (6), activation 2.0 / 3.0 %, Min MAP 10 kPa, DBW target 2.0 to 100.0 %, `idleDBWBlendPoint` 11.0
-  % and blend table 11.0 % at all four CLT points.
-- Idle target 1200 RPM from -40 to 30 C, 1160 at 40, 1090 at 50, 927 at 60, 800 from 70 C. Active airflow row for the
-  800 RPM target 36.5 % at -30 C down to 21.5 % at 110 C. Cranking airflow 30, 30, 20, 20 %. Afterstart increase 100,
-  60, 40, 0 RPM at 0, 2, 3, 5 s in every CLT row. Armed and Inactive tables equal: 15 % at 2000, 2570, 3141 RPM, 10 %
-  above.
-- Ignition PID kP 0.030, kI 0.020, kD 0, limits +/-10 °; Target 10 °, Min 0 °, Max 20 °. Airflow PID gains 0, output
-  +/-20 %. Ramp down max. offset 500, decay 650 RPM/s. Cut type Disable.
-
-## 13. V2 and Classic differences
+## 10. V2 and Classic differences
 
 V3 idle was redesigned; V2 and Classic idle has a different structure [pdf: migration p9-p10].
 
@@ -404,7 +348,8 @@ V3 idle was redesigned; V2 and Classic idle has a different structure [pdf: migr
   Correction", divider 1), `idleIgnCutPercent`; no `idleState` [logdef2: idleTarget, idleDC, idleAngleCorr,
   curentPIDCorrection, idleControlActive; logdef1: idleDC, idleAngleCorr].
 - `idleValveType` in both: Disable 0, On/Off 1, PWM 2, Stepper 3, 3 Wire PWM 4, Unipolar stepper 5, DBW 6, Ignition
-  cut 7, 3 Wire PWM no spring 8, Fuel cut 9; 10 and 11 are "Not supported from version 2.111" in V2 and "S65B40
+  cut 7, 3 Wire PWM no spring 8, Fuel cut 9; 10 and 11 are "Not supported from version 2.111!" / "Not supported from
+  version 2.111" in V2 and "S65B40
   control module" / "S65B40 VDO idle throttle" in Classic [enum2: idleValveType; enum1: idleValveType]. Ignition and
   fuel cut are valve types with tables `Idle ign. cut` (`idleIgnitionCutPercent`) and `Idle fuel cut`
   (`idleFuelCutPercent`), X RPM error [help2: idle_idleign_cut.html, idle_idlefuelcut.html].
@@ -416,9 +361,10 @@ V3 idle was redesigned; V2 and Classic idle has a different structure [pdf: migr
   control max RPM` 3000 (max 20000 V2, 18000 Classic); V3 has no max RPM parameter [def2: idleOnIfTPSBelow,
   idleOffIfTPSOver, idleMinMAP, idleControlMaxRPM; def1: idleControlMaxRPM].
 - PID acts on RPM error and valve DC, not on ignition error: `Enable PID control` (`idlePIDEnable`, default off V2, on
-  Classic), `kP` `idleP` (divider 2, 10), `kI` `idleI` (divider 4, 1), `kD` `idleD` (divider 4), `Integral limit+/-`
-  (20/10; divider 4 V2, 1 Classic), `Max feedback +/-` 5 %, `Deadband RPM` 30, `Delay to activate`; V2 only `Update
-  interval` 200 ms and `Use Virt. out3 to activate PID` (both symbols still exist in V3, no menu entry) [def2: idleP,
+  Classic), `kP` `idleP` (divider 2, default 5.0), `kI` `idleI` (divider 4, 0.25), `kD` `idleD` (divider 4, 0),
+  `Integral limit+/-` raw 20/10 (V2 divider 4 = 5.0/2.5, Classic divider 1 = 20/10), `Max feedback +/-` 5 %,
+  `Deadband RPM` 30, `Delay to activate`; V2 only `Update interval` 200 ms and `Use Virt. out3 to activate PID`
+  (both symbols still exist in V3, no menu entry) [def2: idleP,
   idleI, idleD, idleIntWindup, idleFeedbackPlus, idleDeadband, idlePIDEnable, idlePIDUpdateInterval; def1:
   idlePIDEnable, idleIntWindup; help2: idle_PIDControl.html].
 - Ignition control: bools `Enable ignition control`, `Use correction table`; `Max ignition advance/retard` 0 to 15 °
@@ -428,7 +374,7 @@ V3 idle was redesigned; V2 and Classic idle has a different structure [pdf: migr
   ignIdleCLTTrim; help2: idle_ignitioncontrol.html, idle_idleign_vsCLT.html].
 - Afterstart by parameters `Afterstart RPM increase` (`idleAfterstartAdd` 200), `Afterstart DC increase`, `Afterstart
   duration`, `Afterstart release rate` and table `Afterstart DC scl.`; cranking by one `DC during cranking`
-  (`idleCrankingDC`, 0 to 100 %) [def2: idleAfterstartAdd, idleAfterstartDCScale, idleCrankingDC; def1: same].
+  (`idleCrankingDC`, 0 to 100 %) [def2: idleAfterstartAdd, idleAfterstartDCScale; def1: idleAfterstartAdd, idleCrankingDC].
 - Also in V2/Classic: `Increase idle above VSS`/`VSS idle increase value`, `Activation target increase`/`DC
   increase`/`increase duration`, `AC correction`, `Analog in corr.` with `Idle corr. analog input`, `DC error corr.`
   (simplified DC by RPM error), `DC VE correction` [help2: idle_parameters.html, idle_ACCorrection.html,
@@ -437,7 +383,7 @@ V3 idle was redesigned; V2 and Classic idle has a different structure [pdf: migr
 - Absent in V2/Classic: cycling idle, open-loop-over-VSS, clutch and neutral closed loop, custom correction [menu2:
   Idle]. Migrating: rebuild targets, active table and angle tables; see [migration-v2-v3.md](migration-v2-v3.md).
 
-## 14. Flaws to look for
+## 11. Flaws to look for
 
 - `Idle Off if PPS over` not above `Idle On if PPS below`: no hysteresis, state chatter between Inactive and Armed.
 - All ignition PID gains 0 with Control type Use PID and airflow PID gains non-zero: the airflow error is the ignition

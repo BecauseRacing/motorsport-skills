@@ -108,12 +108,12 @@ and were not opened [maps: AUDIA3_R32_BUB_FW_3_057_V1; client: Base maps]. Reada
 [maps: AUDIA3_R32_BUB_FW_3_057_V1, Ford_Focus_ST_RS_Mk2_B5254T, GM_LS3_idle_only, Honda_Civic_K20A2, Opel_Astra_OPC_Z20LEH, Subaru_Impreza_STI_EJ20_(4_triggers), Toyota_Supra_Mk4_2JZ-GTE,
 bub_pnp_2153_pattern_fuel_cut, MiniR53_PNP_ECU, Audi S2 AAN_ABY idle only, Nissan S14 SR20DET (EU), Subaru Impreza WRX EJ20 (1997–1999), Mitsubishi Lancer Evo X 4B11 idle only].
 These show what shipped for one car, not a recommendation. Patterns they confirm: converted types store the converted tooth count in Num teeth (Subaru 36-2-2-2 stores 12,
-Subaru 6 teeth stores 2, Nissan stores 60, Audi 135 stores 45 in Classic while the V3 help says 60 pulses per rev); the same R32 engine has First tooth 4 and Angle 56 in V2 and V3, but CAM 2 range 14-34 in V2 against 34-47 in V3,
-so cam tooth ranges must be re-read after a version change (the CAM 1 decoder also differs: VW R32 4 teeth in V2, N+1 in V3).
+Subaru 6 teeth stores 2, Nissan stores 60, Audi 135 stores 45 in Classic while the V3 help says 60 pulses per rev); the same R32 engine has First tooth 4 and Angle 56 in V2 and V3, but CAM 2 range 14-34 with falling edge in V2 against 34-47 rising in V3,
+so cam tooth ranges must be re-read after a version change (the CAM 1 decoder also differs: VW R32 4 teeth in V2, N+1 in V3). Both have gap 80.
 
 ## V2 and Classic differences
-- No Trigger wizard in V2 or Classic, so no preset files; the client menu has only CLT, IAT, Coils dwell, DBW, Injectors and Sensor wizards
-  [menu2: Ignition; menu1: Ignition].
+- No Trigger wizard in V2 or Classic, so no preset files. V2 wizards: CLT, IAT, Sensor, Injectors, Coils dwell, DBW; Classic has the same
+  without Sensor wizard [menu2: Ignition; menu1: Ignition].
 - A preset file cannot be applied to a V2 or Classic project: variable names and lists differ (see [trigger.md](trigger.md)); `firingOrder1..8` and `ignInvertPhase`
   do not exist in V2 (checked: no such symbols in version2_175.xml).
 - V2 and Classic trigger values in the map table above are resolved with the definition of the project's own version; maps with version `0.000` were skipped because
@@ -122,5 +122,5 @@ so cam tooth ranges must be re-read after a version change (the CAM 1 decoder al
 ## Flaws to look for
 - A project whose trigger values equal a preset but whose `primTrigLevelSync`, `lockIgnition` or `disableFuelDelivery` differ from what the work intended: presets do not set them [client: XML/triggers].
 - Preset applied to a different engine variant: First trigger tooth and Trigger angle are per engine and per crank wheel; always re-verify with a timing light [pdf: howto-trigger p2-p9].
-- Copying V2 cam tooth ranges into V3 (R32 example 14-34 against 34-47) [maps: bub_pnp_2153_pattern_fuel_cut, AUDIA3_R32_BUB_FW_3_057_V1].
+- Copying V2 cam tooth ranges or CAM 2 edge into V3 (R32 example 14-34 falling against 34-47 rising) [maps: bub_pnp_2153_pattern_fuel_cut, AUDIA3_R32_BUB_FW_3_057_V1].
 - Wasted spark outputs shared by two cylinders (Mini preset 1,2,2,1) in a project meant to run sequential [client: XML/triggers/MINI COOPER R50 R53.xml].

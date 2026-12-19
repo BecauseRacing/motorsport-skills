@@ -6,12 +6,10 @@ Contents (read only the section you need):
 
 - 1. How to read the tables
 - 2. Channel tables, groups ALS to Outputs
-- 3. What the groups report (help notes, unexplained channels)
 
-Part 2 ([log-channels-2.md](log-channels-2.md)) has the remaining groups (Overrun to WBO), the full state texts of all
-58
-enums, and the V2 and Classic differences. How logs are made and the definition file structure:
-[logging.md](logging.md). Using the channels to find faults: [log-diagnosis.md](log-diagnosis.md).
+Part 2 ([log-channels-2.md](log-channels-2.md)): groups Overrun to WBO, state texts and bit masks of all 58 enums,
+V2 and Classic differences. Log files and the definition: [logging.md](logging.md). Faults:
+[log-diagnosis.md](log-diagnosis.md).
 
 ## 1. How to read the tables
 
@@ -22,17 +20,20 @@ enums, and the V2 and Classic differences. How logs are made and the definition 
 - Line format: `symbol | display name | unit | /divider | storage | note | V2 C`. `display name` is `userName`
   (vendor spelling kept, for example "Erorrs", "otuputs", "corection"); `-` = the channel has no `userName`. Units as
   in the file.
-- Displayed value = raw / divider; raw is the stored integer, signed for `sbyte`, `sword`. Checked once against the V2
-  sample (`Batt` raw 498 / 37 = 13.5 V) [sample: Drag.emublog]. Where `offset` is in the note the definition adds it to
-  the scaled value [assumed]; negative dividers are not explained by any source.
+- Displayed value = raw / divider + offset, with a negative divider multiplying (`/-5` = x5): the reading that fits
+  the definition's gauge ranges (`Warmup` gauge -100 to 155 with offset -100; `engineTorqueNm` gauge to 1250 Nm with
+  `/-5`) [logdef: Warmup, engineTorqueNm]. No source states it and no decoded log confirms it [assumed]; raw is the
+  stored integer, signed for `sbyte`, `sword`. `shorTermTrim` has two readings, see [logging.md](logging.md) section 8.
 - Storage `ubyte` `sbyte` = 1 byte, `word` `sword` = 2 bytes; `ubyte:N`, `word:N` are narrow fields (N bits) and
   `percent7` a 7-bit percent [assumed]. `percent7` channels: `wboHeaterDC`, `sparkCutPercent`, `fcProbability`.
-- Note column: `enum NAME` = the value is a state, texts are in part 2; `bool`; `off N` = `offset`; `xN` = `logFreqMult`
-  (rate = 25 Hz x N; absent = 25 Hz [assumed base]; 1, 2, 4, 10 appear: 25, 50, 100, 250 Hz); `interp` = `interpolate`;
-  `prec N` = `precision`. Rows like `canSwitch{1..20}` stand for the numbered family.
+- Note column: `enum NAME` = the value is a state or, for `bitfield="1"` lists, a bit set; texts and the bit rule are in
+  part 2; `bool`; `off N` = `offset`; `xN` = `logFreqMult` (rate = 25 Hz x N, absent = 25 Hz [assumed base]; 1, 2, 4,
+  10 appear: 25, 50, 100, 250 Hz). The guide and the help give 200 Hz as the top rate, the migration guide 250 Hz for
+  Analog 4: a contradiction [pdf: guide3 p47, migration p5; help: MiscElements#log_Graph_1]. `interp` = `interpolate=1`;
+  `prec N` = `precision`. `offset="0"` and `interpolate="0"` are not shown. Rows like `canSwitch{1..20}` stand for the
+  numbered family.
 - `V2 C` column: `2` the same symbol name exists in V2 2_175, `1` in Classic 1_227, `~2` only some of a family, `-`
-  neither.
-  A name missing in V2 can still exist under another name, see part 2.
+  neither. A name missing in V2 can still exist under another name, see part 2.
 
 ## 2. Channel tables, groups ALS to Outputs
 
@@ -189,12 +190,12 @@ accEnrichCorr | Acc. enrichment correction | % | /1 | sbyte |  | -
 lambdaGuardStatus | Lambda guard status |  | /1 | ubyte:4 | enum lambdaGuardStatus | -
 edlSDCardState | EDL SD card state |  | /1 | ubyte:4 | enum edlSDCardState | -
 edlBTState | EDL BT state |  | /1 | ubyte:2 | enum edlBTState | -
-### Fuel active corr. (22) [help: MiscElements#log_Fuelactivecorr_]
+### Fuel active corr. (22) [help: MiscElements#log_Fuelcorr_flags]
 fuelCorrASE | F.ASE correction |  | /1 | ubyte:1 | enum yesNo | 2
 fuelCorrWarmup | F.Warmup correction |  | /1 | ubyte:1 | enum yesNo | 2
 fuelCorrIAT | F.IAT user corr. |  | /1 | ubyte:1 | enum yesNo | 2
 fuelCorrEGT | F.EGT correction |  | /1 | ubyte:1 | enum yesNo | 2
-fuelCustomCorr{1,3,2} | F.Custom correction {1..2} |  | /1 | ubyte:1 | enum yesNo | -
+fuelCustomCorr{1,3,2} | F.Custom correction {1,3,2} |  | /1 | ubyte:1 | enum yesNo | -
 fuelCorrBARO | F.BARO correction |  | /1 | ubyte:1 | enum yesNo | 2
 fuelCorrFPR | F.FPR correction |  | /1 | ubyte:1 | enum yesNo | 2
 fuelCorrFTemp | F.Fuel temp. correction |  | /1 | ubyte:1 | enum yesNo | 2
@@ -279,7 +280,7 @@ triggerErrorCnt | Trigger error count | % | /1 | ubyte |  | -
 ignWastedSpark | Wasted spark |  | /1 | ubyte:1 | enum yesNo | -
 ignCustomCorr{1..3}Value | Ign. custom correction {1..3} | ° | /2 | sbyte |  | -
 ignAfterstartLock | Ign. afterstart lock |  | /1 | ubyte:2 | enum yesNo | -
-### Ignition active corr. (19) no help item
+### Ignition active corr. (19) [help: MiscElements#log_Ignitioncorr_flags]
 ignRTCCorr | I.TC correction |  | /1 | ubyte:1 | enum yesNo | 2
 ignIdlCorr | I.Idle |  | /1 | ubyte:1 | enum yesNo | 2
 ignKSCorr | I.KS correction |  | /1 | ubyte:1 | enum yesNo | 2
@@ -362,70 +363,4 @@ cfanOutput | Coolant fan |  | /1 | ubyte:1 | enum outputState | 2
 fpumpOutput | Fuel pump state |  | /1 | ubyte:1 | enum outputState | 2
 coolantFanDC | Coolant fan DC | % | /1 | ubyte |  | 2
 
-## 3. What the groups report (help notes)
-
-All from the `log_*` items of `MiscElements.xml`; text is paraphrased. State texts with numbers: part 2.
-
-- **ALS** [help: MiscElements#log_ALS]: fuel correction and spark/fuel cut percent are the live values from the ALS
-  strategy; the angle channel is a correction or an absolute angle depending on ALS settings.
-- **Alternator** [help: MiscElements#log_Alternator]: target voltage, actual voltage, duty of the PWM output the
-  strategy
-  is assigned to.
-- **Analog inputs** [help: MiscElements#log_Analoginputs]: `...Voltage` is the input voltage; `tpsCheckError` and
-  `ppsCheckError` are the difference between expected and measured voltage of the check sensor.
-- **Boost** [help: MiscElements#log_Boost]: `boostOutputDisabled` is set when MAP is under "Disable Output Under MAP"
-  or the
-  disable function is true; `boostOutOfMargins` tells whether pressure is inside the margin parameters; `boostSource`
-  says MAP or pre-throttle sensor; `boostTablesBlend` is the percent blend of Boost Target 1 and 2; `ewgPosition` and
-  `ewgTarget` run 0% = wastegate fully open to 100% = fully closed; `ewgDC` is -100 to 100 with 0 = no motor current.
-- **Cruise control** [help: MiscElements#log_Cruisecontrol]: `Suspended` happens when the driver asks for more throttle
-  than the strategy computes and ends when the driver backs off; `cruiseControlIsInMargin` ("is in range") tells whether
-  speed is within Margin Below Target, which is what switches the PID on.
-- **DBW** [help: MiscElements#log_DBW]: `dbwBlendPercent` 0% = characteristic table 1, 100% = table 2; `dbwChar2` is 1
-  when the
-  blend is over 50%; `dbwTargetSource` names the strategy that currently drives the throttle target; `dbwOverride` shows
-  an active DC or target override; `...Status` channels give main and check sensor health for TPS and PPS.
-- **DSG** [help: MiscElements#log_DSG]: torque channels in % and Nm; `dsgMode` P R N D S M; `dsgEngineStartBlock` =
-  the ECU is
-  withholding fuel for start (brake not pressed, selector not in P); `dsgBlip` and `dsgTorqueRed` flag ECU actions.
-- **EGT** [help: MiscElements#log_EGT]: `Egt1`, `Egt2` are the built-in inputs; `canEGT1` to `8` come from a CAN EGT
-  module.
-- **Flex Fuel** [help: MiscElements#log_FlexFuel]: status Disabled, OK, Sensor error (contamination, a non-ethanol
-  alcohol, air bubbles) or Connection error (no signal); `ffInputState` with the input used as a switch: 0 = grounded,
-  1 = open.
-- **Idle** [help: MiscElements#log_Idle]: the help says `idleControlActive` is Yes "when the idle state is Inactive",
-  which
-  reads inverted; check against `idleState` in a real log. `idleStep` is clipped at 255; `idleForceOpenLoop` = all
-  PIDs off and integrals reset.
-- **Knock Sensing** [help: MiscElements#log_KnockSensing]: `knockLevel` = peak knock since the last sample, 0 = none;
-  the
-  help writes it as noise minus peak voltage, while also saying knock is when the peak exceeds the noise reference, so
-  the
-  sign as printed disagrees with the description; `knockCount` stops at 65535; per-cylinder retard channels.
-- **Launch control** [help: MiscElements#log_Launchcontrol]: the item prints the state list under a nitrous heading
-  (copy
-  error); states Inactive, Wait for activation, Active prestage, Active, Wait for exit, Exit. Compare with `lcState`
-  in part 2.
-- **Nitrous** [help: MiscElements#log_Nitrous]: `Post active` = fuel or ignition correction still held after the
-  solenoid closed
-  (Fuel Off Delay or Ign. Corr. Off Delay above 0); `Finished` needs the activation conditions to be met again.
-- **Other** [help: MiscElements#log_Other]: `fwVersion` is the firmware that recorded the log (3.xx); table and
-  variable CRC are
-  CRC16 of tables and variables; monitored P, I, D terms follow the PID chosen in the settings; steering angle, yaw
-  rate and lateral G are filled by some CAN streams (Evo X, Subaru STI) only.
-- **Outputs** [help: MiscElements#log_Outputs]: `injOutputs` and `auxOutputs` are logged at 25 Hz, so PWM is not
-  resolved.
-- **Gear shift** [help: MiscElements#log_Gearshift]: sensor status `Short to ground` means voltage under the defined
-  minimum,
-  `Short to 5V` over the maximum; `gearUnknown` = sensor voltage outside every gear window.
-
-### Channels no source explains by display name
-
-Searched by normalised display name in all `log_*` help items and the V2 `logChannels.html`; wording variants checked by
-hand. No explanation found for: `m32CRCErrors`, `m32Reset`, `frameStamp`, `debugW`,
-`dbwPortOutState`, `dbwCalibrationToolState`, `dbwHWState`, `ignSRLCorr`, `ignPitLimitCorr`,
-`ignCustomCorr1Value` to `3Value`, `userFnIgnCorr`, `boostPIDCorrection`, `co2OutputDC`, `turboShaftSpeed`,
-`internalMapVoltage`, `wastegateSensorStatus`, `nitrousPressureSensorStatus`, `ignAfterstartLock`, `difCtrlPumpError`,
-`commInputBufferOverflow`, `alsTablesSet`, `fuelPumpDC`, `mainRelayStatus`, `unused22`, the `lamik...` channels of the
-Data Master file, and every symbol whose `group` is `Debug`. Meaning of these is not documented; the test that settles
-one is to log it while forcing the function (for example toggle the Fuel pump to see `fuelPumpDC`).
+Moved to [log-channels-notes.md](log-channels-notes.md): What the groups report (help notes, unexplained channels).

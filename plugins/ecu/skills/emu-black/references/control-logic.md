@@ -13,10 +13,8 @@ Contents (read only the section you need):
 - 8. From raw input to switch, function, timer and strategy
 - 9. Defaults that act
 - 10. Value conventions that surprise
-- 11. Contradictions in the vendor files
-- 12. What the sources do not settle
-- 13. Where V2 and Classic publish formulas
-- 14. Flaws to look for
+- 11. Where V2 and Classic publish formulas
+- 12. Flaws to look for
 
 V3 (3.061) throughout. Subject detail is in the files linked from each section; this file is the map between them.
 
@@ -25,9 +23,9 @@ V3 (3.061) throughout. Subject detail is in the files linked from each section; 
 - V3 publishes **no fuel equation and no ignition equation**. The help names the inputs of the fuel model (VE, IAT,
   MAP, lambda target, ethanol content, injector size, displacement, regulator type and pressure, "other corrections")
   and says the ECU turns them into an injector opening time in ms [help: Fueling#Fueling]. The software guide adds no
-  formula either (searched in full). The V2 and Classic equations (section 13) are not V3 facts.
+  formula either (searched in full). The V2 and Classic equations (section 11) are not V3 facts.
 - Documented orders: user functions run F1 to F12 in sequence, at 25 Hz, so a result may lag by up to 40 ms
-  [help: Functions#Functions] [pdf: guide3 p35]; the rev limiter takes the lowest requested RPM
+  [help: Functions#Functions] (the order also [pdf: guide3 p35]); the rev limiter takes the lowest requested RPM
   [help: Ignition#Revlimiters]; the DBW target has a published priority list (section 6).
 - Every other "who wins" question is answered from status channels: ECU State, cut source bitfields, the yes/no
   correction flags, DBW Target source, Rev. limiter target source, Active rev. limiter (sections 2 to 6).
@@ -56,20 +54,21 @@ without waiting for sync [help: Enginestart#Enginestart]; see [trigger.md](trigg
 
 Transitions and what each state switches on:
 
-- INACTIVE to CRANKING on crank signal. During CRANKING: base dose from the main VE table scaled by Cranking fuel
-  (0 % no change, 100 % double) [help: Enginestart#Cranking/Crankingfuel1]; Fuel TPS correction (anti-flood)
-  [help: Enginestart#Cranking/FuelTPScorrection]; prime pulse on the first trigger edges, not visible in Injectors PW
-  [help: Enginestart#Cranking/Primepulse]; Cranking ign. angle (`crankingIgnAnlge`, sbyte, divider 2, default raw 20
-  = 10°) [def: crankingIgnAnlge]; Lambda target (`crankingLambdaTarget`, default 1.00 λ) [def: crankingLambdaTarget];
-  start delay in crank revolutions, optional spark off during it [help: Enginestart#Cranking/Startdelay]
-  [menu: Engine start/Cranking/Parameters/Disable spark when start delay]; no injection below Minimum oil pressure to
-  start, ignored on an oil sensor error [help: Enginestart#Cranking/Parameters]; Cranking airflow drives the idle
-  actuator [help: Enginestart#Cranking/Crankingairflow].
+- INACTIVE to CRANKING on crank signal. During CRANKING: base dose from the main VE table scaled by Cranking fuel (0 %
+  no change, 100 % double) [help: Enginestart#Cranking/Crankingfuel1] (the guide disagrees, [control-logic-conflicts.md](control-logic-conflicts.md) section 1); Fuel TPS
+  correction (anti-flood) [help: Enginestart#Cranking/FuelTPScorrection]; prime pulse on the first trigger edges, not
+  visible in Injectors PW [help: Enginestart#Cranking/Primepulse]; Cranking ign. angle (`crankingIgnAnlge`, sbyte,
+  divider 2, default raw 20 = 10°) [def: crankingIgnAnlge]; Lambda target (`crankingLambdaTarget`, default 1.00 λ)
+  [def: crankingLambdaTarget]; start delay in crank revolutions, optional spark off during it
+  [help: Enginestart#Cranking/Startdelay] [menu: Engine start/Cranking/Parameters/Disable spark when start delay]; no
+  injection below Minimum oil pressure to start, ignored on an oil sensor error
+  [help: Enginestart#Cranking/Parameters]; Cranking airflow drives the idle actuator
+  [help: Enginestart#Cranking/Crankingairflow].
 - CRANKING to AFTERSTART above Cranking threshold (`crankingThreshold`, rpm, default 400)
   [menu: Engine start/Cranking/Parameters/Cranking threshold] [def: crankingThreshold].
 - AFTERSTART to RUNNING when the ASE value reaches 0 % or engine runtime passes the last X bin of the ASE table
   [help: Enginestart#Afterstart/ASEtable1]. The ASE table defaults to 0 % [def: aseTbl], which by that
-  rule ends AFTERSTART at once.
+  rule ends AFTERSTART at once [assumed: read from the help's rule, not seen in a log].
 - After leaving CRANKING: optional afterstart ignition lock (fixed angle for a time, then a restore rate in °/rev)
   [help: Enginestart#Afterstart/Ignitionlock], flag "Ign. afterstart lock" [logdef: ignAfterstartLock]; idle state
   "Afterstart delay" for `idleControlAfterstartDelay` (s, divider 10, default 0.5 s) [help: Idle#Idle]
@@ -107,9 +106,13 @@ What V3 documents, in data-flow order. Combination rules (multiply or add) are n
 4. **Fuel properties.** Injector size, displacement, regulator type (4 modes) and base pressure, fixed or sensed
    ethanol content [help: Fueling#General]. Effective fuel pressure feeds the dead-time table and, with a pressure
    sensor whose status is OK, a dose correction [help: Fueling#General] [logdef: effectiveFuelPressure, fprCorrection].
-5. **Percentage corrections** (each 0 % = none in V3 [pdf: migration p8]): warmup, ASE, acceleration, BARO, IAT user,
-   EGT, fuel temperature, ethanol, custom 1 to 3, timers, LC, ALS, flat shift, overrun, nitrous, cranking. Each has a
-   flag in "Fuel active corr." and most a value channel (section 5) [logdef: fuelCorrWarmup, Warmup, BaroCorr].
+5. **Percentage corrections** (0 % = none in V3 [pdf: migration p8]). Yes/no flags in group "Fuel active corr." exist
+   for ASE, warmup, IAT user, EGT, custom 1 to 3, BARO, FPR, fuel temp., ALS, LC, accelerate, decelerate, fuel cut,
+   short term trim, flat shift, timer, cycling idle, lambda guard, rev matching, DSG and nitrous
+   [logdef: fuelCorrASE, fuelCorrFPR, fuelCorrDecc, nitrousFuelCorrection]; most also have a value channel
+   [logdef: Warmup, BaroCorr]. Overrun and cranking corrections have a value channel but no flag in that group
+   [logdef: overrunFuelCorrection, crankingFuelCorrection]. Ethanol content enters the model itself, not as a table
+   correction [pdf: migration p8].
 6. **Closed loop.** Short term trim corrects towards the target, off by default [def: shortTermEnable]; see
    [lambda.md](lambda.md).
 7. **Per cylinder.** Fuel trim tables 1 to 4 (sbyte, -50 to 50 %) assigned per cylinder [def: fuelTrim1Table];
@@ -181,7 +184,7 @@ How to tell which strategy acted:
 
 1. Cut sources above, read as bits. Several may be set at once.
 2. Amount: "Fuel cut percent" (`fcProbability`) and "Spark cut percent" (`sparkCutPercent`), aggregated over all
-   active strategies [logdef: fcProbability, sparkCutPercent] (help texts swapped, section 11). "Fuel Cut" yes/no
+   active strategies [logdef: fcProbability, sparkCutPercent] (help texts swapped, [control-logic-conflicts.md](control-logic-conflicts.md) section 1). "Fuel Cut" yes/no
    [logdef: fuelCut] and "F.Fuel cut" [logdef: fuelCorrFC].
 3. Hard limit: Active rev. limiter `activeRevLimiter` 0 None, 1 Limiter 1, 2 Limiter 2, 3 RPM fuel cut,
    4 Launch control, 5 Rolling start [enum: activeRevLimiter]; target source `revLimiterTargetSource` 0 None, 1 CLT,
@@ -192,7 +195,8 @@ How to tell which strategy acted:
 4. Retard and throttle: flags in "Ignition active corr." (section 4), "Gear shift torque reduction" %
    [logdef: gearShiftTorqueReduction], DBW Target source (section 6).
 
-Cut type per strategy (texts and numbers per list; all default to spark):
+Cut type per strategy (texts and numbers per list; every variable defaults to 0, which is Spark except for idle cut,
+where 0 is Disable, and cycling idle, where 0 is Cut fuel):
 
 | Strategy | Variable | Options (value) |
 | --- | --- | --- |
@@ -287,8 +291,8 @@ A new V3 project (definition defaults, raw values converted):
 | RPM Limit | 6000 rpm | Full fuel cut above it [def: rpmLimit] |
 | Fuel cut above pressure, delay | 400 kPa, 0 ms | Fuel cut above 400 kPa MAP [def: fuelCutAbovePressure, fuelCutAbovePressureDelay] |
 | CLT, IAT, oil, ethanol, custom rev limit tables | 15000 RPM | No soft limiter below RPM Limit [def: revLimiterCLTTarget, revLimiterCustomTarget] |
-| Every cut type | Spark (0) | Section 5; rev limiters at 90 % cut, 300 rpm range [def: revLimit1CutPercent, revLimit1ControlRange] |
-| Custom corr. 1 to 3, IAT user corr., timer fuel corr. modify | Lambda target (0) | They shift the target, not the pulse [def: customFuelCorrectionModify, customIATCorrectionModify, customTimerCorrectionModify] |
+| Cut types of rev limiters, flat shift, pit limiter, launch, TC, ALS, rolling start, gear shift | Spark (0) | Section 5; idle cut Disable (0), cycling idle Cut fuel (0); rev limiters at 90 % cut, 300 rpm range [def: revLimit1CutType, idleCutCutType, cyclingIdleMode, revLimit1CutPercent, revLimit1ControlRange] |
+| Custom corr. 1 to 3, IAT user corr., timer fuel corr. modify | Lambda target (0) | They act through the lambda target, not as a direct pulse scale [def: customFuelCorrectionModify, customFuelCorrection2Modify, customFuelCorrection3Modify, customIATCorrectionModify, customTimerCorrectionModify] |
 | Fuel TPS correction | 0, 0, -11, -35, -65, -100 % at TPS 0, 50, 70, 85, 95, 100 % | Cranking fuel removed at open throttle [def: TPSScaleTbl, tpsCrankingBins] |
 | Warmup 1 | up to +57 % (hex 39) at the coldest bin | Warmup enrichment acts [def: warmupTbl] |
 | Lock during acc. enrichment | on | Short term trim held during acc. enrichment once enabled [def: shortTermLockDuringAccEnrch] |
@@ -303,25 +307,31 @@ limiter, cruise control, afterstart ignition lock, baro correction, EGT correcti
 sensor, delayed turn off [def: overrunEnable, shortTermEnable, knockActionActive, lgEnable, boostCutEnable]
 [def: oilPressureCutEnable, tcEnable, pitLimitEnabled, cruiseControlEnable, afterstartEnableIgnLock, enableBaro]
 [def: enableEGTCorrection, accEnableAsync, ffEnableFFSensor, dtoEnable]. Overrun is the strategy that cuts fuel on
-a closed pedal [help: Overrun#Overrun]; while it is off nothing does. Detail per subject: [protection.md](protection.md), [base-map.md](base-map.md).
+a closed pedal [help: Overrun#Overrun]; while it is off nothing does. Detail per subject:
+[protection.md](protection.md), [base-map.md](base-map.md).
 
 ## 10. Value conventions that surprise
 
 - **0 means none (V3), 100 meant none (V2).** V3 correction tables are 0 % = no correction; V2 used 100 % for most
   [pdf: migration p8]. Storage is unsigned with `offset="-100"` (40 symbols; 10 more use -40, 2 use 0)
-  [def: warmupTbl, overrunFuel, crankingCorrTbl]. Project table data already holds the shifted value, signed hex: `TPSScaleTbl` data `-32 -64` =
-  -50, -100 % [maps: AUDIA3_R32_BUB_FW_3_057_V1]; see [project-file.md](project-file.md).
-- **Offset in raw units.** Short term trim: word, divider 16, offset -1600, gauge -100..100 %, so shown =
-  (raw - 1600) / 16 [logdef: shorTermTrim] [assumed from the range]. Lambda error mult. has `offset="1"` with
-  divider 2 [logdef: lambdaErrorMult]; its meaning is not documented.
-- **Negative dividers.** `divider="-2"`, `-5`, `-10`, `-100` occur [def: upshiftTimeout, engineTorqueNm,
-  maxEngineTrqNmINV] [logdef: revMatchTargetRPM, canEGT1, gpsSpeed]. Gauge ranges (ubyte /-100 rpm gauged to 15000,
-  ubyte /-5 Nm to 1250) fit shown = raw x |divider| [assumed].
-- **Raw min, max, default.** Limits and defaults in the definition are raw: Cranking ign. angle min -10, max 50,
-  default 20 = -5°, 25°, 10° [def: crankingIgnAnlge]. Some defaults are already shifted: `overrunFuel` min 0, max 250
-  (raw) but default -100 (shown) [def: overrunFuel]. Hex defaults appear without `defHex` (`aseRuntimeBin` "0 5 A 14
-  28 50", `revLimiterCLTTargetBins` "-28 00 3c 5f 73" = -40, 0, 60, 95, 115 °C) [def: aseRuntimeBin,
-  revLimiterCLTTargetBins]. Non-numeric defaults exist ("true", "false", "-")
+  [def: warmupTbl, overrunFuel, crankingCorrTbl]. Project table data already holds the shifted value, signed hex:
+  `TPSScaleTbl` data `-32 -64` = -50, -100 % [maps: AUDIA3_R32_BUB_FW_3_057_V1]; see
+  [project-file.md](project-file.md).
+- **Log offsets.** Log channels read as raw / divider + offset (found on V2 `lambdaErrorMult`; [assumed] for V3).
+  Short term trim is word, divider 16, offset -1600, gauge -100..100 % [logdef: shorTermTrim]: that rule gives raw /
+  16 - 1600, the gauge range fits (raw - 1600) / 16. Without a V3 log both readings stay open ([control-logic-conflicts.md](control-logic-conflicts.md) section 2). Lambda
+  error mult. has `offset="1"` with divider 2 and unit % [logdef: lambdaErrorMult]; its meaning is not documented.
+- **Negative dividers multiply.** `divider="-2"`, `-5`, `-10`, `-100` occur [def: upshiftTimeout, engineTorqueNm,
+  maxEngineTrqNmINV] [logdef: revMatchTargetRPM, canEGT1, gpsSpeed]. In projects shown = file value x |divider|:
+  `engineTorqueNm` max 248 x 5 = 1240 Nm, `upshiftTimeout` 200 x 2 = 400 ms [def: engineTorqueNm, upshiftTimeout]
+  (checked on the readable base maps, see [project-file.md](project-file.md) "Values: raw, divider, offset, radix").
+  Log gauges (ubyte /-100 rpm gauged to 15000, ubyte /-5 Nm to 1250) fit the same rule.
+- **Raw min, max, default.** Limits and defaults in the definition are file values: Cranking ign. angle min -10, max
+  50, default 20 = -5°, 25°, 10° [def: crankingIgnAnlge]. A project symbol's `offset` is not applied on display: the
+  file already holds the shown value and min/max bound file value minus offset. `overrunFuel` (offset -100) default
+  -100 = full cut, bounds 0..250 = -100..150 % [def: overrunFuel]. Hex defaults appear without `defHex`
+  (`aseRuntimeBin` "0 5 A 14 28 50", `revLimiterCLTTargetBins` "-28 00 3c 5f 73" = -40, 0, 60, 95, 115 °C)
+  [def: aseRuntimeBin, revLimiterCLTTargetBins]. Non-numeric defaults exist ("true", "false", "-")
   [def: dsgKickdownEnable, rotarySwitch1Input].
 - **List numbers differ per list.** Fn 1 is 20 in `switches`, 1 in `fuelCorrTrigger` and `timerTrigger`; Always
   active is 255 or 99; 99 in `switches` is Latching switch 3 B; 253 is Rx switch in `switches` but Flex Fuel in
@@ -338,41 +348,9 @@ a closed pedal [help: Overrun#Overrun]; while it is off nothing does. Detail per
 - **Lambda scaling differs** between channels: Lambda target /1600, Lambda target from table /100 [logdef: lambdaTarget,
   lambdaTargetFromTable].
 
-## 11. Contradictions in the vendor files
+Moved to [control-logic-conflicts.md](control-logic-conflicts.md): Contradictions in the vendor files; What the sources do not settle.
 
-| Topic | Source A | Source B | Note |
-| --- | --- | --- | --- |
-| Cranking dose | "taken directly from Cranking fuel table" [pdf: guide3 p17] | VE-based dose scaled by Cranking fuel [help: Enginestart#Cranking/Crankingfuel1] | Table is "VE scale", offset -100 [def: crankingCorrTbl]; help fits |
-| RPM Limit vs rev limiter | Fuel cut RPM below the rev limiter [help: Fueling#Fuelcut] | Rev limiters below RPM Limit [help: Ignition#Revlimiters] | Second fits a full-cut backstop |
-| Cut percent texts | Spark cut percent = injector cut, Fuel cut percent = ignition cut [help: Ignition#Revlimiters/logGroup_Revlimiters] | Spark cut percent = ignition events cut [help: MiscElements#log_Ignition] | Swapped in the first |
-| Overrun status 10 | "Blocked by DBW CAN control" explained as rev matching [help: Overrun#Overrun] | List text [enum: overrunStatus] | Copy error; 11 Disabled by switch missing in help |
-| Launch control | Cut PID, Ignition PID, exit angle and cut settings [help: Sport#Launchctrl_/CutPID, Sport#Launchctrl_/IgnitionPID, Sport#Launchctrl_/Strategyexit] | `lcCutKP`, `lcIgnKP`, `lcExitIgnAngle` last in 3_056; absent from 3_057 on [client: XML/Project/version3_056.xml] | Help describes settings removed in 3.057 |
-| Other help-only settings | Rolling start PID and limits (`ralP`, `ralMaxSC`) [help: Sport#Rollingstart]; EWG PID [help: Boost#EWG/Parameters]; `shortTermDisableDuringAccEnrch` [help: Fueling#Shorttermtrim/Parameters]; `customNitrousCorrectionModify` [help: Fueling#Corrections/General] | Not in 3.061 [client: XML/Project/version3_061.xml] | Last present 3_022, 3_029, 3_026, 3_045 [client: XML/Project/version3_045.xml] |
-| Channel names | "I.Soft Rev Limiter Correction" [help: Ignition#Corrections]; "Idle air %" as `idleDC` [help: Idle#logGroup_Idle]; "ALS Active" `alsActive` [help: Sport#ALS/logGroup_ALS] | "I.Rev limiter correction", `idleAirflow`, no `alsActive` [logdef: ignSRLCorr, idleAirflow] | Renamed or removed channels |
-| Rev limiter target source | List ends at Fuel pressure prot.; "Function", "Ethanol" [help: Ignition#Revlimiters/logGroup_Revlimiters] | Adds Launch control 9, Rolling start 10; "User function", "Ethanol content" [enum: revLimiterSource] | Use the list |
-| VVT status | No value 6 [help: Functions#Fn1] | 6 Active - Target override [enum: vvtStatus] | Help list older |
-| Log rates | 25, 50, 100 or 200 Hz [pdf: guide3 p47] | Analog 4 at 250 Hz [pdf: migration p5] [help: Sensorsandinputs#Analoginputs] | `logFreqMult` 10 [logdef: analogIn4] |
-| Function rate | 25 Hz, "same as the log channels" [help: Functions#Functions] | Several log rates (row above) | 25 Hz is the base log rate |
-| Timer length | Max 12.5 s [help: Timers#Timers] | Timer channels ubyte /10 s (to 25.5) [logdef: timer1] | Channel range wider than the stated limit |
-
-## 12. What the sources do not settle
-
-| Question | Test that settles it |
-| --- | --- |
-| V3 fuel equation: corrections multiplied or added | Steady cell, log Injectors PW with one correction active, then two; compare ratios |
-| Whether Injectors PW includes dead time | Change Injectors cal. by a known amount at idle; watch Injectors PW move by that amount or not |
-| How a % correction acts on the lambda target ("modify" = Lambda target) | Custom corr. 1 at +10 % Always active; compare Lambda target with Lambda target from table |
-| Sum and order of ignition adders, priority of replacing angles | Log Ignition Angle, Ignition From Table and every correction value; compare the difference with their sum; enable two replacing strategies at once |
-| What sets "Overpressure", "Cut over RPM", "Per inj. cut" | Trigger Fuel cut above pressure, RPM Limit, per cylinder fuel cut one at a time; read `injCutSrc`, `injCutSrc2` |
-| Which switch state selects table 2 | Toggle the switch with the engine off; read VE table index |
-| On/off voltage of an analog user switch | Sweep the input voltage; log the user switch |
-| Negative divider = multiply | Enter a known value in the client; compare with the raw value in the saved file |
-| Lambda error mult. `offset="1"` | Compare the channel with Lambda / Lambda target in a steady log |
-| Fuel and spark in DELAYED TURN OFF | Log ECU State, Injectors PW and dwell after key-off with Delayed turn off on |
-| Whether Pit limiter ranks in the DBW priority | Pit limiter with Override DBW active together with another source; read DBW Target source |
-| Loop rates of fuel, ignition, idle, boost, DBW | Not testable from logs at 25 to 250 Hz; ask the vendor |
-
-## 13. Where V2 and Classic publish formulas
+## 11. Where V2 and Classic publish formulas
 
 These are V2 or Classic only. V3 publishes no equivalent (section 1).
 
@@ -383,23 +361,24 @@ These are V2 or Classic only. V3 publishes no equivalent (section 1).
   [pdf: manual-classic p55, p57].
 - V2 ignition: Angle = IGN(load,rpm) + CYLCorr + IATCorr + CLTCorr + KSCorr + IDLECorr + LCCorr + Nitro(load,rpm) +
   TPSvsMAP(tps,MAP); the CLTCorr line says "intake air temperature", a vendor typo [help2: IgnitionStrategies.html].
-  Classic help has the same [help1: IgnitionStrategies.html]; the Classic manual stops at LCCorr
-  [pdf: manual-classic p81].
+  Classic help and manual have the same [help1: IgnitionStrategies.html] [pdf: manual-classic p81]. The Classic
+  manual's Corrections line omits IAT [pdf: manual-classic p57].
 - V2 correction tables mostly use 100 % = none [pdf: migration p8]. Line differences:
   [migration-v2-v3.md](migration-v2-v3.md), [firmware-versions-v2-classic.md](firmware-versions-v2-classic.md).
 
-## 14. Flaws to look for
+## 12. Flaws to look for
 
-- A V3 project or reasoning built on the V2 equation or on 100 % = no correction (sections 10, 13).
+- A V3 project or reasoning built on the V2 equation or on 100 % = no correction (sections 10, 11).
 - `injCutSrc` read as an enumeration instead of bits; values like 8200 are two strategies (section 5).
-- Cuts that sound rough or pop: every cut type defaults to Spark (sections 5, 9).
+- Cuts that sound rough or pop: rev limiter, launch, flat shift, ALS and other cut types default to Spark
+  (sections 5, 9).
 - Engine hits a hard fuel cut at 6000 rpm: RPM Limit left at its default; rev limiter tables at 15000 never act
   (section 9).
 - Fuel cut at 400 kPa MAP with 0 ms delay on a high-boost engine (section 9).
 - No deceleration fuel cut at all: Overrun off by default (section 9).
 - Cranking with the throttle open gets no fuel: Fuel TPS correction default (section 9).
-- Custom fuel corrections that seem to do nothing with short term trim off: "modify" left at Lambda target, or
-  condition left at Disable (sections 8, 9).
+- Custom fuel corrections that seem to do nothing: condition left at Disable (0); with "modify" at Lambda target the
+  correction shows in Lambda target, not as a pulse scale (sections 8, 9, [control-logic-conflicts.md](control-logic-conflicts.md) section 2).
 - Brake or clutch dependent strategies dead: pedal inputs default to CAN-BUS with no CAN source (section 9).
 - Ignition Angle compared with a timing light while knock retard or cylinder trims act: they are not in that channel
   (section 4).
@@ -408,4 +387,4 @@ These are V2 or Classic only. V3 publishes no equivalent (section 1).
   convention (section 7).
 - A function chain where Fn 1 reads Fn 2: one 40 ms pass of lag (section 8).
 - A drop-down decoded with another list's numbers (Fn 1 = 20 vs 1) or rejected by its definition `max` (section 10).
-- Help text taken as the 3.061 menu: launch control PID and exit settings no longer exist (section 11).
+- Help text taken as the 3.061 menu: launch control PID and exit settings no longer exist ([control-logic-conflicts.md](control-logic-conflicts.md) section 1).

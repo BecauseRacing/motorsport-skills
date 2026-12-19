@@ -12,11 +12,10 @@ Contents (read only the section you need):
 - 6. MAP and BARO
 - 7. Pressure sensors
 - 8. Temperature sensors
-- 9. Other sensors (fuel level, steering offset, EWG position, turboshaft speed, flex fuel input)
-- 10. Oxygen sensor hardware setup
-- 11. Presets in Sensors.xml
-- 12. V2 and Classic differences
-- 13. Flaws to look for
+- 9. Other sensors
+- 10. Presets in Sensors.xml
+- 11. V2 and Classic differences
+- 12. Flaws to look for
 
 Digital side: [inputs-switches.md](inputs-switches.md). Decoding: [trigger.md](trigger.md). Closed-loop lambda:
 [lambda.md](lambda.md). Throttle control: [dbw.md](dbw.md). Flex fuel: [fuel.md](fuel.md). ECUMaster's own sensors:
@@ -43,9 +42,10 @@ Digital side: [inputs-switches.md](inputs-switches.md). Decoding: [trigger.md](t
 - Voltages are stored as one byte with divider 51 (volts = raw / 51, 0 to 5 V, step 19.6 mV); log channels `analogIn1`
   to `analogIn6` use the same scale. Analog CAN channels `CANain1` to `CANain12` are also raw/51; the guide's "1/255 V per
   bit" is wrong by its own example (100 = 1.96 V is 100/51). [def: tpsMin; logdef: analogIn1, CANain1; pdf: guide3 p40]
-- Tools / User names (16 characters) names analog inputs, CAN switches and switches in the inputs window and in logs. The
-  Inputs assignment window (Tools) shows an input green when used, yellow when unused, red when two functions share it. [pdf:
-  guide3 p41, p68]
+- `PMU analogs import` (`pmuAnalogImport`, CAN, Serial/CAN setup) fills `CAN Analog 1` to `8` from a PMU; default 1 `Analog
+  9-16 (0x66b)`, 2 `Analog 1-8 (0x66a)`, 0 `Disable` ([can.md](can.md)). [def: pmuAnalogImport; enum: pmuAnalogImport]
+- Tools / User names (16 characters) names analog inputs and switches in the inputs window and logs; Tools / Inputs
+  assignment shows an input red when two functions share it. [pdf: guide3 p41, p68]
 
 ## 2. Analog inputs: pull resistors, filter, sampling
 
@@ -73,8 +73,8 @@ Digital side: [inputs-switches.md](inputs-switches.md). Decoding: [trigger.md](t
   ground`, 3 `Short to 5V`, 4 `CAN-BUS` (value overridden by a user-defined CAN stream). TPS and PPS use `tpsStatus`: the
   same first four plus 4 `Check error`. [logdef: cltSensorStatus, tpsStatusMain; enum: sensorStatus, tpsStatus; pdf:
   migration p11]
-- Fault thresholds: for IAT, CLT, pressure and temperature sensors the help gives below 0.1 V or above 4.9 V (one paragraph
-  says "0.9V", a typo). Not adjustable; only MAP, TPS, PPS, EWG position, gear sensor and gear lever load cell have `valid
+- Fault thresholds: for IAT, CLT, pressure and temperature sensors the help gives below 0.1 V or above 4.9 V (the Pressure and
+  Temperature overviews say "0.9V", a typo). Not adjustable; only MAP, TPS, PPS, EWG position, gear sensor and gear lever load cell have `valid
   voltage` parameters. [help: Sensorsandinputs#IATCLT/Failsafe, Sensorsandinputs#Pressure/Parameters;
   menu: Sensors and inputs/Pressure/Parameters]
 - Failsafe parameters (display = raw / divider; the Audi A3 map holds the defaults for most):
@@ -94,19 +94,19 @@ Digital side: [inputs-switches.md](inputs-switches.md). Decoding: [trigger.md](t
 | Nitrous pressure | `nitrousPressureFailSafe` | bar | 0 |
 | Pre throttle boost | `prethrottleBoostFailSafe` | kPa | 200 |
 | Wastegate dome | `wastegateDomePressureFailSafe` | kPa g | 300 |
-| Engine oil temp | `oilTempFailSafe` (offset -40) | °C | raw 100 |
+| Engine oil temp | `oilTempFailSafe` | °C | 100 |
 | Fuel temp | `fuelTempFailSafe` | °C | 20 |
 | Cylinder head temp | `cylHeadTempFailSafe` (both sensors) | °C | 100 |
 | AC evap temp | `acEvapTempFailSafe` | °C | 100 |
-| Custom temp 1 to 4 | `customTemperatureFailSafe1` to `4` (offset -40) | °C | raw 0 |
+| Custom temp 1 to 4 | `customTemperatureFailSafe1` to `4` | none given | 0 |
 
   [def: failSafeIATValue, failSafeCLTValue, failSafeMAPValue, oilPressureFailSafe, fuelPressureFailSafe,
   backPressureFailSafe, diffPressureFailSafe, coolantPressureFailSafe, crankCasePressureFailSafe, acPressureFailSafe,
   nitrousPressureFailSafe, prethrottleBoostFailSafe, wastegateDomePressureFailSafe, oilTempFailSafe, fuelTempFailSafe,
   cylHeadTempFailSafe, acEvapTempFailSafe, customTemperatureFailSafe1; maps: AUDIA3_R32_BUB_FW_3_057_V1]
-- `oilTempFailSafe` and the custom ones carry `offset="-40"` like the temperature tables, so the shown value is probably raw
-  - 40 (oil 60 °C, custom -40 °C by default). Whether the client applies the offset to a variable as to a table is not
-  documented: compare one project value with the client display. [def: oilTempFailSafe, oilTempCal]
+- `oilTempFailSafe` and the custom ones carry `offset="-40"`; on project symbols the offset is not applied (it only shifts the
+  bounds), so the file holds the shown value: oil 100 °C, custom 0 °C by default. [def: oilTempFailSafe; maps:
+  AUDIA3_R32_BUB_FW_3_057_V1]
 - IAT and CLT failsafe values are under `Sensors and inputs/IAT, CLT/Failsafe`, MAP's under `MAP, BARO/Parameters`. Sensor
   failure reports to the check engine light are in Engine protection ([protection.md](protection.md)). [menu: Sensors and
   inputs/IAT, CLT/Failsafe]
@@ -135,7 +135,7 @@ Digital side: [inputs-switches.md](inputs-switches.md). Decoding: [trigger.md](t
 - Check sensor tables `TPS check voltage vs throtlte pos.` (`tpsPlausibilityTable`) and `PPS check voltage vs pedal pos.`
   (`ppsPlausibilityTable`): 8 points, X = TPS or PPS % (0, 14.3, 28.6, 42.9, 57.1, 71.4, 85.7, 100), value = expected check
   voltage (raw/51; default 0.20, 0.86, 1.51, 2.18, 2.82, 3.49, 4.14, 4.80 V). A difference above `Error tolerance` raises
-  `Check error` and the throttle supply is switched off. Fill from a log of a slow sweep. [def: tpsPlausibilityTable,
+  `Check error` and the throttle supply is switched off. [def: tpsPlausibilityTable,
   tpsPlausibilityBins; help: Sensorsandinputs#TPSPPS]
 - Log: `TPS` (/10 %), `PPS`, `TPS voltage`, `PPS Voltage`, `TPS check error`, `PPS check error`, `TPS main status`, `TPS check status`,
   `PPS main status`, `PPS check status`. `Short to ground` = below valid minimum or missing +5 V; `Short to 5V` = above valid
@@ -155,10 +155,10 @@ Digital side: [inputs-switches.md](inputs-switches.md). Decoding: [trigger.md](t
   [def: iatTbl, cltTbl, voltage5VIATBin, voltage5VCLTBin]
 - Wizard: three known resistance and temperature points (presets fill them); `Rx` is the pullup used in the calculation (2200
   ohm default, change it for an external pullup); a second screen sets the temperature and voltage range. If the range does not
-  fit 0 to 5 V, change the pullup. It writes only the table and does not remember the sensor; the definition still carries
-  `iatSensorType`, `cltSensorType` and structs `iatSensorCal`, `cltSensorCal` (index, `tempBin1`..`3`, `rValue1`..`3`): whether the
-  wizard fills them is not documented. [help: Sensorsandinputs#IATCLT/IATsensorwizard; pdf: guide3 p30; def: struct
-  eTmpSensorCal]
+  fit 0 to 5 V, change the pullup. The help says it writes only the table and stores no sensor data, yet the definition passes
+  `iatSensorType`/`cltSensorType` and the structs `iatSensorCal`/`cltSensorCal` (index, `tempBin1`..`3`, `rValue1`..`3`) to the
+  wizard: contradiction; check those values in a project after a wizard run. [help: Sensorsandinputs#IATCLT/IATsensorwizard;
+  pdf: guide3 p30; def: iatSensorCal, struct eTmpSensorCal]
 - Logs: `CLT`, `IAT`, `CLT Voltage`, `IAT Voltage`, `CLT status`, `IAT status`. `Use EGT 1 as CLT sensor` (`useEGT1asCLT`) lets a
   type K thermocouple act as CLT on air-cooled engines. [logdef: CLT, cltVoltage, cltSensorStatus; help:
   Sensorsandinputs#Temperature/Standardsensors]
@@ -176,7 +176,7 @@ Digital side: [inputs-switches.md](inputs-switches.md). Decoding: [trigger.md](t
   against the real atmospheric pressure. Plug-in computers without a built-in MAP use `Internal MAP analog input`. [help:
   Sensorsandinputs#MAPBARO, Sensorsandinputs#MAPBARO/Parameters; pdf: manual-black p3]
 - `mapDigitalFilter` (list): 0 `0 ms`, 1 `2 ms`, 2 `4 ms`, 3 `8 ms`, 4 `16 ms` (Audi A3 map 4). The sensor is sampled 2000
-  times per second and the filter averages over this time; V2 had a strength table by RPM instead (section 12).
+  times per second and the filter averages over this time; V2 had a strength table by RPM instead (section 11).
   [enum: mapDigitalFilter; help: Sensorsandinputs#MAPBARO/Parameters; maps:
   AUDIA3_R32_BUB_FW_3_057_V1]
 - `baroOption` (list): 0 `Do not use`, 1 `Use internal MAP as BARO`, 2 `Use external BARO sensor`; default 0. There is no internal baro sensor:
@@ -189,7 +189,7 @@ Digital side: [inputs-switches.md](inputs-switches.md). Decoding: [trigger.md](t
   baro5VBins; maps: AUDIA3_R32_BUB_FW_3_057_V1; help: Sensorsandinputs#MAPBARO/MAPcalibration]
 - MAP and BARO are absolute kPa; V3 boost strategies work on boost (relative), V2 ran on MAP. [logdef: MAP, Baro; pdf: migration
   p10]
-- Log: `MAP`, `MAP status`, `MAP rate` (kPa/s, used for acceleration enrichment), `BARO`, `BARO status`, `Internal MAP
+- Log: `MAP`, `MAP status`, `MAP rate` (kPa/s, used for acceleration enrichment), `Baro`, `BARO status`, `Internal MAP
   voltage`. [logdef: mapSensorRate, internalMapVoltage; help: Sensorsandinputs#MAPBARO]
 
 ## 7. Pressure sensors
@@ -241,17 +241,17 @@ value = pressure). `Unassigned` when no input, `CAN-BUS` when a user CAN stream 
   (`acEvapTemp`), `Custom temp. N input`. All use `analogInputsCAN` except fuel temperature. [menu: Sensors and
   inputs/Temperature; enum: analogInputsCANFuelTemp]
 - Tables: 10 points, X sensor voltage (default 0.10, 0.63, 1.18, 1.71, 2.24, 2.76, 3.29, 3.84, 4.37, 4.90 V), value °C. `oilTempCal`
-  and `customTemp1Cal` to `4Cal` are unsigned bytes with `offset="-40"` (displayed = raw - 40; the Audi oil table starts -40,
-  -31, -21, -12, -3, 7, 16, 25, 35, 44 °C); `fuelTemperatureCal` and `acEvapCal` are signed bytes; `cylinderHeadTempCal` is
-  unsigned with offset 0 (no values below 0 °C). [def: oilTempCal, customTemp1Cal, fuelTemperatureCal, cylinderHeadTempCal;
+  and `customTemp1Cal` to `4Cal` are unsigned bytes with `offset="-40"`, which is not applied: cells hold °C as shown (Audi oil
+  table = definition default 0, 9, 19, 28, 37, 47, 56, 65, 75, 84 °C); `fuelTemperatureCal` and `acEvapCal` are signed bytes;
+  `cylinderHeadTempCal` is unsigned with offset 0 (no values below 0 °C). [def: oilTempCal, customTemp1Cal, fuelTemperatureCal, cylinderHeadTempCal;
   maps: AUDIA3_R32_BUB_FW_3_057_V1]
 - `Temperature/Sensor wizard`: as IAT/CLT, with a `Sensor cal. table` field. Resistive sensors need a pullup to +5 V: the 4K7
   analog pullup (section 2) or an external resistor. [help: Sensorsandinputs#Temperature/Sensorwizard]
-- EGT inputs (`EGT 1`, `EGT 2`) have no settings here. The ECUMaster oil temperature sensor has a preset (section 11). [logdef:
+- EGT inputs (`EGT 1`, `EGT 2`) have no settings here. The ECUMaster oil temperature sensor has a preset (section 10). [logdef:
   Egt1]
-- Log: value and `... status` per sensor. All temperature log channels except cylinder head, fuel and AC evap carry
-  `offset="-40"` in the log definition. [logdef: oilTemperature,
-  ambientTemperature, preICTemperature, cylHeadTemp1]
+- Log: value and `... status` per sensor. Engine oil and the custom-type channels (ambient, pre/post IC, power steering, diff
+  oil, brake fluid, gearbox oil) are unsigned bytes with log `offset="-40"` (shown = raw - 40); CLT, IAT, fuel, AC evap and
+  cylinder head have none. [logdef: oilTemperature, ambientTemperature, preICTemperature, cylHeadTemp1]
 - The help item `Temperature/Parameters` lists older per-sensor names (differential oil, pre IC, power steering inputs); in 3_061
   they are custom slots. [help: Sensorsandinputs#Temperature/Parameters]
 
@@ -274,63 +274,18 @@ value = pressure). `Unassigned` when no input, `CAN-BUS` when a user CAN stream 
   Sensorsandinputs#Othersensors/Turboshaftspeed]
 - Flex fuel input (pin B9): fixed 10k pullup to +5 V; `FF input state` is 1 open, 0 grounded. It can be a user switch source, an
   axle speed source or the fuel temperature source. Frequency to ethanol (`flexFuelSensorCal`, X 50..150 Hz, 6 points) and the
-  strategy: [fuel.md](fuel.md). [help: Sensorsandinputs#Switches/Userswitches; def: flexFuelSensorCal]
+  strategy: [fuel.md](fuel.md). [help: Sensorsandinputs#Switches/Userswitches; def: flexFuelSensorCal; enum: axleSpeedSource]
 - Brake, clutch, gear position, gear lever, paddles: [inputs-switches.md](inputs-switches.md).
 
-## 10. Oxygen sensor hardware setup
+Moved to [sensors-oxygen.md](sensors-oxygen.md): Oxygen sensor hardware setup.
 
-Closed-loop trim and lambda target: [lambda.md](lambda.md). Only the sensor and its controller here.
-
-- Paramblock `Oxygen Sensor/Parameters`: `Sensor type` (`oxygenSensorType`), `Fuel type (for AFR)` (`wboFuelType`), `Use WBO
-  Heater for NBO sensor`, `Heater mode`, `AFR at 0V`, `AFR at 5V`, `Ext. controller input`, `Lambda 2 enable`, `Lambda 2 AFR at
-  0V`, `Lambda 2 AFR at 5V`, `Lambda 2 controller input`. [menu: Sensors and inputs/Oxygen Sensor/Parameters]
-- `oxygenSensorType` (value = text): 0 `Narrow band` (default), 1 `Wide band (LSU 4.2)`, 2 `Wide band (LSU 4.9)` (Audi map), 3
-  `External controller`, 4 `ECUMASTER LAMBDA to CAN (id 0x664)`, 6 `ECUMASTER LAMBDA to CAN (id 0x644)`, 5 `Haltech Lambda
-  controller (id 0x2B1)`, 7 `User defined CAN` (a lambda value of 0 means not valid and the short-term trim stops). [enum:
-  oxygenSensorType; help: Sensorsandinputs#OxygenSensor/Parameters; maps: AUDIA3_R32_BUB_FW_3_057_V1]
-- Menu rules: `Use WBO Heater for NBO sensor` only for type 0 (heater powered after Cranking); `Heater mode` only
-  for types 1 and 2; `AFR at 0V`, `AFR at 5V`, `Ext. controller input` only for type 3. [menu: Sensors and inputs/Oxygen
-  Sensor/Parameters]
-- `Heater mode` (`wboHeaterModer`): 0 `Conservative heat up`, 1 `Fast heat up` (fastest heating within the maker's temperature
-  rise), 2 `Always active (may short sensor life)` (heats from power-on, also with the engine stopped). [enum: wboHeaterModer;
-  help: Sensorsandinputs#OxygenSensor/Parameters]
-- `Fuel type (for AFR)` (`fuelType`; stored value then text): 3763 `Gasoline`, 1638 `Methanol`, 2304 `Ethanol`, 3968 `LPG`, 4403
-  `CNG`, 3738 `Diesel`, blends `Gasoline + 10%` to `+ 40% Methanol` (3550, 3338, 3125, 2913) and `Gasoline + 10%` to `+ 85%
-  Ethanol` (3617, 3471, 3325, 3179, 3033, 2889, 2741, 2596, 2523). It sets only the AFR display; the ECU works in lambda. [enum:
-  fuelType; help: Sensorsandinputs#OxygenSensor/Parameters]
-- External analog controller (type 3): `wboAFRAt0V`/`wboAFRAt5V` (divider 8, AFR; defaults 10.0 and 20.0); extrapolate to 0 and 5 V
-  when the controller spans 0.5 to 4.5 V. [def: wboAFRAt0V; help:
-  Sensorsandinputs#OxygenSensor/Parameters]
-- Lambda 2 (`wbo2Enable`, list `lambda2Source`): 0 `Disable`, 1 `Analog input`, 2 `ECUMASTER LAMBDA to CAN (id 0x664)`, 4
-  `ECUMASTER LAMBDA to CAN (id 0x644)`, 3 `Haltech Lambda controller (id 0x2B1)`, 5 `User defined CAN`. The help prints the
-  primary type list for it; the definition list is the one the client shows. Log `Lambda 2`, `AFR 2`. [enum: lambda2Source;
-  help: Sensorsandinputs#OxygenSensor/Parameters]
-- Built-in controller: Bosch LSU 4.9 or 4.2. Pins: WBO Vs B6, Ip B19, Rcal B22, VGND B33, heater G19. The trim resistor in the
-  sensor connector carries the factory calibration. LSU 4.9 on a board older than
-  revision "O" needs 150 kOhm between WBO Vs and +5 V; revision in Help / About. Sensor limits: 930 °C continuous, 1030 °C short
-  term; Launch Control and ALS shorten life. [pdf: pinout-black p1; manual-black p8; help: Sensorsandinputs#OxygenSensor]
-- `Calibrate WBO circuit` (Tools): sensor unplugged, runs by itself, improves readings near lambda 1 (advised for boards older
-  than "O"); `Sensor type` must be an LSU first. The value (`WBO cal` in Tools / Logbook) is independent of project and
-  firmware, so a copied project does not carry it. Log `WBO is calibrating`. [pdf: guide3 p45, p70; migration p12; logdef:
-  wboCalibration]
-- Log (group WBO): `Lambda 1` (/1024), `Lambda is valid` (No while heating or damaged), `AFR` (/10), `WBO IP ADC`, `WBO RI`, `WBO
-  VS` (V), `WBO Heater DC` (%), `WBO IP Meas.` (mA, /1024), `WBO sensor temperature` (°C, /4, from Nernst cell resistance; 0 =
-  not heated or faulty, lowest shown about 620). [logdef: wboLambda, wboAFR, riADC, wboRI, wboHeaterDC, wboVS, wboIPMeas,
-  wboTemperature, lambdaIsValid; help: Sensorsandinputs#OxygenSensor]
-- Hidden in 3_061 (commented out of `<configuration>`, variables and help remain): controller PID `wboHeaterKP/KI/KD`,
-  `wboPumpKP/KI/KD` (divider 1024; defaults 2048, 3000, 0 and 200, 25000, 0) and the `WBO Lambda table` (`wboIPNormTable`: 20
-  points of IP in mA /1024, X `wboLambdaTable` = raw/128 from 0.477 to 1.891, value 0 at lambda 1.0). The help labels its X axis
-  "IP Normalized [mA]", the definition has lambda on X. `Use table` (`wboUseTable`) is in the help only. [def: wboHeaterKP,
-  wboIPNormTable, wboLambdaTable; menu: Sensors and inputs/Oxygen Sensor; help: Sensorsandinputs#OxygenSensor/OxygenSensorPID]
-
-## 11. Presets in Sensors.xml
+## 10. Presets in Sensors.xml
 
 - `XML/Sensors.xml` feeds the wizards (it also holds injector and coil presets: [fuel.md](fuel.md), [ignition.md](ignition.md)).
   Temperature presets are three temperature (°C) and resistance (ohm) points. Names: `Bosch NTC M12-L 0280130039`, `Bosch NTC
   M12-H 0281002170`, `Bosch NTC M12   0280130026`, `GM 25036292`, `GM DAEWOO`, `Toyota 1JZ-GTE`, `VW Beetle CLT Sensor`,
   `Magneti Marelli ATS04/WTS04`, `Honda OBD1 IAT,ECT`, `Bosch NTC 25036751`, `CLT Mini Cooper R53 `, `Ecumaster oil temp`, `Bosch 0
-  261 230 340 oil temp./pres.`, Syltech `MSTS-2P-EAT-SS-G25`, `MSCS-4P-A05-N8`, `MSTS-2P-CST-SS-E20`, `MSTS-2P-M14-AL-G15`,
-  `MSTS-2P-LAT-SS-G15`, `MSCS-4P-G10-N8`. Examples: `Bosch NTC M12-L 0280130039` 45313 ohm at -40 °C, 5896 at 0, 187 at 100;
+  261 230 340 oil temp./pres.`, six `Syltech ...` sensors. Examples: `Bosch NTC M12-L 0280130039` 45313 ohm at -40 °C, 5896 at 0, 187 at 100;
   `Ecumaster oil temp` 3985 ohm at 0 °C, 501 at 51, 100 at 106. [client: XML/Sensors.xml]
 - Pressure presets (two points; voltage in 1/256 V and pressure in 1/256 bar, derived from 128 = 0.5 V, 1152 = 4.5 V, 1792 = 7,
   2560 = 10): `ECM/WHP 7 BAR Fuel pressure` (0 to 7 bar over 0.5 to 4.5 V), `ECM/WHP 10 BAR Oil pressure` (0 to 10),
@@ -338,7 +293,7 @@ Closed-loop trim and lambda target: [lambda.md](lambda.md). Only the sensor and 
   default oil table matches the 10 bar preset. No MAP-400 or 5 Bar preset exists on the Black: enter their points by hand
   ([shared-sensors.md](shared-sensors.md)). [client: XML/Sensors.xml; def: oilPressureCal]
 
-## 12. V2 and Classic differences
+## 11. V2 and Classic differences
 
 - Menu: V2 `Sensors setup` holds `Analog inputs`, `Momentary switch`, `MUX Switch`, `Oxygen Sensor`, `TPS` and groups `IAT, CLT`,
   `MAP, BARO`, `Pressure`, `Temperature`, `Other sensors`, `VSS and Gearbox`; primary and CAM electrical settings are under
@@ -364,7 +319,8 @@ Closed-loop trim and lambda target: [lambda.md](lambda.md). Only the sensor and 
 - MAP: V2 `Use cal. table for built in MAP`, `Enable digital filter` (bool) and table `MAP filter power` (`mapSensorFilterStrength`,
   12 RPM points, 0..30, 0 = none); 4-point MAP and BARO tables; no valid-voltage parameters; baro `Do not use` means 100 kPa.
   Classic: `MAP Range` (kPa), `MAP Offset`, `Use table`, `Built in BARO offset` (the Classic MAP help says a baro sensor is built
-  in), `Digital filter power` and `Digital filter mode` (0..3; mode 0 is 1.066 compatibility). V3 replaces all with the
+  in), `Digital filter power` (mode 0 only) and `Digital filter mode` (0 = 1.066 compatibility; 1 to 3 use the `MAP Filter
+  power` table). V3 replaces all with the
   `mapDigitalFilter` list. [def2: mapSensorCal, mapSensorFilterStrength; def1: mapRange, mapSensorFilterMode; help2:
   sensorssetup_MAPBAROParameters.html; help1: sensorssetup_MAPSensor.html]
 - Pressure: V2 has seven inputs (AC, back, coolant, crankcase, diff, fuel, oil), `Fuel pressure filter power` and `Oil pressure
@@ -381,9 +337,8 @@ Closed-loop trim and lambda target: [lambda.md](lambda.md). Only the sensor and 
   ohm; the help says 30 to 300 ohm, measured on sensor terminals 2 and 6), `Enable when no RPM`, `Enable Lambda filter`. `Enable
   when no RPM` corresponds to V3 `Always active`. [enum2: oxygenSensorType, lambda2Source; def1: wboRcal, wboHeaterKp; help1:
   sensorssetup_OxygenSensor.html; help2: sensorssetup_OxygenSensor.html]
-- V2 logs every channel at 25 Hz. [pdf: migration p5]
 
-## 13. Flaws to look for
+## 12. Flaws to look for
 
 - Switch to ground on an analog input with `anNPullup` = `1M Pulldown`: the input never goes low enough; needs `4K7 Pullup`.
   [enum: analogInputPuPd]
@@ -400,4 +355,3 @@ Closed-loop trim and lambda target: [lambda.md](lambda.md). Only the sensor and 
 - `Lambda is valid` = No with an LSU: still heating, no sensor, or an LSU 4.9 on a board older than "O" without the 150 kOhm
   resistor (reads wrong near lambda 1). `Narrow band` with closed-loop lambda gives only rich or lean. [help:
   Sensorsandinputs#OxygenSensor]
-

@@ -6,8 +6,7 @@ Contents (read only the section you need):
 - 2. Defaults that act in a new V3 project
 - 3. The stages
 - 4. Stage by stage
-- 5. Red flags in a project
-- 6. Job file
+- 5. Job file
 - V2 and Classic differences
 - Flaws to look for
 
@@ -20,9 +19,10 @@ Nothing in this skill was tested on an ECU; V3 log reading is untested because n
 
 ## 1. Rules for every iteration
 
-1. **One question per log.** V3 logs RPM, MAP, TPS, PPS and some other channels at 50 Hz, analog 1, 2, 3, 5, 6 at
-   100 Hz, analog 4 at 250 Hz; V2 logs everything at 25 Hz [pdf: migration p5]. The client records the whole frame,
-   not only the channels on screen, and a log not saved by hand is lost ([logging.md](logging.md) section 2).
+1. **One question per log.** V3 logs RPM, MAP, TPS, PPS and some other channels at 50 Hz, analog 1, 2, 3, 5, 6 at 100
+   Hz, analog 4 at 250 Hz; V2 logs everything at 25 Hz [pdf: migration p5]. The client records the whole frame, not
+   only the channels on screen, and a log not saved by hand is lost ([logging.md](logging.md) "Graph Log in the V3
+   client").
 2. **One subject per change set**: fuel or spark or idle or boost.
 3. **Read states through their lists**, never as plain numbers: `EMUState`, `ignSyncStatus`, `idleState`,
    `overrunStatus`, `lambdaGuardStatus`, `knockActionsStatus`, `activeRevLimiter`, `revLimiterTargetSource`,
@@ -31,12 +31,12 @@ Nothing in this skill was tested on an ECU; V3 log reading is untested because n
    injCutSrc2, sparkCutSrc, engineProtection] ([log-channels.md](log-channels.md)).
 4. **Causes before cells**: sensor calibration, injector data, regulator type, trigger before any table.
 5. **Small steps** [assumed]: VE 5 to 10 % per pass (Autotune "Apply selection 50%" sets the mean of current and
-   proposed [help: Fueling#Autotune]), spark 1 to 2 deg, boost target 10 to 20 kPa, PID gains 20 to 30 %.
+   proposed [pdf: guide3 p32]), spark 1 to 2 deg, boost target 10 to 20 kPa, PID gains 20 to 30 %.
 6. **The way back.** A change made while connected goes to the ECU at once but only into a temporary copy; Make
    permanent (F2) writes it to flash and saves a quicksave copy [pdf: guide3 p6, p8]. ECU RAM, ECU flash and the PC
    file can all differ. Save the project as a numbered file before each session (`car_012_ve-cruise.emub3`) and name
-   the go-back file in every proposal ([software.md](software.md) section 2).
-7. **Red flags beat progress** (section 5).
+   the go-back file in every proposal ([software.md](software.md) "Make permanent, Quick save, what is not saved").
+7. **Red flags beat progress** ([tuning-workflow-red-flags.md](tuning-workflow-red-flags.md) section 1).
 
 Applying a change: a few cells, the tuner types them while connected, checks, presses F2. Larger: a changes file,
 `emublack_project.py apply` writes a NEW project, `diff` shows it in displayed units; the tuner opens and writes it,
@@ -67,7 +67,7 @@ Definition defaults, shown values (raw / divider). A project built from defaults
   Actuator type 0 "Disable", every knock Cylinder N input 0 "Disable" [def: accEnrichType, boostControlType,
   idleValveType, ksInputCylinder1; enum: accEnrichType, boostControlType, idleValveType, knockInput].
 - **Coils type** `coilsType` 1 "Coils without amplifier" [def: coilsType; enum: coilsType]; Test outputs drives the
-  coil with the polarity of this setting [pdf: guide3 p69].
+  coil with the polarity of this setting, dwell capped at 20 ms per cycle [pdf: guide3 p69].
 - **Fuel**: displacement 2000 cc, injector 240 cc/min, regulator 0 "MAP referenced", base pressure 350 kPa g, fuel
   composition fixed with Ethanol content 5.0 % (raw 10, divider 2) [def: engineDisplacement, injectorsSize,
   fuelRailType, fuelRailBasepressure, fuelComposition, ethanolContentPercent; enum: fuelRailType, fuelComposition].
@@ -82,7 +82,7 @@ Definition defaults, shown values (raw / divider). A project built from defaults
 - **Armed once enabled**: overrun Fuel corr. -100 % (full cut) above 2200 rpm with PPS under 2.0 %; overboost 20 kPa
   over target for 200 ms; oil cut table 0.5 bar at all RPM [def: overrunFuel, overrunRPMActive, overrunPPSOn,
   boostCutOverboostLimit, boostCutOverboostDuration, oilPressureCutTbl]. Full list: [protection.md](protection.md)
-  section 15.
+  "Defaults that act".
 
 ## 3. The stages
 
@@ -107,16 +107,18 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
 
 ### 0. Collect
 - **Line**: `.emub3` = V3, `.emub` = V2, `.emu` = Classic; the root `version` attribute names the definition file
-  ([project-file.md](project-file.md) section 10). A `.emub` on an EMU Black: decide first whether to migrate. V3
-  installs on any EMU Black hardware revision; the importer converts most settings and all major fuel and ignition
-  maps, and every importer message must be checked [pdf: migration p3, p4]. Going back needs V2 client 2.163 or later
-  [pdf: migration p3]. Procedure and checklist: [migration-v2-v3.md](migration-v2-v3.md). Classic hardware has no V3
-  firmware (planned) [pdf: migration p3]: tune it as Classic.
+  ([project-file-definition.md](project-file-definition.md) "Versions: which definition, 1.0 and 0.000"). A `.emub` on an EMU Black: decide
+  first whether to migrate. V3 installs on any EMU Black hardware revision; the importer converts most settings and
+  all major fuel and ignition maps, and every importer message must be checked [pdf: migration p3, p4]. Going back
+  needs V2 client 2.163 or later [pdf: migration p3]. Procedure and checklist:
+  [migration-v2-v3.md](migration-v2-v3.md). For Classic hardware the migration guide calls a V3 firmware planned
+  [pdf: migration p3], while Classic change log 1.227 adds "Detection of Classic V3 firmware for downgrade"
+  [pdf: changelog1 p1]; no Classic V3 client or definition is in the sources, so tune it as Classic.
 - **Versions**: firmware shows as FV in the status bar [pdf: guide3 p19]; a newer client talks to older firmware, not
   the reverse [pdf: guide3 p5] ([firmware-versions.md](firmware-versions.md)). Hardware revision and pin limits:
   [hardware.md](hardware.md), [pinouts.md](pinouts.md); plug-in units: [plug-in-ecus.md](plug-in-ecus.md).
 - **Files**: project, client folder for `--client`, logs `.emublog3` / `.emublog` / `.emulog` or EDL-1 files
-  ([logging.md](logging.md) section 4), the device's quicksave folder.
+  ([logging.md](logging.md) "Logging to the PC versus the EDL-1 logger"), the device's quicksave folder.
 - **Engine facts and who said so** (measured, data sheet, guessed): cylinders, firing order, displacement, crank
   wheel and cam pattern, injectors (flow at which pressure, dead time source), fuel and ethanol, regulator (MAP or baro
   referenced, sensor or not), coils (with or without amplifier), throttle (cable or DBW), sensors by part number,
@@ -152,8 +154,8 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
   Triggers; Number of cylinders and firing order in Ignition / Firing order; Spark distribution, Coils type and
   cylinder outputs in Ignition / Coils / Ignition outputs [pdf: howto-trigger p2, p7] ([trigger.md](trigger.md),
   [ignition.md](ignition.md)). Test one coil with Tools / Test outputs before cranking [pdf: howto-trigger p2-p3].
-- Fuel off: Disable fuel delivery `disableFuelDelivery` in Ignition / Triggers / Primary trigger [def:
-  disableFuelDelivery], or injectors unplugged.
+- Fuel off: Disable fuel delivery `disableFuelDelivery` in Ignition / Triggers / Primary trigger
+  [def: disableFuelDelivery], or injectors unplugged.
 - Timing: Ignition angle lock `lockIgnition` on, Locked angle 0, start from First trigger tooth 2 and Trigger angle 60;
   step the tooth (one tooth pitch per step; a larger tooth retards), then trim Trigger angle (larger retards); check
   with a second Locked angle such as 10; switch the lock off afterwards [pdf: howto-trigger p7-p8]. The guide's
@@ -170,7 +172,7 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
 - Set: Engine start / Cranking (Cranking threshold default 400, Cranking ign. angle 10°, Lambda target 1.00, Cranking
   fuel table, Prime pulse, Start delay, Fuel TPS correction for flood clear, Minimum oil pressure to start), Afterstart
   (ASE table, ignition lock) and Warmup [def: crankingThreshold, crankingIgnAnlge, crankingLambdaTarget]
-  ([fuel-start.md](fuel-start.md)). Checklist in order: [base-map.md](base-map.md) "First-start checklist in order".
+  ([fuel-start.md](fuel-start.md)). Checklist in order: [base-map-first-start.md](base-map-first-start.md) "First-start checklist in order".
 - Log from key on: `EMUState` (1 INACTIVE, 2 CRANKING, 3 AFTERSTART, 4 RUNNING) [enum: emuState], `ignSyncStatus`,
   RPM, `pulseWidth`, `crankingFuelCorrection`, `ase`, `Warmup`, `wboLambda`, CLT, Batt, `oilPressure`
   [logdef: pulseWidth, crankingFuelCorrection, ase, Warmup, wboLambda, oilPressure].
@@ -182,7 +184,8 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
 ### 4. Idle and warm-up
 - Set in the vendor's order [help: Idle#Idle]: Activation, Idle Target RPM, Target ign. angle with PID gains 0,
   Actuator type, Override airflow to find the air, Active state air flow so RPM follows the target without PID, Armed
-  state air flow, ramp down, then the ignition PID and last the airflow PID ([idle.md](idle.md) section 11). Warm-up
+  state air flow, RPM drop in neutral, last the ignition PID; the help has no step for the airflow PID
+  ([idle-log-tuning.md](idle-log-tuning.md) "Vendor tuning order"). Warm-up
   and its lambda correction from cold starts ([fuel-start.md](fuel-start.md)).
 - Log: `idleState`, `idleTarget`, RPM, `idlePIDIgnCorr`, `idleAirflow`, `IgnAngle`, CLT, `Warmup`, `wboLambda`
   [logdef: idleState, idleTarget, idlePIDIgnCorr, idleAirflow, IgnAngle].
@@ -195,10 +198,10 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
 - Enter: stages 1 to 4 done; Lambda trgt. table built first [help: Fueling#Autotune]; engine at operating CLT;
   `lambdaIsValid` 1 [logdef: lambdaIsValid]. VE table 1 is X = load (`mapBins`), Y = RPM (`rpmBins`) [def: veTable];
   Alpha-N types fuel from throttle position and RPM instead of MAP [help: Fueling#General]
-  ([fuel.md](fuel.md) section 1).
+  ([fuel.md](fuel.md) "Fuel model and fueling type").
 - Tools: Autotune (Tools / Autotune; settings Min./Max. RPM, TPS, MAP, Transients delay, VE table; short term trim
   allowed during collection; the VE table chosen must be the one used while logging; Apply selection 100 % or 50 %)
-  [help: Fueling#Autotune; pdf: guide3 p30-p31]; Tune Display (F7, live or at the graph cursor) [pdf: guide3 p58];
+  [help: Fueling#Autotune; pdf: guide3 p30-p32]; Tune Display (F7, live or at the graph cursor) [pdf: guide3 p58];
   Scatter Plot (RPM against MAP coloured by lambda, filtered by the graph selection) [pdf: guide3 p59-p60]; channel
   `lambdaErrorMult`, valid only in steady running with no cut and no transient [help: Fueling#Fueling].
 - Data is used only when: no fuel or spark cut (`injCutSrc` 0, `fuelCut` 0), no acceleration enrichment
@@ -234,17 +237,19 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
 
 ### 7. Transients
 - Acceleration: Acc. enrichment type 1 "TPS based (recommended)" or 2 "MAP based" (default 0 "Disable"), thresholds,
-  Hold cycles, Decay rate, Acc. enrichment table (negative values lean on closing), CLT correction, optional
-  asynchronous pulse [enum: accEnrichType; def: accEnrichment] ([fuel.md](fuel.md) section 11). The help asks for the
-  shortest TPS rate update interval and a correct injection timing [help: Fueling#Acceleration].
-- Overrun: Enable, PPS and RPM thresholds, Ignition angle, Fuel corr. (-100 % = full cut, 0 % none), Spark cut,
-  DBW override, exit enrichment [help: Overrun#Fuelcorr_1] ([protection.md](protection.md) section 14).
+  Hold cycles, Decay rate, Acc. enrichment table (-100 to 500 %, negative values lean [help: Fueling#Acceleration]),
+  CLT correction, optional asynchronous pulse [enum: accEnrichType; def: accEnrichment] ([fuel.md](fuel.md)
+  "Acceleration and deceleration enrichment"). The help asks for the shortest TPS rate update interval and a correct
+  injection timing [help: Fueling#Acceleration].
+- Overrun: Enable, PPS and RPM thresholds, Ignition angle, Fuel corr. (-100 % = full cut, 0 % none), Spark cut, DBW
+  override, exit enrichment [help: Overrun#Fuelcorr_1] ([protection-overrun.md](protection-overrun.md) "Overrun (deceleration fuel
+  cut, pops and bangs)").
 - Log: TPS, `TPSRate`, `accEnrich`, `asyncAccPW`, `wboLambda`, `overrunStatus`, `overrunFuelCorrection`
   [logdef: TPSRate, accEnrich, asyncAccPW, overrunStatus, overrunFuelCorrection].
 - Done: lambda dip and spike on tip-in and tip-out inside the agreed band [assumed band]; `overrunStatus` 3 "Active"
   on a closed-throttle run-down and back to 1 on exit [enum: overrunStatus].
 - Mistakes: overrun left off after a V2 import (V2 cut on deceleration with no enable switch)
-  ([migration-v2-v3.md](migration-v2-v3.md) section 9).
+  ([migration-v2-v3.md](migration-v2-v3.md) "New V3 settings that act right after import").
 
 ### 8. Boost and protections
 - Boost: Control type, output and frequency, Boost target tables in kPa g, base duty table, then Boost PID Enable,
@@ -252,19 +257,22 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
   Log `Boost`, `boostTarget`, `boostDC`, `boostOutOfMargins` [logdef: Boost, boostTarget, boostDC, boostOutOfMargins].
 - Rev limits: lower the target tables (CLT limit at least) under RPM Limit, pick Cut type, Control range, Ignition
   retard per limiter; the help wants the limiters below RPM Limit [help: Ignition#Revlimiters]
-  ([protection.md](protection.md) section 4).
+  ([protection.md](protection.md) "Rev limiters (Rev Limiter 1 and 2, target tables)").
 - Overboost: Enable, Overboost limit (kPa above the boost target), duration, fuel cut duration
   [help: Boost#Overboostprotection].
-- Lambda guard: window (CLT, RPM, MAP, TPS), Lean limit, Max lean time, actions; all actions 0 = detect only
-  [help: Fueling#Lambdaguard] ([protection.md](protection.md) section 6).
+- Lambda guard: window (CLT, RPM, MAP, TPS), Lean limit, Max lean time, and three actions (Ignition retard, Fuel
+  correction, Boost target correction, each default 0) [help: Fueling#Lambdaguard; def: lgIgnitionRetard,
+  lgFuelCorrection0Based, lgBoostCorr]; with all three at 0 it only reports [assumed] ([protection.md](protection.md)
+  "Lambda guard").
 - Oil pressure: table against logged hot idle pressure, delays, Disable when the sensor fails
-  [help: Engineprotection#Oilpress_cut/Parameters] ([protection.md](protection.md) section 7).
+  [help: Engineprotection#Oilpress_cut/Parameters] ([protection.md](protection.md) "Oil pressure cut and start
+  interlock").
 - Prove each: move a threshold into reach, log, restore. Log `revLimiterTarget`, `revLimiterTargetSource`,
   `activeRevLimiter`, `injCutSrc`, `injCutSrc2`, `sparkCutSrc`, `engineProtection`, `lambdaGuardStatus`
   [logdef: revLimiterTarget].
-- Done: each enabled protection seen acting with its own source number: rev limiter 1 or 2 in `activeRevLimiter`,
-  `injCutSrc` 10 "Overboost" or 11 "Oil press. cut", `lambdaGuardStatus` 1 "Active" [enum: activeRevLimiter,
-  injCutSrc, lambdaGuardStatus].
+- Done: each enabled protection seen acting with its own source: rev limiter 1 or 2 in `activeRevLimiter`,
+  `injCutSrc` bit 512 "Overboost" or bit 1024 "Oil press. cut" (list values 10, 11; the channel is a bitfield),
+  `lambdaGuardStatus` 1 "Active" [enum: activeRevLimiter, injCutSrc, lambdaGuardStatus; help: Functions#Fn1].
 
 ### 9. Motorsport functions and gearbox
 - One at a time, each with its state channel first: `lcState`, `alsStatus`, `tcStatus`, `gearShiftState`
@@ -287,69 +295,9 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
   ([logging.md](logging.md)). Keep baseline logs (cold start, idle, cruise, pull) with the project.
 - Device password only by agreement: a lost password needs a factory reset [pdf: migration p6].
 
-## 5. Red flags in a project
+Moved to [tuning-workflow-red-flags.md](tuning-workflow-red-flags.md): Red flags in a project.
 
-The review list, for a `.emub3` unless marked. One line each: condition, names, file that explains it.
-
-Project and versions:
-- Read with the wrong definition (`version` not matched) or raw values read without divider and offset
-  ([project-file.md](project-file.md) sections 3, 10).
-- V3 project whose V2-era settings were never reviewed after import: overrun off, rev limiter tables 15000
-  ([migration-v2-v3.md](migration-v2-v3.md) section 11).
-
-Fuel:
-- `engineDisplacement` 2000, `injectorsSize` 240, `fuelRailBasepressure` 350 untouched on an engine that is not that
-  ([fuel.md](fuel.md) section 3).
-- `fuelRailType` 0 "MAP referenced" on a returnless system; a "+ fuel pressure sensor" type with no fuel pressure
-  sensor assigned ([fuel.md](fuel.md) section 4).
-- `fuelComposition` fixed with `ethanolContentPercent` at the 5 % default on E0 or E85 ([fuel.md](fuel.md) section 4).
-- `injOpeningTimeTbl` at the definition default curve ([fuel.md](fuel.md) section 3).
-- `veTable` or `lambdaTable` flat at 40.0 % / 1.00 in the load area the car uses ([fuel.md](fuel.md) section 5).
-- `accEnrichType` 0 "Disable" on a running car ([fuel.md](fuel.md) section 11).
-- `minOilPressureToDeliverFuel` above cranking oil pressure ([fuel-start.md](fuel-start.md) section 6).
-
-Trigger and ignition:
-- `lockIgnition` 1 or `disableFuelDelivery` 1 left from the bench ([trigger.md](trigger.md)).
-- `firstTriggerTooth` 0 and `triggerAngle` 45 (defaults) with no strobe date in the job file ([trigger.md](trigger.md)).
-- `coilsType` not matching the coils; `ignOutputsMode` 0 "Sequential" with `secTrigerPattern` 0 "Do not use"
-  [enum: ignOutputsMode, secTrigerPattern] ([ignition.md](ignition.md) section 3).
-- Ign. table cells beyond `triggerAngle`: the guide says advance cannot exceed it [pdf: howto-trigger p5].
-
-Idle:
-- `idleValveType` 0 "Disable" with an idle valve output wired; ignition PID gains 0 with Control type "Use PID"
-  [enum: idleIgnitionType] ([idle.md](idle.md)).
-
-Knock:
-- `knockActionActive` 1 with `knockMaxIgnRetard` 0 or every `ksInputCylinderN` 0; `knockNoiseTable` flat at the
-  1.96 V default ([knock.md](knock.md)).
-
-Limits and protections:
-- `rpmLimit` 6000 on an engine that revs higher, or below the intended limiter target
-  ([protection.md](protection.md) section 3).
-- All five rev limiter tables at 15000: the only limit is the full fuel cut ([protection.md](protection.md) section 4).
-- `customRevLimitInput` 0 "Disable" with a shaped Custom rev limit table: no rotary switch selects a cell
-  [help: Ignition#Revlimiters/General]; that the table then never acts is [assumed]
-  ([protection.md](protection.md) section 4).
-- `fuelCutAbovePressure` at or above the MAP sensor's top on a boosted engine
-  ([protection.md](protection.md) section 3).
-- Turbo engine with `boostCutEnable` 0, or `boostControlType` 0 with a boost output assigned ([boost.md](boost.md)).
-- `oilPressureCutEnable` 1 with no oil pressure input, or a table above logged hot idle pressure
-  ([protection.md](protection.md) section 7).
-- `lgEnable` 1 with all three actions 0: it only logs ([protection.md](protection.md) section 6).
-- `checkEngineLightOutput` 0 "None": the report boxes do nothing ([protection.md](protection.md) section 11).
-
-Gearbox and speed:
-- `gearBoxEnable` 1 with gear ratios or `speedRatio` at 1.000; gear sensor voltages at defaults
-  ([gearbox.md](gearbox.md)).
-
-V2 `.emub` and Classic `.emu` (V3 settings above do not exist there):
-- `enableSoftRevLimiter` 0: only the `rpmLimit` fuel cut limits RPM; `revLimit` at or above `rpmLimit` [def2:
-  enableSoftRevLimiter, revLimit; help2: ignition_softrevlimiter.html].
-- `warmupTbl` or `aseTbl` cells under 100 at operating CLT: 100 means no change, so these lean the engine
-  [help2: enrichments_warmup_1.html; def2: aseTbl].
-- Classic `passwdEnabled` 1 (Other / Protection) [def1: passwdEnabled]: protected project.
-
-## 6. Job file
+## 5. Job file
 
 When asked to tune start to finish, keep `emublack-job.md` next to the user's projects and update it after every
 iteration so another session can continue. Keep owner names, plates, VINs and ECU serial numbers out of it.
@@ -363,7 +311,7 @@ iteration so another session can continue. Keep owner names, plates, VINs and EC
   dead time source), fuel and ethanol, regulator, coils, throttle, turbo, gearbox
 - Limits agreed: rpm, boost kPa, lambda at load, oil pressure min
 - Verified on the engine: strobe (date, lock angles, rpm), MAP = baro key-on, VE correction test, knock event seen,
-  each protection seen acting (date, source number)
+  each protection seen acting (date, source)
 - Open [assumed] items:
 - Current stage:
 
@@ -380,7 +328,7 @@ What changes in the order of work. Full lists: [v2-differences.md](v2-difference
   tables run 100 to 255 with default 100 in V2 and Classic [def2: aseTbl; def1: aseTbl]; V2 lambda guard Fuel
   correction runs 100 to 150 % [def2: lgFuelCorrection]. V3 uses 0-based values for the same jobs (ASE 0 to 255 %
   default 0, lambda guard Fuel correction 0 to 100 %) [def: aseTbl, lgFuelCorrection0Based]
-  ([project-file.md](project-file.md) section 3). Stage 3 and 4 numbers do not carry over.
+  ([project-file.md](project-file.md) "Values: raw, divider, offset, radix"). Stage 3 and 4 numbers do not carry over.
 - **Fuel equation is published** for V2 and Classic: pulse width = constant x VE x MAP x air density x corrections,
   plus acceleration enrichment and injector opening time, with Alpha-N variants [help2: Fuelling_General.html;
   help1: Fuelling_General.html; pdf: manual-classic p55]. Stage 5 VE corrections can be computed, not assumed.
@@ -415,4 +363,4 @@ What changes in the order of work. Full lists: [v2-differences.md](v2-difference
 - A V2 project tuned on in V3 without the strobe check after import (stage 2) or with V2 100-based numbers typed into
   V3 tables (V2 and Classic differences).
 - Protections enabled but never seen acting in any log (stage 8).
-- Job file with no strobe date while timing work has started (section 6).
+- Job file with no strobe date while timing work has started (section 5).

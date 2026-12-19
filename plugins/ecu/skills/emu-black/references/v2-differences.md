@@ -24,12 +24,13 @@ history: [firmware-versions-v2-classic.md](firmware-versions-v2-classic.md). EMU
 - Names: `.emub` project, `.emublog` log, `.emubscp` scope [pdf: howto-files p2-4]. The V2 client menu help still prints
   `*.emu` for projects and the Graph Log help `*.emulog`, so the extension in help text is not proof
   [help2: menu.html, graphLog.html].
-- Root element `<project version="2.NNN">`; the six V2 base maps carry 2.035, 2.056, 2.075, 2.081, 2.100 [maps:
+- Root element `<project version="2.NNN">`; the six V2 base maps carry 2.035, 2.056 (two maps), 2.075, 2.081, 2.100 [maps:
   Subaru_Impreza_STI_EJ20_(4_triggers), Ford_Focus_ST_RS_Mk2_B5254T, GM_LS3_idle_only, Toyota_Supra_Mk4_2JZ-GTE,
   Honda_Civic_K20A2]. `version="1.0"` is a partial file (throttle presets in `XML/DBW`, either extension), never a full
   V2 project [client2: XML/DBW/BMW M3 E46.emu; client2: XML/DBW/BOSCH 0 280 750 006.emub].
 - Body: `<variables>`, `<tables>` and `<userNames>` with 17 `<outputName>` and 85 `<inputName>`; no `<userFunctions>`
-  (all six maps) [maps: Honda_Civic_K20A2]. Definitions 2_000 to 2_152 start with a `word` symbol `dummy`; 2_153 on do
+  (all six maps); every table in the file carries its own `width` and `height` [maps: Honda_Civic_K20A2,
+  Ford_Focus_ST_RS_Mk2_B5254T]. Definitions 2_000 to 2_152 start with a `word` symbol `dummy`; 2_153 on do
   not [client2: XML/Project/version2_152.xml].
 - Name test when the version is missing: `po1Output`, `etcEnable`, `boostEnabled`, `scndFREnable`, `lcActivationRPM1` exist
   in V2 and not in V3; `switchInput1` and `invertSw1` exist in V3 and not in V2 [def2: po1Output, etcEnable,
@@ -41,7 +42,8 @@ history: [firmware-versions-v2-classic.md](firmware-versions-v2-classic.md). EMU
 - Log: gzip stream, 12 byte header (`82 60 44 22`, `5`, frame count), then fixed frames; both sample logs have 308-byte
   frames and no shipped definition has that plain size, so the matching definition is unknown [sample: Drag.emublog,
   Dyno.emublog]. Details and the limit: [logging.md](logging.md) section 11. V2 logs every channel at 25 Hz [pdf:
-  migration p5]. 2_175 has 384 channels and a plain frame of 432 bytes [logdef2: frameStamp].
+  migration p5]. 2_175 has 384 channels; laid out with every `ubyte:N` as one byte the frame is 432 bytes [logdef2:
+  frameStamp].
 - Password: a V2 project never contains `passwdEnabled` or `password` (section 4) [maps: Honda_Civic_K20A2].
 
 ## 2. The V2 menu tree and where a V3 subject lives
@@ -110,7 +112,7 @@ boostControlType, idleValveType; menu: Idle/Airflow/Actuator].
 ## 3. What V2 has that V3 lacks, and the reverse
 
 Counts by symbol name: 607 of V2's 1236 variables and 181 of its 301 tables exist in V3 (about half) [def2; def]. Detail
-by name: [migration-names.md](migration-names.md) sections 7 and 8. By subject (file = where the V2 side is written):
+by name: [migration-names-2.md](migration-names-2.md) sections 1 and 2. By subject (file = where the V2 side is written):
 
 | Subject | In V2, not in V3 | In V3, not in V2 | File |
 | --- | --- | --- | --- |
@@ -125,7 +127,7 @@ by name: [migration-names.md](migration-names.md) sections 7 and 8. By subject (
 | Protection | CLT protection, Oil temp. protection [menu2: Engine protection/Oil temp. protection] | Rev limiters 1 and 2 under Ignition [menu: Ignition/Rev limiters] | [protection.md](protection.md) |
 | Inputs | Momentary switch block, inverted list entries (section 4) [menu2: Sensors setup/Momentary switch] | User switches 1 to 8, latching and rotary switches [menu: Sensors and inputs/Switches/User switches] | [inputs-switches.md](inputs-switches.md) |
 | Gearbox | Automatic gearbox (DSG list without MQB) | Emulation, Gear selector, Paddle shifters [menu: DSG Gearbox/Emulation] | [gearbox-dsg.md](gearbox-dsg.md) |
-| Tables | Other/Tables switch (one block) | Tables switching per table [menu: Tables switching/Parameters] | [software.md](software.md) |
+| Tables | Other/Tables switch (one block) | Tables switching per table [menu: Tables switching/Parameters] | [outputs-other.md](outputs-other.md) |
 | Trigger | no Trigger wizard | Trigger wizard and presets [menu: Ignition/Trigger wizard] | [trigger.md](trigger.md) |
 
 ## 4. Value conventions that differ
@@ -135,7 +137,8 @@ by name: [migration-names.md](migration-names.md) sections 7 and 8. By subject (
   [def: warmupTbl, fuelIATCorr, baroCorrection; def2: warmupTbl, fuelIATCorr, baroCorrection]. The V2 map cell `64`
   (hex) in `fuelIATCorr` and `baroCorrection` is 100 % [maps: Honda_Civic_K20A2]. Ranges also differ: `baroCorrection`
   50 to 150 in V2, 50 to 200 in V3; `accCLTFactor` max 250 against 350 [def2: baroCorrection, accCLTFactor; def:
-  baroCorrection, accCLTFactor]. The importer converts them [pdf: migration p8].
+  baroCorrection, accCLTFactor]. The migration guide calls this change a very common mistake; it does not say whether
+  the importer converts these tables, so check them after an import [pdf: migration p8, p4].
 - **Dividers and units.** `tpsBins` is `ubyte` with divider 2 in V2 (raw `C8` = 100 %), word divider 10 in V3 [def2:
   tpsBins; def: tpsBins; maps: Honda_Civic_K20A2]. Other V2 against V3 dividers: `gearRatio1`..`6` 128 against 4096,
   `lambdaTrimKP` 256 against 32, `lambdaTrimKI` 256 against 32, `idleOnIfTPSBelow` 1 against 10, `boostValveMaxDC` 1
@@ -143,8 +146,10 @@ by name: [migration-names.md](migration-names.md) sections 7 and 8. By subject (
   `crankCasePressureCal` is `bar` with divider 8, V3 `kPa` with divider 1. Units are spelled `rpm`, `°C`, `bar` in V2
   and `RPM`, `C`, `Bar` in Classic; match names, not unit text [def2: acMaxRPM, acMaxCLT; def1: acMaxRPM, acMaxCLT].
 - **Boost target.** `boostTarget1` and `2` are 10 x 10 `ubyte` with `divider="-2"` and `offset="50"`, unit `kPa` (V3
-  8 x 8 `u12`, `kPa g`); the decoding is not documented, unused map cells hold `32` [def2: boostTarget1; def:
-  boostTarget1; maps: Honda_Civic_K20A2]. Use the script, do not decode by hand.
+  8 x 8 `u12`, `kPa g`). The negative divider multiplies: displayed kPa = file value x 2; the offset only shifts the
+  bounds. Map cells `32` (50) read 100 kPa, `64` (100) read 200 kPa [def2: boostTarget1; def: boostTarget1; maps:
+  Subaru_Impreza_STI_EJ20_(4_triggers), Honda_Civic_K20A2]. Absolute or gauge is not stated in the V2 help
+  [help2: boost_boosttarget_1.html]; 100 kPa in the low-throttle cells of every map points to absolute (assumed).
 - **Inputs: separate "inverted" entries.** V2 selector lists (`analogInputsAll`) carry the inverted state as its own
   option: `Analog input #1 (B31)` 7 and `Analog input #1 inverted (B30)` 135, #2 6 and 134, #3 5 and 133, #4 4 and 132,
   #5 11 and 139, #6 13 and 141 (+128); `Switch #1 (B10)` 60 and inverted 63; `MUX switch 1` 20 and 49; `CAM #2 input`
@@ -156,7 +161,7 @@ by name: [migration-names.md](migration-names.md) sections 7 and 8. By subject (
   An option number from one line never carries to another.
 - **Parametric outputs, not user functions.** V2 has no `<userFunctions>` and no Fn list; conditions are set in the
   eight parametric outputs `po1`..`po8`: up to three variables (`po1VariableType1`..`3` from list `paramOutputVar`,
-  96 entries, such as `RPM` 1, `Lambda x 100` 156), operators (`GREATER THAN`, `LOWER THAN`, `EQUAL OR GREATER THAN`,
+  96 entries, such as `RPM` 1, `Lambda x 100 (100-1.0, 85 - 0.85, )` 156), operators (`GREATER THAN`, `LOWER THAN`, `EQUAL OR GREATER THAN`,
   `EQUAL OR LOWER THAN`, first one also `PULSE (FALLING EDGE)` 4 and `PULSE (RISING EDGE)` 5), values, hysteresis,
   logical operators Or 0 / And 1, `Delay to activate` (`po1DelayToOn`, divider 10, s), optional cycling on and off times,
   an output or "Act as virtual output" [def2: po1VariableType1, po1Operator1, po1LogicalOperator, po1DelayToOn,
@@ -195,8 +200,8 @@ Fuelling_General.html].
   (not stated). The factors are the V2 help list; V2 2_175 also has custom, EGT, fuel-temperature, timer and TPS or MAP
   vs RPM corrections the formula omits, and the `EGO` factor was replaced by Short term trim in 2_162 (`egoEnableControl`
   last in 2_161) [def2: customFuelCorrection, egtFuelCorrection, flexFuelTempCorr, timerFuelCorrection, tpsRPMFuelCorr,
-  shortTermEnable; client2: XML/Project/version2_161.xml]. Classic basic mode has no
-  `/ LambdaTrgt` term [help1: Fuelling_General.html]. Use [fuel.md](fuel.md) for the V3 model.
+  shortTermEnable; client2: XML/Project/version2_161.xml]. The Classic help prints the same three equations without
+  the `/ LambdaTrgt` term [help1: Fuelling_General.html]. Use [fuel.md](fuel.md) for the V3 model.
 - **Fuelling model page** [help2: fuelling_advancedFuelling_.html; help2: fuelling_chargetemp_.html]. Lists the factors in
   the dose (injector size and dead time, displacement, cylinders, VE, lambda table, IAT, CLT, transient, other
   enrichments) and says the tuner builds the lambda target first, then VE; the charge temperature table blends IAT (0 %)
@@ -212,7 +217,7 @@ Fuelling_General.html].
   Blending% + X#2 * (100% - Blending%)` for VE, AFR, ASE, warmup, cranking fuel, ignition (flexFuel_*Blend.html) and for DC
   Ref and boost target (with the rotary switch position through Boost blend cal.).
 - **Traction control slip target and RPM delta** [help2: tractioncontrol_SpeedbasedTCparameters.html,
-  tractioncontrol_parameters.html]. `Slip target = Slip target[TPS, Nondriven speed] * User slip scale[Rotary switch] * Gear
+  tractioncontrol_RPMbasedTCparameters.html]. `Slip target = Slip target[TPS, Nondriven speed] * User slip scale[Rotary switch] * Gear
   scale[Gear]`; for RPM based TC `TC DELTA RPM = TC dRPM RAW * Gear Scale[Current gear] * Adj. Scale[Switch pos]`. The V3
   help has no slip-target product formula (searched `slip target[`). See [traction.md](traction.md).
 - **Knock frequency** `1800 / (Pi * D)` kHz, D cylinder diameter in mm [help2: Knocksensors_Sensorparameters.html]; V3
@@ -252,6 +257,7 @@ files (a table is checked for width, height, storage and divider) [client2: XML/
 | Definition | Change | Symbol |
 | --- | --- | --- |
 | 2_003 | divider 1 to 4 | `idleIntWindup`, `idleIntWindupMinus` |
+| 2_004 | divider 32 to 16 | `fuelPressureCal` |
 | 2_010 | 16 x 1 to 16 x 5 | `crankingTbl`, `crankingTbl2` |
 | 2_012 | divider 1 to 2 | `tpsBins` |
 | 2_026 | 16 cells to 2 | `oilPressureCal`, `fuelPressureCal`, `backPressureCal`, `acPressureCal` |
@@ -262,14 +268,15 @@ files (a table is checked for width, height, storage and divider) [client2: XML/
 | 2_067 | `lambdaTable`, `lambdaTable2` 16 x 20 to 8 x 10; `warmupTbl`, `warmupTbl2` 16 x 1 to 16 x 4 | the base maps 2.035 and 2.056 hold 320 lambda cells |
 | 2_097 | `veTable` `sword` to `u12`; switches to `ubyte:1`; divider 2 to 8 | `afterstartIgnRestoreRate` |
 | 2_116 | 16 x 1 to 8 x 5 | `idleDCREF` |
+| 2_124 | TPS vs MAP corrections removed (last in 2_123) | `tpsMapFuelCorr`, `tpsMapIgnCorrection` |
 | 2_131 | torque tables 8 x 8 to 12 x 10 | `engineTorqueNm`, `eTqMapBins8`, `eTqRpmBins8` |
 | 2_148, 2_152 | blip tables; `tpsLCBins` to `u12` | `dsgBlipRPMError`, `dsgPostBlipLevel` |
 | 2_162 | EGO feedback settings and tables removed, Short term trim added | `egoEnableControl`, `shortTermEnable` |
 
 Checked on `lambdaTable` 2_066 against 2_067 and on the maps with `fuelingType` 0: Ford Focus and Opel Astra
 (2.056) and Subaru (2.035) have 320 cells, GM LS3, Honda, Toyota (2.075 and later) have 80 [def2: lambdaTable; maps:
-Ford_Focus_ST_RS_Mk2_B5254T, GM_LS3_idle_only, Honda_Civic_K20A2]. Also from 2_067 the V2 raw lambda table is
-`ubyte` divider 100 (90 is 0.90).
+Ford_Focus_ST_RS_Mk2_B5254T, GM_LS3_idle_only, Honda_Civic_K20A2]. In both shapes the V2 lambda table is `ubyte`
+divider 100 (raw 90 is 0.90); it first appears in 2_001 [client2: XML/Project/version2_001.xml].
 
 **Newest steps, 2_169 to 2_175** (diff of consecutive files; the V2 change log ends at 2.169) [client2:
 XML/Project/version2_175.xml]: 2_170 `wboAFRAt0V` and `wboAFRAt5V` min 10 to 0, `machZType` gains 6 (`900R, year 2025,
@@ -304,15 +311,18 @@ differ: read the file's V2 section first. Not = the V3 body describes a design V
 | can.md, can-stream.md | as written, care | same eight stream frames; V2 dash and keyboard lists differ [can-stream.md](can-stream.md) |
 | logging.md, log-channels.md, log-channels-2.md | care | 384 channels, 25 Hz, no groups |
 | dbw-presets.md | as written | the V2 client ships the same `XML/DBW` files [client2: XML/DBW/autotune.definition] |
+| control-logic.md, tuning-workflow.md | care | V3 order of work; section 11 of control-logic.md holds the V2 formulas |
+| log-diagnosis.md, log-diagnosis-start.md | care | fewer status channels, per-reason flags; read their V2 sections |
+| shared-*.md | as written | module side only; the ECU-side settings are in can.md |
 
 ## Flaws to look for
 
 - A `.emub` read with the V3 definition: option texts and scales are wrong for about half of the names (section 3).
 - A V2 correction value read as V3: `100` taken as +100 % in `warmupTbl`, `fuelIATCorr`, `baroCorrection` (section 4).
-- `tpsBins` or `lambdaTable` read with the 2_175 shape from a project older than 2_012 or 2_067: 16 x 20 data in an 8 x 10
-  table (section 7). Trust the project's `version`, then the definition.
-- An option number copied across versions: `analogInputsAll` 7 is analog 1 in V2, `Switch 1`... in none of V3's lists;
-  `Analog input #1 inverted` is 135, not 8 (section 4).
+- `tpsBins` read with the 2_175 divider 2 from a project older than 2_012 (divider 1), or `lambdaTable` forced into
+  8 x 10 from a project older than 2_067 (16 x 20; the file's own `width` and `height` show it) (section 7).
+- An option number copied across versions: `analogInputsAll` 7 is Analog input #1 in V2 and Classic, but its inverted
+  form is 135 in V2 and 15 in Classic (section 4).
 - `Param. output 5` read as `po5` (it is `po8`) [menu2: Outputs/Parametric/Param. output 5].
 - The fuel equation applied to a lambda-based V3 project, or the V2 ignition sum used as complete (section 5).
 - `passwdEnabled` searched in a V3 file or expected in a V2 project (sections 1 and 4).

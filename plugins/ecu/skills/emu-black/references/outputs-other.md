@@ -15,7 +15,7 @@ trigger timers and switch tables are in [functions.md](functions.md). Cruise con
 
 ## Other: delayed turn off, buzzer, start/stop, dyno, debug, PID monitor, project comment
 
-All under menu Other [menu: Other]. Help `Other.xml` also repeats stub items for Tables switching and Debug variables with no text; the real text is
+All under menu Other [menu: Other]. Help `Other.xml` also repeats Tables switching items with empty parameter texts; the real text is
 in Tablesswitching.xml [help: Other#Tablesswitching/Parameters; help: Tablesswitching#Parameters].
 
 **Delayed turn off** [help: Other#Delayedturnoff]: keeps the ECU powered after ignition-off, for an electric water pump relay
@@ -58,7 +58,8 @@ dynoPressure; menu: Other/Dyno]. Accuracy depends on the vehicle parameters and 
   control" 15 [enum: pidDebug; logdef: pidPTerm, pidITerm, pidDTerm; help: Other#PIDmonitor]. The R32 map stores 4 [maps].
 - Debug variables (`debugSwitch1`, `debugSwitch2`, `debugValue1` word, `debugValue2` sword, `variablesChecksum`, `tablesChecksum`,
   hex) are developer fields, not for tuning [help: Other#Debugvariables; def: debugValue1, tablesChecksum]. The two checksums
-  change with every edit and are stored in the project (R32 map: variablesChecksum 27918, tablesChecksum 10233) [maps].
+  are stored in the project in decimal (R32 map: variablesChecksum 27918, tablesChecksum 10233) [maps]; when the client
+  recomputes them is not documented.
 
 **Project comment** [help: Other#Projectcomment; pdf: guide3 p41]: up to 64 characters, stored in the ECU and in the project
 (symbol `commentData`, 64 bytes, ASCII bytes in hex in `<tables>`) [def: commentData; maps: AUDIA3_R32_BUB_FW_3_057_V1].
@@ -89,9 +90,9 @@ ignCorrTimer, boostCorrTimer; enum: dragRaceTrigger, timerTrigger, timersList, f
 
 | Table (menu name) | Variable | Unit, scaling | Default |
 | --- | --- | --- | --- |
-| Fuel correction | `timerFuelCorrection` | % , 0 = no correction, offset -100 | 0 |
+| Fuel correction | `timerFuelCorrection` | % , 0 = no correction, offset -100, -100..+155 | 0 |
 | Ignition correction | `timerIgnCorrection` | ° , sbyte divider 2, -32..+32; positive = advance | 0 |
-| Boost correction | `timerBoostCorrection` | % , 0 = no correction, offset -100, min 25 max 200 | 0 |
+| Boost correction | `timerBoostCorrection` | % , 0 = no correction, offset -100, -75..+100 (min 25, max 200 bound value + 100) | 0 |
 
   [def: timerFuelCorrection, timerIgnCorrection, timerBoostCorrection; help: Timers#Fuelcorrection, Timers#Ignitioncorrection, Timers#Boostcorrection]. Fuel correction acts on Lambda target or Injectors PW per "Fuel corr. modify"; the help recommends
   Lambda target [help: Timers#Parameters].
@@ -132,6 +133,7 @@ VVT/CAM 2]
   pedal", "Brake pedal" and "Rx switch", plus "VTEC" 254 (both) and "Flex Fuel" 253 (FF list only). Default "None" 0. Entries
   include Switch 1 (B10), Switch 2 (B23), Switch 3 (B36), User switch 1..8, Fn 1..12 (= 20..31), MUX switch 1..3, BT switch
   1..8, CAN switch 1..20 and inverted, Latching switch 1..4 A to D [enum: switchesTblFF, switchesTbl, switches].
+  Value 253 is "Flex Fuel" in `switchesTblFF` but "Rx switch" in `switches`: decode it with the list of the field.
 - Which switch state selects table 2 is not documented for switches; the log "VE table index" etc. reads "Table 1" 0 / "Table 2"
   1, so toggle the input and watch that channel [enum: tableIdx; help: Functions#Fn1]. "VTEC" selects by VTEC solenoid
   activity [help: VVT#VTECControl].
@@ -182,10 +184,10 @@ User functions do not exist in V2 or Classic; their triggers are parametric and 
   tblSwitchVE, tblSwitchVtecVeOverride; enum2: tblSwitchMode; menu2: Other; def1: tblSwitchMode; help2: other_tablesSwitch.html].
   The V2 status bar shows the active set as "TBL SET" [help2: other_tablesSwitch.html]. Boost tables switch in Boost/Parameters
   [help2: other_tablesSwitch.html].
-- Other: V2 Other holds Debug, Cruise control (different parameters), Delayed turn off, Dyno (older parameters: RPM ratio, Filter
+- Other: V2 Other holds Debug functions, Cruise control (different parameters), Delayed turn off, Dyno (older parameters: RPM ratio, Filter
   power, Aero correction, Show AFR/MAP/IAT), Internal buzzer (two flags, no function), Start/Stop, Password protection, Tables
   switch [menu2: Other]. Classic Other holds Tables switch, Protection (password), Oil press. cut, Check engine, Engine
-  protection, Stuck throttle, EGT Alarm, Dyno, Debug; no Delayed turn off, buzzer or Start/Stop [menu1: Other].
+  protection, Stuck throttle, EGT Alarm, Dyno, Debug functions; no Delayed turn off, buzzer or Start/Stop [menu1: Other].
 
 
 ## Flaws to look for

@@ -16,8 +16,6 @@ Contents (read only the section you need):
 - 12. Fuel cut
 - 13. Fuel pump
 - 14. How the pieces combine
-- 15. Log channels
-- 16. Base maps as observations
 - V2 and Classic differences
 - Flaws to look for
 
@@ -32,7 +30,8 @@ sensor inputs: [sensors.md](sensors.md). Output pins: [outputs.md](outputs.md), 
 The help names the inputs, not a formula: air amount from VE, IAT and MAP, plus lambda target, ethanol content
 (fixed or flex sensor), injector size, displacement, regulator type and pressure, and corrections; the result is
 injector open time in ms [help: Fueling#Fueling]. **The V3 help gives no fuel equation: not documented.** The V2
-help gives one (section V2 differences); V3 is a rewrite [pdf: migration p3], so do not assume V2 terms hold.
+help gives one (section V2 differences); many V3 strategies were rewritten and re-parameterized [pdf: migration p3],
+so do not assume V2 terms hold.
 
 `fuelingType`, Fueling type [menu: Fueling/General] [enum: fuelingType]:
 
@@ -44,7 +43,7 @@ help gives one (section V2 differences); V3 is a rewrite [pdf: migration p3], so
 | 3 | Alpha-N with MAP based ignition | Alpha-N fuel, MAP as ignition load |
 | 4 | Alpha-N with MAP mult. and MAP based ignition | both of the above |
 
-[help: Fueling#General] Default 0; the symbol says max 1 although the list has values 0 to 4 [def: fuelingType].
+[help: Fueling#General] Default 0 [def: fuelingType]. Drop-down values are bounded by the list, not the `max`.
 `alphaNUseMAPForAFR`, Use MAP for Lambda target (bool, default 0): lambda target load becomes MAP instead of TPS in
 Alpha-N modes; grayed when Fueling type is 0 [def: alphaNUseMAPForAFR] [help: Fueling#General].
 Charge temperature: `chargeTempTbl`, Charge temp. (section 8) blends IAT and CLT into the temperature used for
@@ -57,12 +56,13 @@ air density; IAT is already part of the model [help: Fueling#Corrections/Charget
   Y bin: R32 VE rows rise left to right with MAP [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - `offset="-100"` tables (most % corrections): project data and definition defaults are already in shown units;
   the base map stores Fuel TPS correction as `-32 -64` hex = -50, -100 % [maps: AUDIA3_R32_BUB_FW_3_057_V1]
-  [def: TPSScaleTbl]. `min`/`max` of these symbols are in stored units, so the shown range is min-100 to max-100.
-  Evidence: the log gauge range of Warmup enrichment is -100 to 155, equal to warmup table 0..255 minus 100
-  [logdef: Warmup] [def: warmupTbl]. Treat the shifted range as inferred.
-- V3 convention: 0 % = no correction, 100 % = double, -100 % = none, for corrections [pdf: migration p8]
+  [def: TPSScaleTbl]. The offset is not applied again for display; `min`/`max` bound file value minus offset, so
+  the shown range is min-100 to max-100 (TPSScaleTbl 0..100 gives -100..0 %; Warmup enrichment log gauge -100..155
+  matches warmup 0..255) [logdef: Warmup] [def: warmupTbl].
+- V3 convention: 0 % = no correction, 100 % = double, -100 % = no fuel, for corrections [pdf: migration p8]
   [help: Enginestart#Warmup/Warmup1]. Exceptions in this file: DFPR corr. (100 = none, section 4), Ethanol correction
-  (no offset, 0 = none), VE (absolute %), Staged inj. split (share, not correction).
+  and Acc. enrichment (no offset, 0 = none), **Acc. async. enrich. (0 % = one full extra pulse, -100 % = none,
+  section 11)**, Charge temp. (0 = IAT, 100 % = CLT), VE (absolute %), Staged inj. split (share, not correction).
 
 ## 3. Engine, injectors and dead time
 
@@ -82,8 +82,8 @@ effective pressure [help: Fueling#Injectors/Injectorscal_]. The pressure axis is
 Default row 3.25 ms at 6 V to 0.47 ms at 17 V, same in all four pressure rows [def: injOpeningTimeTbl].
 
 Injectors wizard ([menu: Fueling/Injectors/Injectors wizard]): pick a preset, it writes Injectors cal.
-[help: Fueling#Injectors/Injectorswizard]. Presets: 127 `<injector>` entries, 12 values each, names carry flow and
-test pressure [client: XML/Sensors.xml]. The unit of the preset values is not documented. Number of cylinders
+[help: Fueling#Injectors/Injectorswizard]. Presets: 127 `<injector>` entries, 12 values each; most names carry the
+flow, many also the test pressure [client: XML/Sensors.xml]. The unit of the preset values is not documented. Number of cylinders
 (`numCylinders`) is in [menu: Ignition/Firing order] ([ignition.md](ignition.md)).
 
 ## 4. Regulator, effective pressure, DFPR, fuel composition
@@ -107,22 +107,22 @@ test pressure [client: XML/Sensors.xml]. The unit of the preset values is not do
 - 3 Baro referenced + fuel pressure sensor: effective pressure from measured rail pressure and MAP.
 - No sensor, or sensor status not OK: no sensor-based correction; effective pressure is then computed from Base
   pressure and MAP [help: Fueling#General].
-- Base pressure is defined at 100 kPa atmospheric (help text cut off after "100 kPa g") [help: Fueling#General].
+- Base pressure is the rail pressure at an atmospheric pressure of 100 kPa (the help writes "100 kPa g"); unit
+  kPa g [help: Fueling#General] [def: fuelRailBasepressure].
 
 DFPR corr. (`fprDeltaCorrection`, [menu: Fueling/Corrections]): read-only, generated from rail type and base pressure
 [help: Fueling#Corrections/DFPRcorr_]. 12 x 1, ubyte %, 25-250, **100 = no correction**, X `fprDelta` (kPa,
 logdep effective fuel pressure) [def: fprDeltaCorrection, fprDelta]. The R32 map (base 300 kPa) holds 100 at 300 kPa,
-150 at 133, 245 at 50, 74 at 550: 100 x sqrt(base / effective pressure) to the integer
-[maps: AUDIA3_R32_BUB_FW_3_057_V1]. Sensor setup (`fuelPressureInput`, Fuel pressure cal.): [sensors.md](sensors.md).
+150 at 133, 245 at 50, 74 at 550: all 12 cells = 100 x sqrt(base / effective pressure), rounded
+[maps: AUDIA3_R32_BUB_FW_3_057_V1]; the default (base 350) fits too [def: fprDeltaCorrection]. Formula inferred, not
+documented. Sensor setup (`fuelPressureInput`, Fuel pressure cal.): [sensors.md](sensors.md).
 
 Ethanol correction (`ethanolFuelScale`): 11 x 1, ubyte, divider 4, %, 0-60 %, X `ethanol10Bins` 0-100 % ethanol in
 10 % steps; default 0, 3.25, 6.5, 10.25, 14.5, 19, 23.75, 29.5, 35.5, 42.5, 50.25 %
-[def: ethanolFuelScale, ethanol10Bins]. Ethanol from the flex sensor or from Ethanol content
-[help: Fueling#Corrections/Ethanolcorrection].
-The table is right for gasoline 0.723 g/cm³ and ethanol 0.789 g/cm³; other gasoline densities need edits (example
-image ethanolContent.png) [help: Fueling#Corrections/Ethanolcorrection].
-Menu: [menu: Fueling/Corrections/Ethanol correction]. No offset: 0 = no correction; the log channel reads 0 % when
-there is none [help: Fueling#Corrections].
+[def: ethanolFuelScale, ethanol10Bins]. Ethanol from the flex sensor or from Ethanol content. Right for gasoline
+0.723 g/cm³ and ethanol 0.789 g/cm³; other gasoline densities need edits (image ethanolContent.png)
+[help: Fueling#Corrections/Ethanolcorrection]. [menu: Fueling/Corrections/Ethanol correction]. No offset: 0 = no
+correction, as the log channel [help: Fueling#Corrections].
 
 ## 5. VE and lambda target tables
 
@@ -155,17 +155,15 @@ there is none [help: Fueling#Corrections].
 - Cylinder 1..8 (`injCyl1`..`injCyl8`): output per cylinder: 0 None, 1-6 Injector 1-6, 7 Injector 7 (Aux 1),
   8 Injector 8 (Aux 2) [enum: injectorIdx]. Firing order lives in ignition ([ignition.md](ignition.md))
   [pdf: migration p8, p9]. Aux 1/Aux 2 have no flyback circuit [help: Fueling#Injectors/Injectorsphase].
-- Injection angle control (`injAngleCtrl`, default 0) [enum: injAngleCtrl]:
-  0 Start at ignition event: starts N° BTDC of the cylinder, N = Trigger angle of the primary trigger;
-  1 End of injection (table): injector closes at the table angle; 2 Start of injection (table): opens at it.
-  1 and 2 work only fully sequential, with cam sync [help: Fueling#Injectors/Injectorsphase].
+- Injection angle control (`injAngleCtrl`, default 0) [enum: injAngleCtrl]: 0 Start at ignition event (starts N°
+  BTDC, N = primary Trigger angle); 1 End of injection (table): closes at the table angle; 2 Start of injection
+  (table): opens at it. 1 and 2 work only fully sequential, with cam sync [help: Fueling#Injectors/Injectorsphase].
 - Squirt twice per cycle (`fireInjectorTwicePerCycle`, default 0): two injections per cylinder per cycle, for running
-  without cam sync [help: Fueling#Injectors/Injectorsphase]. No other batch/sequential selector exists in V3
-  [menu: Fueling/Injectors].
+  without cam sync [help: Fueling#Injectors/Injectorsphase]. No other batch/sequential selector [menu: Fueling/Injectors].
+  The Scope shows injection start, duration and end angle per cylinder [pdf: guide3 p56].
 - Injection angle (`injectionAngle`): 8 x 8, word, °, 0-1440, default 400; X `mapBins8B` MAP (TPS also offered),
   Y `rpmBins8B` [def: injectionAngle] [help: Fueling#Injectors/Injectionangle]. Degrees BTDC on compression;
   800 = 80, 0 = 720 (range doubled for a smooth wrap) [help: Fueling#Injectors/Injectionangle].
-- The Scope shows injection start, duration and end angle per cylinder [pdf: guide3 p56].
 
 ## 7. Secondary injectors (staged)
 
@@ -180,11 +178,10 @@ there is none [help: Fueling#Corrections].
 | Minimum inj. time | `secInjMinInjTime` | ms, divider 32, 0.5-4.0 | raw 32 = 1.0 ms |
 | Bank 1, Bank 2 | `secInjBank1`, `secInjBank2` | output, `injectorIdx` list | |
 
-[def: secInjType, secInjInjectorsSize, secInjNumInjectors, secInjMinMAP, secInjMinTPS, secInjMinRPM, secInjMinInjTime]
-[enum: secondInjectionType]
-- Secondaries fire on two outputs, simultaneously, twice per cycle; secondary PW is half of a once-per-cycle dose.
-  Same rail pressure as primaries assumed. Up to four high-impedance (> 12 Ohm) injectors per output
-  [help: Fueling#Secondaryinjectors].
+[def: secInjType, secInjInjectorsSize, secInjNumInjectors, secInjMinMAP, secInjMinTPS, secInjMinRPM]
+[def: secInjMinInjTime] [enum: secondInjectionType]
+- Secondaries fire on two outputs, together, twice per cycle (PW half of a once-per-cycle dose); same rail pressure
+  as primaries; up to four injectors > 12 Ohm per output [help: Fueling#Secondaryinjectors].
 - Staged inj. split (`stagedInjSplit`): 12 x 12, divider 2, 0-100 %; X `mapBins8` (TPS also offered), Y `rpmBins8`.
   0 % = all fuel from primaries, 100 % = all from secondaries; split is 0 % until MAP, TPS and RPM minimums are met
   [def: stagedInjSplit] [help: Fueling#Secondaryinjectors/Stagedinj_split].
@@ -207,22 +204,20 @@ a dose correction is trimmed back out [help: Fueling#Corrections]. "Modify" list
 | Charge temp. | `chargeTempTbl` | 8 x 12, /2 | 0 = IAT, 100 % = CLT | `mapBinsAirCharge` kPa or TPS; Y `rpmBins8` |
 | Custom corr. 1-3 | `customFuelCorrection`..`3` | 8 x 8, offset -100 | -75..+155 % | selectable X and Y |
 
-[def: baroCorrection, fuelIATCorr, egtFuelCorrection, fuelTempCorr, chargeTempTbl, customFuelCorrection]
-[help: Fueling#Corrections/Chargetemp_]
-- Barometric: active only with Enable baro correction; needs a configured baro sensor
-  [help: Fueling#General] [help: Fueling#Corrections/Barometriccorr_].
-- IAT user correction is extra: IAT is already in the air density model [help: Fueling#Corrections/IATusercorrection].
+[def: baroCorrection, fuelIATCorr, egtFuelCorrection, fuelTempCorr, chargeTempTbl, customFuelCorrection] [help: Fueling]
+- Barometric: only with Enable baro correction and a configured baro sensor [help: Fueling#General]
+  [help: Fueling#Corrections/Barometriccorr_]. IAT user correction is extra: IAT is already in the air density model
+  [help: Fueling#Corrections/IATusercorrection].
 - EGT correction ([menu: Fueling/Corrections/EGT correction]): Enable correction (`enableEGTCorrection`), Cylinder 1-8
   probe (`cyl1EGTProbe`..): EGT 1, EGT 2, CAN EGT 1..8 [enum: cylEGTProbe]. Per-cylinder dose correction
   [help: Fueling#Corrections/EGTcorrection].
-- Fuel temp. corr.: X is flex sensor fuel temperature [help: Fueling#Corrections/Fueltemp_corr_].
-- Custom corr. ([menu: Fueling/Corrections/General]): X and Y axis per table from `pwm2AxisType` (MAP, TPS, CLT, IAT,
+- Fuel temp. corr.: X is flex sensor fuel temperature [help: Fueling#Corrections/Fueltemp_corr_]. Custom corr. ([menu: Fueling/Corrections/General]): X and Y axis per table from `pwm2AxisType` (MAP, TPS, CLT, IAT,
   analog and CAN analog inputs, RPM, VSS, Baro, Boost, Ethanol content, EGT, TPS rate, rotary switches, Secondary inj.
   split, temperatures, pressures, Injectors DC, Idle target, timers...) [enum: pwm2AxisType]; default X 1 (TPS),
   Y 0 (MAP). Condition: 0 Disable, 99 Always active, 1-12 Fn 1-12 [enum: fuelCorrTrigger]; default 0 Disable
   [def: fuelCustomCorrXAxisType, fuelCustomCorrYAxisType, fuelCustomCorrTrigger].
-- Nitrous corr. modify (`customNitrousCorrectionModify`) is described in the help but not in this menu block
-  [help: Fueling#Corrections/General]; see [nitrous.md](nitrous.md).
+- Nitrous corr. modify (`customNitrousCorrectionModify`): in the help [help: Fueling#Corrections/General], but no
+  such symbol in the 3.061 definition (stale help); see [nitrous.md](nitrous.md).
 
 ## 9. Per-cylinder trims
 
@@ -251,9 +246,9 @@ a dose correction is trimmed back out [help: Fueling#Corrections]. "Modify" list
   Fuel temperature comes from the sensor's 1-5 ms pulse when the temperature input is set to the flex sensor
   [help: Fueling#Flexfuel]. Fuel composition must be 1 for the sensor value to feed the fuel model
   [help: Fueling#General].
-- Custom cal. (`flexFuelSensorCal`): 6 x 1, divider 2, ethanol % over `flexFuelSensorBins` 50-150 Hz; default 0, 20,
-  40, 60, 80, 100 % [def: flexFuelSensorCal, flexFuelSensorBins].
-- FF status: 0 Disabled, 1 OK, 2 Sensor error, 3 Connection error [enum: FFStatus] [help: Fueling#Flexfuel].
+- Custom cal. (`flexFuelSensorCal`): 6 x 1, /2, ethanol % over `flexFuelSensorBins` 50-150 Hz; default 0-100 % in
+  20 % steps [def: flexFuelSensorCal, flexFuelSensorBins]. FF status: 0 Disabled, 1 OK, 2 Sensor error,
+  3 Connection error [enum: FFStatus] [help: Fueling#Flexfuel].
 - Blending of VE, lambda, ignition, cranking, ASE and warm-up tables by ethanol: [functions.md](functions.md); blend
   tables default 100 % (table 1) at 0 % ethanol to 0 % (table 2) at 90 % [def: tblsVEBlend, flexFuelEthanolContentBins].
 
@@ -298,8 +293,7 @@ a dose correction is trimmed back out [help: Fueling#Corrections]. "Modify" list
 - Async table: 0 % = one current PW, -100 % = no extra pulse, 100 % = twice the PW
   [help: Fueling#Acceleration/Acc_async_enrich_]. Default -100 everywhere: async does nothing until edited.
 - Acc. enrichment correction channel = total of Enrichment correction and Acc. CLT correction
-  [help: Fueling#Acceleration].
-  How it scales the table value is not documented.
+  [help: Fueling#Acceleration]; how it scales the table value is not documented.
 
 ## 12. Fuel cut
 
@@ -314,11 +308,12 @@ a dose correction is trimmed back out [help: Fueling#Corrections]. "Modify" list
 [def: rpmLimit, fuelCutAbovePressure, fuelCutAbovePressureDelay]. MAP is absolute; boost is relative
 [pdf: migration p10].
 - Injectors off above RPM Limit, or when MAP stays above the pressure for the delay [help: Fueling#Fuelcut].
-- Help: use the rev limiter ([ignition.md](ignition.md)) for RPM control and set this RPM Limit lower than the rev
-  limiter value [help: Fueling#Fuelcut]. Read literally, the hard cut is then reached first; see contradictions in
-  the report, do not rely on this order without checking the log.
+- **The help files contradict each other on the order.** Fuel cut help: control RPM with the rev limiter
+  ([ignition.md](ignition.md)) and set RPM Limit lower than it [help: Fueling#Fuelcut]. Rev limiters help: RPM Limit
+  is the primary over-rev guard (full fuel cut), rev limiters go below it [help: Ignition#Revlimiters]. Only the
+  second order lets the limiter act first; check the log (Fuel cut source 2, Cut over RPM, [fuel-log-channels.md](fuel-log-channels.md) section 1).
 - Overrun fuel cut: [protection.md](protection.md). Start/stop, limiters, TC and others also cut fuel; the cause is in
-  Fuel cut source 1/2 (section 15).
+  Fuel cut source 1/2 ([fuel-log-channels.md](fuel-log-channels.md) section 1).
 
 ## 13. Fuel pump
 
@@ -329,78 +324,35 @@ a dose correction is trimmed back out [help: Fueling#Corrections]. "Modify" list
   [def: fuelPumpControlType].
 - After start activity (`fuelPumpASActivity`): s, divider 10, 0-10.0, default raw 2 = 0.2 s: run time at key-on;
   the pump restarts on RPM and stops when the engine stops [def: fuelPumpASActivity] [help: Outputs#Fuelpump].
-- Output, Invert output, Test pump (runs regardless of RPM) [help: Outputs#Fuelpump/Parameters]; pins:
-  [outputs.md](outputs.md).
+- Output, Invert output, Test pump (runs regardless of RPM) [help: Outputs#Fuelpump/Parameters]; [outputs.md](outputs.md).
 
 ## 14. How the pieces combine
 
-- Each % correction table is documented on its own as 0 % none, 100 % double (or the stated exception). Whether
-  V3 multiplies or adds active corrections is **not documented**. V2 multiplies (V2 differences). Test: log Injectors
-  PW at a steady point with one correction active, then two, and compare.
+- Whether V3 multiplies or adds active % corrections is **not documented** (V2 multiplies, V2 differences). Test:
+  log Injectors PW at a steady point with one correction active, then two, and compare.
 - Lambda-target corrections (warm-up lambda corr., custom corrections set to Lambda target) shift the target, which
   short term trim then holds [help: Fueling#Corrections] [help: Enginestart#Warmup/Lambdatargetcorr_1].
 - Lambda error mult.: the % by which the VE cell would have to change to reach the target; valid only in steady state
   without cuts or transients [help: Fueling#Fueling] [help: Fueling#Shorttermtrim/logGroup_Shortterm].
 - Injectors cal. time is "added to the Injectors PW value" [help: Fueling#Fueling]: whether logged Injectors PW
-  already includes dead time is ambiguous. Compare Injectors PW with Injectors cal. time at idle to settle it.
+  includes dead time is ambiguous; compare the two at idle.
 
-## 15. Log channels
-
-Shown = raw / divider + offset [logdef: Warmup] [logdef: BaroCorr].
-
-| Channel | Symbol | Scaling |
-| --- | --- | --- |
-| VE | `VE` | word /10 % |
-| Injectors PW, Secondary inj. PW (`scondarypulseWidth`, sic) | `pulseWidth` | word /62 ms |
-| Injectors cal. time | `InjOpeningTime` | /32 ms |
-| Injectors DC, Secondary inj. DC | `injDC`, `secondaryInjDC` | /2 %; keep under 90 % [help: Fueling#Fueling] |
-| Lambda target, Lambda target from table | `lambdaTarget`, `lambdaTargetFromTable` | /1600 λ; /100 λ |
-| Lambda error mult. | `lambdaErrorMult` | sbyte /2 %, offset 1 |
-| Charge temp | `chargeTemp` | °C |
-| Effective fuel pressure, Fuel pressure error (`fuellPressureError`, sic) | `effectiveFuelPressure` | kPa g; kPa, negative = low |
-| Fuel pressure correction | `fprCorrection` | offset -100, 0 = none |
-| BARO Correction, IAT user correction, Fuel Temp Correction, Fuel custom correction 1-3 | `BaroCorr` ... | offset -100 |
-| Ethanol correction, Ethanol content | `ethanolCorrection`, `flexFuelEthanolContent` | %; /2 % |
-| Injector 1-8 trim | `inj1Trim`.. | % (gauge 50-150; 100 = none [assumed]) |
-| Acc. enrichment %, Acc. enrichment correction, Acc. enrich. async PW | `accEnrich`, `accEnrichCorr`, `asyncAccPW` | %; %; /62 ms |
-| TPS Rate, MAP rate | `TPSRate`, `mapSensorRate` | %/s; kPa/s |
-| FF Blend VE, VE table index | `ffBlendVE`, `veTableIdx` | /2 %, 100 = table 1; Table 1/Table 2 |
-| Fuel Cut, Fuel cut percent | `fuelCut`, `fcProbability` | yes/no; % |
-| Fuel cut source 1, 2 | `injCutSrc`, `injCutSrc2` | lists below |
-| Estimated airflow, Fuel usage, Fuel used | `airFlow`, `fuelUsage`, `fuelUsed` | /10 g/s; /100 l/h; /100 l |
-| Fuel pump state, Fuel pump DC | `fpumpOutput`, `fuelPumpDC` | state; % |
-
-[logdef: VE, pulseWidth, InjOpeningTime, injDC, lambdaTarget, lambdaErrorMult, effectiveFuelPressure]
-[logdef: fprCorrection, inj1Trim, accEnrich, asyncAccPW, mapSensorRate, ffBlendVE, fcProbability, airFlow, fuelUsage]
-Fuel cut source 1: None, TC, Idle, LC, Rev limiter, Flat shift, Pit limiter, ALS, Rolling start, Gear shift,
-Overboost, Oil press. cut, Stuck throttle, Start / stop, Overrun, Overpressure (0-15); source 2: None, Per inj. cut,
-Cycling idle, Cut over RPM (0, 1, 2, 4) [enum: injCutSrc, injCutSrc2]. Overpressure and Cut over RPM likely
-correspond to section 12 [assumed]. Flags F.ASE, F.Warmup, F.IAT user corr., F.EGT, F.BARO, F.FPR, F.Fuel temp.,
-F.Accelerate, F.Decelerate, F.Fuel cut, F.Custom correction 1-3 and others show which corrections act
-[logdef: fuelCorrASE, fuelCorrAcc, fuelCorrDecc, fuelCorrFPR].
-
-## 16. Base maps as observations
-
-R32 BUB 3.2 VR6, firmware 3.057 [maps: AUDIA3_R32_BUB_FW_3_057_V1]: 3200 cc, 350 cc/min, MAP referenced, base
-300 kPa, ethanol 0 %, Speed density; End of injection (table) at 310° everywhere; VE 41.8-114.4 %, MAP axis
-20-105 kPa; lambda 0.98 at light load to 0.87 at 110 kPa; dead time 3.25 ms at 6 V to 0.59 ms at 17 V, identical
-in all four pressure rows; Fuel cut above pressure 120 kPa, RPM Limit
-6600; TPS-based acc. enrichment, threshold 50 %/s, decay 80 %/cycle, +30 % at 700 %/s, -40 % at -400 %/s; async on
-with -80 % (one fifth of a PW) at high rates; charge temp, baro, IAT, CLT tables all 0. The two other V3 web base
-maps are encrypted and unreadable.
+Moved to [fuel-log-channels.md](fuel-log-channels.md): Log channels; Base maps as observations.
 
 ## V2 and Classic differences
 
 - **Correction convention**: V2 and Classic tables use 100 % = no correction (baro, IAT, EGT, fuel temp., custom,
   trims 0-200 %, warm-up, ASE); V3 uses 0 % [pdf: migration p8] [def2: baroCorrection, fuelIATCorr, fuelTrim1].
-  Imported V2 values read as +100 % in V3 if not converted.
+  V2 Fuel temp. corr. is `flexFuelTempCorr` (50-150 %, default 100) [def2: flexFuelTempCorr].
 - V2 fuel equation [help2: Fuelling_General.html]: PW = INJ_CONST x VE x MAP x AirDensity x Corrections /
   LambdaTrgt + AccEnrich + InjOpeningTime (Alpha-N: VE(tps,rpm), no MAP term; MAP multiplication: VE(tps,rpm) x MAP).
   INJ_CONST = open time for stoichiometric mixture at MAP 100 kPa, IAT 21 °C, VE 100 %. Corrections = Baro x Warmup x
   ASE x EGO x KS x NITROUS x IAT. Classic's basic-strategy formulas have no "/ LambdaTrgt" term
   [help1: Fuelling_General.html].
 - Classic Fueling strategy (`fuelStrategy`): 0 Basic (AFR), 1 Basic (Lambda), 2 Advanced (Lambda) [enum1: fuelStrategy];
-  target table AFR/Lambda #1/#2 (`afrTable`, 16 x 20, /10) instead of 8 x 10 Lambda trgt. [def1: afrTable].
+  target table AFR/Lambda #1/#2 (`afrTable`, 16 x 20, /10) instead of 8 x 10 Lambda trgt. [def1: afrTable]. With a
+  Lambda strategy the base maps store lambda x 100 in it (S2000, Advanced (Lambda): 90 shown by divider 10 as 9.0,
+  meaning 0.90 λ) [maps: Honda S2000 F20C].
 - V2/Classic have no Fuel pressure regualtor, Base pressure, Fuel composition or Ethanol content; DFPR corr. is a user
   table, 8 x 1, 100 = none [def2: fprDeltaCorrection]; ethanol enters as Ethanol fuel scale factor
   (`ethanolScaleFactor`, /100, 100-200 %) in the Flex Fuel menu [def2: ethanolScaleFactor] [def1: ethanolScaleFactor].
@@ -436,8 +388,10 @@ maps are encrypted and unreadable.
 - Injectors cal. pressure rows identical while effective pressure varies (Baro referenced): dead time ignores it.
 - Injection angle control 1 or 2 without cam sync; Aux 1/2 used as injectors (no flyback) (section 6).
 - Acc. enrichment type 0, or async on with the table still -100 % (section 11).
-- `fuelCutAbovePressure` at default 400 kPa on a 2-bar setup gives no overboost fuel cut; on an NA engine 120 kPa
-  as in the R32 map is a deliberate guard (section 12).
-- Injectors DC or Secondary inj. DC above 90 % (section 15).
+- `fuelCutAbovePressure` left at the default 400 kPa (absolute) where boost never gets near it: no overpressure cut;
+  the NA R32 map uses 120 kPa (section 12, [fuel-log-channels.md](fuel-log-channels.md) section 2).
+- RPM Limit set below the rev limiters: the full fuel cut (Cut over RPM) acts before the limiter (section 12).
+- Acc. async. enrich. cells left at 0 % believing 0 = off: each event adds a full extra pulse (sections 2, 11).
+- Injectors DC or Secondary inj. DC above 90 % ([fuel-log-channels.md](fuel-log-channels.md) section 1).
 - Staged split above 0 % expected but Minimum MAP/TPS/RPM not met: split logs 0 % (section 7).
 - Per-cylinder trims at the ±50 % limit (section 9): injector or wiring fault rather than tuning.

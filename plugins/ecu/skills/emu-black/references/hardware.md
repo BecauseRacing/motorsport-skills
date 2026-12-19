@@ -15,7 +15,7 @@ Contents (read only the section you need):
 - 9. Installation and wiring rules
 - 10. What needs external hardware
 - 11. Board revisions
-- 12. V2 and Classic differences (V2 firmware on the same box, then EMU Classic hardware)
+- 12. V2 and Classic differences
 - 13. Conflicts between the sources
 - Flaws to look for
 
@@ -76,7 +76,7 @@ a logged voltage moves in 19.6 mV steps (V3 log, `analogIn1`). [pdf: manual-blac
 - The Black manual says to connect all grounds to a common grounding point to prevent ground loops. The Classic manual adds: device ground and power ground
   to one point on the block or head, led through separate wires, active-coil power grounds in wire 1.5 to 2 mm in diameter. [pdf: manual-black p6; manual-classic p31]
 - Sensor supply: +5 V on B26 and B34 (one 500 mA source) with sensor grounds B29, B38, B39. Hall and optical sensors need +5 V or +12 V depending on the
-  sensor; the VR sensor needs none. [pdf: comparison p1; help: Sensorsandinputs#Digitalinputs]
+  sensor; the VR sensor needs none. [pdf: comparison p1; help: Sensorsandinputs#Digitalinputs/Primarytrigger]
 - Log channel `Battery voltage` (V3: `Batt`, word, raw / 37 gives volts); gauge range 8 to 20 V, alarm below 8 V. [logdef: Batt]
 - Logged `ECU Temperature` (`emuTemp`, signed byte, degrees C, -40 to 120). [logdef: emuTemp]
 
@@ -90,8 +90,8 @@ Injector pulse width resolution: log channel `Injectors PW` is a word at 62 coun
 - Six outputs for passive coils ("Coils without amplifier", the default) or active coils ("Coils with built in amplifier"). The V3 list also has "CDI pulse, spark at
   falling" and "CDI pulse, spark at rising". Spark distribution: "Coils", "Distributor", "Dual distributor". Mode: "Sequential", "Wasted spark", "Wasted spark only
   during cranking". [enum: coilsType, sparkDistribution, ignOutputsMode; def: coilsType, ignOutputsMode]
-- Ratings: pinout footer "maximum current 7A (15A peak)"; booklet "6 outputs 15A"; V3 texts "15A". The 12 smart coils in the specification are six outputs
-  driving two coils each in wasted spark. [pdf: pinout-black p2; booklet p4; manual-black p3]
+- Ratings: pinout footer "maximum current 7A (15A peak)"; booklet "6 outputs 15A"; V3 texts "15A". The 12 smart coils in the specification are probably six outputs
+  driving two coils each in wasted spark [assumed; the catalogue says "(wasted spark)", the manual does not]. [pdf: pinout-black p2; booklet p4; manual-black p3; catalogue p12]
 - With passive coils the enclosure is the heat sink (Classic wording, same output design family). [pdf: manual-classic p32]
 - Ignition outputs not used for coils can drive Fuel pump, Coolant fan, Check engine lamp (V2.121). Low side with several amps for passive-coil setting; with active-coil setting
   a high side +9 V output at 80 mA maximum. [pdf: changelog2 p9]
@@ -100,7 +100,7 @@ Injector pulse width resolution: log channel `Injectors PW` is a word at 62 coun
 - Wiring order: in V3 the ignition output wiring does not have to follow firing order (cylinder to output is assigned in software); in V2 it had to match. [pdf: guide3 p87]
 
 **AUX outputs.** Six protected low-side outputs, 5 A. AUX3, AUX4, AUX5 and AUX6 have built-in flyback diodes (the idle help picks AUX3 to AUX6 for PWM solenoids for that reason; the
-wiring example puts the two VVT solenoids on AUX5 and AUX6); AUX4 also has a built-in pull-up to +12 V (tacho). [pdf: pinout-black p2; help: Idle#Actuator, Outputs#Tachooutput]
+wiring example puts the two VVT solenoids on AUX5 and AUX6); AUX4 also has a built-in pull-up to +12 V (tacho). [pdf: pinout-black p2; help: Idle#Airflow/Actuator, Outputs#Tachooutput]
 
 **H-bridges.** Two full bridges: G2/G10 (bridge 1) and G3/G11 (bridge 2). Each of the four pins also appears as a single output in every AUX list ("HBRIDGE1 A (6A, G2)").
 Modes in the log: bridge 1 "Outputs" or "DBW"; bridge 2 "Outputs", "EWG" or "MQB signal on output A". Per the help, an electronic wastegate motor goes on bridge 2 and must not draw more than 8 A,
@@ -114,17 +114,17 @@ sheet lists them for EMU PRO only). Outputs are listed as "protected" without th
 
 ## 4. Inputs: analog, switches, trigger and speed, flex fuel, EGT, knock
 
-**Analog inputs.** Measure 0 to 5 V, survive up to 20 V per the help. Six general inputs (B31, B4, B17, B30, B35, B37) plus CLT, TPS, IAT. [pdf: manual-black p4; help: Sensorsandinputs#Analog inputs]
+**Analog inputs.** Measure 0 to 5 V, survive up to 20 V per the help. Six general inputs (B31, B4, B17, B30, B35, B37) plus CLT, TPS, IAT. [pdf: manual-black p4; help: Sensorsandinputs#Analoginputs]
 - Pull option per general input (`an1Pullup` to `an6Pullup`, Sensors and inputs / Analog inputs, "Ain n Pullup / Pulldown"): "1M Pulldown" (default, keeps an open input at 0 V), "4K7 Pulldown",
   "4K7 Pullup". Use 1M for voltage sensors, 4K7 pull-up for NTC and switches to ground. Digital filter per input: "500Hz (no filter)", "50Hz", "25Hz", "10Hz", "5Hz", "2Hz", "1Hz"; no filter on TPS, PPS and
-  gear sensors. [enum: analogInputPuPd, digitalFilter; def: an1Pullup, an1DigitalFilter; help: Sensorsandinputs#Analog inputs]
-- CLT and IAT have a fixed built-in 2.2 kOhm pull-up to +5 V, each can be disabled (`cltPullup`, `iatPullup`, default on) to share the sensor with another ECU or fit an external resistor.
-  [help: Sensorsandinputs#Analog inputs; def: cltPullup]
-- Analog 4 (B30) is logged at 250 Hz, the others at 100 Hz. [help: Sensorsandinputs#Analog inputs]
+  gear sensors. [enum: analogInputPuPd, digitalFilter; def: an1Pullup, an1DigitalFilter; help: Sensorsandinputs#Analoginputs]
+- CLT and IAT have a built-in 2.2 kOhm pull-up (the Classic manual says to +5 V), each can be disabled (`cltPullup`, `iatPullup`, default on) to share the sensor with another ECU or fit an external resistor.
+  [help: Sensorsandinputs#Analoginputs; def: cltPullup, iatPullup; pdf: manual-classic p33]
+- Analog 4 (B30) is logged at 250 Hz, the others at 100 Hz. [help: Sensorsandinputs#Analoginputs]
 
 **Switch inputs.** Three built-in inputs (B10, B23, B36), active to ground. Hardware revision P and later: each input is independent and tolerates positive voltage; older units tolerate only sensor ground, other
 voltages disturb the neighbouring inputs. Further switch sources: user switches on analog or CAM and VSS inputs, MUX switch (3 switches on one analog input, resistor network in [pinouts.md](pinouts.md) section 8),
-CAN, Bluetooth and latching switches, and "Rx switch" on the RS232 receive pin (active high). [help: Sensorsandinputs#Switches; enum: switches]
+CAN, Bluetooth and latching switches, and "Rx switch" on the RS232 receive pin (active high). [help: Sensorsandinputs#Switches, Sensorsandinputs#Switches/Built_inswitches; enum: switches]
 
 **Trigger and speed inputs** (primary B8, CAM 1 B21, CAM 2 B7, VSS B20). Each: sensor type "VR Sensor" or "Hall / Optical sensor" (CAM 1 and CAM 2 add "VR Sensor sensitivity table"), a pull option from `pupdList`
 ("None", "Pullup 4K7", "Pullup 1K", "Pullup 820 Ohm", "Pulldown 4K7", "Pulldown 1K", "Pulldown 820 Ohm"), and an input filter "None", "Low", "Medium", "High". Defaults: primary and CAM 1 "Pulldown 4K7", CAM 2 and VSS
@@ -141,8 +141,8 @@ carries fuel temperature. [help: Sensorsandinputs#Switches/Userswitches; Fueling
 on this. [pdf: manual-black p4; manual-classic p49; logdef: Egt1]
 
 **Knock inputs** (B3, B16). Two inputs; booklet: resonant frequency range 1 to 20 kHz, third-order anti-alias filter, sampling driven by the ignition event. The V3 definition offers a band-pass frequency in 64 steps from 1.22 kHz
-to 19.98 kHz (`knockFrequency`, default 0), a gain list in 64 steps from 2.00 down to 0.111 (`knockSensorGain`), and an integrator in 32 steps from 40 to 600 uSec (`knockIntegrator`, default index 16 = "160 uSec"). Shielded cable
-with the shield grounded at one end (Classic manual). Cylinder to input assignment and noise tables: [knock.md](knock.md). [pdf: booklet p5; manual-classic p101; enum: knockFrequency, knockIntegrator, knockSensorGain]
+to 19.98 kHz (`knockFrequency`, default 0), a gain list in 64 steps from 2.00 down to 0.111 (list `knockSensorGain`, used by `knockSensorGainCyl1` and following, default index 29), and an integrator in 32 steps from 40 to 600 uSec (`knockIntegrator`, default index 16 = "160 uSec"). Shielded cable
+with the shield grounded at one end (Classic manual). Cylinder to input assignment and noise tables: [knock.md](knock.md). [pdf: booklet p5; manual-classic p101; enum: knockFrequency, knockIntegrator, knockSensorGain; def: knockSensorGainCyl1]
 
 ## 5. Built-in MAP sensor and BARO
 
@@ -158,17 +158,17 @@ with the shield grounded at one end (Classic manual). Cylinder to input assignme
 
 - Built-in controller for Bosch LSU 4.2 and LSU 4.9; `Sensor type` list: "Narrow band" (default), "Wide band (LSU 4.2)", "Wide band (LSU 4.9)", "External controller", "ECUMASTER LAMBDA to CAN (id 0x664)", "ECUMASTER LAMBDA to CAN (id 0x644)", "Haltech Lambda controller (id 0x2B1)",
   "User defined CAN". Pins: B6 Vs, B19 Ip, B22 Rcal, B33 VGND, G19 heater, sensor +12 V through a 3 A fuse (drawings in [pinouts.md](pinouts.md) section 6). [enum: oxygenSensorType; def: oxygenSensorType]
-- There is no Rcal setting in V3 (pin B22 goes to the sensor's trim resistor; how the controller reads it is not documented). Classic asks for the value by hand (section 12).
-  [def: wboRcal absent in V3; pdf: pinout-black p2]
+- There is no Rcal setting in V3: no symbol with "Rcal" exists in `version3_061.xml` (pin B22 goes to the sensor's trim resistor; how the controller reads it is not documented). Classic asks for the value by hand (section 12).
+  [pdf: pinout-black p2; manual-classic p43]
 - LSU 4.9 on a main board older than revision "O": install 150 kOhm between WBO Vs (B6) and +5 V (B26). Revision "O" has it on the PCB. Revision shown in the client under Help / About. V2.150 already asked for the resistor
-  ("strongly recommend"). [pdf: manual-black p8; changelog2 p5; help: Sensorsandinputs#Oxygen sensor]
+  ("strongly recommend"). [pdf: manual-black p8; changelog2 p5; help: Sensorsandinputs#OxygenSensor]
 - Tools / Calibrate WBO circuit: sensor plug disconnected, runs automatically, improves accuracy near lambda 1, recommended for boards older than "O"; the value is stored in the Logbook ("WBO cal"), independent of project and firmware; channel
   "WBO is calibrating". [help: GeneralHelp#calibrate_wbo_circuit; pdf: guide3 p45, p70; logdef: wboCalibration]
 - Heater modes `Heater mode` (LSU only): "Conservative heat up" (default), "Fast heat up", "Always active (may short sensor life)". [enum: wboHeaterModer; def: wboHeaterMode]
 - Sensor temperature channel is estimated from the Nernst cell resistance; shown values start near 620 C, 0 means not hot enough or fault. Other channels: `WBO IP ADC`, `WBO RI`, `WBO VS`, `WBO IP Meas.` (mA, divider 1024),
   `WBO Heater DC`. LSU limits quoted by the help: 930 C continuous, 1030 C short term; mount at least 10 degrees off horizontal, preferably vertical, close to the engine, never in a pocket with condensate; LC and ALS shorten sensor life.
-  [help: Sensorsandinputs#Oxygen sensor; logdef: wboTemperature, wboIPMeas, wboRI]
-- Second lambda (log only, external controller): "Lambda 2 enable", analog or CAN input. Lambda strategy: [lambda.md](lambda.md).
+  [help: Sensorsandinputs#OxygenSensor; logdef: wboTemperature, wboIPMeas, wboRI]
+- Second lambda (external controller, shown as `Lambda 2`): "Lambda 2 enable" with "Disable", "Analog input", the two "ECUMASTER LAMBDA to CAN" ids, "Haltech Lambda controller (id 0x2B1)", "User defined CAN". [enum: lambda2Source; def: wbo2Enable; help: MiscElements] Lambda strategy: [lambda.md](lambda.md).
 
 ## 7. DBW throttle and stepper hardware
 
@@ -178,7 +178,7 @@ with the shield grounded at one end (Classic manual). Cylinder to input assignme
 - Sensors: V3 puts the throttle position sensor on the TPS input (B18, reassignable) and the pedal on analog inputs; V2 did the opposite. Both sensors of each pair should be connected. The booklet describes two processors that check each other
   and a stuck-throttle strategy; auto calibration lives in Tools / DBW calibration tool. [help: DBW#DBW; pdf: migration p7; booklet p10]
 - Stepper idle valve: types "Stepper" (bipolar) and "Unipolar stepper"; for unipolar motors the common wire goes to +12 V (V2.098 fix). Step rate "Frequency" 8 to 500 Hz (default 20), "Stepper steps range" 1 to 500 (default 100), "Keep stepper powered above MAP" for boost.
-  Which output pair drives the stepper is not documented for V3 (section 3 of [pinouts.md](pinouts.md)). [enum: idleValveType; help: Idle#Actuator; def: idleFrequency, idleStepperNumSteps; pdf: changelog2 p14]
+  Which output pair drives the stepper is not documented for V3 (section 4 of [pinouts.md](pinouts.md)). [enum: idleValveType; help: Idle#Airflow/Actuator; def: idleFrequency, idleStepperNumSteps; pdf: changelog2 p14]
 
 ## 8. CAN, serial, USB, firmware update, logging
 
@@ -224,16 +224,16 @@ Wiring [pdf: manual-black p6-7; wiring-black p1; help: Sensorsandinputs#Digitali
 ## 11. Board revisions
 
 - Main board revision is read in the client under Help / About. Revision "O": LSU 4.9 resistor on the PCB; WBO calibration matters less. Revision "P" or later: independent switch inputs that tolerate positive voltage.
-  The help adds that devices "with a USB-C or Micro USB port" and revision "O" need no resistor. [pdf: manual-black p8; help: Sensorsandinputs#Oxygen sensor, Switches]
+  The help adds that devices "with a USB-C or Micro USB port" and revision "O" need no resistor. [pdf: manual-black p8; help: Sensorsandinputs#OxygenSensor, Sensorsandinputs#Switches/Built_inswitches]
 - The manual's document history: 1.1 updated connector specification; 1.3 LSU 4.9 information for boards below "O"; 1.4 ECU ground in the minimal configuration. [pdf: manual-black p14]
 
 ## 12. V2 and Classic differences
 
 **EMU Black V2 firmware (same hardware).**
-- CAN default 1 Mbps and the 120 Ohm terminator exist and default on, like V3. [def2: canBusSpeed, canBusTerminator]
+- CAN speed default is "1 Mbps" (V3: "500 Kbps"); the 120 Ohm terminator setting exists and defaults on, as in V3. [def2: canBusSpeed, canBusTerminator]
 - No V2 help page mentions "Calibrate WBO circuit" (searched Help/EN); V3 has it. The 150 kOhm LSU 4.9 resistor advice dates from V2.150. [pdf: changelog2 p5]
 - V2 ignition wiring must match firing order; V3 does not. V2 offers ignition output pairs and "Switch #1 (B10)" texts in the input lists ([pinouts.md](pinouts.md) section 10). [pdf: guide3 p87; enum2: ignitionOutputs]
-- V2 DBW: pedal on the TPS input, throttle sensor on analog 1 to 6. [help: DBW#DBW]
+- V2 DBW: pedal on the TPS input, throttle sensor on analog 1 to 6 (as the V3 help describes V2; the V2 help was not opened). [help: DBW#DBW]
 - The V2 hardware manual 1.4 describes firmware 2.169 or later. [pdf: manual-black p1]
 
 **EMU Classic hardware (older box, firmware 1.xxx, `.emu`).**
@@ -275,7 +275,7 @@ CAN module port analog channels EXT ANALOG #1 to #4 sit on the module; the Class
 - Baro: Black has none per the help, Classic has one per manual and comparison; V3 offers "Use internal MAP as BARO". [help: Sensorsandinputs#MAPBARO; pdf: manual-classic p9]
 - Classic H-bridge: manual 1 A "AUX / Stepper" outputs, comparison 2 H-bridges 0.8 A, catalogue "2 x H-Bridges". [pdf: manual-classic p9; comparison p1; catalogue p14]
 - Classic Rcal range: manual 30 to 300 ohm; definition min 30 with divider 2 gives 15 ohm lower bound. [pdf: manual-classic p43; def1: wboRcal]
-- Black USB connector: USB-C (manual, drawing) versus Micro USB (comparison). [pdf: manual-black p7; comparison p1]
+- Black USB connector: USB-C (manual, and the socket in the drawing) versus Micro USB (comparison). [pdf: manual-black p7; spec-black p1; comparison p1]
 
 ## Flaws to look for
 
@@ -286,6 +286,6 @@ CAN module port analog channels EXT ANALOG #1 to #4 sit on the module; the Class
 - A switch to ground on an analog input left on "1M Pulldown": the input never leaves 0 V.
 - Hall sensor with `primTrigPullup` still "Pulldown 4K7" (the default) or a VR sensor with a pull-up chosen.
 - CAN speed left at 500 Kbps in a V3 project while the dash or logger expects 1 Mbps; `CANBUS State` shows "BUS ERROR".
-- A bridge motor above 6.5 A on H-bridge 1 or 2 (S54 ITB, large EWG): needs the DUAL H-BRIDGE CAN module.
-- A coil on AUX or a solenoid on AUX1, 2, 7 or 8 expecting flyback protection: only AUX 3 to 6 have it.
+- A bridge motor above 6.5 A on H-bridge 1 or 2: the pinout limit is 6.5 A, the EWG help says 8 A; for the S54 ITB the help requires the DUAL H-BRIDGE CAN module.
+- A PWM solenoid on AUX 1, AUX 2 or an injector pin expecting flyback protection: the pinout lists the built-in diode for AUX 3 to 6 only.
 - Log `Battery voltage` under 8 V (gauge alarm) or `ECU Temperature` near 120: supply or heat problem.

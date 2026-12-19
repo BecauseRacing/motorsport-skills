@@ -10,8 +10,7 @@ Contents (read only the section you need):
 - Flaws to look for
 
 Part 1 ([log-channels.md](log-channels.md)) explains the line format and holds the groups ALS to Outputs plus the help
-notes.
-File structure and logs: [logging.md](logging.md).
+notes ([log-channels-notes.md](log-channels-notes.md)). File structure and logs: [logging.md](logging.md).
 
 ## 1. Channel tables, groups Overrun to WBO
 
@@ -100,7 +99,7 @@ clutchPedal | Clutch pedal switch |  | /1 | ubyte:1 | enum yesNo | 2
 cam2signalLevel | CAM2 input level |  | /1 | ubyte:1 | enum signalLevel | -
 cam1SignalLevel | CAM1 input level |  | /1 | ubyte:1 | enum signalLevel | -
 btSwitch{8,7,6,5,4,3,2,1} | BT switch {8..1} |  | /1 | ubyte:1 |  | -
-rotarySwitchBT{2,1,4,3} | Rotary switch BT {2..3} |  | /1 | ubyte:4 |  | -
+rotarySwitchBT{2,1,4,3} | Rotary switch BT {2,1,4,3} |  | /1 | ubyte:4 |  | -
 rxSwitch | Rx switch (active high) |  | /1 | ubyte:1 | enum yesNo | -
 ### Switches CAN (20) [help: MiscElements#log_SwitchesCAN]
 canSwitch{1..20} | CAN Switch {1..20} |  | /1 | ubyte:1 | enum onOff | ~2
@@ -193,14 +192,19 @@ wboLambda2 | Lambda 2 | λ | /1024 | word |  | -
 
 ## 2. State texts of all paramlists (enums)
 
-58 `<paramlist>` elements of `version3_061.xml` [logdef: tblSet]. Format `value=text`, texts exactly as
-in the file
-(case and typos kept). In square brackets the channels that use the list. `(bitfield=1)` marks lists with that
-attribute;
-what it changes is not documented. For lists such as `checkEngine`, `injCutSrc`, `sparkCutSrc` the numbers are
-consecutive indexes, so they read as codes, not as bit masks, in the V3 file [assumed]. The V3 guide prints the same
-check engine texts without DSG (13), as the enum does [pdf: guide3 p18; enum: checkEngine]. Engine protection codes
-`NONE, CLT, EGT, FPRD, OILTL, OILTH, OVEB, STT, OILP` are in the guide too [pdf: guide3 p18; enum: engineProtection].
+58 `<paramlist>` elements of `version3_061.xml` [logdef: tblSet]. Format `value=text`, texts exactly as in the file
+(case and typos kept). In square brackets the channels that use the list.
+
+**Bit sets.** A list marked `(bitfield=1)` is a bit set, not a code: 0 = none, option N = bit 2^(N-1), and several bits
+can be set at once (Fuel cut source 1 = 8200 is Rev limiter 8 plus Overrun 8192). The V3 help prints the masks for
+14 of the 15 lists: `checkEngine`, `engineProtection`, `injCutSrc`, `injCutSrc2`, `sparkCutSrc`, `ignError`,
+`injOutputs`, `auxOutputs`, `knockCylindersBits`, `dbwOverride`, `dbwHWState`, `paddleShiftStates`,
+`paddleHoldSwitches`, `activeTimers` [help: Functions#Fn1]. Not printed: `muxSwitch`, which no channel uses. Each
+list's masks follow from its own numbers (`injCutSrc2` has no option 3, so Cut over RPM, option 4, is 8). The help
+also prints masks the 3_061 lists lack: `checkEngine` DSG 4096, `ignError` CAM SYNC ERROR 4 and CAM SYNC ERROR,
+TOOTH OUT OF RANGE 8 [help: Functions#Fn1; enum: checkEngine, ignError]. Lists without the attribute are codes. The
+V3 guide prints the check engine texts without DSG, as the enum does, and the engine protection codes
+[pdf: guide3 p18; enum: checkEngine, engineProtection].
 
 - `tblSet` [alsTablesSet]: 0=1, 1=2
 - `edlBTState` [edlBTState]: 0=Not connected, 1=Initialisation, 2=Working, 3=Error
@@ -243,7 +247,8 @@ check engine texts without DSG (13), as the enum does [pdf: guide3 p18; enum: ch
 - `overrunStatus` [overrunStatus]: 0=Disabled, 1=Inactive - conditions not met, 2=Enter ignition ramp, 3=Active,
   4=Exit ignition ramp, 5=Blocked by idle, 6=Blocked by ALS, 7=Blocked by blip, 8=Blocked by CC, 9=Blocked by rev
   match, 10=Blocked by DBW CAN control, 11=Disabled by switch
-- `knockActionStauts` [knockActionsStatus]: 0=Disabled, 1=Inactive - conditions not met, 2=Inactive - no knock, 3=Active
+- `knockActionStauts` [knockActionsStatus]: 0=Disabled, 1=Inactive - conditions not met, 2=Inactive - no knock,
+  3=Active
 - `tableIdx` [overrunIdx, veTableIdx, cam1Idx +1]: 0=Table 1, 1=Table 2
 - `activeRevLimiter` [activeRevLimiter]: 0=None, 1=Limiter 1, 2=Limiter 2, 3=RPM fuel cut, 4=Launch control, 5=Rolling
   start
@@ -306,17 +311,17 @@ Counts [logdef: flags1; logdef2: flags1; logdef1: flags1]:
 | presets | 16 | 12 | 8 |
 | `<logGroups>` | 57 | none | none |
 | plain frame size, bytes (`percent7` = 1) | 680 | 432 | 256 |
-| rate | 25 to 250 Hz per channel | 25 Hz, all channels [pdf: migration p5] | not documented |
+| rate | 25 Hz to 200 Hz (guide, help) or 250 Hz (migration guide, `logFreqMult`) per channel; sources contradict [pdf: guide3 p47, migration p5] | 25 Hz, all channels [pdf: migration p5] | not documented |
 
 - Same symbol name in V3 and V2: 282; in V3 and Classic: 148; in V2 and Classic: 190. In V3 and not in V2: 282 (marked
-  `-`
-  or `1` in the `V2 C` column of the tables). In V3 and not in Classic: 416. A same name does not mean same scaling
-  (below).
+  `-` or `1` in the `V2 C` column of the tables). In V3 and not in Classic: 416. A same name does not mean same
+  scaling (below).
 - **Renamed (same display name, other symbol)**: V2 and Classic `etcDC`, `etcTarget`, `etcDeltaError` are V3
-  `dbwOutputDC`,
-  `dbwTarget`, `dbwDeltaError`; V2 `ffTemp`, `ffTempFuelCorr` are V3 `fuelTemperature`, `fuelTempCorr`; V2
-  `wbo2Lambda` is V3
-  `wboLambda2`; Classic `gearBoxOilTemperature` is `gearBoxOilTemp` in V2 and V3.
+  `dbwOutputDC`, `dbwTarget`, `dbwDeltaError`; V2 `ffTemp`, `ffTempFuelCorr` are V3 `fuelTemperature`, `fuelTempCorr`;
+  V2 `wbo2Lambda` is V3 `wboLambda2`; Classic `gearBoxOilTemperature` is `gearBoxOilTemp` in V2 and V3. Scaling
+  changed with the rename: `etcDC` ubyte /2 to `dbwOutputDC` sbyte /1, `etcTarget` ubyte /2 to word /10,
+  `etcDeltaError` sbyte /4 to sword /10, `wbo2Lambda` ubyte /128 to word /1024, `fuelTempCorr` gains offset -100
+  [logdef2: etcDC, etcTarget, etcDeltaError; logdef: dbwOutputDC, dbwTarget, dbwDeltaError].
 - **In V2 2_175, absent from V3** (102 minus 6 renamed): `knockValue`, `tcActive`, `idleDC`, `idleAngleCorr`,
   `accEnrichPW`, `egoCorrection`, `knockFuelEnrich`, `knockIgnRetard`, `iatIgnTrim`, `cltIgnTrim`, `vssFreq`,
   `boostCorrection`, `boostTableSet`, `nitrousFuelScale`, `flatShiftCutFuel`, `accIgnCorr`, `etcPos`, `etcError`,
@@ -340,78 +345,70 @@ Counts [logdef: flags1; logdef2: flags1; logdef1: flags1]:
   `alsActive`, `dbwPotError`, `canBUSSwitech`, `RPM2nd`, `deltaFPR`, `muxSwitch`, `boostDCErrCor`, `knockBits`,
   `ralActive`, `canSwitch`, `miscOutputs`, `miscFlags`, `decEnrich`, `decEnrichPW`, `ignCorrections`,
   `fuelCorrections`, `mswitchState`, `ffFuelScale`, `gcActive`, `btSwitches`, `edlVersion`, `reserved2`, `reserved3`,
-  `reserved4`.
-  Of these, absent also from V2: `debugUnused`, `ignDTH`, `ignDTL`, `mainLoopSpeed`, `wboIPNorm`, `afrTarget`,
-  `profiler`, `RPM2nd`, `muxSwitch`, `canSwitch`, `miscOutputs`, `miscFlags`, `ignCorrections`, `fuelCorrections`,
-  `btSwitches`, `edlVersion`, `reserved2`.
+  `reserved4`. Of these, absent also from V2: `debugUnused`, `ignDTH`, `ignDTL`, `mainLoopSpeed`, `wboIPNorm`,
+  `afrTarget`, `profiler`, `RPM2nd`, `muxSwitch`, `canSwitch`, `miscOutputs`, `miscFlags`, `ignCorrections`,
+  `fuelCorrections`, `btSwitches`, `edlVersion`, `reserved2`.
 - **Flags**: V3 logs each correction or switch as its own 1-bit channel (`fuelCorrASE`, `canSwitch1` to `20`, `fn1` to
   `12`, `muxSwitch1` to `3`). V2 has the 1-bit form for many, plus `mswitchState` (`ubyte:2`), `torqueCorrFlags`
-  (`word`),
-  `dkgFlags` (`ubyte:4`) and `knockBits` (`word`, `knockEventsBits`). Classic packs them in whole bytes or words with a
-  list of bit numbers: `canSwitch` (0=NONE, 1 to 8=SW 1 to SW 8), `muxSwitch`, `btSwitches`, `miscFlags` (1=PER INJ FC,
-  2=ALS set 2, 3=DBW char. 2), `miscOutputs` (1=VO#1, 2=VO#2, 3=CFAN, 4=FPUMP), `fuelCorrections` (word, 1=ASE to
-  16=FS),
-  `ignCorrections` (word, 1=IDLE to 15=TIMER), `knockBits`, `mswitchState` [logdef1: canSwitch, fuelCorrections,
-  ignCorrections, miscFlags, miscOutputs; logdef2: torqueCorrFlags, dkgFlags]. Reading a Classic word as one
-  value instead of a bit set gives garbage. That the list numbers are bit positions is [assumed].
+  (`word`), `dkgFlags` (`ubyte:4`) and `knockBits` (`word`, `knockEventsBits`). Classic packs them in whole bytes or
+  words with a list of bit numbers: `canSwitch` (0=NONE, 1 to 8=SW 1 to SW 8), `muxSwitch`, `btSwitches`, `miscFlags`
+  (1=PER INJ FC, 2=ALS set 2, 3=DBW char. 2), `miscOutputs` (1=VO#1, 2=VO#2, 3=CFAN, 4=FPUMP), `fuelCorrections`
+  (word, 1=ASE to 16=FS), `ignCorrections` (word, 1=IDLE to 15=TIMER), `knockBits`, `mswitchState` [logdef1:
+  canSwitch, fuelCorrections, ignCorrections, miscFlags, miscOutputs; logdef2: torqueCorrFlags, dkgFlags]. These lists
+  carry `bitfield="1"` like the V3 bit sets (section 2), so option N reads as bit 2^(N-1); the V3 help documents that
+  rule for V3 lists only, so for V2 and Classic it is [assumed]. Reading such a word as one code gives nonsense. V2
+  and Classic `ignError` has no `bitfield` attribute and other numbers (4, 5, 8, 16); how the client reads them is not
+  documented [enum2: ignError; enum1: ignError].
 - **Scaling changes V2 to V3** (st = storage, `/` = divider, off = offset) [logdef2: TPS, wboLambda, lambdaTarget;
-  logdef:
-  TPS, wboLambda, lambdaTarget]: `TPS` and `airFlow` ubyte /1 to word /10 (0.1 unit steps in V3); `wboLambda` ubyte /128
-  to word /1024; `wboIPMeas` /128 to /1024; `lambdaTarget` ubyte /100 to word /1600; `lambdaErrorMult` /200 to /2;
-  `gearRatio` /8 to /4096; `vssSpeed` /4 to /16; `wheelSpeedFL FR RL RR` ubyte /-2 to word /16; `boostDC`,
+  logdef: TPS, wboLambda, lambdaTarget]: `TPS` and `airFlow` ubyte /1 to word /10 (0.1 unit steps in V3); `wboLambda`
+  ubyte /128 to word /1024; `wboIPMeas` /128 to /1024; `lambdaTarget` ubyte /100 to word /1600; `lambdaErrorMult` /200
+  to /2; `gearRatio` /8 to /4096; `vssSpeed` /4 to /16; `wheelSpeedFL FR RL RR` ubyte /-2 to word /16; `boostDC`,
   `boostDCFromTable`, `cpuLoad` /1 to /2; `pidPTerm`, `pidDTerm` /128 to /256, `pidITerm` /32 to /256;
   `curentPIDCorrection` sbyte /1 to sword /16; `TPSRate` sbyte to sword; `accEnrich` ubyte to sword; `tcdRPM`,
-  `tcdRPMRaw`
-  /1 to /10 and unit rpm to revs/s; `timer1`, `timer2` /4 to /10, unit sec to s; `nitrousFuelAdder` ubyte /8 to sword
-  /512;
-  `tcSlip`, `tcSlipTarget` ubyte /5 to word /10; `ewgPosition` /2 to /2.55; `cruiseControlTargetSpeed` ubyte /1 to
-  word /16;
-  `engineTorqueNm` sbyte /-10 to ubyte /-5; `canEGT1` to `8` ubyte /-4 off 200 to `word:10` /-2 off 0;
-  `preICTemperature`,
-  `powerSteeringTemperature` sbyte off 60 to ubyte off -40; `frameStamp` word to ubyte; `backPressure` word to ubyte;
-  `debugW` word to sword; `ralIgnition` ubyte to sbyte; `lcSparkCut` ubyte unit % to `ubyte:1` bool.
-  Offsets -100 appear in V3 on `Warmup`, `BaroCorr`, `lcFuelEnrich`, `iatFuelCorr`, `fprCorrection`, `timerFuelEnrich`,
-  `timerBoostCorr`; offset -40 on `oilTemperature`, `gearBoxOilTemp`, `diffOilTemp`; none in V2 for these.
-  Units: V2 `boostTarget`, `boostTargetFromTable` kPa, V3 `kPa g`; `lcIgnRetard` unit ° to `° BTDC`.
+  `tcdRPMRaw` /1 to /10 and unit rpm to revs/s; `timer1`, `timer2` /4 to /10, unit sec to s; `nitrousFuelAdder` ubyte
+  /8 to sword /512; `tcSlip`, `tcSlipTarget` ubyte /5 to word /10; `ewgPosition` /2 to /2.55;
+  `cruiseControlTargetSpeed` ubyte /1 to word /16; `engineTorqueNm` sbyte /-10 to ubyte /-5; `canEGT1` to `8` ubyte
+  /-4 off 200 to `word:10` /-2 off 0; `preICTemperature`, `powerSteeringTemperature` sbyte off 60 to ubyte off -40;
+  `frameStamp` word to ubyte; `backPressure` word to ubyte; `debugW` word to sword; `ralIgnition` ubyte to sbyte;
+  `lcSparkCut` ubyte unit % to `ubyte:1` bool. Offsets -100 appear in V3 on `Warmup`, `BaroCorr`, `lcFuelEnrich`,
+  `iatFuelCorr`, `fprCorrection`, `timerFuelEnrich`, `timerBoostCorr`; offset -40 on `oilTemperature`,
+  `gearBoxOilTemp`, `diffOilTemp`; none in V2 for these. Units: V2 `boostTarget`, `boostTargetFromTable` kPa, V3 `kPa
+  g`; `lcIgnRetard` unit ° to `° BTDC`.
 - **Scaling changes Classic to V3** (only those not already in the V2 list) [logdef1: fuelPressure; logdef:
-  fuelPressure]: `fuelPressure` /32 to /16, `flexFuelFrequency` /2 to /1, `fcProbability` /2 to /1 (`percent7` in V3);
-  `lcIgnRetard` ubyte to sbyte; `EMUState`, `ignSyncStatus`, `tablesSet`, `idleControlActive`, `overdwell`, `fuelCut`,
-  `shiftLightOn`, `nitrousActive`, `camSyncPresent`, `cam2Present`, `vtecOn`, `acClutch` byte to narrow field; Classic
-  units spelled `C`, `deg`, `RPM`, `Bar`, `sec` against V3 `°C`, `°`, `rpm`, `bar`, `s`.
+  fuelPressure]: `fuelPressure` /32 to /16, `flexFuelFrequency` /2 to /1, `fcProbability` /2 to /1 (`percent7` in all
+  three); `lcIgnRetard` ubyte to sbyte; `EMUState`, `ignSyncStatus`, `tablesSet`, `idleControlActive`, `overdwell`,
+  `fuelCut`, `shiftLightOn`, `nitrousActive`, `camSyncPresent`, `cam2Present`, `vtecOn`, `acClutch` byte to narrow
+  field; Classic units spelled `C`, `deg`, `RPM`, `Bar`, `sec` against V3 `°C`, `°`, `rpm`, `bar`, `s`.
 - **State text changes** [enum2: dbwOverride, atModeList, outputState, ignError, checkEngine; enum1: onOff, emuState,
   ignError, checkEngine, canBusState]: Classic `onOff` is 0=ON, 1=OFF, V3 0=OFF, 1=ON (inverted); V2 `dbwOverride`
   2=TAREGT, V3 2=TARGET; V2 `atModeList` FAULT=15, V3 FAULT=10; V2 and Classic `outputState` 0=INACTIVE, 1=ACTIVE in
-  capitals;
-  `ignError` in V2 and Classic: 4=CAM SYNC ERROR, 5=CAM SYNC ERROR, TOOTH OUT OF RANGE, 8=FALSE SEC TRIGGER, FILTERED,
-  16=FALSE PRIM TRIGGER, FILTERED; V3: 5=FALSE SEC TRIGGER, FILTERED, 6=FALSE PRIM TRIGGER, FILTERED, 7=FALSE CAM2
-  TRIGGER,
-  FILTERED; `checkEngine` V2 has 13=DSG, Classic stops at 11=FPR; Classic `emuState` lacks 5=DELAYED TURN OFF; Classic
-  `canBusState` has 4=BOOTLOADER.
-- **Bit-list only in V2**: `knockEventsBits` 0=NO KNOCK, 1 to 12=EVNT1 to EVNT12; `mSwitchState` 0=MS1_A, 1=MS1_B,
-  2=MS1_C;
-  `torqueCorrectionFlags` 0=NONE, 1=NITROUS, 2=TRACTION CONTROL, 3=AUTOMATIC TRANSMITION, 4=IDLE INCREASE, 5=SPARK CUT,
-  7=FUEL CUT, 8=REV. MATCHING, 9=AIR CONDITIONING, 10=CLUTCH ADAPTATION, 11=ENGINE START BLOCKED [enum2:
-  torqueCorrectionFlags].
-- Per-channel help for V2 and Classic names: `logChannels.html`, the same file in both [help2: logChannels.html; help1:
-  logChannels.html]. The V2 and Classic help contains no group-level state texts like the V3 `log_*` items.
+  capitals; `ignError` in V2 and Classic: 4=CAM SYNC ERROR, 5=CAM SYNC ERROR, TOOTH OUT OF RANGE, 8=FALSE SEC TRIGGER,
+  FILTERED, 16=FALSE PRIM TRIGGER, FILTERED; V3: 5=FALSE SEC TRIGGER, FILTERED, 6=FALSE PRIM TRIGGER, FILTERED,
+  7=FALSE CAM2 TRIGGER, FILTERED; `checkEngine` V2 has 13=DSG, Classic stops at 11=FPR; Classic `emuState` lacks
+  5=DELAYED TURN OFF; Classic `canBusState` has 4=BOOTLOADER.
+- **Bit lists not in V3**: in V2 and Classic `knockEventsBits` 0=NO KNOCK, 1 to 12=EVNT1 to EVNT12 and `mSwitchState`
+  0=MS1_A, 1=MS1_B, 2=MS1_C [enum1: knockEventsBits, mSwitchState]; in V2 only `torqueCorrectionFlags` 0=NONE,
+  1=NITROUS, 2=TRACTION CONTROL, 3=AUTOMATIC TRANSMITION, 4=IDLE INCREASE, 5=SPARK CUT, 7=FUEL CUT, 8=REV. MATCHING,
+  9=AIR CONDITIONING, 10=CLUTCH ADAPTATION, 11=ENGINE START BLOCKED [enum2: torqueCorrectionFlags].
+- Per-channel help for V2 and Classic names: `logChannels.html`, the same file in both [help2: logChannels.html;
+  help1: logChannels.html]. The V2 and Classic help contains no group-level state texts like the V3 `log_*` items.
 
 ## Flaws to look for
 
 - A Classic log read with V3 state texts: `onOff` channels come out inverted (section 3).
 - A V2 or Classic channel scaled with the V3 divider: `TPS` x10 too low or high, `wboLambda` x8 off, `gearRatio` x512
-  off,
-  timers 2.5 times off (section 3). Always use the definition of the file's own line.
+  off, timers 2.5 times off (section 3). Always use the definition of the file's own line.
 - `...SensorStatus` = 0 ("Unassigned") on a channel that a map relies on: the sensor input is not assigned, so the
-  paired
-  value is not a measurement [enum: sensorStatus]. `4=CAN-BUS` means the value comes from CAN.
-- `knockLevel` constant 0 with `knockActionsStatus` at "Disabled": knock action is off, not a clean engine [help:
-  MiscElements#log_KnockSensing].
-- Boost `kPa g` channels against `MAP` in kPa absolute: mixing them shifts boost by the barometric pressure
-  [logdef: boostTarget, MAP].
+  paired value is not a measurement [enum: sensorStatus]. `4=CAN-BUS` means the value comes from CAN.
+- `knockActionsStatus` at "Disabled" while `knockLevel` shows knock: the action strategy is not enabled, so no retard
+  is applied whatever the level [help: MiscElements#log_KnockSensing].
+- A bit-set channel (`cel`, `injCutSrc`, `sparkCutSrc`, `engineProtection`, `ignError`) read as one code: a value such
+  as 8200 is two sources at once, not an unknown code (section 2).
+- Boost `kPa g` channels against `MAP` in kPa absolute: mixing them shifts boost by the barometric pressure [logdef:
+  boostTarget, MAP].
 - `dbwBlendPercent` and the `Tables` blends run opposite ways (DBW 0% = table 1; Tables 100% = table 1) [help:
   MiscElements#log_DBW, MiscElements#log_Tables].
-- `edlIsConnected` = No in a log recorded through the EDL-1 while `edlSDCardState` = 4 (Card error) or `edlBTState` = 3:
-  gaps in the file are logger faults, not ECU faults [enum: edlSDCardState].
+- `edlIsConnected` = No in a log recorded through the EDL-1 while `edlSDCardState` = 4 (Card error) or `edlBTState` =
+  3: gaps in the file are logger faults, not ECU faults [enum: edlSDCardState].
 - A log whose `fwVersion` is above 3.061: channels may be missing from the 3_061 definition (see
-  [logging.md](logging.md),
-  section 10).
+  [logging.md](logging.md), section 10).

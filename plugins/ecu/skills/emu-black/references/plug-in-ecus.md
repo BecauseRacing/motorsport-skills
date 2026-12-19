@@ -31,9 +31,9 @@ Contents (read only the section you need):
   [base-map.md](base-map.md), "present on the included CD" [pdf: pnp-3sgte p9].
 - The Mini R53 plug-in manual and all V2 start maps are the only Black-line items. Black V3: V3 help says that for
   plug-in computers that have no built-in MAP sensor the MAP can use the "Internal MAP analog input" option
-  [help: MAPBARO/Parameters; enum: analogInputsMAP]. No V3 plug-in manual exists in the set.
-- The V2 2.169 change log lists "PNP ECUs support added", the internal MAP calibratable with the MAP Cal. table and SW1 to SW3
-  switch polarity fixed [pdf: changelog2 p10].
+  [help: Sensorsandinputs#MAPBARO/Parameters; enum: analogInputsMAP]. No V3 plug-in manual exists in the set.
+- The V2 change log (file for 2.169) lists, under version 2.111 (01-03-2020), "PNP ECUs support added", the internal MAP
+  calibratable with the MAP Cal. table and SW1 to SW3 switch polarity fixed [pdf: changelog2 p10].
 - The old Classic Mini manual says "Software 1.140 or higher is required"; the Black Mini manual names no minimum version
   [pdf: pnp-r53-old p6; pnp-r53 p7].
 
@@ -80,7 +80,7 @@ Start map settings compared (V2 definitions; V2 names; full non-default list is 
 | `canBusSpeed` | 500 Kbps | 1 Mbps | 500 Kbps | 500 Kbps | 500 Kbps |
 | `injAngleCtrl` | End of injection (table) | Start at ignition event | End of injection (table) | End of injection (table) | End of injection (table) |
 
-[maps: as above; def2: injector1Phase, ignitionEvent1, canBusSpeed, injAngleCtrl, oxygenSensorType]
+[maps: MiniR53_PNP_ECU, 2zzdbwstart_pnpECU, BAM_pnp_startup_135, bfh_startup_135, bub_pnp_2153_pattern_fuel_cut; def2: injector1Phase, ignitionEvent1, canBusSpeed, injAngleCtrl, oxygenSensorType]
 - BFH and BUB both use `primTrigPullup` None, `primTrigAdaptive` High, `knockSensorGain` 1.52, and `wbo2Enable` ECUMASTER LAMBDA
   to CAN (id 0x664) for the second lambda [maps: bfh_startup_135, bub_pnp_2153_pattern_fuel_cut; def2: wbo2Enable].
 
@@ -228,11 +228,11 @@ OEM plug pin to EMU function (as printed; pin numbers up to 121):
 
 ## OEM integration: CAN stream, DSG, VW coding, VIN
 
-- CAN stream: `canBusDashType` (V3 menu CAN, Serial / CAN-BUS stream) selects the vehicle stream. V3 list holds, among others, Audi /
+- CAN stream: `canBusDashType` (V3 menu CAN, Serial / CAN setup / CAN-Bus stream) selects the vehicle stream. V3 list holds, among others, Audi /
   Volkswagen PQ35 (4), Volkswagen MQB (experimental) (63), Fiat 500 (16), Ford Focus RS/ST (10), Lancer EVO X (19), Lotus 2ZZ (DBW) (6),
   Lotus 2ZZ (Cable throttle) (25), Mini Cooper R50/R53 (14). V2 has Audi (21), Audi A3 8P, Golf mk5 (33), Golf mk4 R32 (27), Mini
   Cooper R53 (14) and Fiat 500 EURO 6 (31) which V3 does not list [enum: canBUSDash; enum2: canBUSDash; menu: CAN, Serial].
-  Streams: [can.md](can.md). The plug-in start maps use the V2 values 14, 21, 25, 27, 33 [maps: all five].
+  Streams: [can.md](can.md). The plug-in start maps use the V2 values 14, 21, 25, 27, 33 [maps: MiniR53_PNP_ECU, BAM_pnp_startup_135, 2zzdbwstart_pnpECU, bfh_startup_135, bub_pnp_2153_pattern_fuel_cut]. V2 value 4 is "Volkswagen" (V3: Audi / Volkswagen PQ35) and V2 value 58 is "Opel Adam" (V3: Fiat Grande Punto 2008).
 - DSG: V3 `dsgEnable` list: Disabled, DQ250 VW Golf 5 R32, DQ500, DQ250 VW Golf 5 GTI, Golf 6 GTI, Golf 6R, Golf 6R UK, Seat Leon, Seat
   Leon Cupra, Skoda Octavia, Audi TT, Audi S3 8P, VW Polo WRC, 6HP19 AUDI A8, Custom coding, MQB DQ250 Leon Cupra 3 (experimental),
   MQB DQ250 custom coding (experimental). Choosing a type switches on the matching CAN stream and sets the coding
@@ -241,7 +241,7 @@ OEM plug pin to EMU function (as printed; pin numbers up to 121):
 - VW coding: the ECU must send a coding structure (CAN stream version, gearbox type, engine code) that matches other modules; record
   CAN traffic from the stock ECU with the USB2CAN interface and Light Client before removing it, then open Tools / Decode VW
   coding; answering YES writes the coding into the DSG settings (`dsgCCCanVer`, `dsgCCMotCode`, `dsgGearboxCode`, hex)
-  [pdf: guide3 p71; help: DSGGearbox; help: DSGGearbox#Parameters]. Plug-in ECUs for VW keep the car's own coding: the BUB V3 map sets
+  [pdf: guide3 p71-72; help: DSGGearbox; help: DSGGearbox#Parameters]. Plug-in ECUs for VW keep the car's own coding: the BUB V3 map sets
   `dsgEnable` DQ250 Audi S3 8P [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - Vehicle VIN: Tools / Vehicle VIN stores a VIN in the ECU so OBD scanners read it; it is not part of the project file, so it does
   not move with a base map [pdf: guide3 p71].
@@ -253,9 +253,10 @@ OEM plug pin to EMU function (as printed; pin numbers up to 121):
 - The interconnector set is Classic (`.emu`, firmware 1.1 manuals) and Classic terminal names (`G`/`B`, stepper outputs). The Black
   connector has H-bridges instead of steppers, so a manual's "Stepper 2B" output has no equal on a Black connector; use
   [pinouts.md](pinouts.md).
-- Output names in the Classic maps (Stepper 1A (1A, G2), Injector 5 (5A, G14)) include the connector pin; V3 names use the Black pin (Aux 1
-  (5A, G21) is the same, ignition B14 instead of B16) [enum1: auxOutputsIgnition; enum: ignitionOutputs]. A Classic ignition output label G8..B16 is
-  not the V3 label for the same terminal.
+- Output names in the Classic maps (Stepper 1A (1A, G2), Injector 5 (5A, G14)) include the connector pin. Aux and injector pins are
+  the same in Classic and Black (Aux 1 (5A, G21)); ignition outputs 4 and 5 sit on other pins: Classic B16 and B8, Black B14 and B1
+  [enum1: ignitionOutputs; enum: ignitionOutputs; pdf: pinout-classic p1; pinout-black p1]. The V3 `auxOutputsIgnition` list still prints the
+  Classic B16 and B8 for them [enum: auxOutputsIgnition].
 - V2 `useMapCalibrationForInternalMAPSensorAin` (plug-in internal MAP, V2 only) has no V3 counterpart; V3 uses `mapAnalogIn` = Internal MAP
   analog input [def2: useMapCalibrationForInternalMAPSensorAin; enum: analogInputsMAP].
 
@@ -265,5 +266,6 @@ OEM plug pin to EMU function (as printed; pin numbers up to 121):
   (manual default for the Mini is the narrow band, the map holds LSU 4.9) [maps: MiniR53_PNP_ECU; pdf: pnp-r53 p8].
 - DSG `dsgEnable` set to a car that is not the donor car, with `dsgMDNorm` and `dsgMaxEngineTorque` from a BFH/BUB map: torque messages wrong,
   jerking shifts [help: DSGGearbox; maps: bfh_startup_135, bub_pnp_2153_pattern_fuel_cut].
-- A project from a plug-in ECU opened without its VIN or coding; the VIN and the device password are not in the project file
-  [pdf: guide3 p71, p42].
+- A project from a plug-in ECU opened without its VIN or coding; the VIN is not in the project file [pdf: guide3 p71]. The V3
+  definition has no password symbol (V2 and Classic have `passwdEnabled` and `password`), so a project cannot carry the device
+  password [def2: passwdEnabled; def1: passwdEnabled; pdf: guide3 p42].

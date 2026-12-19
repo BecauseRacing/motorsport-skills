@@ -25,15 +25,18 @@ does not write a V3 file. Firmware history: [firmware-versions.md](firmware-vers
 
 ## 1. Prerequisites
 
-- Hardware: V3 firmware installs on any EMU Black, whatever the hardware revision [pdf: migration p3]. EMU
-  Classic has no V3 firmware yet; one is announced as planned [pdf: migration p3].
+- Hardware: V3 firmware installs on any EMU Black, whatever the hardware revision [pdf: migration p3]. For EMU
+  Classic the migration guide calls a V3 firmware planned [pdf: migration p3], while the Classic change log for
+  1.227 lists "Detection of Classic V3 firmware for downgrade" [pdf: changelog1 p1]. No Classic V3 firmware or
+  client is among the sources.
 - Client: the V3 client (here 3.061) detects a device running V2 firmware on connection and offers the upgrade
   [pdf: migration p3]. It carries firmware files `emuBlack_3_019.bin` and `emuBlack_3_051.bin` to
   `emuBlack_3_061.bin` and no 2.x firmware [client: Firmware]. The V2 client 2.175 carries 2.169 to 2.175
   [client2: Firmware].
 - Client and firmware are released together; a newer client talks to older firmware, an older client does not
   work with newer firmware [pdf: guide3 p5].
-- Keep the original `.emub`. The V3 client opens and saves only `.emub3`; it reads a V2 project only through
+- Keep the original `.emub`. The V3 client opens and saves `.emub3` (plus "Save project as XML.."); it reads a
+  V2 project only through
   File, "Import EMU BLACK V2 project.." [pdf: guide3 p8; help: GeneralHelp#menu_bar].
 - The V3 client ships one V2 definition, `XML/Project/V2/version2_174.xml` [client: XML/Project/V2/version2_174.xml].
   It is byte-identical to `version2_174.xml` in the V2 client. That the importer reads it is inferred from the
@@ -44,8 +47,8 @@ does not write a V3 file. Firmware history: [firmware-versions.md](firmware-vers
 - The V3 client also ships the V2 log definition `XML/Log/version2_156.xml`, identical to the V2 client's file
   [client: XML/Log/version2_156.xml]. What it is used for is not documented.
 - EDL-1 logger: V3 lists "ECUMASTER logger EDL-1 (firmware 1.19 or higer)" as option 4 of Serial "Device"; the V2
-  option 5 "ECUMASTER logger V2 EDL-1 (EDL-1 firmware 1.08 or higher)" is gone [enum: extPortDeviceID;
-  enum2: extPortDeviceID]. Two-way EDL-1 communication needs both Rx and Tx wired [pdf: migration p5].
+  option 5 "ECUMASTER logger V2 EDL-1 (EDL-1 firmware 1.08 or higher)" is gone (setting `extPortDeviceID`)
+  [enum: extensionPortDevice; enum2: extensionPortDevice]. Two-way EDL-1 communication needs both Rx and Tx wired [pdf: migration p5].
 - Wideband: Tools, "Calibrate WBO Circuit" is recommended for units with PCB revision older than "O"; the value
   lives in the Logbook, independent of project and firmware [pdf: guide3 p45].
 
@@ -98,7 +101,9 @@ Must be set by hand, from the guide:
 Not convertible by name, from the definitions:
 
 - V2 cranking fuel (`crankingTbl`, ms of injector time) versus V3 `crankingCorrTbl` (% VE scale, 0-based)
-  [def2: crankingTbl; def: crankingCorrTbl].
+  [def2: crankingTbl; def: crankingCorrTbl]. The V3 help agrees (0% = calculated dose unchanged, 100% = double)
+  [help: Enginestart#Cranking/Crankingfuel1]; the guide's engine state list says the cranking dose comes directly
+  from the Cranking fuel table [pdf: guide3 p17]: the sources contradict each other.
 - V2 soft rev limiter (`enableSoftRevLimiter`, `revLimit`) versus the V3 limiter tables (section 9).
 - V2 decel fuel cut (Fueling/Fuel cut: `fuelCutUnderPressure`, `fuelCutTPSLimit`, `fuelCutAboveRPM`,
   `fuelResumeBelow`, no enable switch) versus the V3 Overrun strategy (section 9) [menu2: Fueling/Fuel cut;
@@ -108,8 +113,9 @@ Not convertible by name, from the definitions:
   axes [def2: ignCLTTrim; menu: Ignition/Corrections].
 - V2 cam decoder "Trigger type" (`secTrigerType`) versus V3 "Pattern" (`secTrigerPattern`): other name, other
   numbering (V2 2 "Nissan trigger", V3 2 "N-1") [menu2: Ignition/Triggers/Secondary trigger; enum:
-  secTrigerPattern]. V2 "Enable sync. without camsync" option 2 "Sync at first fuel cut" is not in the V3 list
-  [enum2: enableSyncWithoutCamsyncTypes; enum: enableSyncWithoutCamsyncTypes].
+  secTrigerPattern]. V2 "Enable sync. without camsync" (`secTrigerEnableSyncWithoutCamsync`) has no V3 setting;
+  the V3 definition still holds its list, minus option 2 "Sync at first fuel cut", but no symbol uses it
+  [def2: secTrigerEnableSyncWithoutCamsync; enum: enableSyncWithoutCamsyncTypes].
 - V2 DBW gear limits (`dbwGearMaxOpen`, `dbwGearOpenScl`) and lambda guard scales (`lgWGDCScale`,
   `lgDBWPosScale`): no V3 name [def2: dbwGearMaxOpen, lgWGDCScale].
 - V2 password protection (`passwdEnabled`, `password`), replaced by Tools, Device password [menu2: Other/Password
@@ -119,7 +125,7 @@ Not convertible by name, from the definitions:
 
 - Start the V2 client, connect to the V3 device, accept the downgrade offer [pdf: migration p3]. The guide asks
   for V2 client 2.163 or later [pdf: migration p3]; the V2 change log lists "Detection of V3 firmware and
-  possibility to downgrade to V2 firmware" under 2.162B [pdf: changelog2 p1].
+  possibility to downgrade to V2 firmware" under 2.162B [pdf: changelog2 p2].
 - There is no V3 to V2 export in the File menu [pdf: guide3 p8]. Going back means loading the kept `.emub`. V3
   changes made after migration are lost.
 - A password-protected V3 device whose password is lost can only be restored to factory settings, which deletes
@@ -138,7 +144,7 @@ Not convertible by name, from the definitions:
 V2-only: 629 variables, 120 tables. V3-only: 736 variables, 247 tables. Of the 212 changed variables: 50 have
 a new storage, divider, unit or offset; 83 keep option numbers whose text now means something else; 9 lost
 options; 26 only gained options; 22 only had option texts tidied ("#1" to "1", "Igntion" to "Ignition"); 31
-changed only default, min or max (groups overlap). Of the 92 changed tables: 50 changed size or axis, 27 gained
+changed only default, min or max (groups overlap). Of the 92 changed tables: 50 changed size or axis, 27 changed
 an `offset`, 24 changed storage, divider or unit.
 
 Unchanged in name, storage, size, divider, unit, limits and axes: `veTable`, `ignTable`, `lambdaTable`
@@ -161,13 +167,13 @@ divider [def]. Full lists: [migration-names.md](migration-names.md) sections 4 a
 | --- | --- | --- | --- |
 | `fuelTrim1`..`8` (Fueling/Cylinders trim) | ubyte, default 100, 0..200 | sbyte, default 0, -50..50 | 100 is out of range [def2; def: fuelTrim1] |
 | `ignitionTrim1`..`8` | "Ignition trim for event N" | "Ignition angle trim cyl. N" | event order becomes cylinder number [menu2: Ignition/Corrections/Ignition event trims; menu: Ignition/Corrections] |
-| `primTrigerType` | 24 "Wrangler 36-2-2", 27 "Mazda BP", 11, 25, 26, 28, 29 in use | 24 "18-2-18-2 Wrangler / Hemi / Dodge / Nissan QR25DE", 27 "Mazda NB", 11, 25, 26, 28, 29 "None" | other trigger decoder [enum2: primTrigerType; enum: primTrigerType] |
+| `primTrigerType` | 24 "Wrangler 36-2-2", 27 "Mazda BP", 11, 25, 26, 28, 29 in use | 24 "18-2-18-2 Wrangler / Hemi / Dodge / Nissan QR25DE", 27 "Mazda NB"; 11, 25, 26, 28, 29 not in the list | other trigger decoder, or a number with no option [enum2: primTrigerType; enum: primTrigerType] |
 | `revMatchFuelCorrection` | ubyte, default 100 | sbyte, default 0, -50..120 | +100% fuel [def2; def: revMatchFuelCorrection] |
 | `boostControlType` | 0 "Open loop", 1 "Closed loop" | 0 "Disable", 1 "PWM solenoid", 2 EWG, 3 CO2 | V2 open loop becomes disabled [enum2: boostControlType; enum: boostControlType] |
 | `idleValveType` | 7 "Ignition cut", 8 "3 Wire PWM no spring", 9 "Fuel cut" | not in the list | idle by cut moved to Idle/Spark / Fuel cut [enum2; enum: idleValveType] |
 | `idleOnIfTPSBelow`, `idleOffIfTPSOver` | divider 1, % TPS | divider 10, % PPS | 3% becomes 0.3% [def2; def: idleOnIfTPSBelow] |
 | `tcMinRPM` | divider 2 | divider 1 | value doubles [def2; def: tcMinRPM] |
-| `tcActivationSwitch` | default 99, not an option of its V2 list | 99 = "Latching switch 3 B"; 0 = "None" | a V2 default becomes a live switch [def2; enum2: analogInputsLaunchCtrl; enum: switches] |
+| `tcActivationSwitch` | default 99 = "Always active" | 99 = "Latching switch 3 B"; default 0 "None"; "Always active" is 255 | always-on TC becomes tied to a latching switch [def2; enum2: analogInputsLaunchCtrl; enum: switches; maps: Toyota_Supra_Mk4_2JZ-GTE] |
 | `lambdaTrimKP`, `lambdaTrimKI` | divider 256 | divider 32 | gain x8 [def2; def: lambdaTrimKP] |
 | `gearRatio1`..`6` | divider 128 | divider 4096 | ratio /32 [def2; def: gearRatio1] |
 | `boostValveMinDC`, `boostValveMaxDC` | divider 1 | divider 2 | DC halves [def2; def: boostValveMaxDC] |
@@ -182,7 +188,7 @@ divider [def]. Full lists: [migration-names.md](migration-names.md) sections 4 a
 | `canBusDashType` 58 | "Opel Adam" | "Fiat Grande Punto 2008" | another car's stream; V2 21, 27, 31, 33, 99 ("User defined") are gone [enum2: canBUSDash; def: canBusDashType] |
 | Condition selectors (custom corr., timers, PWM activation) | 1..8 virtual/parametric outputs | "Fn 1".."Fn 12" | V2 0 "Always active" becomes "Disable" for custom corr. [enum2; enum: fuelCorrTrigger] |
 
-Input selectors: 21 settings keep their name but change paramlist, among them `acActivation`, `brakePedalInput`,
+Input selectors: 22 settings keep their name but change paramlist, among them `acActivation`, `brakePedalInput`,
 `clutchPedalInput`, `pitLimitInput`, `ralInput`, `tcActivationSwitch`, `flatShiftInput`, `startInput`, `stopInput`,
 `revMatchEnableInput`, `diffCtrlEnableInput`, `dsgPsUpInput`, `oilPressureInput`. The V2 lists mix pins, CAN
 switches, MUX switches and outputs in one number space; the V3 `switches` list renumbers everything: V2 60 "Switch
@@ -210,7 +216,7 @@ bub_pnp_2153_pattern_fuel_cut]. A V2 warmup of 160% is a V3 warmup of 60%.
 | --- | --- | --- | --- |
 | Boost target 1, 2 (`boostTarget1`, `2`) | 10x10, TPS x RPM, ubyte, divider -2, offset 50, "kPa" (MAP) | 8x8, PPS x RPM, u12, divider 1, "kPa g" | [def2; def: boostTarget1; pdf: migration p10] |
 | Duty cycle feedback (`dcBoostRef1`) | 10x10, X TPS | 8x8, X `targetMapBoostBins` | [def2; def: dcBoostRef1] |
-| Warmup 1, 2 | 16 CLT bins | 10 bins `cltBinsWarmup`, 0-based | [def2; def: warmupTbl] |
+| Warmup 1, 2 | 16x4, CLT x MAP | 10x4, X `cltBinsWarmup`, Y `mapBinsWarmup` unchanged, 0-based | [def2; def: warmupTbl] |
 | ASE table 1, 2 (`aseTbl`) | 16x1 vs CLT, 100..255 "Pulse width scale" | 6x6, runtime x CLT, "Fuel trim" from 0 | [def2; def: aseTbl] |
 | Fuel TPS correction (`TPSScaleTbl`) | 16 TPS bins | 6 bins `tpsCrankingBins`, 0-based | [def2; def: TPSScaleTbl] |
 | Prime pulse, Start delay | 16 CLT bins | 8 bins `cltBinsCranking` | [def2; def: primePulseTable] |
@@ -222,9 +228,11 @@ bub_pnp_2153_pattern_fuel_cut]. A V2 warmup of 160% is a V3 warmup of 60%.
 | MAP, BARO calibration | 4 points | 2 points | [def2; def: mapSensorCal] |
 | `tpsBins` (axis) | ubyte, divider 2 | word, divider 10 | [def2; def: tpsBins] |
 
-Fifty tables changed in all; the list is in [migration-names.md](migration-names.md) section 6. The V2 boost
-target encoding (divider -2 with offset 50) is not explained in the sources; decode it with the script rather
-than by hand.
+Fifty tables changed in size or axis; the list is in [migration-names.md](migration-names.md) section 6. V2
+boost target: a negative divider multiplies, so displayed kPa (absolute) = file value x 2; the offset 50 only
+shifts the bounds. The base maps hold 0x32 (100 kPa, atmosphere) where there is no boost, and up to 0x64
+(200 kPa) on the turbo Subaru [def2: boostTarget1; maps: Toyota_Supra_Mk4_2JZ-GTE,
+Subaru_Impreza_STI_EJ20_(4_triggers)]. V3 stores kPa g directly.
 
 ## 8. Strategies redesigned, removed or added
 
@@ -269,7 +277,7 @@ From the guide (all [pdf: migration p7 to p14] unless noted):
 From the definitions only (V2 menu areas with no V3 equivalent): Oil metering pump, Second fuel line, Per inj.
 fuel cut, CLT protection and Oil temp. protection (V3: rev limiter CLT limit and Oil temp. limit tables),
 Gears scale #1/#2 for boost, Momentary switch (V3: Latching switch), Password protection [menu2; menu].
-Per-area lists: [migration-names.md](migration-names.md) sections 7 and 8.
+Per-area lists: [migration-names-2.md](migration-names-2.md) sections 1 and 2.
 
 ## 9. New V3 settings that act right after import
 
@@ -281,17 +289,17 @@ V3-only settings take the definition default unless the importer fills them [ass
 | Rev Limiter 1, 2: Cut type | 0 "Spark" | Spark cut when a limiter acts | [def: revLimit1CutType; enum: revLimiterCutType] |
 | Fueling/Fuel cut/RPM Limit (`rpmLimit`) | same name and scale as V2 (default 6000) | Full fuel cut, the hard stop | [def: rpmLimit; help: Ignition#Revlimiters] |
 | Overrun: Enable | 0 | Decel fuel cut off; V2 cut fuel on decel with no enable switch (`fuelCutUnderPressure` default 15 kPa) | [def: overrunEnable; def2: fuelCutUnderPressure] |
-| Overrun thresholds | 2200/2000 RPM, 20/30% PPS | Used once enabled | [def: overrunRPMActive, overrunPPSOn] |
+| Overrun thresholds | active above 2200, inactive below 2000 RPM; active below 2.0 %, inactive above 3.0 % PPS (raw 20/30, divider 10) | Used once enabled | [def: overrunRPMActive, overrunRPMInactive, overrunPPSOn, overrunPPSOff] |
 | CAN, Serial/CAN setup: CAN-Bus speed (`canBusSpeed`) | 1 "500 Kbps" (V2 default 0 "1 Mbps", same option list) | Bus speed if the V2 value is not carried | [def: canBusSpeed; def2: canBusSpeed; enum: canBUSSPeed] |
 | CAN setup: PMU analogs import (`pmuAnalogImport`) | 1 "Analog 9-16 (0x66b)" | Reads PMU frame 0x66B into CAN analog 9-16; no V2 setting | [def: pmuAnalogImport; enum: pmuAnalogImport] |
 | Switches/Clutch, brake: Brake and Clutch pedal switch input | 254 "CAN-BUS" (V2 default 0 "None") | Pedal states expected from CAN | [def: brakePedalInput, clutchPedalInput; enum: switchesPlusCANBUS] |
 | Fuel pressure prot.: Min/Max pressure error | 50 kPa each | Only with Enable (`fprFailSafeEnable`, default 0) | [def: fprMinError, fprFailSafeEnable] |
 | Engine start/Cranking: Minimum oil pressure to start | 0 bar | Off | [def: minOilPressureToDeliverFuel] |
 | Engine start/Cranking: Lambda target | 1.00 λ | Feeds the new cranking model | [def: crankingLambdaTarget] |
-| Idle/Activation: Afterstart delay, Open loop over VSS | 5 s, 10 km/h | Active with idle control | [def: idleControlAfterstartDelay, idleOpenLoopOverVss] |
+| Idle/Activation: Afterstart delay, Open loop over VSS | 0.5 s (raw 5, divider 10), 10 km/h | Active with idle control | [def: idleControlAfterstartDelay, idleOpenLoopOverVss] |
 | Short term trim: Lock during acc. enrichment | 1 | On | [def: shortTermLockDuringAccEnrch] |
 | Knock: Cylinder 1..8 gain | option 29 ("0.50") | Gain per cylinder | [def: knockSensorGainCyl1] |
-| Sport/Flat shift: PPS limit (`flatShiftTPSLimit`) | 90 raw (V2 default 0) | | [def: flatShiftTPSLimit; def2: flatShiftTPSLimit] |
+| Sport/Flat shift: PPS limit (`flatShiftTPSLimit`) | 90 raw = 45 % (divider 2; V2 "TPS limit", default 0) | | [def: flatShiftTPSLimit; def2: flatShiftTPSLimit] |
 | Launch ctrl., Rolling start: Max EGT | 950 °C | | [def: lcMaxEGT, ralMaxEGT] |
 | DSG emulation: ESP/ABS, Air bag, Steering angle, Gateway | 1 | On when DSG is used | [def: dsgEmulationABSESP] |
 | Paddle shift: reject first/neutral/reverse if clutch switch inactive | 1 | On | [def: psFirstRejectClutchIfInactive] |
@@ -299,14 +307,17 @@ V3-only settings take the definition default unless the importer fills them [ass
 Effective rev limit after import: the rev limiter target is the lowest of the five limit tables, a function
 and CAN [help: Ignition#Revlimiters]; with all tables at 15000 the only limit left is the `rpmLimit` fuel cut.
 The help says the Rev limiters target must be below Fueling/Fuel cut "RPM Limit" [help: Ignition#Revlimiters],
-while the Fuel cut help says the Fuel cut RPM should be below the rev limiter [help: Fueling#Fuelcut]. The first
-matches the Active rev limiter states ("Limiter 1", "Limiter 2", then "RPM Fuel cut") [help:
-Ignition#Revlimiters/logGroup_Revlimiters]: the limiter acts first, the fuel cut is the hard stop above it.
+while the Fuel cut help says the Fuel cut RPM should be below the rev limiter [help: Fueling#Fuelcut]: the two
+help items contradict each other. The Rev limiters help also calls RPM Limit the primary safeguard, a complete
+fuel cut, and lists "RPM Fuel cut" as its own Active rev limiter state [help: Ignition#Revlimiters]; reading it
+as the hard stop above the limiters is an inference [assumed]. Confirm in a log: `activeRevLimiter` and RPM at
+the limit.
 
 ## 10. Log channel changes
 
 `XML/Log/version2_175.xml` (V2) against `version3_061.xml` (V3): 384 and 564 channels, 282 common, 102 V2-only,
-282 V3-only; 177 common channels changed an attribute, mostly the display name [logdef2; logdef].
+282 V3-only; 157 common channels changed storage, type, divider, offset, unit or display name (123 the display
+name, 60 the scaling or type) [logdef2; logdef].
 
 - Scale changes on common names: `TPS` ubyte/1 to word/10; `wboLambda` divider 128 to 1024 ("Lambda" to
   "Lambda 1"); `lambdaTarget` 100 to 1600; `lambdaErrorMult` 200 to 2 (offset 1 in both); `vssSpeed` 4 to 16;
@@ -345,8 +356,8 @@ Put the V2 project and the imported V3 project side by side (`migrate` report, t
    V3 cylinder number.
 5. Re-sampled tables (section 7): warmup, ASE, cranking, prime pulse, start delay, CAM angle, PWM, knock noise,
    CLT/IAT calibration. Check the new axis points and the values at the V2 break points.
-6. Boost: V3 target = V2 absolute target - baro; X axis now PPS; DC limits halved in raw [pdf: migration p10;
-   def: boostTarget1, boostValveMaxDC]. Control type not "Disable" if V2 controlled boost.
+6. Boost: V3 target = V2 absolute target (file x 2) - baro; X axis now PPS; DC limits: V3 raw = 2 x V2 raw for
+   the same % [pdf: migration p10; def: boostTarget1, boostValveMaxDC]. Control type not "Disable" if V2 controlled boost.
 7. Every input selector and condition: read the option text in V3, not the number (section 6).
 8. Trigger: primary type by text (numbers 11, 24, 25 to 29 differ), cam "Pattern" picked anew, CAM sync window
    (bool now). Then firing order table and per-cylinder coil and injector assignment against the wiring
@@ -366,19 +377,20 @@ Put the V2 project and the imported V3 project side by side (`migrate` report, t
 ## V2 and Classic differences
 
 - V2: this file is the V2 side. The V2 change log adds V3 detection and downgrade in 2.162B
-  [pdf: changelog2 p1].
-- Classic (`.emu`, 1.x): the V3 client imports only `.emub` [pdf: guide3 p8], and no V3 firmware for Classic
-  exists yet [pdf: migration p3]. For Classic against V2 names see [classic-differences.md](classic-differences.md).
+  [pdf: changelog2 p2].
+- Classic (`.emu`, 1.x): the V3 client imports only `.emub` [pdf: guide3 p8]. The migration guide calls a Classic
+  V3 firmware planned [pdf: migration p3]; the Classic 1.227 change log already detects one for downgrade
+  [pdf: changelog1 p1]. For Classic against V2 names see [classic-differences.md](classic-differences.md).
 
 ## Flaws to look for
 
 - V3 correction table, dwell correction or `fuelTrim` near +100 everywhere: raw V2 value copied (section 6).
 - `boostControlType` 0 "Disable" in a car that had V2 boost control: V2 "Open loop" was 0.
 - Boost target values of 150 kPa g and more on a low-boost car: absolute V2 values kept (section 7).
-- `primTrigerType` 11, 25, 26, 28 or 29 ("None" in V3), or 24/27 on an engine that is not a Wrangler/Mazda NB:
+- `primTrigerType` 11, 25, 26, 28 or 29 (no V3 option), or 24/27 on an engine that is not a Wrangler/Mazda NB:
   V2 number kept.
 - Input selector naming a CAN switch, User switch, Fn or Latching switch the car does not use: V2 number kept
-  (`tcActivationSwitch` 99 = "Latching switch 3 B").
+  (`tcActivationSwitch` 99: V2 "Always active", V3 "Latching switch 3 B").
 - `idleOnIfTPSBelow` below 10 raw: V2 percent kept without x10.
 - `lambdaTrimKP`/`KI` at the V2 defaults 1024/2560 raw: 8x gain in V3.
 - `gearRatio1`..`6` in the low hundreds raw: V2 scale (divider 128) kept, ratio 32x too small.

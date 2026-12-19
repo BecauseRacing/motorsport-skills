@@ -26,9 +26,9 @@ trigger inputs in [trigger.md](trigger.md), plug-in ECUs and adapters (other pin
   connector" and "Grey 24pin connector". [pdf: pinout-black p1; comparison p1]
 - Pin labels in the vendor tools are a letter and the pin number: B1 to B39 for the black connector, G1 to G24 for the grey
   one (wiring example, minimal configuration, definition lists). [pdf: wiring-black p1; manual-black p7; enum: auxOutputs]
-- The PC cable plugs into a USB socket between the connectors, with no pin number: USB-C in the manual and the drawing,
-  "Micro USB" in the comparison sheet; the V3 help speaks of "a USB-C or Micro USB port", so both exist. [pdf: manual-black p7;
-  spec-black p1; comparison p1; help: Sensorsandinputs#Oxygen sensor]
+- The PC cable plugs into a USB socket between the connectors, with no pin number. The manual says USB-C, the comparison sheet
+  says "Micro USB", the V3 help speaks of "a USB-C or Micro USB port": the sources disagree on the connector type.
+  [pdf: manual-black p7; comparison p1; help: Sensorsandinputs#OxygenSensor]
 - The pinout PDF page 2 is a "how to read" sheet: a connector picture with pins 1, 13, 27, 39 (black) and 1, 8, 17, 24
   (grey) marked, the two WBO sensor connector tables and the ratings footer. [pdf: pinout-black p2]
 - The software shows pin names only inside drop-down texts. Outputs are listed with their current rating and pin, for
@@ -36,8 +36,8 @@ trigger inputs in [trigger.md](trigger.md), plug-in ECUs and adapters (other pin
   text. [enum: auxOutputs, analogInputs, switches]
 - Tools / Inputs assignment and Tools / Outputs assignment show which input or output each function uses: green used,
   yellow unused, red more than one function on the same pin. Tools / Test outputs pulses one output; the coil dwell
-  of a test is limited to 20 ms per cycle. [help: GeneralHelp#inputs_assignment, outputs_assignment, test_outputs;
-  pdf: guide3 p69]
+  of a test is limited to 20 ms per cycle. [help: GeneralHelp#inputs_assignment, GeneralHelp#outputs_assignment,
+  GeneralHelp#test_outputs; pdf: guide3 p69]
 
 ## 2. EMU Black black connector (39 pins): B1 to B39
 
@@ -49,7 +49,7 @@ Pin name = text of the vendor pinout. "V3 text" = the exact drop-down text in `v
 | B2 | EGT in #1 | channel "EGT 1" [logdef: Egt1] | K-type thermocouple |
 | B3 | Knock Sensor in #1 | "Knock sensor input 1" [enum: knockInput] | |
 | B4 | Analog In #2 | "Analog input 2 (B4)" [enum: analogInputs] | |
-| B5 | CLT In | Sensors and inputs / Temperature (CLT sensor) [menu: Sensors and inputs/Temperature] | 2.2 kOhm pull-up, switchable [def: cltPullup] |
+| B5 | CLT In | Sensors and inputs / Analog inputs / "CLT in. pullup 2K2" | 2.2 kOhm pull-up, switchable [def: cltPullup] |
 | B6 | WBO Vs | Oxygen Sensor | LSU Vs |
 | B7 | Camsync In #2 | "CAM 2 input" [enum: switchesInputs]; group "CAM 2" | |
 | B8 | Primary trigger | group "Primary trigger" | |
@@ -66,7 +66,7 @@ Pin name = text of the vendor pinout. "V3 text" = the exact drop-down text in `v
 | B19 | WBO Ip | Oxygen Sensor | LSU Ip |
 | B20 | VSS In | "VSS input" [enum: switchesInputs]; group "VSS" | |
 | B21 | Camsync In #1 | "CAM 1 input" [enum: switchesInputs]; group "CAM 1" | |
-| B22 | WBO Rcal | Oxygen Sensor | trim resistor pin; no Rcal setting in V3 [def: wboRcal absent] |
+| B22 | WBO Rcal | Oxygen Sensor | trim resistor pin; the V3 definition has no Rcal setting (no symbol with "Rcal" in `version3_061.xml`) |
 | B23 | Switch #2 In | "Switch 2 (B23)" [enum: switches] | |
 | B24 | RS232 RXD | "Rx switch" [enum: switchesInputs] | EDL-1 TXD connects here; Rx switch is active high |
 | B25 | CAN L | CAN, Serial / CAN setup | |
@@ -74,9 +74,9 @@ Pin name = text of the vendor pinout. "V3 text" = the exact drop-down text in `v
 | B27 | Power Ground | | |
 | B28 | Ecu Ground | | |
 | B29 | Sensor Ground | | |
-| B30 | Analog In #4 | "Analog input 4 (B30)" [enum: analogInputs] | gear position input, 250 Hz in the log |
+| B30 | Analog In #4 | "Analog input 4 (B30)" [enum: analogInputs] | logged at 250 Hz; the gear position sensor input for closed loop gear cut |
 | B31 | Analog In #1 | "Analog input 1 (B31)" [enum: analogInputs] | |
-| B32 | IAT In | Sensors and inputs / Temperature (IAT) | 2.2 kOhm pull-up, switchable [def: iatPullup] |
+| B32 | IAT In | Sensors and inputs / Analog inputs / "IAT in. pullup 2K2" | 2.2 kOhm pull-up, switchable [def: iatPullup] |
 | B33 | WBO VGND | Oxygen Sensor | LSU virtual ground |
 | B34 | +5V supply | | |
 | B35 | Analog In #5 | "Analog input 5 (B35)" [enum: analogInputs] | |
@@ -93,7 +93,8 @@ Facts from the help for rows above: analog input 4 is logged at 250 Hz, the othe
 cut needs the gear position sensor on analog input 4. The VSS input reference level is 0.24 V for VR and 2.5 V for Hall.
 Rx switch uses the RS232 Rx input and is active on +5 V or +12 V. The three built-in switch inputs are active to ground;
 from hardware revision P each is independent and tolerates positive voltage, older units tolerate only sensor ground.
-[help: Sensorsandinputs#Analog inputs, Digitalinputs/VSS, Switches; logdef: analogIn4, analogIn1]
+[help: Sensorsandinputs#Analoginputs, Sensorsandinputs#Digitalinputs/VSS, Sensorsandinputs#Switches,
+Sensorsandinputs#Switches/Built_inswitches; logdef: analogIn4, analogIn1]
 
 ## 3. EMU Black grey connector (24 pins): G1 to G24
 
@@ -125,10 +126,10 @@ from hardware revision P each is independent and tolerates positive voltage, old
 | G24 | Power Ground | | |
 
 First two columns: [pdf: pinout-black p1]. The pinout lists the H-bridge pins as "Winding A/B"; the V3 lists call them HBRIDGE
-A and B. Flyback diodes: the pinout footer lists AUX3, AUX4, AUX5 and AUX6 (the extracted text reads AUX6; the page image at low
-resolution can be misread as AUX8), the wiring example and the idle help say the same. [pdf: pinout-black p2; wiring-black p1;
-help: Idle#Actuator]
-Injector 7 and 8 exist only as AUX 1 and AUX 2: "Injector (AUX1) 7", "Injector (AUX2) 8" [enum: injectors, injectorIdx].
+A and B. Flyback diodes: the pinout footer lists AUX3, AUX4, AUX5 and AUX6, the wiring example and the idle help say the same.
+[pdf: pinout-black p2; wiring-black p1; help: Idle#Airflow/Actuator]
+Injector 7 and 8 exist only as AUX 1 and AUX 2: "Injector (AUX1) 7", "Injector (AUX2) 8" [enum: injectors, injectorIdx]. The help
+says these two outputs lack a flyback circuit, which injector control needs. [help: Fueling#Injectors/Injectorsphase]
 
 ## 4. Pin counts and alternative functions
 
@@ -154,8 +155,8 @@ Injector 7 and 8 exist only as AUX 1 and AUX 2: "Injector (AUX1) 7", "Injector (
 
 Alternative functions, each from the V3 definition or help:
 
-- **Injector pins as AUX.** All six injector pins appear in every AUX output list, so an injector pin can run any
-  function an AUX can. [enum: auxOutputs]
+- **Injector pins as AUX.** All six injector pins appear in every AUX output list, so an injector pin can be assigned
+  to any function that uses these lists (flyback protection is a separate question, see section 3). [enum: auxOutputs]
 - **Ignition pins as AUX.** Six more entries ("Ignition output n") appear only in the lists used by Fuel pump, Coolant fan,
   Check engine light, PWM tables, ALS actuator, shift throttle kicker, trans-brake output (list `auxOutputsIgnitionCanDash`:
   15 A texts, B14 and B1 for outputs 4 and 5) and by TC active output, AC fan, nitrous stage outputs (list
@@ -171,10 +172,10 @@ Alternative functions, each from the V3 definition or help:
 - **Stepper idle valve.** Types "Stepper" and "Unipolar stepper" exist; the output pins used are not named in the V3 help. The
   pinout names the H-bridge pins "Winding A/B", the Classic pinout names the same grey pins "Stepper motor". [enum: idleValveType;
   pdf: pinout-black p1, pinout-classic p1]. Which H-bridge the V3 stepper uses is not documented; test: drive the idle valve
-  with Idle / Airflow / Actuator type and watch Tools / Outputs assignment.
-- **Digital inputs as switches.** CAM 1, CAM 2, VSS and Flex Fuel pins can be user switch sources (Hall, pull-up on; Flex Fuel
-  needs "Invert switch" because its pull-up gives 1 when open) and speed sources (VSS, CAM 2, Flex Fuel "Freq. divider").
-  [help: Sensorsandinputs#Switches/Userswitches, VSS and Gearbox]
+  with Idle / Airflow / Actuator / Actuator type and watch Tools / Outputs assignment.
+- **Digital inputs as switches.** CAM 1, CAM 2 and VSS can be user switch sources (sensor type Hall, pull-up on); the Flex Fuel
+  pin can too (permanent 10k pull-up, so it needs "Invert switch": the channel is 1 when open). All four are speed sources (VSS, CAM 2, Flex Fuel; "Freq. divider" in the axle settings).
+  [help: Sensorsandinputs#Switches/Userswitches, Sensorsandinputs#VSSandGearbox/Drivenaxle]
 - **EGT 1 as CLT.** "Use EGT 1 as CLT sensor" (Sensors and inputs / Temperature / Standard sensors) for air-cooled engines.
   [def: useEGT1asCLT]
 - **Analog pull-ups as switch inputs.** An analog input with its pull-up on works as a switch to ground. [help: Sensorsandinputs]
@@ -232,8 +233,8 @@ Pinout page 2 gives the sensor-side connector pin numbers (Bosch connector) agai
 
 [pdf: pinout-black p2]. ECU pins from the help drawings: LSU 4.2: B6 to sensor 1, B22 to 2, G19 to 4, B33 to 5, B19 to 6, sensor 3 to
 +12V through a 3 A fuse. LSU 4.9: B19 to sensor 1, B33 to 2, G19 to 3, B22 to 5, B6 to 6, sensor 4 to +12V through a 3 A fuse. LSU 4.9
-on a main board older than revision "O": 150 kOhm from B6 (WBO Vs) to B26 (+5V). [client: Resources/Help/EN/Images/lsu42.png, lsu49.png,
-lsu49_resistor.PNG; help: Sensorsandinputs#Oxygen sensor; pdf: manual-black p8]
+on a main board older than revision "O": 150 kOhm from B6 (WBO Vs) to B26 (+5V). [client: Resources/Help/EN/Images/lsu42.png, Resources/Help/EN/Images/lsu49.png,
+Resources/Help/EN/Images/lsu49_resistor.PNG; help: Sensorsandinputs#OxygenSensor; pdf: manual-black p8]
 The two sensor pin tables are consistent with these drawings (LSU 4.9 sensor pin 3 heater is G19, pin 4 the fused +12 V).
 
 ## 7. Pins used by the shipped wiring examples
@@ -269,7 +270,8 @@ Other drawings:
 - V3 help DBW drawing: throttle motor G2 and G10; throttle TPS main B18 and check B31; pedal B4 and B17; +5V B26; sensor GND B38.
   [client: Resources/Help/EN/Images/dbwWiringDiagram.png]
 - V3 help tacho drawing: G20 to the tachometer, grounds G17, G24, B27. Speedometer drawing: G10 (H-bridge 1B). Fuel pump drawing:
-  G21 to a relay. [client: Resources/Help/EN/Images/Outputs/tacho_wiring.JPG, speedometer_wiring.JPG, pump_fun_wiring.JPG]
+  G21 to a relay. [client: Resources/Help/EN/Images/Outputs/tacho_wiring.JPG, Resources/Help/EN/Images/Outputs/speedometer_wiring.JPG,
+  Resources/Help/EN/Images/Outputs/pump_fun_wiring.JPG]
 - EDL-1 logger: GND to B39, EDL-1 RXD to B11, EDL-1 TXD to B24, power to B26 (+5 V). ADU over CAN: B25 CAN L, B12 CAN H.
   [pdf: edl1 p5; adu-black p2]
 - Bluetooth, CAN modules and keypads: wiring is in [shared-can-modules.md](shared-can-modules.md) and [shared-can-io.md](shared-can-io.md).
@@ -370,15 +372,15 @@ output, E or 5 orange motor -, F or 6 blue motor +. [pdf: dbw-module p2; manual-
 
 ## 10. V2 and Classic differences
 
-- **EMU Black V2** uses the same hardware and pins. Its lists: `ignitionOutputs` has 15 entries, six singles with B14 and B1 for coils 4 and 5
+- **EMU Black V2** uses the same hardware and pins. Its lists: `ignitionOutputs` has 15 entries besides None, six singles with B14 and B1 for coils 4 and 5
   and pairs "Ignition output 1 + 2 (G8 + G16)", "3 + 4 (G9 + B14)", "5 + 6 (B1 + G1)", "1 + 4 (G8 + B14)", "3 + 2 (G9 + G16)", "1 + 6 (G8 + G1)", "5 + 2 (B1 + G16)",
-  "3 + 6 (G9 + G1)", "4 + 5 (B14 + B1)"; V3 has only the six singles. `analogInputsAll` in V2 lists the switches as "Switch #1 (B10)" and so on
+  "3 + 6 (G9 + G1)", "4 + 5 (B14 + B1)"; V3 has only the six singles. V2 `knockInput` option 0 is "No sampling" like Classic. `analogInputsAll` in V2 lists the switches as "Switch #1 (B10)" and so on
   and "inverted" entries; its inverted analog 1 entry reads "Analog input #1 inverted (B30)" (vendor slip, the pin is B31). V2 analog input
   names use "#" ("Analog input #1 (B31)"), V3 does not. [enum2: ignitionOutputs, analogInputsAll, analogInputs]
 - V2 menu text for the analog pull-ups is "Ain#1 Pullup 4K7" under Sensors setup / Analog inputs; V3 says "Ain 1 Pullup / Pulldown" under Sensors and
   inputs / Analog inputs. The option texts are the same three. [menu2: Sensors setup/Analog inputs; enum2: analogInputPuPd]
-- V2 `extensionPortDevice` ends with "ECUMASTER logger V2 EDL-1 (EDL-1 firmware 1.08 or higher)"; V3 ends with "ECUMASTER logger EDL-1 (firmware 1.19
-  or higer)". [enum2: extensionPortDevice]
+- V2 `extensionPortDevice` has [4] "ECUMASTER logger EDL-1" and [5] "ECUMASTER logger V2 EDL-1 (EDL-1 firmware 1.08 or higher)"; V3 has
+  only [4] "ECUMASTER logger EDL-1 (firmware 1.19 or higer)". [enum2: extensionPortDevice]
 - **Classic** pins and names: section 9. Classic output texts: "Stepper 1A (1A, G2)" where V2 and V3 say "HBRIDGE1 A (6A, G2)". Classic `knockInput` option 0 is
   "No sampling" (V3: "Disable"). Classic `oxygenSensorType`: Narrow band, Wide band (LSU 4.2), External controller. [enum1: auxOutputs, knockInput, oxygenSensorType]
   The Classic definition and manual have no pull-up choice on analog inputs: pull-ups on trigger and VSS inputs are on/off (`primTrigPullup` type bool, 2 kOhm).
@@ -393,12 +395,12 @@ output, E or 5 orange motor -, F or 6 blue motor +. [pdf: dbw-module p2; manual-
   [enum: auxOutputsIgnition, auxOutputsCheckEngineIgn, ignitionOutputs; pdf: pinout-black p1, pinout-classic p1]
 - **CAN pins.** The wiring example labels CAN as "A31" and "A32". The Black connectors have no A31 or A32; the pinout and the ADU note give CAN H B12 and CAN L B25.
   [pdf: wiring-black p1, pinout-black p1, adu-black p2]
-- **B28.** The wiring example labels B28 "Power GND" in a list of five; the pinout and manual name B28 "Ecu Ground" (separate from power ground). [pdf: wiring-black p1; manual-black p7]
+- **B28.** The wiring example labels B28 "Power GND" in a list of four (B28, B27, G17, G24); the pinout and manual name B28 "Ecu Ground" (separate from power ground). [pdf: wiring-black p1; manual-black p7]
 - **Ignition rating.** Pinout footer: ignition 7 A (15 A peak); definition texts "15A" (and "10A" in the stale lists); booklet "6 outputs 15A". [pdf: pinout-black p2; booklet p4]
 - **H-bridge rating.** Pinout footer 6.5 A, definition texts 6A, manual "up to 7A", booklet "lower than 6,5 A" throttles, boost help "must not exceed 8A". [pdf: pinout-black p2; manual-black p4]
 - **Analog pull-up range.** `an1Pullup` to `an6Pullup` in the definition have max 1 while the list has three options; the V3 base map stores `an4Pullup` 1.
   A max in a definition is not a bound on the stored value (a base map stores `oxygenSensorType` 2 against max 1). [def: an4Pullup, oxygenSensorType; maps: AUDIA3_R32_BUB_FW_3_057_V1]
-- **Help versus definition, Hall pull-up.** V3 help text says "a 2K pull-up to +5V can be activated"; the list offers 4K7, 1K and 820 Ohm pull-ups, and the same help recommends 1K. Use the list. [help: Sensorsandinputs; enum: pupdList]
+- **Help versus definition, Hall pull-up.** V3 help text says "a 2K pull-up to +5V can be activated" [help: Sensorsandinputs#Digitalinputs/Primarytrigger]; the list offers 4K7, 1K and 820 Ohm pull-ups, and the same help recommends 1K. Use the list. [enum: pupdList]
 
 ## Flaws to look for
 

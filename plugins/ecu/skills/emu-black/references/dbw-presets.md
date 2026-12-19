@@ -9,16 +9,23 @@ Companion of [dbw.md](dbw.md).
 
 ## What the files are
 
-V3 ships none: `XML/dbw` holds only `autotune.definition` [client: XML/dbw/autotune.definition]. V2 (86 files) and Classic (77 files) ship projects
-in `XML/DBW`; 56 names are in both, byte-identical in value. They are `version="1.0"` old-algorithm projects, symbols not in the 2_175 definition
-(`etcPositivekI`, `etcPowerMaxLimit`, `dbwType` ...). `.emub` = Black calibration, `.emu` = EMU calibration [help2: dbwConnectors.html]. All carry
-the same constants: `etcNegativekP` 16, `etcPositivekI` 4, `etcPositivekD` 1, `etcNegativekI` 4, `etcNegativekD` 1, `etcPowerMaxLimit` 95 (%)
-[def1: etcPowerMaxLimit, etcNegativekP, etcPositivekI]. Wiring pinouts per body are in `dbwConnectors.html`
-in both help sets [help2: dbwConnectors.html; help1: dbwConnectors.html]. Frequency 1000 Hz where stored (one 2000, one 3000), motor invert 0, `dbwDCRefTableType` 1 except
-`VDO_A2C59511705`. `dbwType` (wizard throttle id) is 0 except: Bosch 0 280 750 047 .emub 13, GM 12 570 790 Corvette 17, Subaru 16112AA170 .emub 11,
-VDO-Audi 408-238-329-003 .emub 64, VDO_A2C59511705 10. Columns: where B = V2 folder, C = Classic folder; idle = `etcIdleRange` raw (/2 %);
-int. lim = `etcPositiveIntegralLimit`/`etcNegativeIntegralLimit` raw (/2); pos = `etcPositionMin`-`etcPositionMax` raw (/51 V).
+V3 ships none: `XML/dbw` holds only `autotune.definition` [client: XML/dbw/autotune.definition]. V2 (86 files) and Classic
+(77 files) ship projects in `XML/DBW`; 56 file names are in both folders, with identical values. All are `version="1.0"`
+old-algorithm projects with symbols the 2_175 memory map lacks (`etcPositivekI`, `etcPowerMaxLimit`, `dbwType`; in V2 `dbwType`
+is only the field `DBW type` of the DBW wizard) [menu2: DBW/DBW wizard]. `.emub` = Black calibration, `.emu` = EMU calibration
+[help2: dbwConnectors.html].
 
+All carry the same constants: `etcNegativekP` 16, `etcPositivekI` 4, `etcPositivekD` 1, `etcNegativekI` 4, `etcNegativekD` 1,
+`etcPowerMaxLimit` 95 (%) [def1: etcPowerMaxLimit, etcNegativekP, etcPositivekI]. Where stored: frequency 1000 Hz (one file
+2000, one 3000), motor invert 0, `dbwDCRefTableType` 1 except 0 in `VDO_A2C59511705` (39 files store neither). `dbwType`
+(wizard throttle id) is 0 except: `BOSCH 0 280 750 047.emub` 13, `GM 12 570 790 (Corvette).emu` 17, `Subaru 16112AA170.emub` 11,
+`VDO-Audi 408-238-329-003.emub` 64, `VDO_A2C59511705.emub` 10. Wiring pinouts per body are in `dbwConnectors.html` in both
+help sets [help2: dbwConnectors.html; help1: dbwConnectors.html].
+
+Columns: where B = V2 folder, C = Classic folder; idle = `etcIdleRange` raw (/2 %); int. lim =
+`etcPositiveIntegralLimit`/`etcNegativeIntegralLimit` raw (/2); pos = `etcPositionMin`-`etcPositionMax` raw (/51 V);
+notes: `typeN` = `dbwType`, `emucompN` = `etcEMUComaptibility`, `fN` = frequency, `dcref0`, `opening tbl` = holds `etcOpening`,
+`no friction tbl` = lacks `etcFriction`.
 
 ## Table of files
 
@@ -133,5 +140,7 @@ int. lim = `etcPositiveIntegralLimit`/`etcNegativeIntegralLimit` raw (/2); pos =
 | XW93.emub | B | 9 | 36 | 33-209 |  |
 [client2: XML/DBW/*.emub; client1: XML/DBW/*.emu; def2: etcIdleRange, etcPositionMin, etcPositiveIntegralLimit]
 
-Values are what ECUMaster stored per throttle body, a starting point for a V2 or Classic project; they are not a V3 input.
+Values are what ECUMaster stored per throttle body, a starting point for a V2 or Classic project; they are not a V3 input
+(V3 uses scalar PID gains, spring and friction tables written by its calibration tool, see [dbw.md](dbw.md)).
+Help requires firmware 2.023 or later to use these calibrations on EMU Black [help2: dbwConnectors.html].
 
