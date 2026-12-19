@@ -131,6 +131,7 @@ The rows are copied from the emu-pro skill, including its access date.
 | `bt-module` | BT module manual | [PDF](https://www.ecumaster.com/files/Manuals/BT_Module_Manual.pdf) | 1.1 | 2026-12-18 |
 | `catalogue` | ECUMASTER catalogue 2026 | [PDF](https://www.ecumaster.com/wp/wp-content/uploads/2026/08/ECUMASTER_CATALOGUE_2026_WEB.pdf) |  | 2026-12-18 |
 | `changelog` | EMU PRO change log, firmware 261.5 | [PDF](https://www.ecumaster.com/files/EMU_PRO/EMU_PRO_ChangeLog_261_5.pdf) |  | 2026-12-18 |
+| `changelog1` | EMU Classic change log, up to 1.227; file `EMU_Classic_changeLog.pdf` | [PDF](https://www.ecumaster.com/files/EMU/changeLog.pdf) |  | 2026-12-19 |
 | `datamaster` | Data Master manual | [PDF](https://www.ecumaster.com/files/DataMaster/DataMasterManual.pdf) | 2026.4 | 2026-12-18 |
 | `datamaster-changelog` | Data Master change log | [PDF](https://www.ecumaster.com/files/DataMaster/DataMasterChangelog.pdf) |  | 2026-12-18 |
 | `datamaster-export` | How to automate log export in Data Master | [PDF](https://www.ecumaster.com/files/DataMaster/How-to/How-to_Automate_Log_Export_in_Data_Master.pdf) | 1.0 | 2026-12-18 |
@@ -145,6 +146,7 @@ The rows are copied from the emu-pro skill, including its access date.
 | `gps2` | GPStoCAN manual for V2 firmware 2.0 or later | [PDF](https://www.ecumaster.com/files/devices/gps2/gps2Manual.pdf) | 3.4 | 2026-12-18 |
 | `gpsv2` | GPStoCAN V2 manual | [PDF](https://www.ecumaster.com/files/devices/gps/gpsV2Manual.pdf) |  | 2026-12-18 |
 | `guide` | EMU PRO software guide | [PDF](https://www.ecumaster.com/files/EMU_PRO/EMU_PRO_Software_Guide.pdf) | 261.2.2 | 2026-12-18 |
+| `guide3` | EMU Black V3 software guide; file `EMU_BLACK_V3_Software_Guide.pdf` | [PDF](https://www.ecumaster.com/files/EMU_BLACK_V3/EMU_BLACK_V3_Software_Guide.pdf) | 1.1, software 3.059 or later | 2026-12-19 |
 | `hbridge` | H-Bridge module manual | [PDF](https://www.ecumaster.com/files/devices/h-bridge/h-bridgeManual.pdf) | 8.1 | 2026-12-18 |
 | `hbridge-dwg` | CAN H-Bridge drawing | [PDF](https://www.ecumaster.com/wp/wp-content/uploads/2023/01/CanBridge10A.pdf) |  | 2026-12-18 |
 | `howto-usblog` | How to log data to a USB drive | [PDF](https://www.ecumaster.com/files/EMU_PRO/How-to/How-to_Log_Data_to_a_USB_Drive_in_EMU_PRO.pdf) | 1.1 | 2026-12-18 |
@@ -153,6 +155,7 @@ The rows are copied from the emu-pro skill, including its access date.
 | `lightclient` | Light Client manual | [PDF](https://www.ecumaster.com/files/LightClient/LightClientManual.pdf) | 2.3 | 2026-12-18 |
 | `lightclient-changelog` | Light Client change log | [PDF](https://www.ecumaster.com/files/LightClient/LightClientChangelog_2_5.pdf) |  | 2026-12-18 |
 | `map400` | MAP-400 datasheet | [PDF](https://www.ecumaster.com/wp/wp-content/uploads/2023/08/MAP-400__ds.pdf) |  | 2026-12-18 |
+| `migration` | Migration guide to EMU Black V3 software; file `EMU_BLACK_Migration_Guide_to_V3_Software.pdf` | [PDF](https://www.ecumaster.com/files/EMU_BLACK/EMU_BLACK_Migration_Guide_to_V3_Software.pdf) | 1.1, software 3.059 or later | 2026-12-19 |
 | `pinout16` | EMU PRO 16 pinout | [PDF](https://www.ecumaster.com/files/EMU_PRO/EMU_PRO_16_Pinout_v1.1.pdf) |  | 2026-12-18 |
 | `pinout8` | EMU PRO 8 pinout | [PDF](https://www.ecumaster.com/files/EMU_PRO/EMU_PRO_8_Pinout_v1.0.pdf) |  | 2026-12-18 |
 | `pmu` | PMU manual | [PDF](https://www.ecumaster.com/files/PMU/PMU_Manual.pdf) |  | 2026-12-18 |

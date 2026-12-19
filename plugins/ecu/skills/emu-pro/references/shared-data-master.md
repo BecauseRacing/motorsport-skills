@@ -25,7 +25,7 @@ Contents (read only the section you need):
 PDF keys used here: `datamaster` (DataMasterManual, document 2026.4), `datamaster-changelog`, `datamaster-export`
 (How-to_Automate_Log_Export_in_Data_Master), `guide`, `howto-usblog`, `changelog` (EMU PRO), `adu` (adu_manual_en),
 `pmu` (PMU_Manual), `pmu-changelog` (PMU_ChangeLog_122_3), `adu-changelog` (ADU_ChangeLog_120_2_2), `edl1`
-(EDL1_Manual). `[client: ...]` here means a file of the Data Master install, path relative to its `app/` folder.
+(EDL1_Manual), `guide3` (EMU_BLACK_V3_Software_Guide). `[client: ...]` here means a file of the Data Master install, path relative to its `app/` folder.
 
 ## 1. What it is, version, install folder
 
@@ -51,9 +51,10 @@ PDF keys used here: `datamaster` (DataMasterManual, document 2026.4), `datamaste
 | `.emuprolog` | EMU PRO log on the USB drive root, split by time (default 1 h) | EMU PRO | [pdf: guide p140, p142] |
 | `.adulog` | ADU log, USB drive or ADU client, same format both ways | ADU, ADU client | [pdf: adu p170] |
 | `.pmulog` | PMU log; DL memory and PMU client use the same format | PMU DL, PMU client | [pdf: pmu p134] |
-| `.emublog` | EMU Black log (sample files only, no PDF names it) | EMU Black client | observed in samples |
+| `.emublog` | EMU Black log; the EMU Black V3 guide names it beside `.emublog3` | EMU Black client | [pdf: guide3 p73]; samples |
+| `.emublog3` | EMU Black V3 log | EMU Black V3 client | [pdf: guide3 p6, p73] |
 | `.emulog`, `.bgc` | EMU Classic logs | EMU Classic | [pdf: datamaster-changelog p13] |
-| EDL1 log | file extension not documented; EDL1 works with EMU Classic and Black only | EDL1 | [pdf: edl1 p3] |
+| EDL1 log | the EDL-1 manual names no extension (`.bgc` above is the Classic one); EDL1 works with EMU Classic and Black only | EDL1 | [pdf: edl1 p3] |
 | `.dmproj` | Data Master project (opens from the desktop) | Data Master | [pdf: datamaster-changelog p13] |
 | `.dmarchive` | packed project: everything except videos | Data Master | [pdf: datamaster p6] |
 | `.dmlayout` | exported desktops (tabs) | Data Master | [pdf: datamaster p11] |
@@ -70,7 +71,8 @@ PDF keys used here: `datamaster` (DataMasterManual, document 2026.4), `datamaste
   `.pmulog` [pdf: pmu-changelog p25].
 - Observed: `.emublog`, `.adulog` and `.adureftrack` samples are gzip streams; inside is binary, not text. The
   `.adulog` gzip header carries the original file name. No `.emuprolog`, `.pmulog`, `.dmproj` or `.csv` sample
-  exists locally, so their inner layout is not known here.
+  exists locally, so their inner layout is not known here; the emu-black skill's log reader decodes `.emublog` with a
+  layout fitted on the two `.emublog` samples (not documented by ECUMaster).
 - `.dmmath` and `.dmlayout` are plain XML (sections 4 and 6) [client: Xml/defaultMath.dmmath, Xml/PRO].
 - Sample logs shipped with Data Master: `EXAMPLES/Circuit/Outing 1|2/*.adulog`, `EXAMPLES/Drag/Drag.emublog`,
   `EXAMPLES/Dyno/Dyno.emublog` (also in `DataMasterSampleData.zip` from the download page). None is an EMU PRO log.

@@ -104,8 +104,8 @@ guide3 p47].
 - The EMU Black has no logging memory for time series. Its spec lists "real time logging to PC, logging to the SD card
   with external logger EDL-1" [pdf: manual-black p5]. The only internal store found is the Logbook (section 3).
 - The EDL-1 records "all channels available when logging to a PC", over a serial link, on an SDHC card; it is not
-  compatible with EMU PRO [pdf: edl1 p3]. Enable it in the EMU Black CAN menu, Serial / Serial, Device "Ecumaster
-  logger" [pdf: edl1 p6]. A new file starts each time either device is power cycled [pdf: edl1 p5]. Files go in one
+  compatible with EMU PRO [pdf: edl1 p3]. Enable it in `CAN, Serial / Serial`, `Device` (manual: "Ecumaster logger"
+  [pdf: edl1 p6]; option text per line: [shared-can-io.md](shared-can-io.md) section 9). A new file starts each time either device is power cycled [pdf: edl1 p5]. Files go in one
   folder per date and only the SD card moves them to a PC [pdf: edl1 p5-6]. Recording time per GB: V3 20 h, V2 35 h,
   Classic 40 h [pdf: edl1 p6]; the same manual also says about 11 h per GB without naming a line [pdf: edl1 p3]. Card
   and wiring in [shared-can-io.md](shared-can-io.md).

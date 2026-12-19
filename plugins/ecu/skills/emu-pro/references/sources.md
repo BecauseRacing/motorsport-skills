@@ -78,6 +78,9 @@ on its first pages; empty means the PDF states none. Links are the addresses lis
 | `datamaster-export` | How to automate log export in Data Master | [PDF](https://www.ecumaster.com/files/DataMaster/How-to/How-to_Automate_Log_Export_in_Data_Master.pdf) | 1.0 | 2026-12-18 |
 | `catalogue` | ECUMASTER catalogue 2026 | [PDF](https://www.ecumaster.com/wp/wp-content/uploads/2026/08/ECUMASTER_CATALOGUE_2026_WEB.pdf) |  | 2026-12-18 |
 | `comparison` | EMU comparison table | [PDF](https://www.ecumaster.com/wp/wp-content/uploads/2024/09/emu_comparison_np_v2-2.pdf) |  | 2026-12-18 |
+| `guide3` | EMU Black V3 software guide; file `EMU_BLACK_V3_Software_Guide.pdf` | [PDF](https://www.ecumaster.com/files/EMU_BLACK_V3/EMU_BLACK_V3_Software_Guide.pdf) | 1.1, software 3.059 or later | 2026-12-19 |
+| `migration` | Migration guide to EMU Black V3 software; file `EMU_BLACK_Migration_Guide_to_V3_Software.pdf` | [PDF](https://www.ecumaster.com/files/EMU_BLACK/EMU_BLACK_Migration_Guide_to_V3_Software.pdf) | 1.1, software 3.059 or later | 2026-12-19 |
+| `changelog1` | EMU Classic change log, up to 1.227; file `EMU_Classic_changeLog.pdf` | [PDF](https://www.ecumaster.com/files/EMU/changeLog.pdf) |  | 2026-12-19 |
 | `hbridge` | H-Bridge module manual | [PDF](https://www.ecumaster.com/files/devices/h-bridge/h-bridgeManual.pdf) | 8.1 | 2026-12-18 |
 | `hbridge-dwg` | CAN H-Bridge drawing | [PDF](https://www.ecumaster.com/wp/wp-content/uploads/2023/01/CanBridge10A.pdf) |  | 2026-12-18 |
 | `lambda-can` | Lambda to CAN manual | [PDF](https://www.ecumaster.com/files/devices/lambda/lambdaManual.pdf) | 1.1 | 2026-12-18 |

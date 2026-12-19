@@ -288,8 +288,7 @@ board/Configuration]. Supports V1 on 0x666 and V3 on 0x640-0x642; the Wireless R
 - Switch 1-8: target (`scbSW1Id`, [enum: spCANSW]: 0 None, 1-20 CAN switch 1-20, 100-103 Latching switch 1-4,
   199 DSG selector emulation, 200-209 Fn 1-10 "(only for indicators)"), type (0 Non latching, 1 Latching,
   2 Multistate; multistate must target a latching switch), LED (0 None, 1-4 Led 1-4). [enum: csbKeyTpe, csbLedType]
-- Board frames: [shared-can-io.md](shared-can-io.md) section 2. That file names the menu `ECM switch board`, the V2
-  name; in V3 it is `CAN, Serial / CAN switch board`. "CSB V1 0x666" needs the board jumpered to V1 Data Format 2,
+- Board frames: [shared-can-io.md](shared-can-io.md) section 2. "CSB V1 0x666" needs the board jumpered to V1 Data Format 2,
   "CSB V3 0x640" the ID3 jumper open (same section).
 
 **PMU keyboard** (`CAN, Serial / PMU keyboard`): `Enable`, `Key1`-`Key12` ([enum: spCANSWPMU]: CAN switch 1-20,
@@ -316,8 +315,8 @@ help in [help: CANSerial#CANkeypad/Keypad]:
   green, red, blue; multistate yellow-green, green-red, green-blue; radio button group 1 or 2; indicator red, green,
   blue, green-red), default state 0-2. Fn targets work only with indicator types; DSG selector emulation goes with
   radio buttons. [help: CANSerial#CANkeypad/Keys1_1] The base map uses node 0x15. [maps: AUDIA3_R32_BUB_FW_3_057_V1]
-- The keypad sheet says EMU Black takes only the default IDs and lists 125-500 kbps
-  ([shared-can-io.md](shared-can-io.md) section 3); the V3 list offers nodes 0x15-0x1F, V2 0x15 and 0x17. [enum: keypadID]
+- Keypad sheet limits (default IDs only, 125-500 kbps) against the node lists: [shared-can-io.md](shared-can-io.md)
+  section 3. V3 offers nodes 0x15-0x1F, V2 0x15 and 0x17. [enum: keypadID]
 
 ## 9. Bluetooth, EDL-1, ADU
 

@@ -24,17 +24,15 @@ Byte numbers below are 0-based. "BE" = big endian. ECU-side settings: the ECU sk
 ## 1. Common rules: Light Client, bit rates, termination, reserved IDs, bus status
 
 - Light Client configures most accessories over CAN through a USB-to-CAN adapter: Ecumaster USBtoCAN, Peak PCAN-USB /
-  PCAN-LAN, or Kvaser [pdf: lightclient p4]. At start the user picks Auto detection, a fixed rate (1 Mbps, 500 kbps,
-  250 kbps, 125 kbps) or Offline; Auto listens on every rate and, if nothing is heard, sends test frames to see if any
-  device acknowledges [pdf: lightclient p4-5].
+  PCAN-LAN, or Kvaser [pdf: lightclient p4]. At start: Auto detection, a fixed rate (1 Mbps, 500, 250, 125 kbps) or
+  Offline; Auto listens on every rate, then sends test frames to see if a device acknowledges [pdf: lightclient p4-5].
 - The device describes its own properties and channels; Light Client does not need an update for new device firmware.
   Firmware files and manuals are fetched from the internet when needed [pdf: lightclient p3].
 - Every property change is written to the device's permanent memory at once; there is no Make Permanent step as in the
   ADU, PMU or EMU clients [pdf: lightclient p7].
-- "Set bit rate" changes the rate of all Light Client compatible devices on the bus at once. Unticking "Also
-  permanently change..." changes only the adapter rate. Third-party devices are not changed and should be disconnected
-  first. Fixed-rate devices (ADU, Switch Board V3 with SPEED jumper closed) lose the connection if the rate is
-  changed; the program prompts [pdf: lightclient p12].
+- "Set bit rate" changes the rate of all Light Client compatible devices on the bus at once; unticking "Also
+  permanently change..." changes only the adapter rate. Disconnect third-party devices first (not changed). Fixed-rate
+  devices (ADU, Switch Board V3 with SPEED jumper closed) lose the connection; the program prompts [pdf: lightclient p12].
 - CAN rules (switch board, PMU and ADU manuals agree): 120 ohm at both bus ends, twisted pair, one rate per bus. Per rate,
   stub (node to bus), bus length, nodes: 1 Mbps 30 cm, 40 m, 30; 500 kbps 30 cm, 100 m, 30; 250 and 125 kbps not documented
   (250 kbps is only named as typical) [pdf: switchboard p6] [pdf: pmu p39-40] [pdf: adu p25-26]. On EMU PRO: no length in guide or manual.
@@ -46,8 +44,7 @@ Byte numbers below are 0-based. "BE" = big endian. ECU-side settings: the ECU sk
   resistor` default 1 [def: communication/can2/busSpeed] [def: communication/can2/terminationRes] [enum:
   eCanBusSpeed].
 
-Bus status codes shown by Light Client and the EMU PRO client for an Ecumaster USBtoCAN [pdf: lightclient p8] [pdf:
-guide p16]:
+Bus status codes in Light Client and the EMU PRO client, Ecumaster USBtoCAN [pdf: lightclient p8] [pdf: guide p16]:
 
 | Status | Typical cause |
 | --- | --- |
@@ -129,8 +126,6 @@ ID1/ID2 [pdf: switchboard p15]:
 | closed | open | 500 kbps fixed |
 | closed | closed | 1 Mbps fixed |
 
-Source: [pdf: switchboard p15].
-
 V1 formats, 20 Hz [pdf: switchboard p15-17] [pdf: switchboard-old p4-7]. Main frame layout, same in all four formats:
 bytes 0-1 Analog 1 mV BE, 2-3 Analog 2 mV BE, 4 CALPOT 1, 5 CALPOT 2, 6 switch mask (1 = pressed), 7 heartbeat. CALPOT
 is a step value of the analog input, one step per 384 mV.
@@ -144,13 +139,14 @@ is a step value of the analog input, one step per 384 mV.
 
 V1 output control frame, DLC >= 4: byte 0 L1 ctrl, 1 L2 ctrl, 2 L1 state, 3 L2 state, 4-7 = 0. A ctrl byte of 1 makes
 the matching state byte take effect. Examples: L1 on = 1,0,1,0; L2 off = 0,1,0,0; both on = 1,1,1,1 [pdf: switchboard
-p17-18]. The older V1 manual gives different examples ("Led#1 on: 1,1,1,1", "Led#2 off: 0,1,0,1"): the first also
-sets LED 2 on, the second sets the LED 2 state byte to 1 (on) although it is labelled "off"; use the V3 manual's
-examples [pdf: switchboard-old p8]. Outputs switch to ground [pdf: switchboard-old
-p8]. The old V1 board only had 500 kbps and 1 Mbps [pdf: switchboard-old p3].
+p17-18]. The older V1 manual's examples ("Led#1 on: 1,1,1,1", "Led#2 off: 0,1,0,1") also set LED 2 on, and set
+the LED 2 state to 1 under "off"; use the V3 manual's. Outputs switch to ground [pdf: switchboard-old p8]. The old V1
+board only had 500 kbps and 1 Mbps [pdf: switchboard-old p3].
 
-EMU Black reads the V3 board at base 0x640 from menu CAN, Serial / ECM switch board, with V1/V3 choice, debouncing,
-per-switch type (latching, non latching, multistate) and LED assignment [pdf: switchboard p13-14]. On EMU PRO the
+EMU Black reads the V3 board at base 0x640, with V1/V3 choice, debouncing, per-switch type (latching, non latching,
+multistate) and LED assignment [pdf: switchboard p13-14]. The manual's menu `CAN, Serial / ECM switch board` is the EMU
+Black V2 name; EMU Black V3 has `CAN, Serial / CAN switch board` (V2 and V3 client definitions)
+[black: XML/Project/version2_175.xml, XML/Project/version3_061.xml]. On EMU PRO the
 device is chosen in `communication/canSwBoard/mode`: `None`=0, `CAN Switch Board V3`=2, `CAN I/O Module`=3, `Wireless
 Racing Panel / Kit`=4, `CAN Switch Board V1 0x666`=1; `CAN base ID` default 1600 (0x640), hidden for the V1 0x666
 option [enum: eCSBMode] [def: communication/canSwBoard/baseCanID]. On EMU PRO, the help lists V3 or V1 Data Format 2 as
@@ -175,10 +171,12 @@ Changing rate or base ID without Light Client (frames sent to the RCV ID, DLC 8)
 | Bit rate | 0x23 0x00 0x65 0x01 0x11 SPD 0x00 0x00; SPD 0 = 125, 1 = 250, 2 = 500 kbps |
 | Base ID | 0x23 0x00 0x65 0x01 0x70 NEW 0x00 0x00; base = 0x180 + NEW, RCV = 0x600 + NEW |
 
-For PMU the base may be 0x180-0x195 (RCV 0x600, STATUS 0x700 at base 0x180); the manual says EMU Black supports only the
-default IDs [pdf: keypad p3]. With Light Client: connect only the keypad to be changed, use Auto rate, set the CANopen
-node ID (for example 0x16) in Properties; it applies at once [pdf: lightclient p12-13]. Key and LED frame layouts are
-not documented in these manuals; the clients handle them.
+For PMU the base may be 0x180-0x195 (RCV 0x600, STATUS 0x700 at base 0x180); the keypad sheet says EMU Black supports
+only the default IDs [pdf: keypad p3]. The client definitions offer more: EMU Black V3 keypad `Enable` (paramlist
+`keypadID`) lists CANopen nodes 0x15 to 0x1F, EMU Black V2 (`spEnable`) nodes 0x15 and 0x17 [black:
+XML/Project/version3_061.xml, XML/Project/version2_175.xml]. With Light Client: connect only the keypad to be changed,
+use Auto rate, set the CANopen node ID (for example 0x16) in Properties; it applies at once [pdf: lightclient p12-13].
+Key and LED frame layouts: not in these manuals.
 
 On EMU PRO (from software 98.0): up to two keypads, Ecumaster and Grayhill (CANopen), plus a 5x3MT with two encoders;
 set up as a CANbus Keyboard element in the Project Tree [pdf: guide p51]. `Size` types: `Ecumaster RGB with
@@ -264,9 +262,8 @@ under CAN setup in the EMU client with matching base IDs. On EMU PRO 261.5 no su
 | MPX base+2 RX | 0 bit 1 (0x02) | CAN SW # (SNOW button state) | bit | |
 | | 0 bit 0 (0x01) | CAN SW # (AC request) | bit | |
 
-The footnote marks sit between table rows in the PDF; their pairing with a row is read from position. The battery
-voltage divider (27 printed, 37 implied by the range) and the sign of the ambient offset are not settled; confirm with
-a Light Client trace and a known voltage.
+Footnote pairing with rows is read from position in the PDF. The battery voltage divider (27 printed, 37 implied by
+the range) and the sign of the ambient offset are not settled; confirm with a Light Client trace and a known voltage.
 
 ## 6. BT CAN and BT Module
 
@@ -278,15 +275,15 @@ power. Units built in 2026 support Bluetooth SPP and BLE (BLE works with iOS); o
 app on Android 11+ [pdf: bt-can p4].
 
 ECU setup [pdf: bt-can p6-7]. On EMU PRO: use CAN2 (CAN1 is fixed at 1 Mbps), set `Communication / CAN 2 / Bus speed`,
-enable `Communication / EMU BT CAN Stream`. EMU Black: CAN, Serial / CAN setup, 500 kbps, "Send data to BTCAN module".
-EMU Classic with CAN BUS Module: Configuration / Ext. port / General, Device CAN-Bus, 500 kbps,
-"Send data to BTCAN module". On EMU PRO: `Enable` default 0, `CAN bus` fixed to 1 (`CAN 2`), `Base ID` fixed at 2011
+enable `Communication / EMU BT CAN Stream`. EMU Black: `CAN, Serial / CAN setup` (V2: `CAN, Serial / CAN`), 500 kbps,
+"Send data to BTCAN module". EMU Classic with CAN BUS Module: `Ext. port / General` (the manual adds "Configuration /"),
+Device CAN-Bus, 500 kbps, "Send data to BTCAN module" [black: XML/Project/version1_227.xml]. On EMU PRO: `Enable` default 0, `CAN bus` fixed to 1 (`CAN 2`), `Base ID` fixed at 2011
 (0x7DB) [def: communication/emuBtCanStreamCanBus] [def: communication/emuBtCanStreamBaseID]
 [help: communication#emuBtCanStreamBaseID]. The frame layout is not documented.
 
 BT Module (EMU Classic only, UART) [pdf: bt-module p3-6]: 3.3 V supply only; pin 5 (+5 V) must stay unconnected. Pins:
-1 RXD, 2 TXD, 3 +3.3 V, 4 ground, 5 +5 V not used. Client: Configuration / Ext. port / General, Device "ECUMASTER
-serial protocol". Same LED meaning and SPP/BLE note as BT CAN.
+1 RXD, 2 TXD, 3 +3.3 V, 4 ground, 5 +5 V not used. Client: `Ext. port / General`, Device "ECUMASTER serial
+protocol" [black: XML/Project/version1_227.xml]. Same LED meaning and SPP/BLE note as BT CAN.
 
 ## 7. Wireless Racing Panel and Wireless Racing Kit
 
@@ -305,10 +302,9 @@ Properties [pdf: wireless-panel p13]: `CAN out ID` (default 0x640), `CAN send ra
 position before sending; default changed from -1 to 0 in receiver firmware 3.3 [pdf: wireless-changelog p1]), `Allow
 pairing` Yes/No, diagnostic `Enable` (frame 0x6A5), `CAN diag out ID`, `Update Frequency`.
 
-Behaviour [pdf: wireless-panel p8-10, p17-24]: pair within 10 cm by holding the two right-side buttons 3 s; pairing is
-needed after every battery change. The panel sends only on a change of state, so a missed packet leaves the old state
-on CAN until the next change. With several panels, CAN carries the state of the panel changed last; a second driver's
-panel is not seen until it is touched. Power level: set the rotary to 1-7 (8 = 7) and hold the 4 marked buttons 3 s.
+Behaviour [pdf: wireless-panel p8-10, p17-24]: pair within 10 cm by holding the two right-side buttons 3 s, again after
+every battery change. The panel sends only on a change of state: a missed packet leaves the old state on CAN until the
+next change, and with several panels CAN carries the panel changed last (another is not seen until touched). Power level: set the rotary to 1-7 (8 = 7) and hold the 4 marked buttons 3 s.
 Bootloader (panel: outer 4 buttons 5 s; receiver: Light Client Tools) lasts 2 minutes and suspends CAN output.
 Receiver CAN and RF firmware must share the major version [pdf: wireless-panel p15].
 
@@ -370,19 +366,24 @@ Serial logger for EMU Classic and EMU Black, writes to SD card; not compatible w
 | EMU Black wiring | 1-B39 sensor ground, 2-B11 RS232 TXD, 3-B24 RS232 RXD, 4-B26 +5 V [pdf: edl1 p5] |
 | EMU Classic wiring | 1-4 ground, 2-2 TXD, 3-1 RXD, 4-5 +5 V [pdf: edl1 p5] |
 | Card | SDHC FAT32, max 32 GB, 4 GB advised; larger cards must be reformatted to FAT32 [pdf: edl1 p3, p10] |
-| Clock | battery RTC; set from the EMU client Tools / Set datalogger time [pdf: edl1 p3, p8] |
+| Clock | battery RTC; set from the EMU client Tools / Set datalogger time [pdf: edl1 p3, p8], in EMU Black V3 Tools / Set EDL-1 datalogger time [pdf: guide3 p70] |
 
 Logging [pdf: edl1 p5-6]: a new file at every power cycle of the logger or ECU, in one folder per date. The SD card is
-the only way to get logs to a PC. ECU setting: EMU Black CAN, Serial / Serial, Device "Ecumaster logger"; EMU Classic
-Configuration / Ext. port, Device "Ecumaster serial logger". Logs open in the EMU client log window, or via Files /
-Import log / Ecumaster log on EMU Classic and EMU Black V2. The log file extension is not documented. Hours per GB:
+the only way to get logs to a PC. ECU `Device` (manual: "Ecumaster logger", "Ecumaster serial logger"), as the client
+definitions spell it: EMU Black V3 `CAN, Serial / Serial` 4 "ECUMASTER logger EDL-1 (firmware 1.19 or higer)"; EMU Black
+V2, same menu, 4 "ECUMASTER logger EDL-1" or 5 "ECUMASTER logger V2 EDL-1 (EDL-1 firmware 1.08 or higher)"; EMU Classic
+`Ext. port / General` 5 "Ecumaster logger EDL (EDL-1 firmware 1.25 or higher)" [black: XML/Project/version3_061.xml,
+XML/Project/version2_175.xml, XML/Project/version1_227.xml]. Logs open in the EMU client log window, or via Files /
+Import log / Ecumaster log on EMU Classic and EMU Black V2. The EDL-1 manual names no file extension; the Data Master
+change log names `.bgc` for EMU Classic logs [pdf: datamaster-changelog p13]. Hours per GB:
 EMU Classic 40, EMU Black V2 35, EMU Black V3 20 [pdf: edl1 p6]; p3 says about 11 hours per GB [pdf: edl1 p3].
 
 LEDs [pdf: edl1 p7]: red fast = bootloader; red double = card error; orange = no card; green = ready; green fast =
 writing; blue = BT link or date set; blue flashing = waiting for pairing or BT error. Firmware: put `firmware.bin` in
 the card root, insert, wait for solid green, then delete `EDL-INFO.TXT` [pdf: edl1 p7]. Card tests (firmware 1.21):
 Lexar cards and the ADATA Speed plus 64 GB failed [pdf: edl1-sd p3]. Bluetooth live data with the eDash app; two-way
-with EMU Black V3 or EMU Classic V3 firmware [pdf: edl1 p8].
+with EMU Black V3 or EMU Classic V3 firmware [pdf: edl1 p8]. The migration guide calls a Classic V3 firmware planned
+[pdf: migration p3]; Classic client 1.227 adds "Detection of Classic V3 firmware for downgrade" [pdf: changelog1 p1].
 
 ## 10. Light Client files
 
@@ -408,9 +409,8 @@ versioning and Gateway Lite [pdf: lightclient-changelog p1]. No `.ltc-*` or `.tr
 
 ## 11. .canx and .dbc files
 
-`.canx` is the Ecumaster CAN stream definition format exchanged between Ecumaster clients; `.dbc` is the standard
-format. No `.canx` or `.dbc` file was found in the local EMU PRO, Data Master, EMU Black or EMU Classic client folders
-(only toolbar icons named `saveCanx`), so the internal structure of `.canx` is not documented here.
+`.canx` is the Ecumaster CAN stream definition format between Ecumaster clients; `.dbc` the standard one. The local EMU
+PRO, Data Master, EMU Black and Classic client folders hold none (only `saveCanx` icons): `.canx` structure not documented.
 
 Import (EMU PRO, PMU, ADU) [pdf: guide p41-42] [pdf: pmu p83-84] [pdf: adu p120-121]: Project Tree > Add > Import
 .CANX / .DBC file; choose the receiving bus (CAN1 or CAN2), pick channels (filter or Select all). Import creates the
