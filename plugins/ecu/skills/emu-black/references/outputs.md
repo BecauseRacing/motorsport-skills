@@ -84,6 +84,18 @@ Menu Outputs/Fuel pump/Parameters, table `EKP pump DC` [menu: Outputs/Fuel pump]
   project older than 3.056 has neither [def: fuelPumpControlType, fuelPumpDC]. The migration guide describes the EKP
   feature as pump flow against engine load; the table axis is airflow [pdf: migration p12].
 - Log: "Fuel pump state" (on/off) and "Fuel pump DC" (%, EKP duty) [logdef: fpumpOutput, fuelPumpDC].
+- Priming: `After start activity` (`fuelPumpASActivity`) is the run time after ignition-on that builds pressure
+  [help: Outputs#Fuelpump; def: fuelPumpASActivity]. No other prime setting exists in the Fuel pump menu.
+
+Recipe, pump driven by a user function. `fuelPumpOutput` takes only pins and "CAN-Bus" 99 (list
+`auxOutputsIgnitionCanDash`), no function or virtual entry, and the pump has no force-on input [def: fuelPumpOutput;
+enum: auxOutputsIgnitionCanDash]. So set `fuelPumpOutput` to None and give the function the pump's pin as its Output,
+action "Set output only"; the function then sets the pin [pdf: guide3 p34; help: Functions#Functions]. Whether a
+function may drive a pin a strategy also owns is not documented; Outputs assignment marks such an output red ("more
+than one function is assigned") [help: GeneralHelp#outputs_assignment]. No channel named ignition-on exists for a
+function; `ECU State` 1 INACTIVE means powered with no crank signal [help: Enginestart; logdef: EMUState]. The pump's
+own prime and engine-stop logic are lost with this set-up [assumed]. Operands and actions:
+[functions.md](functions.md).
 
 ## Coolant fan
 
@@ -123,6 +135,15 @@ coolantFanForceOnInput, cltFanPWMCtrl, cltFanPWMMin, cltFanPWMMax, cltFanACMinDC
 - R32 map: output Aux 5, inverted, off during cranking and when no RPM, PWM 50 Hz, min 10, max 90, gain 10, act 95 °C,
   hyst 3 [maps: AUDIA3_R32_BUB_FW_3_057_V1]. That map predates `coolantFanForceOnInput`: the variable is absent in
   the file, so a loader must use the definition default [maps; def: coolantFanForceOnInput].
+
+Recipe, fan driven by a user function. `coolantFanOutput` takes only pins and "CAN-Bus" 99, no function entry
+[def: coolantFanOutput; enum: auxOutputsIgnitionCanDash]. Two ways:
+- Keep the fan strategy and set `Forceed on input` (`coolantFanForceOnInput`, list `switches`) to the function: Fn n is
+  value 19 + n ("Fn 1" 20 to "Fn 12" 31) [enum: switches]. The input has no help text, so whether it bypasses `Turn off
+  during cranking` or `Turn off over vss` is not documented.
+- Or set `coolantFanOutput` to None and give the function the fan pin as its Output ("Set output only") [pdf: guide3
+  p34]; the PWM mode and the other fan conditions then no longer apply [assumed].
+See [functions.md](functions.md) "What a function can drive".
 
 ## AC clutch
 

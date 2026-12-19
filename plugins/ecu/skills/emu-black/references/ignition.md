@@ -297,6 +297,7 @@ Test outputs (`Tools / Test outputs`, toolbar) [pdf: guide3 p69]:
 - Contradiction: help `Ignition#Revlimiters` says the Rev limiter target must sit below `Fueling/Fuel cut/RPM
   Limit` (`rpmLimit`), help `Fueling#Fuelcut` says the RPM Limit must sit below the rev limiter
   [help: Ignition#Revlimiters, Fueling#Fuelcut]. The V2 help agrees with the first [help2: ignition_softrevlimiter.html].
+  What each reading means for a requested limit: [protection.md](protection.md) section 4, "Setting a requested limit".
 - In V3 the limiter works at trigger-decoding level, for ignition cut and fuel cut, and launch control
   uses the same mechanism [pdf: migration p13].
 - Spark cut pattern or random/sequential choice: no setting in V3 (V2 and Classic had one, see below).

@@ -45,10 +45,18 @@ Convention for EWG position and target: 0 % = fully open (exhaust bypasses the t
   menu: Boost/Parameters]. Settle on the bench: small positive `Override DC`, watch `EWG position`.
 - `ewgEnableControl`, `ewgFeedbackInput`, `ewgInvertInput` exist in the V3 definition but no menu item uses them
   [def: ewgEnableControl, ewgFeedbackInput, ewgInvertInput].
-- EWG over CAN (`EWG output` `Use CAN BUS`, `CAN ID(hex)` `ewgCANControlID`, default 0x773): the EWG frame goes to a Dual
-  H-Bridge set to `CAN Input ID` 0x773 and `CAN ID` 0x770, as in the help's configuration picture [def: ewgCANControlID;
-  help: Boost#EWG]. At the bridge's default input ID 0x774, 0x773 is the bridge's own stream frame (ID+3), not an input
-  ([can.md](can.md) section 7; [shared-can-modules.md](shared-can-modules.md) section Dual H-Bridge).
+- EWG over CAN (`EWG output` `Use CAN BUS`, `CAN ID(hex)` `ewgCANControlID`, default raw 1907 = 0x773, range 50 to 2047)
+  [def: ewgCANControlID]. The bridge's defaults are `CAN ID` 0x770 (stream 0x770 to 0x773) and `CAN Input ID` 0x774
+  [shared-can-modules.md](shared-can-modules.md) section Dual H-Bridge. Both left at default clash: the ECU sends the EWG
+  frame on 0x773, the bridge listens on 0x774 and itself sends its ID+3 frame (Position 1) on 0x773. Two consistent setups:
+  - (a) Bridge `CAN Input ID` 0x773 with `CAN ID` 0x770, ECU at default: this is the help's bridge configuration picture
+    (DIR and PWM inputs on `CAN Word W1`) [help: Boost#EWG]. With the input ID inside its own stream range the bridge does
+    not send the stream frame on that ID, so its ID+3 frame (Position 1) is dropped
+    [shared-can-modules.md](shared-can-modules.md) section Dual H-Bridge.
+  - (b) Bridge left at `CAN Input ID` 0x774, ECU `ewgCANControlID` set to 0x774 (raw 1908). This collides with DBW:
+    `DBW Mode` "Use DUAL H-BRIDGE CAN" (2) sends its control frame on fixed ID 0x774 [help: DBW#Parameters;
+    enum: dbwMode], so with a CAN-driven DBW on the same bus (b) puts two control frames on one ID; use (a) then.
+    How the bridge reacts to that is not documented.
 - Wiring: motor to `HBRIDGE 2`, 8 A limit; the Dual H-Bridge module is configured in its own light client [help: Boost#EWG, Boost#Boost].
 
 ## CO2 dome pressure target
@@ -80,6 +88,8 @@ mode the Boost target tables hold the target dome pressure, not boost pressure [
 
 ## Flaws to look for
 
+- `EWG output` `Use CAN BUS` with `ewgCANControlID` 0x773 and a bridge at `CAN Input ID` 0x774, or `ewgCANControlID` 0x774
+  together with `DBW Mode` "Use DUAL H-BRIDGE CAN": an ID clash (section Electronic wastegate (EWG), "EWG over CAN").
 - EWG with `Max duty cycle` below 100 % (default 90 %): the target is capped, the gate never fully closes [help: Boost#Parameters].
 - `EWG pos sensor status` not OK in a log with a boost target above zero: `HBRIDGE 2` is inactive, the gate does not move [help: Boost#EWG].
 - `EWG type` `Without return spring` (0) on a sprung actuator with `EWG feedforward` all 0: the PID alone holds the spring force; the

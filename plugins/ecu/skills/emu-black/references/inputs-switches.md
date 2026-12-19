@@ -8,10 +8,11 @@ Contents (read only the section you need):
 - 2. Vehicle speed chain
 - 3. Gear detection
 - 4. Switch types and their input choices
-- 5. Function input lists
-- 6. One physical input serving several functions
-- 7. V2 and Classic differences
-- 8. Flaws to look for
+- 5. A switch to ground on an analog input
+- 6. Function input lists
+- 7. One physical input serving several functions
+- 8. V2 and Classic differences
+- 9. Flaws to look for
 
 Analog side: [sensors.md](sensors.md). Crank and cam decoding, pattern, edge, trigger wizard: [trigger.md](trigger.md). Gear
 shift strategies (cut, blip, paddle logic): [gearbox.md](gearbox.md). CAN switches, CAN switch board, keypad: [can.md](can.md).
@@ -188,7 +189,29 @@ directly). [menu: Sensors and inputs/Switches; pdf: migration p12, p13]
   same state as `Brake pedal` (251) or `Clutch pedal` (252) in the `switches` list. [menu: Engine protection/Stuck throttle;
   help: Engineprotection#Stuckthrottle; enum: switches]
 
-## 5. Function input lists
+## 5. A switch to ground on an analog input
+
+Example: a clutch pedal switch to ground. Pieces of section 4 and [pinouts.md](pinouts.md) in order:
+
+1. Wire the switch between an analog input and sensor ground. Pins: Analog input 1 B31, 2 B4, 3 B17, 4 B30, 5 B35, 6 B37
+   [pdf: pinout-black p1; enum: switchesInputs].
+2. `Sensors and inputs/Analog inputs`, `Ain N Pullup / Pulldown` (`an1Pullup`..`an6Pullup`, list `analogInputPuPd`): set
+   "4K7 Pullup" (2); the default is "1M Pulldown" (0), "4K7 Pulldown" is 1 [def: an1Pullup; enum: analogInputPuPd;
+   menu: Sensors and inputs/Analog inputs].
+3. `Sensors and inputs/Switches/User switches`, `User switch N input` (`switchInputN`, list `switchesInputs`): the
+   stored codes are 7 Analog input 1, 6 Analog input 2, 5 Analog input 3, 4 Analog input 4, 11 Analog input 5,
+   13 Analog input 6 [enum: switchesInputs].
+4. `Sensors and inputs/Switches/Clutch, brake`, `Clutch pedal switch input` (`clutchPedalInput`, list
+   `switchesPlusCANBUS`, default 254 "CAN-BUS"): pick "User switch N" (User switch 1 = 4 to User switch 8 = 11)
+   [def: clutchPedalInput; enum: switchesPlusCANBUS].
+5. `Invert switch N` (`invertSwN`) if the log shows the pedal state reversed; which state the switch reports when the
+   input is grounded is not stated beyond the wiring advice (analog input to ground, 4K7 pull-up on)
+   [help: Sensorsandinputs#Switches/Userswitches].
+6. The on/off voltage threshold is not documented for V3; the V2 help gives active below 1 V for a switch to ground and
+   above 4 V for a switch to positive voltage [help2: userSwitches.html]. Check `User switch N` against the analog
+   input's voltage in a log.
+
+## 6. Function input lists
 
 - Strategy parameters that take a switch use a drop-down from one of these lists (code = text). The shared body, list `switches` (95
   entries): 0 `None`, 255 `Always active`, 1 `Switch 1 (B10)`, 2 `Switch 2 (B23)`, 3 `Switch 3 (B36)`, 4 to 11 `User switch 1` to `8`, 20
@@ -222,7 +245,7 @@ directly). [menu: Sensors and inputs/Switches; pdf: migration p12, p13]
   corrections, PWM tables, frequency output, idle and boost duty-cycle tables (`pwm2AxisType`). [menu: Sport/Launch ctrl./Parameters;
   menu: Traction control/General; enum: rotarySwitches, pwm2AxisType, tcUserScaleSource]
 
-## 6. One physical input serving several functions
+## 7. One physical input serving several functions
 
 - In V3 one physical input becomes one switch (built-in, user, MUX, latching, rotary) and any number of strategies can select that
   switch: one `User switch 1` can feed launch control, ALS and a table switch at once. `Invert` is per switch, so a second strategy
@@ -238,7 +261,7 @@ directly). [menu: Sensors and inputs/Switches; pdf: migration p12, p13]
 - Analog pins carry one sensor or switch; a switch or sensor on the same pin as another needs both to agree on the pull setting (one
   setting per pin: `anNPullup`).
 
-## 7. V2 and Classic differences
+## 8. V2 and Classic differences
 
 - V2 has three built-in switches (`Switch #1 (B10)`, `#2 (B23)`, `#3 (B36)`, ground only: "Only ground could be used"), MUX switch and
   one momentary switch, but no user switches 1 to 8, no rotary switch block in Sensors (rotary calibrations sit in Diff control and
@@ -274,7 +297,7 @@ directly). [menu: Sensors and inputs/Switches; pdf: migration p12, p13]
   (`gearSensorCal`, 9 points) instead of lower and upper tables. No gear lever or paddle blocks in Sensors (in Sport and DSG menus in V2).
   [enum2: gearDetectionType; enum1: gearDetectionType; def2: gearRatio1, gearDelay, gearSensorCal; def1: gearCANID]
 
-## 8. Flaws to look for
+## 9. Flaws to look for
 
 - `User switch N input` = `Analog input 4` while `an4Pullup` is `1M Pulldown`; or a switch to ground without `Invert switch N` when
   the strategy fires on release (see the threshold note in section 4). Compare `User switch N` with the analog voltage in a log.

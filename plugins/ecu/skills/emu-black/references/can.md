@@ -13,7 +13,7 @@ Contents (read only the section you need):
 - 7. CAN inputs used by other strategies
 - 8. CAN switch board, PMU keyboard and analogs, CAN keypad
 - 9. Bluetooth, EDL-1, ADU
-- 10. Fixed CAN IDs and clashes
+- 10. Bus plan: devices, CAN IDs, bit rates, clashes
 - V2 and Classic differences
 - Flaws to look for
 
@@ -245,8 +245,8 @@ The migration guide counts "Rotary switches CAN 1-5" [pdf: migration p13]; the l
 Strategy settings with a CAN source (options quoted from the definition; details in the named files):
 
 - Lambda: `Sensor type` adds 4 "ECUMASTER LAMBDA to CAN (id 0x664)", 6 "... (id 0x644)", 5 "Haltech Lambda
-  controller (id 0x2B1)", 7 "User defined CAN"; `Lambda 2 enable` 2, 4, 3, 5 likewise. [enum: oxygenSensorType,
-  lambda2Source] See [lambda.md](lambda.md).
+  controller (id 0x2B1)", 7 "User defined CAN"; `Lambda 2 enable` (`wbo2Enable`, list `lambda2Source`) 2, 4, 3, 5
+  likewise. [def: wbo2Enable; enum: oxygenSensorType, lambda2Source] See [lambda.md](lambda.md).
 - Wheel speeds `Wheels speed source`: 1 Vehicle specific CAN, 2 User CAN, 3 Wheel speed to CAN (0x663). Vehicle
   `Speed source`: 4 Ecumaster GPS (base ID 0x400), 5 Ecumaster GPS (base ID 0x646), 6 User CAN; axle sources 6 User
   CAN. [enum: wheelsSpeedSource, vssSource, axleSpeedSource] See [inputs-switches.md](inputs-switches.md) section 2.
@@ -259,10 +259,9 @@ Strategy settings with a CAN source (options quoted from the definition; details
   (byte 2, used when the gear sensor input is CAN), DLC 8, 100 Hz. [def: dbwCANControlID, dbwCANTimeout]
   [help: DBW#Parameters] DBW, sent: `DBW Mode` 2 "Use DUAL H-BRIDGE CAN" drives the Dual H-Bridge on ID 0x774, the
   module's default `CAN Input ID`. [enum: dbwMode] [help: DBW#Parameters] See [dbw.md](dbw.md).
-- Boost: `EWG output` 1 "Use CAN BUS", `CAN ID(hex)` (`ewgCANControlID`, default 1907 = 0x773), sent to a Dual
-  H-Bridge; the help's bridge picture sets `CAN ID` 0x770 and `CAN Input ID` 0x773 [def: ewgCANControlID]
-  [help: Boost#EWG]. Left at its default input ID (0x774) the bridge itself sends 0x773 (its ID+3 frame); module:
-  [shared-can-modules.md](shared-can-modules.md) section Dual H-Bridge. See [boost.md](boost.md).
+- Boost: `EWG output` 1 "Use CAN BUS" sends on `ewgCANControlID` (default 1907 = 0x773) [def: ewgCANControlID]; a
+  Dual H-Bridge at its default input 0x774 then clashes (it sends its own ID+3 frame on 0x773). Fix: bridge input 0x773
+  (help picture) [help: Boost#EWG], or ECU 0x774, which collides with `DBW Mode` 2: [boost-ewg.md](boost-ewg.md).
 - Paddle shift `Ouptut to` 1 "XAP CAN stream (ID 0x400)". [enum: paddleOutputs] Fuel pump, coolant fan, AC
   clutch, main relay, shift light, starter, check engine light, PWM 1-2, ALS actuator, throttle kicker and
   `tBrakeOutput` offer 99 "CAN-Bus" instead of a pin [enum: auxOutputsIgnitionCanDash, auxOutputsCanDash]
@@ -338,33 +337,36 @@ help in [help: CANSerial#CANkeypad/Keypad]:
   kbps; enable the EMU stream and set the terminator to suit the topology. [pdf: adu-black p2-3] Channel mapping:
   [can-stream.md](can-stream.md) section 5.
 
-## 10. Fixed CAN IDs and clashes
+## 10. Bus plan: devices, CAN IDs, bit rates, clashes
 
-| ID | Use | Source |
-| --- | --- | --- |
-| 0x600-0x607 | EMU stream (movable base) | [def: canFrame600] |
-| 0x195+n, 0x615+n | Keypad, node 0x15+n | [enum: keypadID] |
-| 0x400 | GPS base (VSS option 4; the module sends base to base+4), XAP paddle output, Lotus Elise S3 TX | [enum: vssSource, paddleOutputs] |
-| 0x640-0x642 | CAN switch board V3 (0x643 to the board: [shared-can-io.md](shared-can-io.md)) | [help: CANSerial#CANswitchboard] |
-| 0x644, 0x664 | Lambda to CAN | [enum: oxygenSensorType] |
-| 0x646 | Ecumaster GPS base (option 5) | [enum: vssSource] |
-| 0x660, 0x661 | EGT to CAN | [help2: CANSerial_CAN.html] |
-| 0x662 | PMU keyboard state | [help: CANSerial#PMUkeyboard] |
-| 0x663 | Wheel speed to CAN | [enum: wheelsSpeedSource] |
-| 0x666 | CAN switch board V1 | [enum: csbType] |
-| 0x667 | DBW CAN control default | [def: dbwCANControlID] |
-| 0x66A, 0x66B | PMU analogs import | [enum: pmuAnalogImport] |
-| 0x773 | EWG CAN control default, sent (bridge stream 0x770-0x773 unless its input ID is 0x773) | [def: ewgCANControlID] |
-| 0x774 | Dual H-Bridge DBW control, sent (DBW Mode 2) | [help: DBW#Parameters] |
-| 0x7DB | BTCAN module | [help: CANSerial#CANsetup] |
-| 0x2B1 | Haltech lambda controller | [enum: oxygenSensorType] |
+One bus, one rate. SM = [shared-can-modules.md](shared-can-modules.md), IO = [shared-can-io.md](shared-can-io.md),
+PA = [shared-pmu-adu.md](shared-pmu-adu.md), by section.
 
-Module frame spans (GPS base to base+4, Lambda to CAN second frame at ID+1, keypad, board):
-[shared-can-modules.md](shared-can-modules.md), [shared-can-io.md](shared-can-io.md). `emublack_can.py conflicts` lists the
-IDs a project's settings imply. Vehicle stream TX IDs (section 3) come on top. Known overlaps: Subaru GH sends 0x600 and
-0x601 (default stream base); Lotus Elise S3 sends 0x400 and the CUP also 0x401 (GPS and XAP); Mini Cooper R50/R53 sends 0x61F, the keypad receive ID of node 0x1F.
-The stream takes base to base+7: a base of 0x640 covers the switch board, 0x644 lambda and 0x646 GPS; a base of 0x660
-covers EGT, PMU keyboard, wheel speed, lambda, CSB V1 and the DBW default (0x660-0x667).
+| Device or function | CAN IDs (default) | Bit rates (default) | Source |
+| --- | --- | --- | --- |
+| EMU Black V3 | stream 0x600-0x607, base movable | 1 Mbps, 500, 250, 125 kbps (500) | [def: canFrame600, canBusSpeed] |
+| EMU Black V2; Classic CAN module | same; Classic per frame | same list (1 Mbps) | [def2: canBusSpeed; def1: canBusSpeed] |
+| ADU | not documented here | CAN1 1 Mbps only; CAN2 1 Mbps or 500 kbps | [pdf: adu-black p2-3]; PA 1 |
+| PMU | keyboard export 0x662; analogs 0x66A/0x66B (`pmuAnalogImport` default 1 = 0x66B) | CAN1 1 Mbps only; CAN2 (500) | PA 1, 2, 9; [def: pmuAnalogImport] |
+| CAN keypad | node 0x15: 0x195, 0x615 | 125, 250, 500 (500); 1 Mbps not on the old sheet | [enum: keypadID]; IO 3; PA 9 |
+| CAN Switch Board V3 (V1) | 0x640-0x642 out, 0x643 in (V1 0x666) | 125, 250, 500, 1000 (500) | [help: CANSerial#CANswitchboard]; IO 2 |
+| Lambda to CAN | 0x664 or 0x644, second frame ID+1; Haltech 0x2B1 | 4 rates (1 Mbps) | [enum: oxygenSensorType]; SM |
+| EGT to CAN | 0x660, 0x661 | default not documented here | SM; [help2: CANSerial_CAN.html] |
+| Wheel Speed to CAN | 0x663 | 4 rates (1 Mbps) | [enum: wheelsSpeedSource]; SM |
+| GPS to CAN (0x400 also XAP paddle) | 0x400 or 0x646 base | V2 module 1 Mbps; V1 no default | [enum: vssSource, paddleOutputs]; SM |
+| Dual H-Bridge | stream 0x770-0x773, input 0x774; ECU sends 0x773 (EWG), 0x774 (DBW Mode 2) | 4 rates (1 Mbps) | [def: ewgCANControlID; help: DBW#Parameters]; SM |
+| BT CAN | 0x7DB | 500 kbps | [help: CANSerial#CANsetup]; IO 6 |
+| DBW CAN control, received | 0x667 | ECU rate | [def: dbwCANControlID] |
+
+Cannot share one bus at one rate: ADU or PMU on CAN1 (1 Mbps only) with BT CAN (500 kbps) or a keypad of the old sheet
+(500 kbps at most); put the ADU or PMU on its CAN2 at 500 kbps. At the V3 default 500 kbps, modules at their 1 Mbps
+default (Lambda, Wheel Speed, GPS V2, Dual H-Bridge) need their rate changed with Light Client. Builds without a
+project: the planning command of `emublack_can.py`.
+
+`emublack_can.py conflicts` lists the IDs a project implies; vehicle stream TX IDs (section 3) come on top. Overlaps:
+Subaru GH sends 0x600-0x601 (default base); Lotus Elise S3 0x400 (CUP also 0x401); Mini R50/R53 0x61F (keypad node 0x1F
+receive). Stream base 0x640 covers 0x640-0x647 (board, 0x644 lambda, 0x646 GPS); base 0x660 covers EGT, PMU keyboard,
+wheel speed, lambda, CSB V1 and the DBW default (0x660-0x667).
 
 ## V2 and Classic differences
 
@@ -408,17 +410,17 @@ covers EGT, PMU keyboard, wheel speed, lambda, CSB V1 and the DBW default (0x660
   [def1: canBusSpeed] [menu1: Ext. port/General]
 - Dashboard list values differ (for example 22 Ford Fiesta MK6, 23 Colt CZ, 25 Golf R32, 28 CAN Switch Board 0x666,
   29 DTA Fast, 10 Ford JS); compare texts, not numbers. [enum1: canBUSDash]
-- Stream IDs set per frame in decimal; seven frames ([can-stream.md](can-stream.md)).
 - `Sport / Gear Cut` has `CAN ID (dec)` (`gearCutCANID`, default 300) and `CAN ID byte idx` (0-7).
   [def1: gearCutCANID, gearCutCANIDByteIdx]
-- `canBUSState` adds 4 BOOTLOADER; CAN Analog 1-4 only. [logdef1: canBUSState, CANain4]
+- `canBUSState` adds 4 BOOTLOADER; CAN Analog 1-4 only [logdef1: canBUSState, CANain4]. Stream IDs set per frame in
+  decimal; seven frames ([can-stream.md](can-stream.md)).
 
 ## Flaws to look for
 
 - `pmuAnalogImport` left at its default 1 with no PMU: harmless, but with a PMU sending 0x66B the CAN Analog 1-8
   inputs carry PMU voltages wherever no other source claims them.
-- Stream on with `CAN-Bus stream` = Subaru GH (53) and the base at 0x600: two senders on 0x600 and 0x601.
-- GPS on base 0x400 together with the Lotus Elise S3 stream or the XAP paddle output: shared ID 0x400.
+- Two senders on one ID: `CAN-Bus stream` Subaru GH (53) with the stream base 0x600 (0x600, 0x601); GPS base 0x400
+  with the Lotus Elise S3 stream or the XAP paddle output (0x400); an ADU or PMU CAN1 with BT CAN: two rates (section 10).
 - Terminator on (default) in a unit mid-bus, or off at a bus end: BUS ERROR or flicker in `canBUSState`.
 - `canBusOverload` or `CANRxBufferFull` = YES in a log: too many Tx frames or too short update intervals.
 - RX8 with `rx8EmulatePowerSteering` on and the OEM pump fitted: ID 0x300 clash.
@@ -427,7 +429,6 @@ covers EGT, PMU keyboard, wheel speed, lambda, CSB V1 and the DBW default (0x660
 - Switch board key set to Multistate but targeting a CAN switch, not a latching switch.
 - Keypad or board key targeting Fn N with a non-indicator type: the key does nothing.
 - User CAN Rx into CAN Analog scaled at 1/255 V instead of 5/255 V: inputs read 5 times low.
-- 29-bit user Rx frames on 3.059 or 3.060: reception fixed only in 3.061.
 - A V2 project moved to V3 with dashboard 99 "User defined" or one of 21, 27, 31, 33, 58: the stream value is lost
   or changes car (58).
-- EDL-1 below firmware 1.21 on V3 (help) although the option text says 1.19.
+- 29-bit user Rx frames on 3.059 or 3.060 (fixed in 3.061); EDL-1 below firmware 1.21 on V3 (help; option text: 1.19).

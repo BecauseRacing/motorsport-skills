@@ -56,8 +56,8 @@ wbo2Enable, wbo2AFRAt0V, wbo2AFRAt5V, wbo2ExtCtrlInput]
   extrapolated to 0 V and 5 V when the controller spans 0.5 to 4.5 V [menu: Sensors and inputs/Oxygen
   Sensor/Parameters; help: Sensorsandinputs#OxygenSensor/Parameters]. Whether the result is converted to lambda with
   Fuel type: not documented (the controller scale is in AFR, the EMU works in lambda).
-- Lambda 2 enable options: Disable 0; Analog input 1; ECUMASTER LAMBDA to CAN (id 0x664) 2; ECUMASTER LAMBDA to CAN
-  (id 0x644) 4; Haltech Lambda controller (id 0x2B1) 3; User defined CAN 5 [enum: lambda2Source]: other numbers than
+- `Lambda 2 enable` (`wbo2Enable`, list `lambda2Source`) options: Disable 0; Analog input 1; ECUMASTER LAMBDA to CAN (id 0x664) 2; ECUMASTER LAMBDA to CAN
+  (id 0x644) 4; Haltech Lambda controller (id 0x2B1) 3; User defined CAN 5 [def: wbo2Enable; enum: lambda2Source]: other numbers than
   Sensor type. The help text for
   Lambda 2 enable lists the Sensor type options instead of this list [help: Sensorsandinputs#OxygenSensor/Parameters];
   trust the enum. Lambda 2 AFR at 0V/5V and input are enabled only when Lambda 2 enable is Analog input (1) [menu:
@@ -219,7 +219,7 @@ All of these must hold (help wording: "above" Min, "below" Max; behaviour at equ
   [fuel.md](fuel.md). Whether the loop uses Lambda 1 only or averages Lambda 2: not documented. Lambda 2 is logged
   (Lambda 2, AFR 2) [logdef: wboLambda2, wbo2AFR].
 - ECUMASTER LAMBDA to CAN (0x664 or 0x644), Haltech 0x2B1 and User defined CAN feed Lambda 1 through Sensor type and
-  Lambda 2 through Lambda 2 enable [enum: oxygenSensorType, lambda2Source]; module setup (CAN addresses, channels) is
+  Lambda 2 through `Lambda 2 enable` (`wbo2Enable`) [def: wbo2Enable; enum: oxygenSensorType, lambda2Source]; module setup (CAN addresses, channels) is
   in [shared-can-modules.md](shared-can-modules.md).
 
 ## Lambda guard
@@ -395,8 +395,8 @@ Classic (1.227) [def1: egoEnableControl]:
   pinned at the limit in a log means the VE or the target is wrong there, not that the loop works.
 - Lambda targets near Min Lambda or Max Lambda (default 0.60, 1.50): the window applies to measured lambda, so the
   loop drops out whenever the reading crosses it [def: shortTermMinLambda, shortTermMaxLambda].
-- Lambda 2 enable set from the wrong list (a Sensor type number written into wbo2Enable): 2 means 0x664 there but LSU
-  4.9 in Sensor type [enum: lambda2Source, oxygenSensorType].
+- `Lambda 2 enable` (`wbo2Enable`, list `lambda2Source`) set from the wrong list (a Sensor type number): 2 means 0x664
+  there but LSU 4.9 in Sensor type [def: wbo2Enable; enum: lambda2Source, oxygenSensorType].
 - External controller scale set as the controller datasheet shows (0.5 to 4.5 V) without extrapolation to 0 V and 5 V
   [help: Sensorsandinputs#OxygenSensor/Parameters].
 - Wrong Fuel type (for AFR): AFR channels disagree with lambda; lambda is unaffected [def: wboFuelType].

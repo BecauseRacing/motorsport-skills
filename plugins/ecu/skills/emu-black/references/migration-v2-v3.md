@@ -113,7 +113,9 @@ Not convertible by name, from the definitions:
   axes [def2: ignCLTTrim; menu: Ignition/Corrections].
 - V2 cam decoder "Trigger type" (`secTrigerType`) versus V3 "Pattern" (`secTrigerPattern`): other name, other
   numbering (V2 2 "Nissan trigger", V3 2 "N-1") [menu2: Ignition/Triggers/Secondary trigger; enum:
-  secTrigerPattern]. V2 "Enable sync. without camsync" (`secTrigerEnableSyncWithoutCamsync`) has no V3 setting;
+  secTrigerPattern]; a number carried over selects another decoder (V2 5 "VW R32  4 teeth" is V3 5 "Shorter than
+  factor"; V2 7 "Missing tooth" is V3 7 "Nissan trigger"); full table: [migration-names.md](migration-names.md)
+  section 5. V2 "Enable sync. without camsync" (`secTrigerEnableSyncWithoutCamsync`) has no V3 setting;
   the V3 definition still holds its list, minus option 2 "Sync at first fuel cut", but no symbol uses it
   [def2: secTrigerEnableSyncWithoutCamsync; enum: enableSyncWithoutCamsyncTypes].
 - V2 DBW gear limits (`dbwGearMaxOpen`, `dbwGearOpenScl`) and lambda guard scales (`lgWGDCScale`,
@@ -175,7 +177,7 @@ divider [def]. Full lists: [migration-names.md](migration-names.md) sections 4 a
 | `tcMinRPM` | divider 2 | divider 1 | value doubles [def2; def: tcMinRPM] |
 | `tcActivationSwitch` | default 99 = "Always active" | 99 = "Latching switch 3 B"; default 0 "None"; "Always active" is 255 | always-on TC becomes tied to a latching switch [def2; enum2: analogInputsLaunchCtrl; enum: switches; maps: Toyota_Supra_Mk4_2JZ-GTE] |
 | `lambdaTrimKP`, `lambdaTrimKI` | divider 256 | divider 32 | gain x8 [def2; def: lambdaTrimKP] |
-| `gearRatio1`..`6` | divider 128 | divider 4096 | ratio /32 [def2; def: gearRatio1] |
+| `gearRatio1`..`6` | divider 128 | divider 4096, 16 x speed / RPM | ratio /32; section 11 item 16 [def2; def: gearRatio1] |
 | `boostValveMinDC`, `boostValveMaxDC` | divider 1 | divider 2 | DC halves [def2; def: boostValveMaxDC] |
 | `fuelCutAbovePressureDelay` | divider 2, max 2000 raw | divider 1, max 5000 raw | delay doubles [def2; def: fuelCutAbovePressureDelay] |
 | `afterstartIgnitionLockTime`, `gearDelay` | divider 20, 100 | divider 25, 125 | time shrinks 20% [def2; def: gearDelay] |
@@ -352,8 +354,12 @@ Put the V2 project and the imported V3 project side by side (`migrate` report, t
 1. Main maps: `veTable`, `ignTable`, `lambdaTable`, `rpmBins`, `mapBins` value for value. Same definition, so
    any difference is an importer change [def: veTable; def2: veTable].
 2. Table 2 axes: V3 `rpmBins2` exists; check it matches `rpmBins` if V2 used the shared axis [def: rpmBins2].
-3. Every 0-based table (section 6): V3 value = V2 value - 100. A V3 warmup of 100 or more at hot CLT, or an
-   IAT or dwell correction of +100, means a raw copy.
+3. Every 0-based table (V3 `offset="-100"`, V2 100-based): V3 value = V2 value - 100. By name: `warmupTbl`,
+   `warmupTbl2`, `fuelIATCorr`, `baroCorrection`, `egtFuelCorrection`, `customFuelCorrection`, `accCLTFactor`,
+   `TPSScaleTbl`, `dwellRPMCorr`, `dwellMAPCorr`, `idleDSGTorqueCorr`, `timerFuelCorrection`, `timerBoostCorrection`,
+   `tcGearPercent`, `tcAdjPosPercent`, `tcDiffSlipGearMulitplier`, `tcPercSlipGearMulitplier`, `tckPDiffGearScale`,
+   `tckPDiffTpsScale`, `tckPPercGearScale`, `tckPPercTpsScale`, `tcUserSlipDiff`, `tcUserSlipPerc`,
+   `tcUserTorqRedScle` [def: fuelIATCorr; def2: fuelIATCorr]. Cells near +100 mean a raw copy.
 4. Cylinder fuel trims `fuelTrim1`..`8`: V3 = V2 - 100. Ignition trims `ignitionTrim1`..`8`: V2 event order,
    V3 cylinder number.
 5. Re-sampled tables (section 7): warmup, ASE, cranking, prime pulse, start delay, CAM angle, PWM, knock noise,
@@ -374,7 +380,11 @@ Put the V2 project and the imported V3 project side by side (`migrate` report, t
 14. Knock: inputs per cylinder (`ksInputCylinder1`..`8`), gains, noise table redone.
 15. CAN: bus speed matches the other devices (V3 default 500 Kbps); the dashboard stream number still names
     the same car (58 changed); PMU analogs import; EDL-1 option; user CAN frames.
-16. Log a run and compare against the V2 log channel by channel with section 10 in mind.
+16. Gear ratios: V3 stores 16 x speed / RPM [help: Sensorsandinputs#VSSandGearbox/Gearbox]; the V2 help names the
+    speed / RPM ratio with no factor [help2: sensorssetup_vssandgearbox.html]. In each gear compare the V3 log
+    channel `Gear speed to RPM ratio` (`gearRatio`) with `gearRatioN` and re-enter on a difference [logdef: gearRatio]
+    [assumed: the channel uses the setting's scale; both divider 4096].
+17. Log a run and compare against the V2 log channel by channel with section 10 in mind.
 
 ## V2 and Classic differences
 

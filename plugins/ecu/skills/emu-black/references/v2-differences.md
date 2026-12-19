@@ -209,6 +209,14 @@ Fuelling_General.html].
   the dose (injector size and dead time, displacement, cylinders, VE, lambda table, IAT, CLT, transient, other
   enrichments) and says the tuner builds the lambda target first, then VE; the charge temperature table blends IAT (0 %)
   and CLT (100 %); the IAT correction table is for special cases only.
+- **Ethanol and flex fuel against Classic** ([classic-differences.md](classic-differences.md) section 11). V2 has no
+  `fuelStrategy`: the lambda target table is always in the fuel dose [help2: Fuelling_Lambdatrgt__1.html], and the
+  fuelling model page lists "Ethanol content (with Flex Fuel sensor)" as a factor [help2: fuelling_advancedFuelling_.html].
+  Same as Classic: `ethanolScaleFactor` (100 to 200 %, default 100), `wboFuelType` (oxygen sensor block, list
+  `fuelType`), 9-cell blend tables on `flexFuelEthanolContentBins` [def2: ethanolScaleFactor, wboFuelType,
+  flexFuelVEBlend, flexFuelAFRBlend]. Differs: menu text `Blend Lambda tables` for `ffBlendAFR`, no `ffFuelInput`
+  selector, an extra `RPM limit override` (`ffEthanolRevLimierEnable`) [menu2: Flex Fuel/Parameters;
+  def2: ffBlendAFR, ffEthanolRevLimierEnable].
 - **Ignition angle sum** [help2: IgnitionStrategies.html; help1: IgnitionStrategies.html]. `Angle = IGN(load,rpm) +
   CYLCorr(cyl) + IATCorr + CLTCorr + KSCorr + IDLECorr + LCCorr + Nitro(load,rpm) + TPSvsMAP(tps,MAP)`: ignition table,
   per-cylinder trim (Ignition event trims), IAT table, CLT table (its line says "intake air temperature": slip),

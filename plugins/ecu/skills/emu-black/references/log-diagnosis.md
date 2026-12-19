@@ -22,6 +22,14 @@ it disagrees with this file. Each block: look at, states, tell apart, next test.
 
 ## 1. Order of work for any log
 
+**V2 log (`.emublog`).** First channels, V2 then V3: `fuelCut` and `fcr*` flags (`fcrRevLimiter`, `fcrOverrun`
+"Overrun fuel cut") / `fuelCut`, `injCutSrc`, `injCutSrc2`; `torqueCorrFlags` / no V3 channel of that name; `wasReset` ("ECU Reset") /
+`ecuResetCause`; `egoCorrection` ("Short term trim corr.", %, /2) / `shorTermTrim` [logdef2: fuelCut, fcrOverrun,
+torqueCorrFlags, wasReset, egoCorrection; logdef: injCutSrc, ecuResetCause, shorTermTrim]. More:
+[log-channels-2.md](log-channels-2.md) section 3. A V2 log has no firmware version channel and nothing that records
+why the ECU restarted. A channel flat while RPM and load vary is a sensor or wiring question the log cannot settle:
+Dyno oil pressure reads 6.0 bar from p5 to max over 989 to 6531 rpm (fitted decode) [sample: Dyno.emublog].
+
 **Tested formats.** `emublack_log.py` is tested only on `.emublog` (V2, two samples, layout fitted, decode partial);
 `.emublog3`, `.emulog` and CSV are untested, EDL-1 files are refused ([logging.md](logging.md) sections 11, 12). Run
 `info` first, then `match` with the project. Check one known value (`Batt` against a voltmeter, `CLT` against the

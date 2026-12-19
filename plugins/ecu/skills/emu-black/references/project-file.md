@@ -223,7 +223,9 @@ accepted if saved with the same password as in the ECU; "not yet available"), Re
 (erases data and password) [pdf: guide3 p42] [help: GeneralHelp#device_password]. The protection is
 cryptographic and a lost password leaves only a factory reset [pdf: migration p6]. Which save path
 writes the zipped `.crypted` form (Save project as, a protected ECU, base map export): not documented.
-Save project as XML exists beside Save project as [pdf: guide3 p8]; what differs: not documented.
+Ask the user for the plain project saved from the client; which menu item produces it is not documented beyond the
+guide's File menu: `Save project as..` "Save current project to a new file *.emub3", `Save project as XML..` "Save
+current project as XML" [pdf: guide3 p8].
 
 ## 7. Partial files, presets and other client files
 

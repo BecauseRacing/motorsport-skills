@@ -103,6 +103,12 @@ start maps carry 2.075 to 2.153 [maps: bub_pnp_2153_pattern_fuel_cut]; Classic m
 - Classic 1.227 adds detection of "Classic V3 firmware" and of a device sitting in the bootloader [pdf: changelog1 p1].
 - Opening a project newer than the client (for example 3.066 in this 3.061 client) is not documented. Scripts cannot
   decode it: there is no `version3_066.xml`.
+- Older project (for example 3.057) in a newer client, or loaded into newer firmware: not documented. The sources say
+  only that the client talks to older firmware, an older client not to newer firmware [pdf: guide3 p5;
+  help: GeneralHelp#software_and_firmware], and the 3.061 client folder holds one definition per V3 version from
+  3_000 [client: XML/Project/version3_000.xml]. Whether the client converts the values on open or on writing to the
+  ECU, and what happens to settings removed in between (for example the 3_057 launch control PID), is not stated;
+  test: open the file, save it, and compare old and new with `emublack_project.py diff`.
 
 ## V3 change log (3.059 to 3.061)
 

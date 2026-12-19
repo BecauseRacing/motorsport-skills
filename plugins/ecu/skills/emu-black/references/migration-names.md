@@ -62,7 +62,7 @@ Do not copy values; set the V3 setting from its own meaning.
 | `psUpInput`, `psDownInput` (Sport/Paddle shift) | `paddleShiftUpInput`, `paddleShiftDownInput` (Sensors and inputs/VSS and Gearbox/Paddle shifters) | list `analogInputsAll` to `switchesPaddle` |
 | `alsEnableInput` (Sport/ALS/Parameters/ALS enable input) | `alsActivationInput` (Sport/ALS/Parameters/Activation input) | list to `switches` |
 | `nitrousActInput` (Nitrous/Parameters/Activation input) | `nitrousActivationFn` ("Nistrous system activation") | list to `switches`; nitrous now in two stages |
-| `secTrigerType` (Ignition/Triggers/Secondary trigger/Trigger type) | `secTrigerPattern` (same block, "Pattern") | renumbered: V2 2 "Nissan trigger", V3 2 "N-1" [enum: secTrigerPattern] |
+| `secTrigerType` (Ignition/Triggers/Secondary trigger/Trigger type) | `secTrigerPattern` (same block, "Pattern") | renumbered: V2 2 "Nissan trigger", V3 2 "N-1"; full table at the end of section 5 [enum: secTrigerPattern] |
 | `cam2Type` (Triggers/CAM #2/Trigger type) | `cam2Pattern` (Triggers/CAM 2/Pattern) | V2 2 "VW R32 4 teeth", V3 2 "Mazda MX5 3 teeth" [enum2: cam2Types; enum: cam2Types2] |
 | `enableSoftRevLimiter`, `revLimit`, `controlRange`, `softLimiterIgnRetard`, `softRevLimiterCutType` (Ignition/Soft Rev Limiter) | `revLimit1ControlRange`, `revLimit1IgnRetard`, `revLimit1CutType` and the limit tables (Ignition/Rev limiters) | target RPM from tables; cut list `cutType` to `revLimiterCutType` [pdf: migration p13] |
 | `highCLTS*`, `lowCLTS*`, `highOilTemp*`, `lowOilTemp*` (Engine protection) | `revLimiterCLTTarget`, `revLimiterOILTarget` tables | RPM vs temperature tables [help: Ignition#Revlimiters] |
@@ -189,6 +189,25 @@ enum: primTrigerType]:
 | 29 | Yamaha FX 24-1 | (none) |
 | 31 | (none) | Audi trigger V8 136 teeth |
 | 32 | (none) | CAM toothed wheel with 2 missing teeth |
+
+Cam decoder by number: V2 `secTrigerType` (Trigger type) against V3 `secTrigerPattern` (Pattern); a number
+carried over unchanged selects the decoder in the V3 column [enum2: secTrigerType; enum: secTrigerPattern].
+
+| No. | V2 text | V3 text | No. | V2 text | V3 text |
+| --- | --- | --- | --- | --- | --- |
+| 0 | "Do not use cam sync" | "Do not use" | 13 | "Audi / Porsche  trigger" | "Subaru 7 teeth" |
+| 1 | "1 tooth" | "1 tooth" | 14 | "3UZ-fe vvt-i" | "N+1 60%" |
+| 2 | "Nissan trigger" | "N-1" | 15 | "2 symetrical teeth" | "VW 1.8T" |
+| 3 | "N+1" | "N+1" | 16 | "2 Missing teeth" | "1UZ-FE VVTi" |
+| 4 | "2JZ VVT 3 teeth" | "Longer than factor" | 17 | "Mitsubishi Colt 1.5CZ" | "1 tooth on crankshaft" |
+| 5 | "VW R32  4 teeth" | "Shorter than factor" | 18 | "Subaru EJ20 vvt 3 cam sensors" | "Subaru 3 CAM sensors" |
+| 6 | "Honda J35A8" | "Primary teeth window" | 19 | "Subaru EJ25 mixed 3 cam sensors" | "Wrangler 1-2-3-2-1-3" |
+| 7 | "Missing tooth" | "Nissan trigger" | 20 | "Suzuki Swift M16A" | "Hemi gen 3" |
+| 8 | "Subaru 7 teets" | "2JZ VVTi" | 21 | "BMW S65B40 cam sensors" | "Audi trigger home" |
+| 9 | "EVO / MX-5 2 teeth" | "3UZ-FE VVTi" | 22 | "1UZ-fe vvt-i" | "Factors sequence" |
+| 10 | "Dodge SRT, Nissan QR25DE" | "Mitsubishi Colt 1.5CZ" | 23 | "Wrangler" | none |
+| 11 | "VW 1.8T" | "Suzuki Swift M16A" | 24 | "Subaru EZ30" | none |
+| 12 | "N+1 60%" | "Lancer EVO / Mazda MX - 5 2 teeth" | 99 | "Scope" | none |
 
 ## 6. Tables with a new size, axis, offset or scale
 

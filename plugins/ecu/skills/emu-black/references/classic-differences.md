@@ -14,6 +14,7 @@ Contents (read only the section you need):
 - 8. The Classic log (`.emulog`) against V2
 - 9. The hardware side
 - 10. Which reference files apply to a Classic project
+- 11. Ethanol and E85 on Classic
 - Flaws to look for
 
 Classic is older hardware with its own firmware line (1.000 to 1.227). It shares about 85 % of its setting names with V2, so
@@ -179,7 +180,7 @@ Classic against V2 for tables and variables with the same name [def1; def2]:
 | --- | --- | --- |
 | `tpsBins` | `ubyte` divider 1, 0..100 % (map `64` is 100) | divider 2, 0..200 raw (map `C8` is 100 %) [maps: Honda S2000 F20C, Honda_Civic_K20A2] |
 | `veTable` | `sword` 16 x 20, divider 10 | `u12` 16 x 20; same displayed scale |
-| fuel target table | `afrTable`, `afrTable2` 16 x 20, divider 10 (default 147 = AFR 14.7) | `lambdaTable`, `lambdaTable2` 8 x 10, divider 100 (default 100) |
+| fuel target table | `afrTable`, `afrTable2` 16 x 20, declared divider 10 (default 147 = AFR 14.7); cells lambda x 100 under `fuelStrategy` 1, 2 in the base maps, so a flat 147 in `afrTable2` is lambda 1.47 | `lambdaTable`, `lambdaTable2` 8 x 10, divider 100 (default 100) |
 | `warmupTbl`, `warmupTbl2` | 16 x 1 | 16 x 4 (second axis `mapBinsWarmup`) |
 | `crankingTbl` | 16 x 1 plus `crankTimeCorrection` 8 x 1 | 16 x 5 (coolant by crank revolutions) |
 | `idleDCREF` | 16 x 1 | 8 x 5; `idleIntWindup` divider 1 against 4 |
@@ -199,8 +200,7 @@ alsIgnition, knockNoiseTable, fuelPressureCal, etcOpening, etcOpeningLC, rpmBins
 
 - **`afrTable` holds AFR or lambda.** One table, `fuelStrategy` chooses: 0 AFR (raw 147 = 14.7, divider 10), 1 and 2 lambda
   [help1: Fuelling_AFRLambda_1.html; menu1: Fueling/AFR/Lambda #1]. In all 10 base maps with strategy 1 or 2 the cells lie
-  between 75 and 100 (Honda S2000 F20C 85 to 90, GM LS7 86 to 90), so lambda is raw / 100 there, not the declared divider
-  10; 6 of 7 maps with strategy 0 lie between 102 and 147. BMW E36 M50B25TU has strategy 0 and cells 78 to 100, and
+  between 75 and 100, so lambda is raw / 100 there, not the declared divider 10; 6 of 7 maps with strategy 0 lie between 102 and 147. BMW E36 M50B25TU has strategy 0 and cells 78 to 100, and
   BMW E36 M50B25 (1.100, no `fuelStrategy` symbol) also 78 to 100, so the saved strategy does not always agree with the
   cell scale. That the display switches the divider is inferred from these cells, not stated [maps: Honda S2000 F20C,
   GM LS7 idle only, Nissan S14 SR20DET (EU), BMW E36 M50B25TU idle only, BMW E36 M50B25 idle only].
@@ -354,6 +354,30 @@ section and [v2-differences.md](v2-differences.md). Not = a V3-only design.
 | control-logic.md (section 11 for the Classic formulas), tuning-workflow.md | care |
 | log-diagnosis.md, log-diagnosis-start.md | care (fewer channels, whole-byte flags, untested) |
 | shared-*.md | as written for the module side; the Classic reaches modules through the 6-pin CAN module port |
+
+## 11. Ethanol and E85 on Classic
+
+How much fuel a given ethanol content needs is engine theory, not in this skill.
+
+- No stoichiometric or fuel type setting for the fuel equation. `Fuel type` (`wboFuelType`, menu `Sensors setup/Oxygen
+  Sensor`, default "Gasoline", also "Ethanol", "Gasoline + 85% Ethanol") only turns measured lambda into AFR
+  [def1: wboFuelType; enum1: fuelType; help1: sensorssetup_OxygenSensor.html].
+- `Flex Fuel/Parameters` [menu1: Flex Fuel/Parameters]: `Enable FlexFuel` (`ffEnableFFSensor`), `Sensor input`
+  (`ffFuelInput`: 0 "CAM #2 input (B6)", 1 "VSS input (B14)"), `Maximum TPS to read sensor` (`ffSensorMaxTPS`, 25 to
+  100 %, default 100), blend switches `ffBlendVE`, `ffBlendIGN`, `ffBlendAFR`, `ffBlendBoost`, `ffBlendCrankingFuel`,
+  `ffBlendASE`, `ffBlendWarmup`, fail-safe values [def1: ffFuelInput, ffSensorMaxTPS; enum1: flexFuelInput]. The help also requires `Tables switch mode` 3 "FlexFuel blend"
+  [help1: flexFuel_parameters.html; enum1: tblSwitchMode].
+- `Ethanol fuel scale factor` (`ethanolScaleFactor`): 100 to 200 %, divider 100, default 100 %. The help: the fuel dose
+  scale at 100 % ethanol (100 % = no change), scaled by the current ethanol content [def1: ethanolScaleFactor;
+  help1: flexFuel_parameters.html]. The law between 0 and 100 % is not documented.
+- Blend tables (`VE blend` `flexFuelVEBlend`, `AFR Blend` `flexFuelAFRBlend`, five more): 9 cells, divider 2, %;
+  X `flexFuelEthanolContentBins` (divider 2, default 0 to 90 % ethanol); default 100 % at 0 % ethanol to 0 % at 90 % [def1: flexFuelVEBlend, flexFuelAFRBlend, flexFuelEthanolContentBins]. Result =
+  table 1 x Blending% + table 2 x (100 % - Blending%) [help1: flexFuel_VEBlend.html, flexFuel_AFRBlend.html].
+- Log: `FF Ethanol content` [logdef1: flexFuelEthanolContent].
+- The advanced model's help lists lambda target as used in the fuel dose in Advanced mode and not in Basic; in the Basic model the table only sets the target
+  for the lambda feedback [help1: fuelling_advancedFuelling_.html, Fuelling_AFRLambda_1.html]. So under `fuelStrategy`
+  0 or 1 a richer target adds no fuel by itself, only through EGO feedback; ethanol fuel then comes from the VE blend
+  and `ethanolScaleFactor`.
 
 ## Flaws to look for
 

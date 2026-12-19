@@ -115,7 +115,10 @@ GeneralHelp#logbook, GeneralHelp#device_password].
   folder), `Ford_Focus_ST225_MK2_FL_FW_3_066_V1` and `Lexus_is200_1GFE_3_069_V1`; only `AUDIA3_R32_BUB_FW_3_057_V1` is plain
   XML [maps: AUDIA3_R32_BUB_FW_3_047_V1, Ford_Focus_ST225_MK2_FL_FW_3_066_V1, Lexus_is200_1GFE_3_069_V1,
   AUDIA3_R32_BUB_FW_3_057_V1]. Encryption is not tied to a firmware newer than the client (3_047 predates 3_061). That they are
-  the guide's "packages" is not documented. They cannot be read or compared here; ask for an unprotected project.
+  the guide's "packages" is not documented. They cannot be read or compared here.
+  Ask the user for the plain project saved from the client; which menu item produces it is not documented beyond the
+  guide's File menu: `Save project as..` "Save current project to a new file *.emub3", `Save project as XML..` "Save
+  current project as XML" [pdf: guide3 p8].
 - No symbol with `passw` or `crypt` in its name exists in `version3_061.xml` (searched): protection is a device state,
   not a project setting.
 

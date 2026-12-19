@@ -16,6 +16,14 @@ Project and versions:
   ([migration-v2-v3.md](migration-v2-v3.md) "Review checklist for a migrated project").
 
 Fuel:
+- `injectorsSize` (cc/min) not equal to the flow the user gives for the fitted injectors: compare it with the
+  datasheet value the user names; the skill holds no injector data, so never guess a flow [def: injectorsSize]
+  ([fuel.md](fuel.md) "Engine, injectors and dead time").
+- Boosted engine with the load axes ending near atmospheric pressure: `mapBins` (VE and ignition tables) and
+  `mapBinsL8` (lambda target tables) end at 105 and 110 kPa in the Audi base map [maps: AUDIA3_R32_BUB_FW_3_057_V1;
+  def: veTable, ignTable, lambdaTable]. What the ECU uses above the last bin is not documented (hold the last column
+  is [assumed]; a log at boost of VE, Ign. angle and Lambda target against the last column settles it)
+  ([fuel.md](fuel.md) "VE and lambda target tables").
 - `engineDisplacement` 2000, `injectorsSize` 240, `fuelRailBasepressure` 350 untouched on an engine that is not that
   ([fuel.md](fuel.md) "Engine, injectors and dead time").
 - `fuelRailType` 0 "MAP referenced" on a returnless system; a "+ fuel pressure sensor" type with no fuel pressure
@@ -47,19 +55,33 @@ Knock:
 Limits and protections:
 - `rpmLimit` 6000 on an engine that revs higher, or below the intended limiter target
   ([protection.md](protection.md) "Hard RPM limit and fuel cut above pressure").
-- All five rev limiter tables at 15000: the only limit is the full fuel cut ([protection.md](protection.md) "Rev
-  limiters (Rev Limiter 1 and 2, target tables)").
-- `customRevLimitInput` 0 "Disable" with a shaped Custom rev limit table: no rotary switch selects a cell
+- All five rev limiter tables at 15000 with no function or CAN target: `rpmLimit` (full injector cut) is the only
+  limit; `rpmLimit` set to the requested limit N with the tables left there means a fuel cut at N, never the limiter.
+  The help items disagree on which sits lower: `Ignition#Revlimiters` wants the limiter target at N and `rpmLimit`
+  above it (the base map's layout), `Fueling#Fuelcut` wants `rpmLimit` below the limiter (the definition defaults'
+  layout); the first as intended is [assumed] [help: Ignition#Revlimiters, Fueling#Fuelcut]
+  ([protection.md](protection.md) "Rev limiters (Rev Limiter 1 and 2, target tables)", "Setting a requested limit").
+- `customRevLimitInput` 0 "Disable" with a shaped Custom rev limit table, or one left at a vendor value (the Audi base
+  map holds 4000 RPM with the input disabled [maps: AUDIA3_R32_BUB_FW_3_057_V1]): no rotary switch selects a cell
   [help: Ignition#Revlimiters/General]; that the table then never acts is [assumed]
   ([protection.md](protection.md) "Rev limiters (Rev Limiter 1 and 2, target tables)").
 - `fuelCutAbovePressure` at or above the MAP sensor's top on a boosted engine
   ([protection.md](protection.md) "Hard RPM limit and fuel cut above pressure").
+- `fuelCutAbovePressure` at or below the boost the user wants: it is absolute kPa (the naturally aspirated Audi base
+  map holds 120) while `boostTarget1`/`boostTarget2` are `kPa g`, so the target plus about 100 kPa must stay under it
+  [def: fuelCutAbovePressure, boostTarget1; maps: AUDIA3_R32_BUB_FW_3_057_V1] ([boost.md](boost.md) "1. Pressure
+  reference and raw versus displayed").
 - Turbo engine with `boostCutEnable` 0, or `boostControlType` 0 with a boost output assigned ([boost.md](boost.md)).
 - `oilPressureCutEnable` 1 with no oil pressure input, or a table above logged hot idle pressure
   ([protection.md](protection.md) "Oil pressure cut and start interlock").
 - `lgEnable` 1 with all three actions 0: it only reports [assumed] ([protection.md](protection.md) "Lambda guard").
 - `checkEngineLightOutput` 0 "None": the report boxes do nothing ([protection.md](protection.md) "Check engine light,
   protection codes, alarms, logbook").
+
+Traction:
+- `tcEnable` 1 with `tcTRCut` and `tcTRIgnitionRetard` all zero (the definition default): TC reports activity but
+  cannot reduce anything [def: tcEnable, tcTRCut, tcTRIgnitionRetard] ([traction.md](traction.md) "Torque reduction
+  output").
 
 Gearbox and speed:
 - `gearBoxEnable` 1 with gear ratios or `speedRatio` at 1.000; gear sensor voltages at defaults

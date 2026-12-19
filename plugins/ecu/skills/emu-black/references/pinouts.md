@@ -178,7 +178,8 @@ Alternative functions, each from the V3 definition or help:
   [help: Sensorsandinputs#Switches/Userswitches, Sensorsandinputs#VSSandGearbox/Drivenaxle]
 - **EGT 1 as CLT.** "Use EGT 1 as CLT sensor" (Sensors and inputs / Temperature / Standard sensors) for air-cooled engines.
   [def: useEGT1asCLT]
-- **Analog pull-ups as switch inputs.** An analog input with its pull-up on works as a switch to ground. [help: Sensorsandinputs]
+- **Analog pull-ups as switch inputs.** An analog input with its pull-up on works as a switch to ground. [help: Sensorsandinputs] Steps:
+  [inputs-switches.md](inputs-switches.md) section 5.
 
 ## 5. Output and input selection lists in the V3 definition
 

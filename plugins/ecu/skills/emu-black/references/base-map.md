@@ -53,8 +53,10 @@ Contents (read only the section you need):
 - The V3 guide describes password protection of the device and an "encrypted package" that lets a calibrator send a
   client a calibration without revealing its content; the guide says "Load package" is not yet available
   [pdf: guide3 p42]. That the base maps are such packages is a guess [assumed]; the guide does not say.
-- Do not try to read or decrypt them. Their engine data (injector size, trigger, outputs) is not available. Ask the user
-  for the map in a readable form, or load it in a client that opens it and save the project.
+- Do not try to read or decrypt them. Their engine data (injector size, trigger, outputs) is not available.
+  Ask the user for the plain project saved from the client; which menu item produces it is not documented beyond the
+  guide's File menu: `Save project as..` "Save current project to a new file *.emub3", `Save project as XML..` "Save
+  current project as XML" [pdf: guide3 p8].
 - The migration guide says a V3 firmware for EMU Classic is planned so that base maps can be shared between Classic and
   Black [pdf: migration p3]; the Classic 1.227 change log (14.03.2026) lists "Detection of Classic V3 firmware for downgrade"
   [pdf: changelog1 p1]. Both are documented, they do not agree on whether a Classic V3 firmware exists; no such project file

@@ -106,6 +106,20 @@ rev limit input is Disable is not documented (assumed: it does not); the base ma
 and CLT 5000, so a log of Rev. limiter target on that map settles it. Launch control
 and Rolling start drive the same mechanism with their own parameters while active [help: Ignition#Revlimiters].
 
+Setting a requested limit of N rpm. `rpmLimit` turns all injectors off above it [help: Fueling#Fuelcut]; the limiter
+target is the lowest of the sources above. With all five tables at their 15000 default and no function or CAN target,
+`rpmLimit` is the only limit [def: rpmLimit, revLimiterCLTTarget, revLimiterCustomTarget]. Setting `rpmLimit` to N and
+leaving the tables at 15000 gives a full fuel cut at N, never the limiter. The two help items disagree (section 15):
+
+- `Ignition#Revlimiters` reading: limiter target N (in the tables, by function or CAN), `rpmLimit` above N as the
+  backstop. The base map is laid out this way (RPM Limit 6600 over a 5000 CLT target) [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+- `Fueling#Fuelcut` reading: `rpmLimit` N is the limit (full injector cut), the limiter target above N. The definition
+  defaults are laid out this way (6000 below 15000) [def: rpmLimit, revLimiterCLTTarget].
+
+The log list names RPM fuel cut as a limiter state of its own [enum: activeRevLimiter]. That the first reading is the
+intended set-up is [assumed]; the margin between the two is not documented. A log of `Active rev. limiter` at N shows
+which one acts.
+
 | Table | Variable | X axis (bins, default) | Default RPM | Base map |
 | --- | --- | --- | --- | --- |
 | CLT limit | `revLimiterCLTTarget` (5) | Coolant temp. °C: -40, 0, 60, 95, 115 | 15000 | 5000 in every cell |
@@ -379,7 +393,8 @@ or 4000 if Custom counts: section 4), both limiters Fuel, overrun on, sections 5
 ## Flaws to look for
 
 - RPM Limit at or below the lowest rev limiter target: every hit is a full fuel cut (Active rev. limiter = RPM fuel
-  cut). All tables at 15000 with no function or CAN target: no rev limiter at all (sections 3, 4, 14).
+  cut). All tables at 15000 with no function or CAN target: no rev limiter at all; `rpmLimit` set to the owner's limit
+  then means a full fuel cut at that limit (section 4, "Setting a requested limit").
 - CLT limit flat (base map: 5000 RPM at every temperature): a fixed 5000 RPM cap at any temperature, unless the Custom
   table (4000, input Disable) counts and caps lower (section 4).
 - Cut type left at default Spark after migrating a V2 map that used Fuel (section 4, V2 differences).
