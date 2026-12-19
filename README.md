@@ -27,6 +27,7 @@ The software comes without warranty. See [LICENSE](LICENSE).
 
 | Skill | Plugin | Covers | Status | Tested firmware |
 | --- | --- | --- | --- | --- |
+| [`emu-black`](plugins/ecu/skills/emu-black/SKILL.md) | `ecu` | ECUMaster EMU Black (V3 and V2 software) and EMU Classic: project review, log analysis, V2 to V3 migration, base maps, triggers, motorsport functions, gear shift and DSG strategies, CAN | Draft, written from the vendor's definition files, help, manuals and base maps, not tested on hardware | None |
 | [`emu-pro`](plugins/ecu/skills/emu-pro/SKILL.md) | `ecu` | ECUMaster EMU PRO-8 and PRO-16 with GDI Driver: project review, log analysis, base maps, triggers, direct injection, motorsport functions, gear shift strategies, CAN | Draft, written from the vendor's help, manuals and definition files, not tested on hardware | None |
 | [`engine-tuning`](plugins/ecu/skills/engine-tuning/SKILL.md) | `ecu` | Any engine, any ECU: approach by aspiration, fuel and engine type, fuel, spark, knock, boost, protection, log analysis | Draft, written from published sources, not tested on an engine | Not device-specific |
 | [`maxxecu`](plugins/ecu/skills/maxxecu/SKILL.md) | `ecu` | MaxxECU: tune review, log analysis, base maps, triggers, motorsport functions, gearboxes, CAN, PDM20, Lua | Draft, written from the vendor's help, manuals and definition files, not tested on hardware | None |
@@ -91,6 +92,14 @@ With the `maxxecu` skill, give the agent your `.MaxxECU-save`, your log (best as
 - "It goes lean at the top of third. Is it the VE table?"
 - "Which base map fits a K20A2 turbo, and what do I have to change?"
 - "The log says ignition cut reason 2112. What happened?"
+
+With the `emu-black` skill, give the agent your `.emub3`, `.emub` or `.emu` project, your
+log and the path of your EMU client folder. Then ask, for example:
+
+- "Review this project before it goes on the dyno."
+- "I am moving this car from V2 to V3 software. What will not carry over?"
+- "Fuel cut source 8200 in the log. What cut the engine?"
+- "Which CAN IDs clash with my PMU, keypad and dash?"
 
 With the `emu-pro` skill, give the agent your `.emupro` project, your log exported to
 CSV from Data Master and the path of your EMU PRO client folder. Then ask, for example:
