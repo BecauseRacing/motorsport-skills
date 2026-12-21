@@ -1144,7 +1144,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--bt", action="store_true", help="BT CAN module")
     s.set_defaults(func=cmd_plan)
     s = sub.add_parser("decode", parents=[common], help="decode frames of the standard EMU stream",
-                       epilog="example: emublack_can.py decode 600#80 0C 5A 28 00 00 00 00 --base-id 0x600; "
+                       epilog="example: emublack_can.py decode 600#800C5A2800000000 --base-id 0x600; "
                               "emublack_can.py decode --file trace.log --line V2")
     s.add_argument("frames", nargs="*", metavar="ID#DATA", help="hex ID, #, hex data bytes (600#800C5A2800000000)")
     s.add_argument("--file", help="candump, candump -L or CSV (time,id,data) lines; - reads stdin; IDs in hex")

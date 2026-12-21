@@ -6,6 +6,8 @@ import contextlib
 import io
 import json
 import os
+import re
+import shlex
 import sys
 import tempfile
 import unittest
@@ -176,6 +178,14 @@ class Case(unittest.TestCase):
 
 
 class DecodeTest(Case):
+    def test_help_example_runs(self):
+        source = (SCRIPTS / "emublack_can.py").read_text(encoding="utf-8")
+        example = re.search(r'epilog="example: emublack_can\.py (decode [^;"]*);', source)
+        self.assertIsNotNone(example)
+        code, out = run_tool(*shlex.split(example[1]))
+        self.assertEqual(code, 0, out)
+        self.assertIn("RPM", out)
+
     def test_first_frame_values(self):
         code, out = run_tool("decode", "600#E8030F1840010000")
         self.assertEqual(code, 0)

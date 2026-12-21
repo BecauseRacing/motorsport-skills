@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "plugins/ecu/skills/emu-black/scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -712,3 +713,15 @@ class EventsGapTest(LogCase):
         code, out = self.run_tool("events", self.write_log(data=data), "--client", self.client)
         self.assertIn("46 s  4 RUNNING -> 1 INACTIVE (first frame after the gap; the previous value is from 15.96 s, "
                       "so the change happened somewhere in between)", out)
+
+
+class SampleStepTest(unittest.TestCase):
+    def test_info_names_the_step_sample_frames_used(self):
+        for n in (1499, 1500, 3001, 4499, 13808, 16704):
+            c = SimpleNamespace(count=n, frame=1, data=bytes(tool.HEADER) + bytes(range(256)) * (n // 256 + 1))
+            _, ns = tool.sample_frames(c)
+            step = tool.sample_step(n)
+            self.assertEqual(ns, len(range(0, n, step)), n)
+            self.assertEqual(step == 1, ns == n, n)   # "all N frames" only when every frame was read
+        self.assertEqual((tool.sample_step(16704), tool.sample_step(3001)), (11, 2))
+

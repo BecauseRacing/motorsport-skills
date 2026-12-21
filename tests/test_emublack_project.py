@@ -414,6 +414,34 @@ class ApplyTest(ToolCase):
         self.assertEqual(code, 2)
         self.assertIn("does not fit the storage", text)
 
+    def test_hex_setting_takes_the_text_show_prints(self):
+        for f in (Path(self.client) / "XML/Project").glob("version3_*.xml"):
+            f.write_text(f.read_text().replace(
+                '<symbol name="rpmLimit"',
+                '<symbol name="canFrame600" storage="word" type="value" radix="16" divider="1" unit="" '
+                'default="1536" min="64" max="2040"/>\n      <symbol name="rpmLimit"'))
+        src = self.project("a.emub3", project_xml(extra='\n    <symbol name="canFrame600" value="1536" '
+                                                         'storage="word" type="value"/>'))
+        out = self.dir / "o.emub3"
+        code, text = self.run_tool("apply", src, self.changes([{"name": "canFrame600", "value": "0x700"}]),
+                                   "-o", str(out), "--client", self.client)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(ed.open_project(out).raw("canFrame600"), 0x700)
+        for i, bad in enumerate((600, 1536, "600", "0x9999")):
+            code, text = self.run_tool("apply", src, self.changes([{"name": "canFrame600", "value": bad}], f"b{i}.json"),
+                                       "-o", str(self.dir / f"b{i}.emub3"), "--client", self.client)
+            self.assertEqual(code, 2, (bad, text))
+            self.assertIn("outside" if bad == "0x9999" else '"0x600"', text)
+
+    def test_change_count_is_settings_not_report_lines(self):
+        src = self.project("a.emub3")
+        changes = [{"name": "rpmLimit", "value": 7200},
+                   {"name": "veTable", "cells": [{"row": 0, "col": 0, "value": 50}, {"row": 1, "col": 2, "value": 55.5}]}]
+        code, text = self.run_tool("apply", src, self.changes(changes), "-o", str(self.dir / "o.emub3"),
+                                   "--client", self.client)
+        self.assertEqual(code, 0, text)
+        self.assertIn(": 2 settings changed", text)
+
     def test_never_overwrites(self):
         src = self.project("a.emub3")
         code, text = self.run_tool("apply", src, self.changes([]), "-o", src, "--client", self.client)

@@ -177,7 +177,8 @@ python scripts/emublack_can.py dbc -o emu.dbc --base-id 0x600 --line V3
 
 A NAME is a setting name (`rpmLimit`), a display name (`'RPM Limit'`), a menu path
 (`'Fueling / Fuel cut'`) or a glob. In a changes file, values are displayed values and option
-texts, and `row` and `col` count from zero in file order: row 0 is the first Y axis value.
+texts (a hexadecimal setting such as a CAN ID takes the string `"0x600"`, never a bare number),
+and `row` and `col` count from zero in file order: row 0 is the first Y axis value.
 
 ```json
 {"title": "Cruise VE, pass 1", "changes": [

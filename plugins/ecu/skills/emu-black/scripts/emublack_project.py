@@ -70,7 +70,8 @@ Changes file (apply):
      {"name": "ignTable", "table": [[...], ...]},                  # rows x cols, file order
      {"name": "rpmBins", "values": [750, 1000, ...]}]}             # all cells, file order
   "name" may be a display name or menu path when it names one symbol. Values are displayed
-  values (units as show prints them); NaN and infinities are refused, so are values outside the
+  values (units as show prints them; a setting show prints in hexadecimal takes a string such as
+  "0x600", and a bare number is refused); NaN and infinities are refused, so are values outside the
   definition's range (--ignore-limits allows them inside the storage range) and option numbers
   that are not in the list. Table sizes cannot change. A setting the file lacks cannot be added.
   Text settings take a string up to the definition's length. The input is never modified and OUT
@@ -1136,11 +1137,20 @@ def exact_text(v: float) -> str:
     return ("%.10f" % v).rstrip("0").rstrip(".") or "0"
 
 
-def file_value(s: ed.Symbol, name: str, shown, ignore_limits: bool, rounded: Optional[List[str]] = None) -> int:
-    """The file integer of a displayed value: the nearest stored value. Any value within half a step of
-    one stored value is accepted (the step is file / divider exactly, e.g. 1/128, never a rounded
-    print of it); a value exactly halfway between two is refused. A value that is not exactly on its
-    step is noted in `rounded` with the exact displayed value stored."""
+HEX_TEXT = re.compile(r"-?0x[0-9a-f]+", re.IGNORECASE)
+
+
+def hex_value(name: str, shown) -> int:
+    """The file integer of a radix-16 setting, given as show prints it (0x600)."""
+    text = shown.strip() if isinstance(shown, str) else ""
+    if not HEX_TEXT.fullmatch(text):
+        ed.die(f"{name}: shown in hexadecimal, give the value as a string with 0x, as show prints it "
+               f"(\"0x600\"), not {json.dumps(shown)}")
+    return int(text, 16)
+
+
+def scaled_file_value(s: ed.Symbol, name: str, shown, rounded: Optional[List[str]]) -> int:
+    """The nearest stored value of a decimal displayed value (see file_value)."""
     x = finite_number(name, shown)
     try:
         exact = s.to_file_exact(x)
@@ -1155,6 +1165,19 @@ def file_value(s: ed.Symbol, name: str, shown, ignore_limits: bool, rounded: Opt
         unit = f" {s.unit}" if s.unit else ""
         rounded.append(f"{name}: {shown} stored as file value {f} = {exact_text(s.display(f))}{unit} (the nearest "
                        f"step of {exact_text(s.step())}{unit})")
+    return f
+
+
+def file_value(s: ed.Symbol, name: str, shown, ignore_limits: bool, rounded: Optional[List[str]] = None) -> int:
+    """The file integer of a displayed value: the nearest stored value. Any value within half a step of
+    one stored value is accepted (the step is file / divider exactly, e.g. 1/128, never a rounded
+    print of it); a value exactly halfway between two is refused. A value that is not exactly on its
+    step is noted in `rounded` with the exact displayed value stored. A radix-16 setting takes the
+    hexadecimal text show prints (0x600); a bare number is refused, as 600 and 0x600 are both plausible."""
+    if s.radix == 16 and s.kind != "table":   # show prints table cells in decimal (fmt_cell)
+        f = hex_value(name, shown)
+    else:
+        f = scaled_file_value(s, name, shown, rounded)
     st = s.storage_range()
     if st and not st[0] <= f - int(s.offset) <= st[1]:
         ed.die(f"{name}: {shown} does not fit the storage {s.storage}")
@@ -1293,12 +1316,18 @@ def plan_changes(d: ed.Defs, p: ed.Project, changes: list,
     return edits, rounded
 
 
-def patch(p: ed.Project, edits: Dict[str, str]) -> bytes:
+def changed_spans(p: ed.Project, edits: Dict[str, str]) -> List[Tuple[Tuple[int, int], bytes]]:
+    """(byte span, new bytes) of each setting whose stored text the edits change."""
     spans = []
     for name, text in edits.items():
         span = p.variables[name].span if name in p.variables else p.tables[name].span
         if p.xml[span[0]:span[1]] != text.encode("utf-8"):
             spans.append((span, text.encode("utf-8")))
+    return spans
+
+
+def patch(p: ed.Project, edits: Dict[str, str]) -> bytes:
+    spans = changed_spans(p, edits)
     data = p.xml
     for (a, b), new in sorted(spans, reverse=True):
         data = data[:a] + new + data[b:]
@@ -1340,7 +1369,9 @@ def cmd_apply(args) -> int:
         fh.write(data)
     after = Ctx(new, ctx.defs)
     lines = diff_lines(ctx, after, None, 20)
-    print(f"wrote {out}: " + ("no changes, byte-identical copy" if data == ctx.p.xml else f"{len(lines)} changes"))
+    changed = len(changed_spans(ctx.p, edits))
+    print(f"wrote {out}: " + ("no changes, byte-identical copy" if data == ctx.p.xml
+                              else f"{changed} setting{'s' * (changed != 1)} changed"))
     for line in lines:
         print(f"  {line}")
     for n in guessed:

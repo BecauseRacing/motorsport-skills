@@ -130,7 +130,8 @@ AUDIA3_R32_BUB_FW_3_057_V1]. So V3 correction tables are 0-based (0 = no correct
 (`ubyte`, offset -40) declares -40..250, which reads as displayed °C [def: customTemperatureFailSafe1].
 
 `radix="16"`: shown in hex, stored decimal in the file: `canFrame600` `value="1536"` = 0x600
-[def: canFrame600] [maps: AUDIA3_R32_BUB_FW_3_057_V1]. `cylindersDependent="1"` (58 symbols, per-cylinder settings
+[def: canFrame600] [maps: AUDIA3_R32_BUB_FW_3_057_V1]. In a changes file for `apply`, give such a
+setting as the string `"0x600"`; a bare number is refused. `cylindersDependent="1"` (58 symbols, per-cylinder settings
 such as
 `knockSensorGainCyl1`) [def: knockSensorGainCyl1]: meaning not documented. `prec` (decimal places shown)
 on 38 tables [def: lambdaTable]. One symbol has the typo `divide="1"` instead of `divider`

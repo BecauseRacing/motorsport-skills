@@ -437,10 +437,18 @@ class Fit:
     fail_offset: Optional[int] = None  # first byte offset whose check failed
 
 
-def sample_frames(c: Container, want: int = 1500) -> Tuple[bytes, int]:
+SAMPLE_WANT = 1500
+
+
+def sample_step(n: int, want: int = SAMPLE_WANT) -> int:
+    """Every how many frames sample_frames reads one."""
+    return max(1, n // want)
+
+
+def sample_frames(c: Container, want: int = SAMPLE_WANT) -> Tuple[bytes, int]:
     """(frames back to back, number) every k-th frame, at most `want`; plus consecutive runs for smoothness."""
     n, f = c.count or 0, c.frame or 0
-    step = max(1, n // want)
+    step = sample_step(n, want)
     body = c.data[HEADER:HEADER + n * f]
     if step == 1:
         return body, n
@@ -664,7 +672,7 @@ def read_binary(path: str, line: str, args, ctx: Ctx) -> Log:
         return log
     log.logdef = chosen.ld
     log.facts.append(("size rule", chosen.size_note))
-    step = max(1, (c.count or 0) // max(ns, 1))
+    step = sample_step(c.count or 0)
     log.facts.append(("plausibility sample", f"ranges from every {step}. frame ({ns} of {c.count}), smoothness and "
                       f"frameStamp from the first 2000 frames: min/max below can differ from `stats`, which reads all"
                       if step > 1 else f"all {ns} frames"))
