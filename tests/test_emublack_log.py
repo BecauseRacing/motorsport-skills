@@ -465,6 +465,8 @@ class ReviewFixTest(LogCase):
                            ("TOOTH OUT OF RANGE + FALSE SEC TRIGGER, FILTERED", 17)):
             self.assertEqual(tool.text_value(pl, text), want, text)
             self.assertEqual(tool.text_value(pl, tool.option_text(pl, want)), want, text)
+        for want in (13, 64, 65):       # masks only the V3 help names, and bits nothing names
+            self.assertEqual(tool.text_value(pl, tool.option_text(pl, want)), want, tool.option_text(pl, want))
         self.assertEqual(tool.text_value(self.ld.paramlists["emuState"], "RUNNING"), 4)
 
     def test_export_onto_its_input(self):

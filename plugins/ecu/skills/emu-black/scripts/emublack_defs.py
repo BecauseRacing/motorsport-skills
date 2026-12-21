@@ -39,7 +39,7 @@ Public API (other scripts import this module)
   Defs.find(pattern) -> list[Symbol]           exact name, display name or menu path; glob or substring
   Defs.paramlist_of(sym) -> Paramlist | None   the drop-down list bound to a variable
   Defs.option_text(sym, value) / Defs.option_value(sym, text)   drop-down text <-> number
-  Paramlist.text(value), .bits(value), .set_names(value), .bit_rule   bit-field lists (bitfield="1", log definitions):
+  Paramlist.text(value), .value_of(text), .bits(value), .set_names(value), .bit_rule   bit-field lists (bitfield="1", log definitions):
                                                option N is bit 2^(N-1); documented or assumed per list
   Defs.refs(name) -> list[Ref]                 every place the menu tree shows a symbol (display name, path)
   Defs.rules_for(name) -> list[Rule]           <rule>s of the paramblocks that name the symbol
@@ -504,6 +504,15 @@ HELP_BITFIELDS = frozenset({
     "activeTimers"})
 
 
+UNKNOWN_BITS = "unknown bits 0x"
+PER_HELP = " (per help, not in the definition)"
+
+
+def option_mask(option: int) -> int:
+    """Mask of option N (N > 0) of a bit-field list: bit 2^(N-1)."""
+    return 1 << (option - 1)
+
+
 @dataclass
 class Paramlist:
     name: str
@@ -526,7 +535,7 @@ class Paramlist:
     def set_names(self, value: int) -> List[str]:
         """Names of the set bits (bits), then 'unknown bits 0x..' for set bits no option names."""
         names, rest = self.bits(value)
-        return names + ([f"unknown bits 0x{rest:X}"] if rest else [])
+        return names + ([f"{UNKNOWN_BITS}{rest:X}"] if rest else [])
 
     def bits(self, value: int) -> Tuple[List[str], int]:
         """(names of the set bits, set bits no option names). Option N is bit 2^(N-1): printed by
@@ -537,15 +546,51 @@ class Paramlist:
         names, known = [], 0
         for o in self.options:
             if o.value > 0:
-                mask = 1 << (o.value - 1)
+                mask = option_mask(o.value)
                 known |= mask
                 if value & mask:
                     names.append(o.name)
         for mask, text in sorted(self.help_bits.items()):
             if value & mask & ~known:
-                names.append(f"{text} (per help, not in the definition)")
+                names.append(f"{text}{PER_HELP}")
                 known |= mask
         return names, value & ~known
+
+    def value_of(self, text: str) -> Optional[int]:
+        """Number of a bit-field text, the reverse of text(): one option, or set_names parts joined
+        by ' + ' (also , ; | when typed by hand)."""
+        v = self.lookup(text)
+        if v is not None:
+            if v < 0:
+                return None
+            return option_mask(v) if v else 0
+        if " ".join(text.split()).lower() == "none set":
+            return 0
+        # '+' first: it is what text() joins with, and some option names hold a comma.
+        for sep in (r"\+", r"[,;|+]"):
+            parts = [p.strip() for p in re.split(sep, text) if p.strip()]
+            masks = [self._part_mask(p) for p in parts]
+            if parts and all(m is not None for m in masks):
+                total = 0
+                for m in masks:
+                    total |= m
+                return total
+        return None
+
+    def _part_mask(self, part: str) -> Optional[int]:
+        """Mask of one set_names part: an option, a help-only mask, or 'unknown bits 0x..'."""
+        v = self.lookup(part)
+        if v is not None:
+            return option_mask(v) if v > 0 else None
+        if part.startswith(UNKNOWN_BITS):
+            try:
+                return int(part[len(UNKNOWN_BITS):], 16) or None
+            except ValueError:
+                return None
+        if part.endswith(PER_HELP):
+            hits = [m for m, t in self.help_bits.items() if t == part[:-len(PER_HELP)]]
+            return hits[0] if len(hits) == 1 else None
+        return None
 
     @property
     def bit_rule(self) -> str:

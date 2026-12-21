@@ -892,18 +892,7 @@ def text_value(pl: ed.Paramlist, text: str) -> float:
     m = re.match(r"^\s*(-?\d+)\s+\S", text)
     if m:
         return float(m.group(1))
-    v = pl.lookup(text)
-    if pl.bitfield:
-        # Option N of a bit field is the mask 2^(N-1), not N; option 0 is no bit set.
-        if v is not None:
-            return float(1 << (v - 1)) if v > 0 else 0.0 if v == 0 else NAN
-        # '+' first: it is what option_text joins with, and some option names hold a comma.
-        for sep in (r"\+", r"[,;|+]"):
-            parts = [p.strip() for p in re.split(sep, text) if p.strip()]
-            opts = [pl.lookup(p) for p in parts]
-            if parts and all(o is not None and o > 0 for o in opts):
-                return float(sum({1 << (o - 1) for o in opts}))
-        return NAN
+    v = pl.value_of(text) if pl.bitfield else pl.lookup(text)
     return float(v) if v is not None else NAN
 
 
@@ -2191,7 +2180,7 @@ def cmd_ve(args) -> int:
         mask = 0
         for o_ in c.pl.options:
             if o_.name in names and o_.value > 0:
-                mask |= 1 << (o_.value - 1)
+                mask |= ed.option_mask(o_.value)
         return [finite(v) and int(v) & mask != 0 for v in H(c)] if mask else None
 
     def either(*masks) -> Optional[List[bool]]:
