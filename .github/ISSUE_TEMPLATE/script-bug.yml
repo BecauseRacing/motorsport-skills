@@ -1,0 +1,44 @@
+name: Script bug
+description: A script in a skill crashes, misreads a file or gives a wrong result
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove VINs and customer names from anything you attach, including file names.
+        If the bug lets a crafted file run code or reach the network, report it
+        privately instead: see SECURITY.md.
+  - type: input
+    id: script
+    attributes:
+      label: Script
+      placeholder: plugins/ecu/skills/<skill>/scripts/<script>.py
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command you ran
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: Paste the full error output if there is one.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Python, operating system, ECU firmware and tuning software
+      placeholder: Python 3.12, Windows 11, firmware ..., client ...
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files
+      description: Attach the tune, project or log if you may share it. A small one that shows the problem is best.

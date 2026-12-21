@@ -1,0 +1,61 @@
+name: Wrong or missing fact
+description: A skill states something wrong, unsourced or out of date
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. A fact is fixed only when we can check it, so please give a source
+        or a measurement. Remove VINs and customer names from anything you attach.
+  - type: dropdown
+    id: skill
+    attributes:
+      label: Skill
+      options:
+        - emu-black
+        - emu-pro
+        - engine-tuning
+        - maxxecu
+        - rusefi
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: File and line
+      description: "For example, `plugins/ecu/skills/rusefi/references/fuel.md:120`"
+      placeholder: plugins/ecu/skills/<skill>/...
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What the skill says
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What is correct
+    validations:
+      required: true
+  - type: dropdown
+    id: evidence
+    attributes:
+      label: Evidence
+      options:
+        - Documented (published source)
+        - Measured (on real hardware)
+        - Neither, but I think it is wrong
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source or measurement
+      description: >
+        A link, or a manual and page. For a measurement, the firmware version,
+        hardware and conditions.
+    validations:
+      required: true
