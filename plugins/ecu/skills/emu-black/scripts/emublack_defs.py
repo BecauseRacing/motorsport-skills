@@ -545,7 +545,7 @@ class Paramlist:
         (Overrun is 8192 in injCutSrc, 512 in sparkCutSrc)."""
         names, known = [], 0
         for o in self.options:
-            if o.value > 0:
+            if o.value > 0 and o.name.strip():     # blank names (V2 miscFlags) count as unknown bits
                 mask = option_mask(o.value)
                 known |= mask
                 if value & mask:

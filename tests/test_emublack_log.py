@@ -468,6 +468,9 @@ class ReviewFixTest(LogCase):
         for want in (13, 64, 65):       # masks only the V3 help names, and bits nothing names
             self.assertEqual(tool.text_value(pl, tool.option_text(pl, want)), want, tool.option_text(pl, want))
         self.assertEqual(tool.text_value(self.ld.paramlists["emuState"], "RUNNING"), 4)
+        blank = ed.Paramlist("miscFlags", [ed.Option(1, "PER INJ FC"), ed.Option(4, "")], bitfield=True)
+        self.assertEqual(tool.option_text(blank, 9), "PER INJ FC + unknown bits 0x8")
+        self.assertEqual(tool.text_value(blank, tool.option_text(blank, 9)), 9)
 
     def test_export_onto_its_input(self):
         log = self.write_log()
