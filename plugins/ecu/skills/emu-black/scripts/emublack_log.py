@@ -417,9 +417,12 @@ def raw_field(buf: bytes, frame: int, off: int, size: int, signed: bool, bit: Op
 def channel_values(ch: ed.LogChannel, raw: Sequence[int]) -> Tuple[array, Optional[array]]:
     if is_state(ch):
         return array("d", map(float, raw)), None
-    vals = array("d", (ch.display(v) for v in raw))
-    alt = None if ch.offset_settled else array("d", (ch.display_alt(v) for v in raw))
-    return vals, alt
+    distinct = set(raw)      # a channel repeats few raw values: scale each one once
+
+    def scaled(how) -> array:
+        return array("d", map({v: how(v) for v in distinct}.__getitem__, raw))
+
+    return scaled(ch.display), None if ch.offset_settled else scaled(ch.display_alt)
 
 
 @dataclass
@@ -928,12 +931,18 @@ def read_csv(path: str, args, ctx: Ctx) -> Log:
     lines = [ln for ln in text.splitlines() if ln.strip()]
     if not lines:
         die(f"{path}: empty file")
-    delim, ncols = sniff(lines[:60])
+    try:
+        delim, ncols = sniff(lines[:60])
+        buf, text = io.StringIO(text), None      # keep one copy of the text while parsing
+        same: Dict[str, str] = {}                # one string object per distinct cell: log values repeat
+        rows = [r for r in ([same.setdefault(c, c) for c in map(str.strip, r)]
+                            for r in csv.reader(buf, delimiter=delim, quotechar='"')) if any(r)]
+        del same
+    except csv.Error as e:
+        die(f"{path}: not readable as CSV ({e})")
     if ncols < 2:
         die(f"{path}: no ',', ';' or tab separated columns found; is this a CSV export?")
     del lines
-    buf, text = io.StringIO(text), None          # keep one copy of the text while parsing
-    rows = [r for r in ([c.strip() for c in r] for r in csv.reader(buf, delimiter=delim, quotechar='"')) if any(r)]
     del buf
     header_at = None
     for i, row in enumerate(rows[:200]):
@@ -1021,16 +1030,21 @@ def read_csv(path: str, args, ctx: Ctx) -> Log:
         if not ch:
             col.how = mhow
         vals = array("d")
+        mapped: Dict[str, float] = {}            # option text -> number, looked up once per distinct text
         for x in cells_i:
             v = to_float(x, decimal)
             if not finite(v):
                 if not x.strip():
                     col.empty += 1
-                elif pl is not None and finite(text_value(pl, x)):
-                    v = text_value(pl, x)
-                    col.texts_mapped += 1
                 else:
-                    col.texts_unknown += 1
+                    if pl is not None:
+                        if x not in mapped:
+                            mapped[x] = text_value(pl, x)
+                        v = mapped[x]
+                    if finite(v):
+                        col.texts_mapped += 1
+                    else:
+                        col.texts_unknown += 1
             vals.append(v)
         if getattr(args, "values", "shown") == "raw" and ch is not None and not is_state(ch):
             alt = None if ch.offset_settled else array("d", (ch.display_alt(v) for v in vals))
@@ -1630,7 +1644,7 @@ def is_bad_state(kind: str, c: Column, v: float) -> bool:
     if kind in ("protection", "errors") or (kind == "sync" and c.pl is not None and c.pl.name == "ignError"):
         if c.pl is not None and not c.pl.bitfield:
             t = (c.pl.text(int(v)) or "").lower()
-            return v != 0 and not t.startswith(("ok", "no error", "bus ok", "none", "unassigned", "disabled"))
+            return v != 0 and not t.startswith(("ok", "no error", "bus ok", "none", "unassigned", "disabled", "can-bus"))
         return v != 0
     return False
 
@@ -1639,6 +1653,9 @@ def cmd_events(args) -> int:
     ctx, log = load(args, need_client=True)
     need_columns(log)
     kinds = {k.strip() for k in args.kind.split(",")} if args.kind else None
+    unknown = (kinds or set()) - {"all", *(k for k, _ in EVENT_LISTS + EVENT_FLAGS)}
+    if unknown:
+        die(f"--kind: unknown {', '.join(sorted(unknown))}; use cut, protection, sync, state, reset, errors, all")
     o = Out(args, log)
     found, problem = [], False
     seg_start = {s: log.time[s - 1] for s in log.segments[1:]}   # first row of a segment -> time of the row before
@@ -1657,6 +1674,10 @@ def cmd_events(args) -> int:
                 changes[-1] = (start_t, start_text, v, steps + 1)
                 prev = v
                 continue
+            if prev is None and is_bad_state(kind, c, v):     # a fault that never changes is still a fault
+                problem = True
+                total += 1
+                changes.append((t, f"already set at the first sample: {value_text(c, v)}", v, 0))
             if prev is not None and v != prev:
                 if c.pl is not None and c.pl.bitfield:
                     a, b = int(prev), int(v)
@@ -2204,9 +2225,9 @@ def cmd_ve(args) -> int:
             lim = [(rich, lean)] * log.n
         else:
             rg, lg = grid_of(ctx, "shortTermRichLimit"), grid_of(ctx, "shortTermLeanLimit")
-            afv = H(af) if af is not None else [NAN] * log.n
             lim = [((interp(rg[0], rg[1], [0.0], a, 0.0) if rg else None),
-                    (interp(lg[0], lg[1], [0.0], a, 0.0) if lg else None)) for a in afv]
+                    (interp(lg[0], lg[1], [0.0], a, 0.0) if lg else None))
+                   for a in H(af)] if af is not None else []
         if any(r is not None or le is not None for r, le in lim[:1]):
             drop("trim at its limit (Rich limit = max enrichment, Lean limit = max leaning [lambda.md])",
                  [finite(t) and ((r is not None and finite(r) and t >= r - 0.5) or
@@ -2214,7 +2235,8 @@ def cmd_ve(args) -> int:
                   for t, (r, le) in zip(trim_pct, lim)])
         else:
             drop("trim at its limit", None)
-            warn.append("trim limits not in the project: trim-at-limit samples kept")
+            why = "airFlow not logged" if stt.name != "egoCorrection" and af is None else "trim limits not in the project"
+            warn.append(f"{why}: trim-at-limit samples kept")
     # clipped load and beyond the table
     levels = [lv for _, lv in map_sensor_range(ctx)] if xdep == "MAP" else []
     if levels:
@@ -2288,7 +2310,7 @@ def cmd_ve(args) -> int:
     for r in range(rows_n):
         for cc in range(cols_n):
             w = wsum[r][cc]
-            if w < args.min_samples:
+            if w <= 0 or w < args.min_samples:
                 thin += w > 0
                 continue
             target = fsum[r][cc] / w

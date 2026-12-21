@@ -502,6 +502,12 @@ class SourceTableTest(unittest.TestCase):
                     self.assertLessEqual(s.byte + size, 8)
 
 
+class BadLineTest(Case):
+    def test_one_bad_line_in_a_file_does_not_lose_the_rest(self):
+        code, out = run_tool("decode", "--file", "-", stdin="600#E8030F1840010000\n1,123,zz\n")
+        self.assertEqual(code, 0, out)
+
+
 class InputCapTest(Case):
     def test_stdin_over_the_cap_is_refused(self):
         with mock.patch.object(tool, "MAX_INPUT", 30):

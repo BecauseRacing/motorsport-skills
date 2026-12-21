@@ -383,7 +383,7 @@ def preset_facts(path: Path, clients: Sequence[Path], names: Sequence[str]) -> T
 
 
 def keep(text: str, search: Optional[str]) -> bool:
-    return not search or search.lower() in text.lower()
+    return not search or ed.name_match(text, search)
 
 
 def presets_triggers(args, clients: Sequence[Path]) -> int:

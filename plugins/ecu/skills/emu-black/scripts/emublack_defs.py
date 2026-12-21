@@ -591,7 +591,6 @@ class Symbol:
     prec: Optional[int] = None
     init_mask: str = ""
     desc: str = ""
-    read_only: bool = False
     struct: str = ""                # owner struct of a field
     attrs: Dict[str, str] = field(default_factory=dict)
 
@@ -814,8 +813,6 @@ class Defs:
         mm = root.find("memorymap")
         if root.tag != "project" or mm is None:
             raise DefsError(f"{self.path}: not an EMU Black project definition (no <memorymap>)")
-        self.sizes = {t: integer(mm.find(t).get("value")) for t in ("tablesSize", "variableSize")
-                      if mm.find(t) is not None}
         self.symbols: Dict[str, Symbol] = {}
         self.structs: Dict[str, List[Symbol]] = {}
         self.paramlists: Dict[str, Paramlist] = {}
@@ -844,9 +841,6 @@ class Defs:
         self.refs: Dict[str, List[Ref]] = {}
         self.blocks: List[Block] = []
         self.wizards: List[Wizard] = []
-        self.functions: List[Tuple[str, Tuple[str, ...]]] = []
-        self.log_groups: List[Tuple[str, Tuple[str, ...]]] = []
-        self.misplaced: List[str] = []
         conf = root.find("configuration")
         if conf is not None:
             self._walk(conf, ())
@@ -865,7 +859,7 @@ class Defs:
             width=integer(a.get("width")) or 0, height=integer(a.get("height")) or (1 if kind == "table" else 0),
             xbins=a.get("xBins", ""), ybins=a.get("yBins", ""), is_bins=a.get("bins") == "1",
             logdep=a.get("logdep", ""), radix=integer(a.get("radix")) or 10, prec=integer(a.get("prec")),
-            init_mask=a.get("initMask", ""), desc=a.get("desc", ""), read_only=a.get("isReadOnly") == "1",
+            init_mask=a.get("initMask", ""), desc=a.get("desc", ""),
             struct=struct, attrs=a)
 
     def _add(self, s: Symbol) -> None:
@@ -914,13 +908,8 @@ class Defs:
                 self.wizards.append(Wizard((c.get("name") or "").strip(), path, c.get("wndClass", ""),
                                            [p for p in params if p]))
                 self._walk(c, path + ((c.get("name") or "").strip(),), block)
-            elif tag == "function":
-                self.functions.append(((c.get("name") or "").strip(), path))
-            elif tag == "logGroup":
-                self.log_groups.append(((c.get("name") or "").strip(), path))
             elif tag == "symbol":  # a few variables are defined (again) inside the menu tree
                 s = self._symbol(c, "table" if c.get("width") else "variable")
-                self.misplaced.append(s.name)
                 self._add(s)
             elif tag == "paramlist":
                 self._paramlist(c)
@@ -1319,9 +1308,6 @@ class PTable:
     tokens: List[str]
     span: Tuple[int, int]           # byte span of the data attribute text
     order: int
-
-    def cell(self, row: int, col: int) -> int:
-        return self.values[row * self.width + col]
 
     def rows(self) -> List[List[int]]:
         w = max(self.width, 1)

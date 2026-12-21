@@ -341,7 +341,10 @@ def read_frames(args) -> List[Frame]:
             die(f"{args.file}: {e.strerror or e}")
         for n, line in enumerate(text.splitlines(), 1):
             where = f"{args.file} line {n}"
-            f = parse_line(line, where)
+            try:
+                f = parse_line(line, where)
+            except ed.ToolError:      # one bad line must not lose the rest of a capture
+                f = None
             if f is not None:
                 frames.append(f)
             elif line.strip() and not line.strip().startswith("#") and not re.match(r"\s*\W*(time|id)\b", line, re.I):
@@ -474,6 +477,9 @@ def cmd_dbc(args) -> int:
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
                 f.write(text)
+            mask = os.umask(0)
+            os.umask(mask)
+            os.chmod(tmp, path.stat().st_mode & 0o777 if path.exists() else 0o666 & ~mask)   # mkstemp made it 0600
             os.replace(tmp, path)
         finally:
             if os.path.exists(tmp):
@@ -781,7 +787,7 @@ def claims_of(ctx: Ctx) -> Tuple[List[Claim], List[str]]:
     if ctx.raw("pmuKeyboardEnable") == 1:
         c.append(Claim(PMU_KEYBOARD_ID, 1, False, "PMU keyboard", "PMU keyboard / Enable",
                        "help CANSerial#PMUkeyboard"))
-    gates = {"csbType": ("csbEnable", "CAN switch board")}
+    gates = {"csbType": "csbEnable"}
     egt_seen = False
     for name in ctx.p.variables:
         s = ctx.defs.symbol(name)
@@ -793,11 +799,11 @@ def claims_of(ctx: Ctx) -> Tuple[List[Claim], List[str]]:
             egt_seen = True
             c.append(Claim(EGT_TO_CAN[0], 2, False, "EGT to CAN module", where, "help2 CANSerial_CAN.html"))
         ids = option_ids(text)
-        if not ids or name in ("canBusDashType",):
+        if not ids:
             continue
         active = ctx.states.get(name) is None
         if name in gates:
-            gate, _ = gates[name]
+            gate = gates[name]
             active = active and ctx.raw(gate) == 1
         label = DEVICE_LABELS.get(name) or re.sub(r"\s*\((?:id |base ID |CANOpen node )?0x[0-9A-Fa-f]+[^)]*\)", "",
                                                   text).strip() or text

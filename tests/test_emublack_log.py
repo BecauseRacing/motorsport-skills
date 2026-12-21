@@ -277,6 +277,24 @@ class AnalysisTest(LogCase):
         self.assertIn("cut episodes (1)", out)
         self.assertIn("fuelCut; fcrOverrun", out)
 
+    def test_events_reports_a_fault_that_never_changes(self):
+        data = rows()
+        for r in data:
+            r["ignError"] = 1
+        code, out = self.run_tool("events", self.write_log(data=data), "--client", self.client, "--kind", "sync")
+        self.assertEqual(code, 1, out)
+        self.assertIn("already set at the first sample: 1 TOOTH OUT OF RANGE", out)
+
+    def test_bad_arguments_and_csv_are_input_errors(self):
+        code, out = self.run_tool("events", self.write_log(), "--client", self.client, "--kind", "cuts")
+        self.assertEqual(code, 2, out)
+        self.assertIn("--kind: unknown cuts", out)
+        p = self.dir / "quote.csv"
+        p.write_text('a,b\n1,2\n"' + "1,2\n" * 50000, encoding="utf-8")
+        code, out = self.run_tool("info", str(p))
+        self.assertEqual(code, 2, out)
+        self.assertIn("not readable as CSV", out)
+
     def test_clipped_and_natural_stops(self):
         code, out = self.run_tool("clipped", self.write_log(), "--client", self.client)
         self.assertEqual(code, 0, out)   # the lambda runs at the storage end all fall in the fuel cut
