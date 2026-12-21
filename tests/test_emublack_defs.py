@@ -104,6 +104,7 @@ DEF_V3 = """<?xml version="1.0" encoding="utf-8"?>
         <param name="Cranking threshold" variable="crankRpm"/>
         <param name="Engine stall rev limit" variable="stallRpm"/>
         <rule arg1="Cranking threshold" arg2="Engine stall rev limit" cond1="lte" action="veto"/>
+        <rule arg1="Cranking threshold" cond1="eq" arg2="9999" action="disable" atrgt10="Engine stall rev limit" atrgt2="Cranking threshold"/>
       </paramblock>
     </item>
     <item name="Outputs" icon="outputs">
@@ -305,6 +306,9 @@ class VersionTest(DefsCase):
         self.assertEqual(ed.line_of_version("0.972"), "Classic")
         self.assertEqual(ed.line_of_version("2.175"), "V2")
         self.assertEqual(ed.line_of_suffix("a.EMUB3"), "V3")
+        self.assertEqual(ed.line_of_suffix(".emub"), "V2")     # a bare suffix, as explain --line passes it
+        self.assertEqual(ed.line_of_suffix(".EMU"), "Classic")
+        self.assertEqual(ed.line_of_suffix("notes.txt"), "")
 
     def test_exact_and_nearest(self):
         key, path, notes = ed.pick_definition([self.client], "3.057")
@@ -381,6 +385,8 @@ class DefinitionTest(DefsCase):
         veto = [r for r in d.rules_for("crankRpm") if r.action == "veto"][0]
         self.assertFalse(d.rule_holds(veto, {"crankRpm": 400, "stallRpm": 300}))
         self.assertTrue(d.rule_holds(veto, {"crankRpm": 300, "stallRpm": 400}))
+        two = [r for r in d.rules_for("crankRpm") if r.action == "disable"][0]
+        self.assertEqual(two.targets, ["Cranking threshold", "Engine stall rev limit"])   # atrgt2 before atrgt10
 
 
 class LogDefinitionTest(DefsCase):

@@ -266,7 +266,9 @@ def line_of_version(version: str) -> str:
 
 
 def line_of_suffix(path) -> str:
-    return SUFFIX_LINE.get(Path(str(path)).suffix.lower(), "")
+    """Line of a file name or of a bare suffix such as '.emub' (Path('.emub').suffix is '')."""
+    text = str(path).lower()
+    return SUFFIX_LINE.get(text) or SUFFIX_LINE.get(Path(text).suffix, "")
 
 
 def version_key(version: str) -> Optional[str]:
@@ -944,7 +946,7 @@ class Defs:
                 if block >= 0:
                     self.blocks[block].params.setdefault(name, var)
             elif tag == "rule" and block >= 0:
-                targets = [v.strip() for k, v in sorted(c.attrib.items(), key=lambda kv: integer(kv[0][6:]) or 0)
+                targets = [v.strip() for k, v in sorted(c.attrib.items(), key=lambda kv: integer(kv[0][5:]) or 0)
                            if k.startswith("atrgt") and v.strip()]
                 self.blocks[block].rules.append(Rule(block, (c.get("arg1") or "").strip(), c.get("cond1", ""),
                                                      (c.get("arg2") or "").strip(), c.get("action", ""), targets))

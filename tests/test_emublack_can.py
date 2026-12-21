@@ -477,6 +477,8 @@ class ConflictTest(Case):
         code, out = run_tool("conflicts", self.write("c.emu", classic_project(1, 4, [1536, 1537, 1538, 1539, 1540, 1541, 1536])),
                              "--client", self.client)
         self.assertEqual(code, 0)       # the same label is one source: shared, not a conflict
+        self.assertIn("EMU CAN Data / ID 0x600 (canFrame600)", out)
+        self.assertIn("EMU CAN Data / ID 0x606 (canFrame606)", out)
         code, out = run_tool("conflicts", self.write("d.emu", classic_project(1, 1)), "--client", self.client)
         self.assertIn("extension port Device is 'AIM Dashboard'", out)
         self.assertIn("[off]", out)

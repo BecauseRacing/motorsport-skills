@@ -755,7 +755,7 @@ def claims_of(ctx: Ctx) -> Tuple[List[Claim], List[str]]:
         for i in range(7):
             v = ctx.raw(f"canFrame{600 + i}")
             if v is not None:
-                c.append(Claim(v, 1, False, "EMU stream", f"EMU CAN Data / ID 0x{600 + i:X} (canFrame{600 + i})",
+                c.append(Claim(v, 1, False, "EMU stream", f"EMU CAN Data / ID 0x{600 + i} (canFrame{600 + i})",
                                "help1 emuCANStream.html", on and dev == "CAN-Bus"))
         if on and dev not in (None, "CAN-Bus"):
             notes.append(f"Classic: the stream is on but the extension port Device is '{dev}', not 'CAN-Bus'")
