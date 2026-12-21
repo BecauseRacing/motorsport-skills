@@ -19,7 +19,7 @@ Graph RPM, MAP, Trigger sync status, Trigger error, CAM sync trigger tooth, Exec
 
 ## Scope tool
 Capture: set sensor types and trigger, click the blue arrow, crank; the progress bar fills with the buffer. A stuck bar means no pulses on Primary trigger, CAM 1 or CAM 2.
-Without a primary signal CAM traces are not shown either [pdf: guide3 p54, p77; help: MiscElements#log_Scope]. 
+Without a primary signal CAM traces are not shown either [pdf: guide3 p54, p77; help: MiscElements#log_Scope].
 Files: `.emubscp3` for V3 [pdf: guide3 p6, p75]. Five sections: primary, CAM#1, CAM#2, ignition outputs, injection outputs. Title bar:
 number of teeth, first tooth, trigger angle, cylinders, phase inversion, firing order, ignition angle at capture, file path [pdf: guide3 p54].
 The help's VQ35 sample title (image `Scope/scope1.png`) reads "Num tooth: 12, First trigger tooth: 9, Trigger angle: 55, Num cylinders: 6",
@@ -28,7 +28,7 @@ as in the VQ35 preset; its CAM#1 trace is RISING although the help requires fall
 
 | Section | Elements the vendor documents [pdf: guide3 p55-p56] |
 |---|---|
-| Primary | selected edge (Falling or Rising); thick red line = decoder sync point (for example the gap); red circle on it = cycle sync point; red lines = used pulses, gray = ignored (multitooth types, needs Take skipped edges on scope); primary tooth index over the full cycle |
+| Primary | selected edge (Falling or Rising); thick red line = decoder sync point (for example the gap); red circle on it = cycle sync point; red lines = used pulses, grey = ignored (multitooth types, needs Take skipped edges on scope); primary tooth index over the full cycle |
 | CAM#1 | edge; blue circle = CAM 1 sync point; pulse angle 0..720; factor between consecutive teeth |
 | CAM#2 | edge; green circle = CAM 2 sync point; pulse angle 0..720; nearest primary tooth |
 | Ignition | dashed line = expected spark angle; green = cylinder TDC; blue = dwell with its value; real spark angle; cylinder index |

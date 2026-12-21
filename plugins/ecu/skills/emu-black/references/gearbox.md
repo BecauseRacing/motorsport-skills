@@ -47,16 +47,17 @@ pressed. The clutch switch (or a user function) is the activation input [help: S
 | Fuel correction | `flatShiftFuelCorrection` | % | -50..120 | 0 |
 | Override throttle | `flatShiftOverrideThrottle` | bool | 0/1 | 0 |
 | Throttle position | `FlatShiftThrottlePos` | % | 10..100 | 50 |
+
 [def: flatShiftInput, flatShiftTPSLimit, flatShiftVssLimit, flatShiftDeactivationDelay, flatShiftCutOffRPM,
 flatShiftControlRange, flatShiftCutType, flatShiftCutPercent, flatShiftIgnRetard, flatShiftFuelCorrection,
 flatShiftOverrideThrottle, FlatShiftThrottlePos; enum: fsLimiterCutType, switchesWithoutFunctions]
 
-- Meaning: PPS limit is the pedal position above which the strategy arms (the help suggests values near 90 % as practice; the
-  definition default is displayed 45 %). RPM limit is the cap while active. Control range is the band below the limit in which
+- Meaning: PPS limit is the pedal position above which the strategy arms (the help suggests values near 90 % in practice; the
+  definition default displays as 45 %). RPM limit is the cap while active. Control range is the band below the limit in which
   the cut percentage is interpolated up to Cut percent. Throttle position applies only when Override throttle = 1 (electronic
   throttle) and reduces airflow to help hold revs. Deactivation delay keeps the strategy on after the activation input
   drops [help: Sport#Flatshift].
-- Order of events beyond that (which of ignition retard, fuel correction, cut and throttle override act first) is not
+- The order in which ignition retard, fuel correction, cut and throttle override act is not
   documented.
 - Log channels: `flatShiftActive` "Flat Shift Active" (0/1), `flatShiftCutSpark` "Flat shift cut %" (cut currently applied,
   spark or fuel according to Cut type), `fuelCorrFS` "F.Flat shift correction" (a yes/no flag in group "Fuel active corr.",
@@ -70,7 +71,7 @@ flatShiftOverrideThrottle, FlatShiftThrottlePos; enum: fsLimiterCutType, switche
 ## Gear shifts (sequential gear cut and blip)
 
 Menu: Sport / Gear shifts [menu: Sport/Gear shifts]. One strategy with two halves: upshift torque reduction ("gear cut") and
-downshift throttle blip. It is also the engine of the Paddle shift strategy below [help: Sport#Gearshifts].
+downshift throttle blip. It also runs the cut and blip for the Paddle shift strategy ([gearbox-paddle.md](gearbox-paddle.md)) [help: Sport#Gearshifts].
 
 ### Inputs and control type
 
@@ -84,7 +85,7 @@ downshift throttle blip. It is also the engine of the Paddle shift strategy belo
     also ends at the Timeout, or when the voltage shows an undefined gear or a fault. Needs the Min and Max voltage of each
     gear calibrated (tables "Gear-in lower voltage", "Gear-in upper voltage" [def: gearSensorCalLower, gearSensorCalUpper]).
     The help calls it the fastest and preferred mode. Connect the gear sensor to analog input 4 (logged at 250 Hz; all
-    analog inputs sampled at 500 Hz at least) [help: Sport#Gearshifts].
+    analog inputs are sampled at 500 Hz or more) [help: Sport#Gearshifts].
   - External controller: two switches ("Ext. controller up shift", "Ext. controller down shift") hold the phase for as long
     as they are active, capped at Timeout; at the cap the strategy aborts and enters recovery [help: Sport#Gearshifts].
 - Barrel position: only the gear position sensor above is documented as closed-loop feedback; no separate "barrel position"
@@ -105,6 +106,7 @@ downshift throttle blip. It is also the engine of the Paddle shift strategy belo
 | Arming time | `gearShiftArmingTime` | ms | 50..1000 | 300 |
 | Ext. controller up shift / down shift | `gearShiftExternalControllerUp` / `Down` | list | switches (95 entries) | 0 |
 | Use TPS for torque red. tbl. | `gearCutUseTPS` | bool | 0/1 | 0 |
+
 [def: gearBoxEnable, gearBoxShiftControl, gearBoxShiftMinRPM, gearBoxShiftMinVSS, gearShiftMinTPSToCut, gearShiftMaxTPSToCut,
 gearBoxRejectIfClutchPressed, gearBoxRejectIfGearUnknown, gearShiftArmingTime, gearShiftExternalControllerUp,
 gearShiftExternalControllerDown, gearCutUseTPS; menu: Sport/Gear shifts/Parameters]
@@ -117,7 +119,7 @@ gearShiftExternalControllerDown, gearCutUseTPS; menu: Sport/Gear shifts/Paramete
 - What `gearCutUseTPS` does is not in the help. The torque table's Y axis is defined with logdep MAP
   [def: upshiftTorqRedMAPBins], so the option presumably swaps it to TPS (as `psPreloadYAxis` does for paddle preload).
   [assumed]
-- All items are grayed while Enable = 0, and the Ext. controller switches unless Control type = External controller
+- All items are grayed while Enable = 0; the Ext. controller switches are also grayed unless Control type = External controller
   [menu: Sport/Gear shifts/Parameters].
 
 ### Torque reduction (Sport / Gear shifts / Torque reduction)
@@ -130,6 +132,7 @@ Upshift chain: table "Up shift - cut / Torque reduction" gives a torque reductio
 | Cut | `gearShiftTqRedCut` | % | 10x1 | 0..100 | 0 |
 | Igntion corr. | `gearShiftTqRedIgnCorr` | deg | 10x1 | -40..20 (divider 2) | 0 |
 | DBW target corr. | `gearShiftTqRedDBWCorr` | none given | 10x1 | -100..0 | 0 |
+
 [def: gearShiftTqRedCut, gearShiftTqRedIgnCorr, gearShiftTqRedDBWCorr, binTCTrqRed]
 
 - X axis `binTCTrqRed` "Torq red. req." [%], default bins 0 11 22 33 44 56 67 78 89 100 (hex 0 B 16 21 2C 38 43 4E 59 64)
@@ -146,6 +149,7 @@ Upshift chain: table "Up shift - cut / Torque reduction" gives a torque reductio
 | Timeout | `upshiftTimeout` | ms | 8x1 (gear) | 40..500 | 400 |
 | Torque reduction | `upshiftTorqueReduction` | % | 8x4 (gear x MAP) | 0..100 | 0 |
 | Torque recovery time | `upshiftRecoveryTime` | ms | 8x1 (gear) | 0..500 | 200 |
+
 [def: upshiftTimeout, upshiftTorqueReduction, upshiftRecoveryTime, gearBins, upshiftTorqRedMAPBins]
 
 - Column = the gear you leave: a 2 to 3 shift reads column 2, 3 to 4 reads column 3
@@ -169,6 +173,7 @@ Upshift chain: table "Up shift - cut / Torque reduction" gives a torque reductio
 | Cut recovery time | `downshiftPostshiftRecoveryTime` | ms | 0..1000 | 0 |
 | Cut min RPM | `downshiftPostshiftCutMinRPM` | RPM | 500..15000 | 1000 |
 | Cut max PPS | `downshiftPostshiftMaxAccPedalPos` | % | 0..100 (divider 2) | 5 |
+
 [def: gearBoxShiftBlipControlType, gearBoxShiftThrottleKickerOutput, downshiftBlipLevel, downshiftBlipRPMBin, downshiftTimeout,
 downshiftPostshiftCutType, downshiftPostshiftCutPercent, downshiftPostshiftRecoveryCutTime, downshiftPostshiftRecoveryTime,
 downshiftPostshiftCutMinRPM, downshiftPostshiftMaxAccPedalPos; menu: Sport/Gear shifts/Down shift - blip]
@@ -180,7 +185,7 @@ downshiftPostshiftCutMinRPM, downshiftPostshiftMaxAccPedalPos; menu: Sport/Gear 
 - `downshiftPostshiftMaxAccPedalPos` is defined twice in 3_061; the memory map copy is used: divider 2, raw 0..200, default
   raw 10 = 5 %. The second copy in `<configuration>` (divider 1, max 100) is ignored [def: downshiftPostshiftMaxAccPedalPos].
   The base map holds raw 10 = 5 % [maps: AUDIA3_R32_BUB_FW_3_057_V1].
-- Timeout column = gear you leave: 3 to 2 reads column 3 [help: Sport#Gearshifts/Downshift_blip/Timeout].
+- Timeout column = the gear you leave: 3 to 2 reads column 3 [help: Sport#Gearshifts/Downshift_blip/Timeout].
 - Post shift cut: after the blip the controller enters a cut phase to remove the push felt when the target gear engages;
   Cut min RPM stops or prevents it below that speed, Cut max PPS above that pedal position
   [help: Sport#Gearshifts/Downshift_blip/Postshiftcut]. With defaults (Cut 0 %, Cut time 0) it does nothing. Mind the
@@ -189,7 +194,7 @@ downshiftPostshiftCutMinRPM, downshiftPostshiftMaxAccPedalPos; menu: Sport/Gear 
 
 ### Order of events
 
-1. Request arrives (lever action, external switch or paddle strategy) while state is "Not active".
+1. A request arrives (lever action, external switch or paddle strategy) while the state is "Not active".
 2. Gates are checked: Min RPM, Min VSS, clutch (if Reject if clutch pressed), gear known (if Reject if gear unknown), gear
    neutral/reverse, sensor errors, Min TPS to cut (up) or Max TPS to blip (down); a failure sets a "Rejected - ..." state
    and nothing is done. Which setting gives "Rejected - downshift high RPM" is not documented for Gear shifts.
@@ -252,6 +257,7 @@ shift [help: Sport#Revmatching].
 | Delay to activate | `revMatchDelayToActivate` | s | 0.01..1 (divider 100) | 0.1 |
 | Delay to deactivate | `revMatchDelayToDeactivate` | s | 0.01..1 | 0.1 |
 | Fuel correction | `revMatchFuelCorrection` | % | -50..120 | 0 |
+
 [def: revMatchEnableInput, revMatchType, revMatchTargetRPM, revMatchMaxRPM, revMatchThrottleBlipRefLvl, revMatchMaxBlipDuration,
 revMatchMaxIgnRetard, revMatchMinGear, revMatchMinVSS, revMatchDelayToActivate, revMatchDelayToDeactivate, revMatchFuelCorrection;
 enum: revMatchType]
@@ -261,7 +267,7 @@ enum: revMatchType]
   and brake switches (e.g. for an external gearbox controller) [help: Sport#Revmatching].
 - Throttle blip ref level is the throttle position the strategy modifies to reach the target; it must be able to reach Max
   matched RPM with the engine unloaded. Max blip duration limits how long the strategy controls the throttle; Max ign retard
-  is the retard it may use for fine RPM control; the Delays compensate the clutch switch position [help: Sport#Revmatching].
+  is the retard it may use for fine RPM control; the Delays compensate for the clutch switch position [help: Sport#Revmatching].
 - The parameter is labelled "Max gear" but the symbol is `revMatchMinGear` and the help says "the gear below which" the
   strategy is not active; which reading is right is not documented. Test: downshift into gear 2 and into 3 and watch
   `revMatchEnable`.

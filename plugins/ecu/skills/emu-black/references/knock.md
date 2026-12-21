@@ -53,7 +53,7 @@ Contents (read only the section you need):
   need a ground wire, one-wire sensors ground through the block, cable must be shielded with the shield grounded at one
   end only, and that the EMU is designed for flat-response (wideband) sensors [help2: Knocksensors.html]. Treat as
   carried over to V3: [assumed], confirm in the hardware manual section of [hardware.md](hardware.md).
-- Check engine light output can report knock: `Engine protection` > `Report knocking` (`failReportKnocking`, default 0)
+- The check engine light output can report knock: `Engine protection` > `Report knocking` (`failReportKnocking`, default 0)
   [def: failReportKnocking; menu: Engine protection/Check engine light]. See [protection.md](protection.md).
 - CAN stream error flags include `KNOCKING` (bit 7, "Knock detected") [pdf: manual-black p12; help: CANSerial].
 
@@ -102,7 +102,7 @@ The text is the band-pass centre frequency. Steps are roughly proportional (3 to
   nearest text 6.94 kHz = stored 41 [help: Knocksensors#Knocksensors, Knocksensors#Sensorparameters; enum: knockFrequency].
 - The vendor warns the computed value may be useless because valvetrain and pistons excite the same band; then the
   only route is spectrum analysis of the raw sensor signal on good combustion and on knock, on a PC [help: Knocksensors#Knocksensors].
-- Default 0 is 1.22 kHz, i.e. never tuned in a fresh project. Base map Audi A3 R32 uses 40 (6.64 kHz) [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+- Default 0 is 1.22 kHz: in a fresh project the frequency is untuned. Base map Audi A3 R32 uses 40 (6.64 kHz) [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
 ### Integrator (`knockIntegrator`, stored 0..31)
 
@@ -177,7 +177,7 @@ Menu `Knock sensors/Sampling` [menu: Knock sensors/Sampling].
   sampled (no voltage, no knock) [def: ksInputCylinder1].
 - Base map Audi (6 cyl, two sensors): cylinders 1 to 3 on input 1, 4 to 6 on input 2, 7 and 8 at 0
   [maps: AUDIA3_R32_BUB_FW_3_057_V1].
-- Window length is in degrees, so the time length changes with RPM; the integrator formula uses the window in ms
+- Window length is in degrees, so its duration in time changes with RPM; the integrator formula uses the window in ms
   (Vout scales with window ms / Tc) [help: Knocksensors#Sensorparameters].
 
 ## Engine noise table
@@ -202,8 +202,8 @@ Menu `Knock sensors/Engine noise` (`knockNoiseTable`) [menu: Knock sensors; def:
 
 - 10 bins on `gearSensorBins` (gear -1 to 8), sbyte, unit %, range -50 to 50, default 0 for all [def: knockGainScaleByGear, gearSensorBins].
 - Scales the knock signal gain by gear to compensate for different vibration levels: 0 no correction, positive raises
-  the sensor voltage, negative lowers it [help: Knocksensors#Gearcorrection]. Which gear value drives it (log
-  channel `gear`, from the gear detection in [gearbox.md](gearbox.md)) follows the shared axis; not stated here.
+  the sensor voltage, negative lowers it [help: Knocksensors#Gearcorrection]. Which gear value drives it is not
+  stated; the shared axis points to log channel `gear` (from the gear detection in [gearbox.md](gearbox.md)).
 
 ## Action
 
@@ -285,7 +285,7 @@ knockActionsStatus, unused22; help: Knocksensors#logGroup_KnockSensing]
 
 ## Calibration as the vendor documents it
 
-No step by step procedure exists in guide3 (it only lists the menu) [pdf: guide3 p12]. The V3 help gives these
+No step-by-step procedure exists in guide3 (it only lists the menu) [pdf: guide3 p12]. The V3 help gives these
 elements, in this order of dependency [help: Knocksensors]:
 
 1. Set `Knock frequency` from F = 900 / (pi x R); if no usable signal, record the raw sensor on a PC and pick the
@@ -352,6 +352,6 @@ V2 (`.emub`, 2.175) and Classic (`.emu`, 1.227) have a different strategy layout
 - `Min RPM` above the RPM where knock matters, or `Min TPS` above part-throttle: status stays `Inactive - conditions
   not met` (1) during the knock event [enum: knockActionStauts].
 - `Fuel/spark cut delay` large with launch or gear cut in use: status stays inactive after each cut [def: kscutDelay].
-- Retard rate x cycles to reach Max ignition retard vs `Restore rate` (cycles per degree): restore of 10 cycles per
-  degree is slow compared with a retard built in a few cycles [def: knockRestoreRate].
+- Compare the cycles needed to reach Max ignition retard (from the retard rate) with `Restore rate` (cycles per degree): a
+  restore of 10 cycles per degree is slow next to a retard built in a few cycles [def: knockRestoreRate].
 - A V2 project opened in V3 with fuel enrichment or boost correction values: those settings do not exist in V3 [def2: knockFuelEnrichRate].

@@ -25,7 +25,7 @@ Convention for EWG position and target: 0 % = fully open (exhaust bypasses the t
   enum: sensorStatus]. Any status other than OK disables `HBRIDGE 2` [help: Boost#EWG]. Error list code `EWG` = position sensor issue
   [pdf: guide3 p18].
 - `EWG type` (`ewgType`, menu `Boost/EWG`) [enum: ewgType]: `Without return spring` 0, `With return spring` 1. Without spring the
-  actuator holds position when unpowered; with spring the help uses the `EWG feedforward` table as the base, modified by the PID
+  actuator holds position when unpowered; with spring, per the help, the `EWG feedforward` table is the base, modified by the PID
   [help: Boost#EWG].
 - `EWG feedforward` (`ewgFeedForwardDC`): 5 x 5, range -100 to 100, no unit, default 0. X axis: air flow, `g/s` (`airflowBins5`,
   divider 10, default hex `1F4 3E8 5DC 7D0 9C4` = 50, 100, 150, 200, 250 g/s); Y axis: EWG target % (`ewgTargetBins5`, default
@@ -47,7 +47,7 @@ Convention for EWG position and target: 0 % = fully open (exhaust bypasses the t
   [def: ewgEnableControl, ewgFeedbackInput, ewgInvertInput].
 - EWG over CAN (`EWG output` `Use CAN BUS`, `CAN ID(hex)` `ewgCANControlID`, default raw 1907 = 0x773, range 50 to 2047)
   [def: ewgCANControlID]. The bridge's defaults are `CAN ID` 0x770 (stream 0x770 to 0x773) and `CAN Input ID` 0x774
-  [shared-can-modules.md](shared-can-modules.md) section Dual H-Bridge. Both left at default clash: the ECU sends the EWG
+  [shared-can-modules.md](shared-can-modules.md) section Dual H-Bridge. With both left at default they clash: the ECU sends the EWG
   frame on 0x773, the bridge listens on 0x774 and itself sends its ID+3 frame (Position 1) on 0x773. Two consistent setups:
   - (a) Bridge `CAN Input ID` 0x773 with `CAN ID` 0x770, ECU at default: this is the help's bridge configuration picture
     (DIR and PWM inputs on `CAN Word W1`) [help: Boost#EWG]. With the input ID inside its own stream range the bridge does
@@ -55,7 +55,7 @@ Convention for EWG position and target: 0 % = fully open (exhaust bypasses the t
     [shared-can-modules.md](shared-can-modules.md) section Dual H-Bridge.
   - (b) Bridge left at `CAN Input ID` 0x774, ECU `ewgCANControlID` set to 0x774 (raw 1908). This collides with DBW:
     `DBW Mode` "Use DUAL H-BRIDGE CAN" (2) sends its control frame on fixed ID 0x774 [help: DBW#Parameters;
-    enum: dbwMode], so with a CAN-driven DBW on the same bus (b) puts two control frames on one ID; use (a) then.
+    enum: dbwMode], so with a CAN-driven DBW on the same bus (b) puts two control frames on one ID; in that case use (a).
     How the bridge reacts to that is not documented.
 - Wiring: motor to `HBRIDGE 2`, 8 A limit; the Dual H-Bridge module is configured in its own light client [help: Boost#EWG, Boost#Boost].
 
@@ -73,7 +73,7 @@ mode the Boost target tables hold the target dome pressure, not boost pressure [
   +100 % the pressure source solenoid likewise, 0 closes the solenoid [help: Boost#CO1]. `Deadband`: PID off below this error.
 - Output sign: `CO2 output DC` positive opens only the pressure source solenoid, negative opens the vent, 0 closes both
   [help: Boost#CO1; logdef: co2OutputDC].
-- Dome sensor status not OK sets `CO2 output DC` to -50 % (dome vents to 0 kPa g); engine stopped sets 0 %; overboost protection still
+- A dome sensor status other than OK sets `CO2 output DC` to -50 % (dome vents to 0 kPa g); a stopped engine sets 0 %; overboost protection still
   works, based on boost pressure [help: Boost#CO1].
 - Channels: `Wastegate dome pressure` (`kPa g`) and `Wastegate dome press. status` [logdef: wastegateDomePressure, wastegateSensorStatus].
 

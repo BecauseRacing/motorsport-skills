@@ -33,10 +33,10 @@ section 1). `events` lists cut episodes and state changes.
   - The rejected state names the blocking condition: 11 = TPS under Min TPS to cut, 12 = TPS over Max TPS to blip
     [help: MiscElements#log_Gearshift]. `gearShiftState` is logged at 4x rate, so a short rejection still shows
     [logdef: gearShiftState].
-  - No request at all (`gearLeverLoadCellState` stays 0): load cell threshold or switch input; 3 "Error" or 4
-    "Unassigned": the sensor [help: MiscElements#log_Gearshift].
+  - No request at all (`gearLeverLoadCellState` stays 0): check the load cell threshold or the switch input. 3 "Error"
+    or 4 "Unassigned": check the sensor [help: MiscElements#log_Gearshift].
   - 7 with `gearUnknown` YES: the gear sensor voltage is outside every gear window [help: MiscElements#log_Gearshift].
-  - 13 reached but no power cut: look at `injCutSrc`/`sparkCutSrc` "Gear shift" and `gearShiftTorqueReduction`;
+  - 13 reached but no power cut: check `injCutSrc`/`sparkCutSrc` "Gear shift" and `gearShiftTorqueReduction`;
     blip: `dbwTargetSource` 15 "Gear shift" [enum: dbwTargetSource] ([gearbox.md](gearbox.md)).
   - Paddle shift "Rejected - RPM" covers both too low and too high; "Rejected - VSS" = speed too high
     [help: MiscElements#log_Paddleshift].

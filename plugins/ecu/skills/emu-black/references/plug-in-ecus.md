@@ -29,8 +29,8 @@ Contents (read only the section you need):
 - Interconnector manuals (pinouts, jumpers, per car notes) are in [plug-in-interconnectors.md](plug-in-interconnectors.md).
 - Interconnector manuals name no project file: the project to load is the Classic base map (`.emu`) in
   [base-map.md](base-map.md), "present on the included CD" [pdf: pnp-3sgte p9].
-- The Mini R53 plug-in manual and all V2 start maps are the only Black-line items. Black V3: V3 help says that for
-  plug-in computers that have no built-in MAP sensor the MAP can use the "Internal MAP analog input" option
+- The Mini R53 plug-in manual and all V2 start maps are the only Black-line items. For Black V3, the help says that
+  plug-in ECUs with no built-in MAP sensor can use the "Internal MAP analog input" option
   [help: Sensorsandinputs#MAPBARO/Parameters; enum: analogInputsMAP]. No V3 plug-in manual exists in the set.
 - The V2 change log (file for 2.169) lists, under version 2.111 (01-03-2020), "PNP ECUs support added", the internal MAP
   calibratable with the MAP Cal. table and SW1 to SW3 switch polarity fixed [pdf: changelog2 p10].
@@ -96,8 +96,8 @@ state a minimum software version.
   fuel autotune [pdf: pnp-r53 p4].
 - By default the ECU uses the OEM narrow band sensor; the wideband signals come out on the black Deutsch pig tail
   [pdf: pnp-r53 p8]. The start map has `oxygenSensorType` = Wide band (LSU 4.9) [maps: MiniR53_PNP_ECU]: manual and map
-  disagree on the default. Set Sensor setup / Oxygen sensor to match what is connected; V3 name Sensors and inputs/Oxygen
-  Sensor [menu: Sensors and inputs/Oxygen Sensor].
+  disagree on the default. Set Sensor setup / Oxygen sensor to match what is connected (V3: Sensors and inputs/Oxygen
+  Sensor) [menu: Sensors and inputs/Oxygen Sensor].
 
 EMU function assignment (manual chapter 10) and what the start map holds:
 
@@ -139,16 +139,16 @@ EMU function assignment (manual chapter 10) and what the start map holds:
 - Contradiction: chapter 11 lists spare "Mux switch 2, Mux switch 3", the grey connector table shows MUX SW1 and MUX SW2
   [pdf: pnp-r53 p14].
 - Tuning notes in the manual: run Tools / DBW Calibration tool and press F2; Stuck throttle with brake cuts fuel until
-  Minimum RPM; the rev limit near the limit also closes the throttle, defined in the DBW characteristic table
+  Minimum RPM; near the rev limit the throttle also closes, as defined in the DBW characteristic table
   [pdf: pnp-r53 p9, p12]. Knock: Knock level = Engine noise - Knock sensor value; above 0 means knock [pdf: pnp-r53 p11].
 - First start: check CLT, IAT, battery ~12 V, TPS 0, MAP equal to barometric in the basic log group, then the DBW pos
-  versus DBW target; fuel dose must be checked at full load; engines with other pulley or injectors need the map adjusted
+  versus DBW target; fuel dose must be checked at full load; engines with a different pulley or injectors need the map adjusted
   [pdf: pnp-r53 p7].
 
 ## VW R32 VR6 BUB and BFH plug-in ECUs (pnp-bub, pnp-bfh)
 
 Both documents are a 4-page spreadsheet export "PIN, Function, input/output" (LibreOffice, Jan 2022), identical in text; neither
-names the engine, and the file name tells BUB or BFH [pdf: pnp-bub p1-3; pnp-bfh p1-3]. Catalogue: VW R32 VR6 BFH and BUB
+names the engine; only the file name tells BUB from BFH [pdf: pnp-bub p1-3; pnp-bfh p1-3]. Catalogue: VW R32 VR6 BFH and BUB
 plug-in ECUs [pdf: catalogue p15]. Vendor note for the V3 BUB base map: stock Audi A3 quattro engine, 350 cc injectors, stock manifold
 and exhaust with catalytic converters, DQ250 with OEM program, 400 kPa built-in MAP [client: Base maps/AUDIA3_R32_BUB_FW_3_057_V1.txt].
 
@@ -195,7 +195,7 @@ OEM plug pin to EMU function (as printed; pin numbers up to 121):
 - The pin list matches the start maps: AUX #6 `fuelPumpOutput`, AUX #5 `coolantFanOutput` (BUB; the BFH map leaves it None),
   AUX #2 `vvtCam1Output1`, AUX #1 `vvtCam2Output1`, AUX #3 `po1Output` (named "intake volume"), DBW on Analog #2/#3 (`etcPosSeneorAin`
   Analog input #2, inverse #3), second pedal `etcSecondPPS` Analog input #1, brake `brakePedalInput` CAN SW1 (BFH) or CAN SW1
-  inverted (BUB) [maps: bfh_startup_135, bub_pnp_2153_pattern_fuel_cut]. Spreadsheet duplicates pin 23 "main relay" and 65
+  inverted (BUB) [maps: bfh_startup_135, bub_pnp_2153_pattern_fuel_cut]. The spreadsheet puts both pin 23 "main relay" and pin 65
   "AUX relay control" on AUX #6; the maps use AUX 6 for the fuel pump and have no main relay output.
 - Start map facts: cam 1 and cam 2 variable timing with `vvtCam1ControlType` VVTi, outputs above, `cam2Type` Prim Trig tooth range
   with `cam2ToothRangeMin` 14, `Max` 34; `gearSensorInput` CAN; `vssSource` CAN wheel speed; `dbwCANControlID` 0; `injAngleCtrl`
@@ -250,7 +250,7 @@ OEM plug pin to EMU function (as printed; pin numbers up to 121):
 
 - Every plug-in start map is a V2 project (`2.075` to `2.153`); a V3 client imports them (File / Import EMU BLACK V2) and V3 changes names
   and strategies [pdf: guide3 p8, migration p3]: see [migration-v2-v3.md](migration-v2-v3.md). The V2 and V3 CAN stream lists differ (above).
-- The interconnector set is Classic (`.emu`, firmware 1.1 manuals) and Classic terminal names (`G`/`B`, stepper outputs). The Black
+- The interconnector set is Classic (`.emu`, firmware 1.1 manuals) and uses Classic terminal names (`G`/`B`, stepper outputs). The Black
   connector has H-bridges instead of steppers, so a manual's "Stepper 2B" output has no equal on a Black connector; use
   [pinouts.md](pinouts.md).
 - Output names in the Classic maps (Stepper 1A (1A, G2), Injector 5 (5A, G14)) include the connector pin. Aux and injector pins are
@@ -264,8 +264,8 @@ OEM plug pin to EMU function (as printed; pin numbers up to 121):
 
 - A plug-in start map left in place on a changed engine: injector size (`injectorsSize` 343 / 300 / 360 / 350), rpm limit, `oxygenSensorType`
   (manual default for the Mini is the narrow band, the map holds LSU 4.9) [maps: MiniR53_PNP_ECU; pdf: pnp-r53 p8].
-- DSG `dsgEnable` set to a car that is not the donor car, with `dsgMDNorm` and `dsgMaxEngineTorque` from a BFH/BUB map: torque messages wrong,
-  jerking shifts [help: DSGGearbox; maps: bfh_startup_135, bub_pnp_2153_pattern_fuel_cut].
+- DSG `dsgEnable` set to a car that is not the donor car, with `dsgMDNorm` and `dsgMaxEngineTorque` from a BFH/BUB map: wrong torque messages,
+  jerky shifts [help: DSGGearbox; maps: bfh_startup_135, bub_pnp_2153_pattern_fuel_cut].
 - A project from a plug-in ECU opened without its VIN or coding; the VIN is not in the project file [pdf: guide3 p71]. The V3
   definition has no password symbol (V2 and Classic have `passwdEnabled` and `password`), so a project cannot carry the device
   password [def2: passwdEnabled; def1: passwdEnabled; pdf: guide3 p42].

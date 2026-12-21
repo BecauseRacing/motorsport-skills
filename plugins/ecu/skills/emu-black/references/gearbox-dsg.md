@@ -48,7 +48,7 @@ the list use 15 (PQ35) or 17 (MQB) and enter the OEM coding; the three coding fi
   [help: DSGGearbox#DSGGearbox; logdef: brakeSwitch].
 - Start block: the engine gets no fuel unless the brake pedal is pressed or the gearbox is in N or P; `dsgEngineStartBlock`
   "DSG block engine start" reads Yes while blocking [help: DSGGearbox#DSGGearbox; logdef: dsgEngineStartBlock].
-- Adaptation needs a stable idle; if engine speed drops too much during adaptation it is interrupted
+- Adaptation needs a stable idle; it is interrupted if engine speed drops too much
   [help: DSGGearbox#DSGGearbox]. Idle has two PQ35 creep parameters in Idle / Target / Parameters:
   `dsgIdleTargetCreepIncrease` "DSG(PQ35) creep target increase" (0..500, default 200, no unit given) and
   `dsgIdleTargetCreepMaxTarget` "DSG(PQ35) creep max target RPM" (800..2500, default 1300), see [idle.md](idle.md)
@@ -63,12 +63,13 @@ the list use 15 (PQ35) or 17 (MQB) and enter the OEM coding; the three coding fi
 | MQB | DQ250 | 10 CAN-H, 15 CAN-L, 11/13/18 +12 V, 16/19 GND, 17 engine speed signal |
 | PQ35 | DQ250 | 10 CAN-H, 15 CAN-L, 11/13/18 +12 V, 16/19 GND |
 | PQ35 | DQ500 | 6 CAN-H, 7 CAN-L, 2/9 +12 V, 16 GND |
+
 [help: DSGGearbox#DSGGearbox]
 
 - MQB needs a frequency signal equal to engine speed in Hz, produced by the EMU on output HBRIDGE 2 A
   (`mqbEnableRPMSignal`); without it the gearbox shifts badly and goes to emergency mode. Enabling it disables EWG
-  (electronic wastegate) support. The parameter text says to wire it to pin 7 of the MQB 250 connector while the pinout
-  table above lists the speed signal on pin 17: contradiction, not resolved in the help
+  (electronic wastegate) support. The parameter text says to wire it to pin 7 of the MQB 250 connector, while the pinout
+  table above lists the speed signal on pin 17; the help does not resolve this
   [help: DSGGearbox#DSGGearbox, DSGGearbox#Parameters].
 - MQB DQ250 used outside an MQB car needs its component protection removed in the gearbox software
   [help: DSGGearbox#DSGGearbox].
@@ -100,6 +101,7 @@ the list use 15 (PQ35) or 17 (MQB) and enter the OEM coding; the three coding fi
 | CAN version (HEX) | `dsgCCCanVer` | radix 16 | 0..63 | 12 |
 | Engine version (HEX) | `dsgCCMotCode` | radix 16 | 0..63 | 51 |
 | Gearbox code (HEX) | `dsgGearboxCode` | radix 16 | 0..63 | 11 |
+
 [def: dsgMDNorm, mqbEnableRPMSignal, dsgUseCombinedLoad, dsgUpshiftTqRedStrategy, dsgTrqRedMaxIgnReatrd, dsgFuelEnrichment,
 dsgFuelEnrichSusatainRate, dsgNumCutIgnEvents, dsgSportCutMinRPM, dsgSportCutMinTPS, dsgBlipTime, dsgBlipFuelEnrichment,
 dsgBlipMaxIgnRetard, dsgRevMatchMinDBWPos, dsgReverseOutput, dsgKickdownEnable, dsgKickdownLimit, dsgCCCanVer, dsgCCMotCode,
@@ -107,7 +109,7 @@ dsgGearboxCode; enum: dsgUpshiftTqRedStrategy, auxOutputs]
 
 - Torque reduction on upshift: Basic retards ignition by up to `dsgTrqRedMaxIgnReatrd`, proportional to the gearbox request
   (that parameter is shown only in Basic); Advanced reads the two tables below by request and load (MAP, TPS or combined
-  load). Too aggressive reduction gives harsh shifts [help: DSGGearbox#Parameters, DSGGearbox#DSGGearbox;
+  load). Too aggressive a reduction gives harsh shifts [help: DSGGearbox#Parameters, DSGGearbox#DSGGearbox;
   menu: DSG Gearbox/Parameters].
 - Fuel enrichment on upshift decays by the sustain rate once per crankshaft revolution (80 % = each revolution keeps 80 % of
   the previous enrichment). The downshift enrichment decays at the same rate [help: DSGGearbox#Parameters].
@@ -134,6 +136,7 @@ dsgGearboxCode; enum: dsgUpshiftTqRedStrategy, auxOutputs]
 | Post blip level cal. | `dsgPostBlipLevel` | 5x1 | RPM Target `dsgBlipRPMTarget` (2000 3000 4000 5000 6000) | | 0..100 % | 12 |
 | Ign. torque reduction | `dsgTorqueReductionIgn` | 5x4 | request % `torqueReductionRequestBin` (0 25 50 75 100) | MAP kPa `torqueReductionLoadBin` (25 50 75 100) | 0..50 deg (divider 2) | 20 |
 | Cut torque reduction | `dsgCutReduction` | 5x4 | same | same | 0..100 (unit shown deg in definition, % in help) | 0 |
+
 [def: engineTorqueNm, eTqMapBins8, eTqRpmBins8, dsgTorqueLosses, dsgTorqueLossesCLTBins, dsgTorqueLossesRPMBins,
 dsgCombinedLoad, dsgCombinedLoadTPSBin8, dsgCombinedLoadMAPBin5, dsgBlipLevel, dsgBlipRPMError, dsgBlipGear,
 dsgPostBlipLevel, dsgBlipRPMTarget, dsgTorqueReductionIgn, dsgCutReduction, torqueReductionRequestBin,
@@ -147,10 +150,10 @@ torqueReductionLoadBin; help: DSGGearbox#Enginetorque, DSGGearbox#Bliplevelcal_]
 - Engine torque losses: the help recommends setting the whole table to 0 [help: DSGGearbox#Enginetorquelosses].
 - Combined load: lets the torque table's X axis blend TPS and MAP, for finer torque definition at low load (speed density
   only) [help: DSGGearbox#Combinedload].
-- Blip level cal.: throttle position during the blip phase; determine experimentally so the engine reaches `dsgBlipTarget`
+- Blip level cal.: throttle position during the blip phase; find it by experiment so the engine reaches `dsgBlipTarget`
   "DSG blip rpm target" quickly; the help shows logged blips too weak or too strong and an ideal one
   [help: DSGGearbox#Bliplevelcal_]. Post blip level cal.: throttle in the post-blip phase, which the rev-match control may
-  change when RPM exceed target; calibrate so the unloaded engine reaches each X-axis RPM
+  change when RPM exceeds the target; calibrate so the unloaded engine reaches each X-axis RPM
   [help: DSGGearbox#Postbliplevelcal_].
 - Ign. torque reduction and Cut torque reduction are used only when Up shift torque reduction = Advanced. The help says
   their load axis follows the fueling strategy (MAP, TPS or combined load); the definition labels it MAP kPa
@@ -158,10 +161,10 @@ torqueReductionLoadBin; help: DSGGearbox#Enginetorque, DSGGearbox#Bliplevelcal_]
 
 ## DSG order of events
 
-1. Upshift: gearbox sends a torque reduction request (`dsgGearboxTorqueRedRqst`, %). The EMU retards ignition (Basic) or
+1. Upshift: the gearbox sends a torque reduction request (`dsgGearboxTorqueRedRqst`, %). The EMU retards ignition (Basic) or
    uses the two tables (Advanced), adds fuel enrichment, and in M or S mode may cut a few sparks. Flags `dsgShiftUp` and
    `dsgTorqueRed` show it.
-2. Downshift: gearbox requests a target RPM (`dsgBlipTarget`); the EMU opens the throttle by Blip level cal. for Down shift
+2. Downshift: the gearbox requests a target RPM (`dsgBlipTarget`); the EMU opens the throttle by Blip level cal. for Down shift
    blip time, with fuel enrichment, then controls throttle and ignition retard (post blip) toward the target; the gear
    change occurs when engine speed matches the request. Flags `dsgShiftDown`, `dsgBlip`.
 3. Start: brake or N/P required, else fuel blocked and `dsgEngineStartBlock` = Yes.
@@ -211,6 +214,7 @@ All three groups work only with the PQ35 platform
 | `dsgClutchEngaged`, `dsgClutchError` | DSG clutch, DSG clutch error | list, YES/NO |
 | `dsgBlip`, `dsgTorqueRed`, `dsgLaunchControl`, `dsgFault`, `dsgShiftUp`, `dsgShiftDown`, `dsgEngineStartBlock` | DSG blip, DSG torque reduction, DSG LC, DSG fault, DSG shift up, DSG shift down, DSG block engine start | YES/NO flags |
 | `dsgIgnCorr`, `fuelCorrDSG` | I.DSG correction, F.DSG correction | YES/NO, ignition and fuel correction active |
+
 [logdef: actualTorque, engineTorqueNm, engineTorqueLosses, dsgTorqueLosses, dsgLoad, dsgGearboxTorqueRedRqst,
 dsgBlipTarget, dsgMode, dsgNextGear, dsgClutchEngaged, dsgBlip, dsgEngineStartBlock, dsgIgnCorr, fuelCorrDSG;
 help: MiscElements#log_DSG]
@@ -257,6 +261,7 @@ vehicle speed and throttle; three table sets (for example gravel, tarmac, snow),
 | Max diff. oil temp. | `diffControlMaxOilTemp` | none given | 0..255 | 120 |
 | X axis for DC table | `diffControlXAxis` | list | 0=VSS; 1=Boost | 0 |
 | Y axis for DC table | `diffControlYAxis` | list | 0=TPS; 1=TC slip | 0 |
+
 [def: diffCtrlEnableInput, diffCtrlCtrlInput, diffCtrlHandbrakeInput, diffCtrlDisableHandBrakeWhenBrakes,
 diffCtrlWhenTableZero, diffCtrlDCFor0, diffCtrlDCFor100, diffCtrlLCEnableFixedDC, diffCtrlLCFixedDC,
 diffCtrlLCFixedDCSustain, diffCtrlOilPumpOutput, diffCtrlOilPumpCtrlType, diffCtrlOilPumpPressMin, diffCtrlOilPumpPressMax,
@@ -294,7 +299,7 @@ parameters select Boost or TC slip; how the bins are re-labelled is not document
   divider + offset [assumed] [logdef: difCtrlActive, difCtrlPumpActive, difCtrlPumpError, difCtrlActiveTable, pwmOutputDC,
   pwm2OutputDC, diffOilTemp, diffOilPressure; help: MiscElements#log_Diffcontrol].
 - Diff. oil bleed (Tools menu): runs the diff pump with the engine off for a short fixed period (example 3 s), then stops
-  so the bleed screw can be closed; number of cycles and the off time are set in the window, no auxiliary output assignment
+  so the bleed screw can be closed; number of cycles and the off time are set in the window; no auxiliary output assignment is
   required [pdf: guide3 p9, p71].
 - The help group has two stub items "DC Acc #1" and "DC Brk #1" (edited="0") besides the real "DC Acc 1" / "DC Brk 1"
   [help: Sport#Diffcontrol/DCAcc_1].

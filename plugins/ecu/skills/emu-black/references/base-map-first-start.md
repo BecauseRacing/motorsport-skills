@@ -96,7 +96,7 @@ Fueling/Fuel cut, DBW/DBW autotune; def: engineDisplacement, fuelRailType, crank
   calibration, IAT and CLT sensors, lambda target [help: Fueling].
 - Cranking: the engine is in INACTIVE, CRANKING, AFTERSTART or RUNNING state. In CRANKING the lambda target comes from
   the cranking parameter, not from the lambda table. The V3 help says the base dose is the VE dose scaled by the Cranking fuel
-  table (0 % = no change, 100 % = double) [help: Enginestart#Cranking/Crankingfuel1]; the guide's status bar text (as the V2 and Classic
+  table (0 % = no change, 100 % = double) [help: Enginestart#Cranking/Crankingfuel1]; the guide's status bar text (like the V2 and Classic
   status bar help) says the dose is taken directly from the Cranking fuel table [pdf: guide3 p17; help2: statusBar.html;
   help1: statusBar.html]: contradiction. The 3.061 table is a % with offset -100 and description "VE scale", which sides
   with the help [def: crankingCorrTbl]; settle it with a Cranking-state log (compare Injectors PW with the VE dose).
@@ -105,12 +105,12 @@ Fueling/Fuel cut, DBW/DBW autotune; def: engineDisplacement, fuelRailType, crank
   (`ignOutputsMode`) makes the coils fire in pairs before sync [help: Enginestart; help: Enginestart#Cranking/Primepulse].
 - Sensors.xml presets: 19 temperature sensors, 127 injectors (curve of dead time as a hex row), 14 coils, 4 pressure sensors.
   The injector presets fill `injOpeningTimeTbl` through the wizard; a name such as "Siemens 15211390 (Mini Cooper S)" or
-  "Bosch 0 280 150 447 [@225ccm] - Audi 1.8T AEB (OEM)" ties a preset to an engine, while sizes are not changed by the
-  preset; the wizard receives `injectorsSize` as a parameter, whether it writes it is not documented [client: XML/Sensors.xml; menu: Fueling/Injectors/Injectors wizard].
+  "Bosch 0 280 150 447 [@225ccm] - Audi 1.8T AEB (OEM)" ties a preset to an engine, but the preset does not change
+  sizes. The wizard receives `injectorsSize` as a parameter; whether it writes it is not documented [client: XML/Sensors.xml; menu: Fueling/Injectors/Injectors wizard].
   Pressure presets: ECM/WHP 7 BAR fuel pressure, ECM/WHP 10 BAR oil pressure, MINI COOPER R53 AC pressure, Bosch 0 261 230 340
   oil temp./pres.; temperature presets include "CLT Mini Cooper R53" and "Toyota 1JZ-GTE" [client: XML/Sensors.xml].
 - Wizards receive several variables: the injector wizard `injOpeningTimeTbl`, `injectorsType` and `injectorsSize`
-  (`injectorsType` is not a symbol of the V3 definition, so the chosen preset is not stored); the IAT and CLT wizards the
+  (`injectorsType` is not a symbol of the V3 definition, so the chosen preset is not stored); the IAT and CLT wizards receive the
   table, `iatSensorCal`/`cltSensorCal` and `iatSensorType`/`cltSensorType`. Which of them a wizard writes is not documented
   [menu: Fueling/Injectors/Injectors wizard, Sensors and inputs/IAT, CLT/IAT sensor wizard; def: iatSensorType; pdf: guide3 p30].
 
@@ -121,7 +121,7 @@ Fueling/Fuel cut, DBW/DBW autotune; def: engineDisplacement, fuelRailType, crank
 3. Injectors: pick a preset in the Injectors wizard or enter `injectorsSize` and measure dead time into `injOpeningTimeTbl`;
    set `fuelRailType` and `fuelRailBasepressure`; set `fuelComposition`.
 4. Sensors, key off then on, engine stopped: compare CLT and IAT readings to a thermometer, MAP to barometric (about 100 kPa),
-   TPS 0 % closed and 100 % open. The plug-in manuals say the same checks, reading the Basic log group
+   TPS 0 % closed and 100 % open. The plug-in manuals give the same checks, read from the Basic log group
    [pdf: pnp-r53 p7; pnp-r53-old p8; pnp-3sgte p9].
 5. Trigger inputs: `primTrigSensorType` (VR or Hall), pullup, `primTrigAdaptive`; then trigger type, edge, teeth, cam pattern.
    Use the preset if one fits.
@@ -135,8 +135,8 @@ Fueling/Fuel cut, DBW/DBW autotune; def: engineDisplacement, fuelRailType, crank
    Log Trigger Sync Status, Trigger Error, Cam Sync Trigger Tooth and Executed Sparks Count while cranking; fuel and spark
    run only when the status reads Synchronized [pdf: howto-trigger p5].
 8. Injection outputs and phase: `injCyl1..8`, `injAngleCtrl`; check injector firing order against the cylinder order.
-9. Cranking: `crankingThreshold`, `Cranking fuel 1`, `Prime pulse`, `crankingLambdaTarget`, `crankingIgnAnlge`; afterstart table
-   ASE table 1; Warmup [help: Enginestart].
+9. Cranking: `crankingThreshold`, `Cranking fuel 1`, `Prime pulse`, `crankingLambdaTarget`, `crankingIgnAnlge`; afterstart
+   (ASE table 1); Warmup [help: Enginestart].
 10. Oxygen sensor: `oxygenSensorType`, then check the Lambda channel after warm-up.
 11. Throttle (DBW): run the DBW autotune wizard before the first run on a drive-by-wire engine [pdf: pnp-r53 p9].
 12. Set `rpmLimit` and the other limits for the engine, remove the base map's values that belong to another engine

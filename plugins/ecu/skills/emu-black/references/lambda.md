@@ -36,6 +36,7 @@ Menu `Sensors and inputs/Oxygen Sensor/Parameters` [menu: Sensors and inputs/Oxy
 | Lambda 2 enable | wbo2Enable | enum | list below | 0 Disable |
 | Lambda 2 AFR at 0V / at 5V | wbo2AFRAt0V, wbo2AFRAt5V | AFR, /8 | raw 0..255 | raw 80 / raw 160 |
 | Lambda 2 controller input | wbo2ExtCtrlInput | enum analogInputsCAN | 0..7 | 0 |
+
 [def: oxygenSensorType, wboFuelType, useWBOHeaterForNBOSensor, wboHeaterMode, wboAFRAt0V, wboAFRAt5V, wboExtCtrlInput,
 wbo2Enable, wbo2AFRAt0V, wbo2AFRAt5V, wbo2ExtCtrlInput]
 
@@ -57,9 +58,8 @@ wbo2Enable, wbo2AFRAt0V, wbo2AFRAt5V, wbo2ExtCtrlInput]
   Sensor/Parameters; help: Sensorsandinputs#OxygenSensor/Parameters]. Whether the result is converted to lambda with
   Fuel type: not documented (the controller scale is in AFR, the EMU works in lambda).
 - `Lambda 2 enable` (`wbo2Enable`, list `lambda2Source`) options: Disable 0; Analog input 1; ECUMASTER LAMBDA to CAN (id 0x664) 2; ECUMASTER LAMBDA to CAN
-  (id 0x644) 4; Haltech Lambda controller (id 0x2B1) 3; User defined CAN 5 [def: wbo2Enable; enum: lambda2Source]: other numbers than
-  Sensor type. The help text for
-  Lambda 2 enable lists the Sensor type options instead of this list [help: Sensorsandinputs#OxygenSensor/Parameters];
+  (id 0x644) 4; Haltech Lambda controller (id 0x2B1) 3; User defined CAN 5 [def: wbo2Enable; enum: lambda2Source]: the numbers differ from
+  Sensor type. The help text for Lambda 2 enable lists the Sensor type options instead of this list [help: Sensorsandinputs#OxygenSensor/Parameters];
   trust the enum. Lambda 2 AFR at 0V/5V and input are enabled only when Lambda 2 enable is Analog input (1) [menu:
   Sensors and inputs/Oxygen Sensor/Parameters].
 - A CAN Rx lambda uses 1/1000 per bit, 1000 = lambda 1, 0 = invalid [pdf: guide3 p40].
@@ -99,7 +99,7 @@ wbo2Enable, wbo2AFRAt0V, wbo2AFRAt5V, wbo2ExtCtrlInput]
   rpmBins10 (default 1886 to 7000 rpm) [def: lambdaTable, lambdaTable2, mapBinsL8, rpmBins10; menu: Fueling/Fuel
   tables]. Data runs along X first: 8 values per RPM row; the base map's first row (MAP 20..110 kPa) is 0.98 down to
   0.87 [maps: AUDIA3_R32_BUB_FW_3_057_V1].
-- Help says several X axes are available (throttle position, MAP sensor load, MAP sensor) and Y is RPM [help:
+- The help says several X axes are available (throttle position, MAP sensor load, MAP sensor) and Y is RPM [help:
   Fueling#Fueltables/Lambdatrgt_1]; Use MAP for Lambda target forces MAP instead of TPS in Alpha-N strategies (greyed
   in Speed density) [def: alphaNUseMAPForAFR; menu: Fueling/General]. The table is a component of the fuel model:
   editing it changes the fuel dose directly, independent of the short term trim [help:
@@ -143,6 +143,7 @@ the error between Lambda target and measured lambda, with a transport delay mode
 | Integral gain | lambdaTrimKI | %/(λ*s), /32 | raw 0..32000 | raw 512 = 16.0 |
 | Integral term limit min | lambdaTrimIntegralLimitMin | % | -100..0 | -20 |
 | Integral term limit max | lambdaTrimIntegralLimitMax | % | 0..100 | 20 |
+
 [def: shortTermEnable, shortTermDisableSwitch, shortTermDelay, shortTermMaxTPS, shortTermMinClt, shortTermMinRPM,
 shortTermMaxRPM, shortTermMinMAP, shortTermMaxMAP, shortTrimTransientDelay, shortTermLockDuringAccEnrch, shortTermMaxLambda,
 shortTermMinLambda, lambdaTrimKP, lambdaTrimKI, lambdaTrimIntegralLimitMin, lambdaTrimIntegralLimitMax;
@@ -154,7 +155,7 @@ menu: Fueling/Short term trim/Parameters, Fueling/Short term trim/PID]
 - The menu vetoes Min RPM >= Max RPM and Min MAP >= Max MAP [menu: Fueling/Short term trim/Parameters].
 - The base map runs TPS Limit 100, RPM 500..7000, MAP 20..120, Max Lambda 1.10, kP 40, kI 80 [maps:
   AUDIA3_R32_BUB_FW_3_057_V1].
-- Help text of Integral gain calls it the derivative gain; it is the integral gain (variable lambdaTrimKI, unit
+- The help text of Integral gain calls it the derivative gain; it is the integral gain (variable lambdaTrimKI, unit
   %/(λ*s)) [help: Fueling#Shorttermtrim/PID; def: lambdaTrimKI].
 
 ### When it is active
@@ -168,7 +169,7 @@ All of these must hold (help wording: "above" Min, "below" Max; behaviour at equ
   naturally aspirated window; a boosted engine needs it widened.
 - Measured lambda between Min Lambda and Max Lambda (outside, the strategy is inactive) [help:
   Fueling#Shorttermtrim/Parameters]. A User defined CAN lambda of 0 is invalid and stops the trim [help:
-  Sensorsandinputs#OxygenSensor/Parameters]; that Lambda is valid = No (heater warm-up, fault) also stops it is
+  Sensorsandinputs#OxygenSensor/Parameters]; Lambda is valid = No (heater warm-up, fault) probably stops it too
   [assumed].
 - Which target the PID chases: help item Shorttermtrim names Lambda target from table, its log group item names
   Lambda target (with corrections) [help: Fueling#Shorttermtrim, Fueling#Shorttermtrim/logGroup_Shortterm]. Unresolved.
@@ -199,7 +200,7 @@ All of these must hold (help wording: "above" Min, "below" Max; behaviour at equ
 
 ### PID and delay
 
-- Too high kP/kI oscillates, too low is slow. Use smaller gains at low exhaust flow and larger at high flow through
+- kP/kI set too high make the trim oscillate; set too low, it is slow. Use smaller gains at low exhaust flow and larger at high flow through
   the scale tables [help: Fueling#Shorttermtrim/PID].
 - PID kP scale and PID kI scale: sword, %, raw -100..1000, 4 points over Air flow, default 0. 0 % = no change, 100 % =
   twice the gain, -50 % = half [help: Fueling#Shorttermtrim/PIDkPscale; def: shortTrimKPScale, shortTrimKIScale].
@@ -244,6 +245,7 @@ The strategy is off whenever spark or fuel is cut [help: Fueling#Lambdaguard].
 | Fuel correction | lgFuelCorrection0Based | % | 0..100 | 0 |
 | Ignition retard | lgIgnitionRetard | °, /2 | raw 0..20 = 0..10 | 0 |
 | Boost target correciton | lgBoostCorr | % | -100..0 | 0 |
+
 [def: lgEnable, lgMinClt, lgMinRPM, lgMaxRPM, lgMinMAP, lgMaxMAP, lgMinTPS, lgMaxTPS, lgGearCutDelay, lgTransientDelay,
 lgFuelCutDelay, lgMaxLambdaLean, lgLeantime, lgFuelCorrection0Based, lgIgnitionRetard, lgBoostCorr; menu: Fueling/Lambda guard]
 
@@ -251,8 +253,8 @@ lgFuelCutDelay, lgMaxLambdaLean, lgLeantime, lgFuelCorrection0Based, lgIgnitionR
   only; Boost target correciton (vendor spelling) only negative, a percentage cut of the boost target [help:
   Fueling#Lambdaguard]. How Fuel correction is applied (percent added to the dose) is [assumed] from the name
   "0Based".
-- Gear shift delay, Transient delay and Fuel cut delay: time after the gear shift, after a spark or fuel cut, after
-  fuel cut before the strategy may act again [help: Fueling#Lambdaguard]. Base map values were 200 ms [maps:
+- Gear shift delay, Transient delay and Fuel cut delay: the wait after a gear shift, after a spark or fuel cut, and after
+  a fuel cut respectively, before the strategy may act again [help: Fueling#Lambdaguard]. Base map values were 200 ms [maps:
   AUDIA3_R32_BUB_FW_3_057_V1].
 - Status channel Lambda guard status (lambdaGuardStatus): Disabled 0, Active 1, Lean cond. waiting 2, Not active 3,
   RPM not in range 4, MAP not in range 5, TPS not in range 6, WBO sensor not valid 7, CLT too low 8, Transient fuel 9
@@ -286,7 +288,7 @@ VE table you pick, and only the cells you apply [help: Fueling#Autotune; pdf: gu
   autotuneRejection]. Real time autotune active (realTimeAutoTune) and a 40 byte project table autotuneDirtyFlags
   exist without any help text [logdef: realTimeAutoTune; def: autotuneDirtyFlags]; their function is not documented.
 - The VE table is veTable (u12, /10, %, raw 0..4000, default 400 = 40.0 %, 16 x 20, X = MAP bins, Y = RPM bins) or
-  veTable2 [def: veTable, veTable2]. The compensation maths and whether STT is removed from the log values: not
+  veTable2 [def: veTable, veTable2]. The compensation maths and whether Short term trim is removed from the log values: not
   documented.
 
 ## Tune Display and Scatter Plot
@@ -312,11 +314,12 @@ Names are the userName in `XML/Log/version3_061.xml`; storage and divider as def
 | Lambda target from table (lambdaTargetFromTable) | λ | ubyte, 100 | table value only |
 | Short term trim (shorTermTrim) | % | word, 16, offset -1600 | positive = enrich |
 | F.Short term trim (fuelCorrEGO) | yes/no | ubyte:1 | trim is modifying fuel |
-| Estimated airflow (airFlow) | g/s | word, 10 | axis of the STT tables |
+| Estimated airflow (airFlow) | g/s | word, 10 | axis of the Short term trim tables |
 | Lambda error mult. (lambdaErrorMult) | % | sbyte, 2, offset 1 | VE multiplier that would reach the target |
 | Lambda guard status, F./I. Lambda guard, Boost lambda guard corr. | enum, flags | see Lambda guard | |
 | Autotune rejection reason | enum | ubyte:5 | |
 | FF Blend Lambda (ffBlendAFR) | % | ubyte, 2 | 100 = table 1 |
+
 [logdef: wboLambda, wboLambda2, wboAFR, wbo2AFR, lambdaIsValid, lambdaTarget, lambdaTargetFromTable, shorTermTrim,
 fuelCorrEGO, airFlow, lambdaErrorMult, lambdaGuardStatus, lgFuelCorrection, lgIgnCorrection, lgBoostCorrection,
 autoTuneRejectionReason, ffBlendAFR]
@@ -401,8 +404,8 @@ Classic (1.227) [def1: egoEnableControl]:
   [help: Sensorsandinputs#OxygenSensor/Parameters].
 - Wrong Fuel type (for AFR): AFR channels disagree with lambda; lambda is unaffected [def: wboFuelType].
 - Lambda guard Enable on while Fuel correction, Ignition retard and Boost target correciton are all 0: the guard only
-  detects and logs its status, it changes nothing; Min CLT 80 and Min RPM 3000 default windows can also leave it idle in the zone that matters [def:
-  lgFuelCorrection0Based, lgMinRPM].
+  detects and logs its status, it changes nothing. The default windows (Min CLT 80, Min RPM 3000) can also leave it
+  idle in the zone that matters [def: lgFuelCorrection0Based, lgMinRPM].
 - Lambda guard status stuck at Lean cond. waiting (Max lean time) or Transient fuel (delays) through a lean event:
   those times are longer than the event [enum: lambdaGuardStatus; help: Fueling#Lambdaguard].
 - A project whose Lambda trgt. cells differ strongly between neighbours with Short term trim on: the loop makes the

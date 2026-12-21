@@ -16,13 +16,13 @@ is only the field `DBW type` of the DBW wizard) [menu2: DBW/DBW wizard]. `.emub`
 [help2: dbwConnectors.html].
 
 All carry the same constants: `etcNegativekP` 16, `etcPositivekI` 4, `etcPositivekD` 1, `etcNegativekI` 4, `etcNegativekD` 1,
-`etcPowerMaxLimit` 95 (%) [def1: etcPowerMaxLimit, etcNegativekP, etcPositivekI]. Where stored: frequency 1000 Hz (one file
+`etcPowerMaxLimit` 95 (%) [def1: etcPowerMaxLimit, etcNegativekP, etcPositivekI]. Where stored, frequency is 1000 Hz (one file
 2000, one 3000), motor invert 0, `dbwDCRefTableType` 1 except 0 in `VDO_A2C59511705` (39 files store neither). `dbwType`
 (wizard throttle id) is 0 except: `BOSCH 0 280 750 047.emub` 13, `GM 12 570 790 (Corvette).emu` 17, `Subaru 16112AA170.emub` 11,
 `VDO-Audi 408-238-329-003.emub` 64, `VDO_A2C59511705.emub` 10. Wiring pinouts per body are in `dbwConnectors.html` in both
 help sets [help2: dbwConnectors.html; help1: dbwConnectors.html].
 
-Columns: where B = V2 folder, C = Classic folder; idle = `etcIdleRange` raw (/2 %); int. lim =
+Columns: in Where, B = V2 folder, C = Classic folder; idle = `etcIdleRange` raw (/2 %); int. lim =
 `etcPositiveIntegralLimit`/`etcNegativeIntegralLimit` raw (/2); pos = `etcPositionMin`-`etcPositionMax` raw (/51 V);
 notes: `typeN` = `dbwType`, `emucompN` = `etcEMUComaptibility`, `fN` = frequency, `dcref0`, `opening tbl` = holds `etcOpening`,
 `no friction tbl` = lacks `etcFriction`.
@@ -138,9 +138,10 @@ notes: `typeN` = `dbwType`, `emucompN` = `etcEMUComaptibility`, `fN` = frequency
 | vdo_408238424001.emu | C | 32 | 24 | 27-231 | opening tbl, no friction tbl |
 | VDO_A2C59511705.emub | B | 0 | 40 | 24-238 | f3000, type10, dcref0, opening tbl |
 | XW93.emub | B | 9 | 36 | 33-209 |  |
+
 [client2: XML/DBW/*.emub; client1: XML/DBW/*.emu; def2: etcIdleRange, etcPositionMin, etcPositiveIntegralLimit]
 
 Values are what ECUMaster stored per throttle body, a starting point for a V2 or Classic project; they are not a V3 input
 (V3 uses scalar PID gains, spring and friction tables written by its calibration tool, see [dbw.md](dbw.md)).
-Help requires firmware 2.023 or later to use these calibrations on EMU Black [help2: dbwConnectors.html].
+The help requires firmware 2.023 or later to use these calibrations on EMU Black [help2: dbwConnectors.html].
 

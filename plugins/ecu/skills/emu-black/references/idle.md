@@ -29,7 +29,7 @@ around 2-3%" [def: idleDBWTargetMin; help: Idle#Airflow/Actuator]. Values below 
 - Menu `Idle` with groups Activation, Cycling idle, Target, Ignition, Airflow, Spark / Fuel cut and a log group `Idle`
   [menu: Idle]. Idle RPM is held by ignition timing and by airflow (electronic throttle, stepper, PWM solenoid) [help:
   Idle#Idle].
-- Primary controller is ignition timing. The airflow PID does not use the RPM error: its error is the difference
+- Ignition timing is the primary controller. The airflow PID does not use the RPM error: its error is the difference
   between `Idle ignition target` and the actual idle ignition angle, so the two PIDs cooperate. For the airflow PID to
   work the ignition PID (or the correction table) must be configured as well [help: Idle#Ignition,
   Idle#Airflow/AirflowPID; pdf: migration p9-p10].
@@ -62,7 +62,7 @@ around 2-3%" [def: idleDBWTargetMin; help: Idle#Airflow/Actuator]. Values below 
   to the help's statement that Inactive uses `Armed state air flow`. Which one wins for a stepper/PWM when running is
   not documented; test by logging `idleAirflow` in Inactive with different values in the two tables [help:
   Idle#Airflow/Inactivestateairflow; menu: Idle/Airflow].
-- Stall saver, dashpot: not in the Idle help; decel is handled by the Ramp down offset and `Armed state air flow`. Stall
+- Stall saver, dashpot: not in the Idle help; deceleration is handled by the Ramp down offset and `Armed state air flow`. Stall
   rev limit is `engineStallRevs` in Engine start (default 60) [def: engineStallRevs; help: Enginestart].
 
 ## 2. Activation (menu Idle/Activation)
@@ -85,7 +85,7 @@ idleNeutralEnablesClosedLoop; help: Idle#Activation]
 
 - The menu rule ties `Activation mode` = 0 to the two PPS parameters and = 1 to `Activation switch` [menu:
   Idle/Activation]. Switch mode is meant for throttle bodies with a switch and no potentiometer [help:
-  Idle#Activation]. Entry conditions in help: pedal (PPS) below On threshold, RPM, VSS (open loop) and MAP. No
+  Idle#Activation]. Entry conditions in the help: pedal (PPS) below On threshold, RPM, VSS (open loop) and MAP. No
   RPM-above limit parameter exists in V3 (V2 has `idleControlMaxRPM`).
 - `Activation switch` and `cyclingIdleActivationInput` use paramlist `switches`; its texts include Always active
   (255), Switch 1 (B10), Switch 2 (B23), Switch 3 (B36), User switch 1-8, Fn 1-12, MUX/BT/CAN switches, Clutch pedal
@@ -266,7 +266,7 @@ idleDCVECorrection, idleDCBin, idleDCVERPM, idlePWMBattCorr, vbattVBins, idleDSG
 ## 6. Spark / Fuel cut idle (menu Idle/Spark / Fuel cut)
 
 For engines with no extra air actuator: a small throttle opening gives too much RPM and a PID cuts events down to the
-target. It disables actuator control: `Idle Air %` is set to 0 %. Spark cut leaves unburnt fuel and can foul plugs
+target. This mode disables actuator control: `Idle Air %` is set to 0 %. Spark cut leaves unburnt fuel and can foul plugs
 (vendor) [help: Idle#SparkFuelcut].
 
 - `Cut type` (`idleCutCutType`, default Disable): Disable 0, Spark 1, Fuel 2; fuel is the help's preferred method
@@ -282,7 +282,7 @@ target. It disables actuator control: `Idle Air %` is set to 0 %. Spark cut leav
 
 ## 7. Cycling idle (menu Idle/Cycling idle)
 
-Raises RPM cyclically to a cut level then cuts until a resume level, to increase water pump flow (and, with spark cut,
+Raises RPM cyclically to a cut level, then cuts until RPM falls to a resume level, to increase water pump flow (and, with spark cut,
 flush fuel through the chamber). Activated by an input or function (for example CLT above 103 C); overrides the idle
 configuration and sets state Cycling idle [help: Idle#Cyclingidle].
 
@@ -340,7 +340,7 @@ Moved to [idle-log-tuning.md](idle-log-tuning.md): Log channels and neighbouring
 
 ## 10. V2 and Classic differences
 
-V3 idle was redesigned; V2 and Classic idle has a different structure [pdf: migration p9-p10].
+V3 idle was redesigned; V2 and Classic idle have a different structure [pdf: migration p9-p10].
 
 - V2 menu `Idle`: paramblocks Parameters, PID control, Ignition control, 15 tables (Classic 13). No state list and no
   Armed/Active/ramp offset logic [menu2: Idle; menu1: Idle]. Log channels in V2 and Classic: `idleControlActive`,
@@ -349,8 +349,7 @@ V3 idle was redesigned; V2 and Classic idle has a different structure [pdf: migr
   curentPIDCorrection, idleControlActive; logdef1: idleDC, idleAngleCorr].
 - `idleValveType` in both: Disable 0, On/Off 1, PWM 2, Stepper 3, 3 Wire PWM 4, Unipolar stepper 5, DBW 6, Ignition
   cut 7, 3 Wire PWM no spring 8, Fuel cut 9; 10 and 11 are "Not supported from version 2.111!" / "Not supported from
-  version 2.111" in V2 and "S65B40
-  control module" / "S65B40 VDO idle throttle" in Classic [enum2: idleValveType; enum1: idleValveType]. Ignition and
+  version 2.111" in V2 and "S65B40 control module" / "S65B40 VDO idle throttle" in Classic [enum2: idleValveType; enum1: idleValveType]. Ignition and
   fuel cut are valve types with tables `Idle ign. cut` (`idleIgnitionCutPercent`) and `Idle fuel cut`
   (`idleFuelCutPercent`), X RPM error [help2: idle_idleign_cut.html, idle_idlefuelcut.html].
 - Base table `Idle ref table` (`idleDCREF`), DC by CLT: V2 8 x 5 (`cltBins8` by `idleTargetBins`, divider 1), Classic

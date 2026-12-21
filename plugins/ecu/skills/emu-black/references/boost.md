@@ -59,7 +59,7 @@ Menu: top-level item `Boost` [menu: Boost]. Names are exact.
 - There is no separate "open loop" or "closed loop" type in V3. Open loop = `Control type` 1 with `Enable` in `Boost PID`
   off; the help calls this "Open Loop mode" [help: Boost#BoostPID; def: boostPIDEnable].
 - No "by gear" or "by switch" type either: gear acts through `Gear limit`, `Gear correction` and `Duty cycle corrections/Gear correction`
-  (sections 5, 8); switch or rotary selection through `Tables switch mode` (section 4) [menu: Boost].
+  (sections 5, 8); switch or rotary selection acts through `Tables switch mode` (section 4) [menu: Boost].
 - Electronic wastegate: the motor is driven by the `HBRIDGE 2` output, or by a Dual H-Bridge module over CAN: `EWG output`
   (`ewgOutput`) `Use H-Bridge 2` = 0, `Use CAN BUS` = 1 [enum: ewgOutput; help: Boost#Boost]. `CAN ID(hex)` (`ewgCANControlID`)
   raw default 1907 = 0x773, range 50 to 2047, radix 16 [def: ewgCANControlID]. With the bridge at its default `CAN Input ID`
@@ -91,7 +91,7 @@ boostOverridenDC, boostPressureFilter; help: Boost#Parameters]
 - `Output` options [enum: auxOutputsBoost]: `None` 0; `Aux 1 (5A, G21)` 1, `Aux 2 (5A, G13)`, `Aux 3 (5A, G5)`, `Aux 4 (5A, G20)`,
   `Aux 5 (5A, G12)`, `Aux 6 (5A, G4)` 6; `Injector 1 (5A, G7)` 7, `Injector 2 (5A, G15)`, `Injector 3 (5A, G23)`, `Injector 4 (5A, G6)`,
   `Injector 5 (5A, G14)`, `Injector 6 (5A, G22)` 12; `HBRIDGE1 A (6A, G2)` 13, `HBRIDGE1 B (6A, G10)`, `HBRIDGE2 A (6A, G3)`,
-  `HBRIDGE2 B (6A, G11)` 16. Low side output per the help [help: Boost#Parameters].
+  `HBRIDGE2 B (6A, G11)` 16. Per the help the output is low side [help: Boost#Parameters].
 - `Boost pressure filter` options [enum: boostFilter]: `500Hz (no filter)` 0, `125Hz` 1, `31Hz` 2, `12Hz` 3, `6Hz` 4, `3Hz` 5,
   `1Hz` 6. Help: a low cut-off delays the signal and can produce boost oscillation [help: Boost#Parameters].
 - In EWG mode `Overriden DC` sets the EWG target; the EWG block has its own overrides ([boost-ewg.md](boost-ewg.md)) [help: Boost#Parameters].
@@ -175,7 +175,7 @@ Menu `Boost/Margins` [menu: Boost/Margins; help: Boost#Margins]:
 
 | Menu name | Variable | Unit, range, default | Behaviour |
 | --- | --- | --- | --- |
-| `Minimum RPM` | `boostMinRPM` | RPM, 0 to 15000, 500 | below it: DC = per `DC below margin`, PID reset |
+| `Minimum RPM` | `boostMinRPM` | RPM, 0 to 15000, 500 | below it: DC per `DC below margin`, PID reset |
 | `Margin below target` | `boostMarginBelowTarget` | `kPa g`, -120 to 0, -30 | boost below target by more than this: DC per `DC below margin`, PID reset |
 | `Margin above target` | `boostMarginAboveTarget` | `kPa g`, 0 to 120, 30 | boost above target by more than this: DC = `Min duty cycle`, PID reset |
 | `Margin hysteresis` | `boostMarginHysteresis` | `kPa g`, 0 to 50, 3 | avoids DC chatter at the margin edge |
@@ -184,7 +184,7 @@ Menu `Boost/Margins` [menu: Boost/Margins; help: Boost#Margins]:
 [def: boostMinRPM, boostMarginBelowTarget, boostMarginAboveTarget, boostMarginHysteresis, boostDCBelowMargin;
 enum: boostDCBelowMargin]
 
-- So the PID is live only in the window from target + `Margin below target` to target + `Margin above target`, and above
+- The PID is live only in the window from target + `Margin below target` to target + `Margin above target`, and above
   `Minimum RPM` [help: Boost#BoostPID, Boost#Margins]. Outside the window: below = max DC (or table DC), above = min DC.
 - Output off conditions [help: Boost#Boost]: MAP below `Disable output under MAP` (`boostDisableSolenoidUnderMap`), or
   `Disable solenoid func.` (`boostDisiableSolenoidFunc`, list `switches`) true. Log: `Boost output disabled` (YES/NO)
@@ -194,7 +194,7 @@ enum: boostDCBelowMargin]
 
 ## 8. Target limits and target corrections
 
-Several limits: the lowest wins. Several corrections: the target is scaled by all of them [help: Boost#Targetlimits,
+When several limits apply, the lowest wins. When several corrections apply, the target is scaled by all of them [help: Boost#Targetlimits,
 Boost#Targetcorrection]. Whether limits apply before or after corrections is not documented.
 
 | Table | Variable | X axis | Points | Defaults |
@@ -233,7 +233,7 @@ failsafe and channels: [boost-ewg.md](boost-ewg.md).
 
 - Launch control: `Boost target selector` (`lcBoostTargetSelector`, list `rotarySwitches`, default 0 = `Not assigned`) picks the
   column of the `Boost target` table (`lcBoostTarget`, 10 positions, `kPa g`, 0 to 800). The result overrides the boost target of
-  the boost control; unassigned uses the first column [help: Sport#Launchctrl_/Boosttarget; def: lcBoostTargetSelector, lcBoostTarget].
+  the boost control; when unassigned, the first column is used [help: Sport#Launchctrl_/Boosttarget; def: lcBoostTargetSelector, lcBoostTarget].
   Prestage has its own `Boost target` (`lcPrestageBoostTarget`, `kPa g`, 0 to 1200, default 100); reaching it ends prestage
   [help: Sport; def: lcPrestageBoostTarget]. Channel `LC boost target` [logdef: lcBoostTarget]. Details: [motorsport.md](motorsport.md).
 - Rolling start: `Override boost target` (`ralOverrideBoost`) with the `Boost target` table over VSS (`ralBoostTarget`, `kPa g`,
@@ -348,11 +348,11 @@ V2 (`version2_175.xml`) and Classic (`version1_227.xml`) have one `Boost` menu w
 
 ## 16. Flaws to look for
 
-- `boostControlType` 1 or 2 with `Duty cycle feedback` all 0: the DC is only the PID's +/- `Output min`/`Max` band around 0, boost
+- `boostControlType` 1 or 2 with `Duty cycle feedback` all 0: the DC is only the PID's +/- `Output min`/`Max` band around 0; boost
   cannot be reached in open loop [help: Boost#Boost, Boost#Dutycyclefeedback; def: boostOutputMin, boostOutputMax].
 - V3 target cells near 100 kPa g at part throttle: probably copied from an absolute V2 or Classic table [def2: boostTarget1].
 - PID enabled with `Margin below target` near 0: the PID resets whenever boost is below target (`Boost out of margin` YES) [help: Boost#Margins].
-- `Margin above target` larger than `Overboost limit` (both kPa above target; the defaults 30 and 20 are so): the cut condition is
+- `Margin above target` larger than `Overboost limit` (both kPa above target; the defaults 30 and 20 already are): the cut condition is
   met before the margin drops DC to `Min duty cycle` [def: boostMarginAboveTarget, boostCutOverboostLimit; help: Boost#Margins].
 - `Tables switch mode` 0 with `Target blend source` `No blend`, or mode 1 with `Tables switch` `None`: the second target table is never used
   [enum: boostBlendTargetSource, switches; menu: Boost/Parameters].

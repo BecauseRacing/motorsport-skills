@@ -33,8 +33,8 @@ differential: [gearbox.md](gearbox.md). Switch names in every "Activation input"
 
 ## Rolling start
 
-Equivalent of launch control while the car moves: when activated the current engine RPM is read and held (rev limiter mechanism), so you can hold speed with the pedal down and build boost.
-On deactivation ignition advance is restored gradually and the cut ends, so torque returns smoothly [help: Sport#Rollingstart; help: Ignition#Revlimiters].
+Equivalent of launch control while the car moves: on activation the ECU reads and holds the current engine RPM (rev limiter mechanism), so the driver can hold speed with the pedal down and build boost.
+On deactivation, ignition advance is restored gradually and the cut ends, so torque returns smoothly [help: Sport#Rollingstart; help: Ignition#Revlimiters].
 The held RPM is the engine RPM at activation; the Rolling start menu has no target RPM setting in 3.061 [menu: Sport/Rolling start/Parameters].
 
 ### Parameters (menu Sport/Rolling start/Parameters)
@@ -128,7 +128,7 @@ Visual shift indicator on an output; one RPM threshold per gear. Allow for the R
 
 [def: shiftLightOutput, shiftLightInvertOutput, shiftLightHysteresis, shiftLightGear1RPM, shiftLightGear6RPM; enum: auxOutputsCanDash; menu: Sport/Shift light].
 The light turns on when RPM exceeds the value for the current gear and off when RPM falls by Hysteresis below it [help: Sport#Shiftlight]. With Output None the other parameters are greyed [menu: Sport/Shift light].
-A non-12 V LED needs a series resistor; the help gives about 470 ohm for 5 V and about 1 kohm for 12 V, as approximate values [help: Sport#Shiftlight].
+A non-12 V LED needs a series resistor; the help gives about 470 ohm for 5 V and about 1 kohm for 12 V [help: Sport#Shiftlight].
 The gear is the ECU's current gear channel [assumed]. Behaviour in neutral or with unknown gear is not documented; test by logging `Shift light` with the gear channel [logdef: shiftLightOn].
 The Audi map keeps all defaults (Output None) [maps: AUDIA3_R32_BUB_FW_3_057_V1]. CAN-Bus output: the V2 help says to use it for dashboards that support the shift light flag [help2: sport_Shiftlight.html].
 
@@ -175,7 +175,7 @@ Drag-racing strategy that locks the transmission (first gear and reverse engaged
 activeRevLimiter; enum: ralState, outputState, transBrakeState, revLimiterSource, activeRevLimiter; help: Sport#Rollingstart/logGroup_Rollingstart, Sport#Pitlimiter/logGroup_Pitlimiter, Ignition#Revlimiters/logGroup_Revlimiters].
 Log groups: `Rolling start`, `Pit limiter` (adds Vehicle Speed), `Rev limiters` (adds RPM, CAN rev limit target, spark cut percent, fcProbability, TPS), `Trans-brake` [logdef: Rolling start, Pit limiter, Rev limiters, Trans-brake].
 `ralState` carries unit kPa in the log definition, a vendor leftover [logdef: ralState].
-Status line: RAL "Rolling anti lag strategy active"; `Gear cut`, `Fuel Cut`, `Spark Cut` markers are separate [pdf: guide3 p18]. CAN flags `PIT LIMITER` and `ALS` and `LC`: see [can-stream.md](can-stream.md).
+Status line: RAL "Rolling anti lag strategy active"; `Gear cut`, `Fuel Cut`, `Spark Cut` markers are separate [pdf: guide3 p18]. CAN flags `PIT LIMITER`, `ALS` and `LC`: see [can-stream.md](can-stream.md).
 
 ## V2 and Classic differences
 
@@ -200,7 +200,7 @@ Status line: RAL "Rolling anti lag strategy active"; `Gear cut`, `Fuel Cut`, `Sp
 - Cylinder cut table not reaching 100 % at positive error (default reaches 100 at +4 km/h) or lower than needed at 0 error (default 80 %): speed drifts above target [def: pitLimitTorqReduction].
 - Rolling start Override DBW or Override boost target set but the tables still at defaults (20 % throttle, 30 to 55 kPa g): the car is throttled and boost-limited by default values [def: ralDBWTarget, ralBoostTarget].
 - Rolling start with Activation input None never leaves Inactive; with a switch on, state 1 (Conditions not met) means CLT below Min CLT (70), speed below Min VSS (20) or EGT above Max EGT [def: ralInput, ralMinVSS, ralMinCLT; help: Sport#Rollingstart].
-- Shift light left at 6000 in every gear with Output None: nothing happens; check `Shift light` channel [def: shiftLightGear1RPM; maps: AUDIA3_R32_BUB_FW_3_057_V1].
+- Shift light left at 6000 in every gear with Output None: nothing happens; check the `Shift light` channel [def: shiftLightGear1RPM; maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - Trans-brake Output None while a Bump or Creep button is set: the buttons do nothing [def: tBrakeOutput]. Bump time raw 20 is 0.20 s [def: tBrakeBumptime].
 - `Rev. limiter target source` = Rolling start (10) while RPM is held lower than the driver expects: rolling start is active and its held RPM replaces the rev limiter
   target [help: Ignition#Revlimiters; enum: revLimiterSource].

@@ -28,8 +28,8 @@ Ignition#Coils/Coilsdwellwizard].
 | Project comment | `commentData`, 64 characters |
 | User defined CAN | Custom frames, up to 8 [pdf: guide3 p38]; [can.md](can.md) |
 
-- Temperature wizards take three resistance and temperature points (X values optimised against quantisation), the pull-up
-  `Rx` (default 2200 ohm), then a second screen for the voltage and temperature span. A wrong pull-up can make 0 to 5 V miss
+- Temperature wizards take three resistance and temperature points (X values optimised against quantisation), the pullup
+  `Rx` (default 2200 ohm), then a second screen for the voltage and temperature span. A wrong pullup can make 0 to 5 V miss
   part of the span [help: Sensorsandinputs#IATCLT/IATsensorwizard]. The base map stores `iatSensorCal` only as a struct with
   value 0, no sensor choice [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - Injectors wizard: `injectorsSize` (cc/min, default 240) is handed to the wizard; whether it is written is not documented

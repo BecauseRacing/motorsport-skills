@@ -29,7 +29,7 @@ V3 (3.061) throughout. Subject detail is in the files linked from each section; 
   [help: Ignition#Revlimiters]; the DBW target has a published priority list (section 6).
 - Every other "who wins" question is answered from status channels: ECU State, cut source bitfields, the yes/no
   correction flags, DBW Target source, Rev. limiter target source, Active rev. limiter (sections 2 to 6).
-- Task rates of fuel, ignition, idle, boost and DBW loops are not documented. Log rates are: 25 Hz for most channels,
+- Task rates of fuel, ignition, idle, boost and DBW loops are not documented. Log rates are 25 Hz for most channels,
   50 Hz for RPM, MAP, TPS, PPS and others, 100 Hz for Analog 1, 2, 3, 5, 6, 250 Hz for Analog 4
   [pdf: migration p5] [help: Sensorsandinputs#Analoginputs]. In the log definition this is `logFreqMult`
   (RPM 2, Analog 1 4, Analog 4 10) [logdef: RPM, analogIn1, analogIn4].
@@ -317,11 +317,11 @@ a closed pedal [help: Overrun#Overrun]; while it is off nothing does. Detail per
   [def: warmupTbl, overrunFuel, crankingCorrTbl]. Project table data already holds the shifted value, signed hex:
   `TPSScaleTbl` data `-32 -64` = -50, -100 % [maps: AUDIA3_R32_BUB_FW_3_057_V1]; see
   [project-file.md](project-file.md).
-- **Log offsets.** Log channels read as raw / divider + offset: [assumed] in every line: supported by gauge ranges and, for V2, by the two samples under the fitted layout
+- **Log offsets.** Log channels read as raw / divider + offset. This is [assumed] in every line, supported by gauge ranges and, for V2, by the two samples under the fitted layout
   ([logging.md](logging.md) sections 11 and 12).
   Short term trim is word, divider 16, offset -1600, gauge -100..100 % [logdef: shorTermTrim]: that rule gives raw /
-  16 - 1600, the gauge range fits (raw - 1600) / 16. Without a V3 log both readings stay open ([control-logic-conflicts.md](control-logic-conflicts.md) section 2). Lambda
-  error Lambda error mult. scaling is [assumed]. V2 (sbyte, divider 200, offset 1, gauge 0.5..1.5) reads 0.93 to 1.03 as raw / 200 + 1
+  16 - 1600, the gauge range fits (raw - 1600) / 16. Without a V3 log both readings stay open ([control-logic-conflicts.md](control-logic-conflicts.md) section 2).
+  Lambda error mult. scaling is [assumed]. V2 (sbyte, divider 200, offset 1, gauge 0.5..1.5) reads 0.93 to 1.03 as raw / 200 + 1
   in steady rows of the two samples under the fitted layout, which supports the rule for V2 and is not proof
   [logdef2: lambdaErrorMult; sample: Dyno.emublog] ([logging.md](logging.md) section 11). V3 (sbyte, divider 2, offset 1, %,
   gauge -50..50) has two readings, raw / 2 + 1 or (raw + 1) / 2, unsettled without a V3 log [logdef: lambdaErrorMult].

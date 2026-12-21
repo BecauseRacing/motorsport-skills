@@ -32,7 +32,7 @@ Per-stage `Nitrous type` (`nitrousS1Type`, `nitrousS2Type`), list `nitrousType` 
 - Calculated fuel dose takes fuel pressure and ethanol content into account in all modes [help: Nitrous#Nitrous].
 - Extra fuel is delivered by the primary injectors only [help: Nitrous#Nitrous].
 - Rev limiter active: solenoid off and extra fuel 0 [help: Nitrous#Nitrous].
-- Wiring in the help: a solid-state relay for on/off or PWM; for PWM a mechanical relay cannot replace the SSR [help:
+- Wiring in the help: a solid-state relay (SSR) for on/off or PWM; for PWM a mechanical relay cannot replace the SSR [help:
   Nitrous#Nitrous]. Outputs in [outputs.md](outputs.md); a PMU can run the solenoid from the CAN output flag [help:
   Nitrous#Stage1/Parameters].
 - Bottle heater, purge and bottle pressure control strategies are not in the menu or the help [menu: Nitrous]. Only the
@@ -59,7 +59,7 @@ Per-stage `Nitrous type` (`nitrousS1Type`, `nitrousS2Type`), list `nitrousType` 
 ## Stage parameters and activation conditions
 
 `Nitrous/Stage 1/Parameters` and `Nitrous/Stage 2/Parameters`; Stage 2 variables use prefix `nitrousS2`, Stage 1
-`nitrousS1` [menu: Nitrous/Stage 1/Parameters, Nitrous/Stage 2/Parameters]. Units and defaults identical for both
+`nitrousS1` [menu: Nitrous/Stage 1/Parameters, Nitrous/Stage 2/Parameters]. Units and defaults are identical for both
 stages [def: nitrousS1Delay, nitrousS2Delay, nitrousS1MaxActiveTime, nitrousS2MaxActiveTime, nitrousS1MaxMAP, nitrousS2MaxMAP].
 
 | Display name | Variable suffix | Unit, divider | Default | Range | Meaning |
@@ -159,7 +159,7 @@ different order):
 | `Stage 1 ignition` | `nitrousS1Ignition` | 6 | signed 8-bit, /2, `°` | -60..40 raw = -30.0..+20.0° | `nitrousS1Xaxis` |
 | `Stage 1 DC` | `nitrousS1DC` | 6 | /1, `%` | 0..100 | `nitrousS1TimeXaxis` (s) |
 
-Symbols [def: nitrousS1Fuel, nitrousS1Ignition, nitrousS1DC, nitrousS1Xaxis, nitrousS1TimeXaxis]. Stage 2 identical.
+Symbols [def: nitrousS1Fuel, nitrousS1Ignition, nitrousS1DC, nitrousS1Xaxis, nitrousS1TimeXaxis]. Stage 2 is identical.
 
 - X axis `nitrousS1Xaxis`: 6 points, default 2000, 3000, 4000, 5000, 6000, 7000 (rpm, hex `7D0 BB8 FA0 1388 1770 1B58`),
   range 0..15000, labelled `DC` as unit and `RPM` as description [def: nitrousS1Xaxis]. On/off stages: rpm. PWM
@@ -290,7 +290,7 @@ control, no pressure sensor, no delays, no lambda option [menu2: Nitrous; menu1:
   on stage 1: the stage waits for LC release, no prestage spool [enum: nitrousLCActivationType].
 - Stage 2 on-delays edited in a project file at `nitrousS2FuelOnDelay` or `nitrousS2IgnitionOnDelay`: the menu uses the
   Stage 1 variables [menu: Nitrous/Stage 2/Parameters].
-- `Short term trim` = `Use lambda target` with a lean-leaning normal target: trim pulls the dose toward that target
+- `Short term trim` = `Use lambda target` with a leaner normal target: trim pulls the dose toward that target
   during nitrous [enum: nitrousShortTermTrimCorrModer]. `Use fixed lambda target` with the default 0.75 λ on an engine
   tuned for another target.
 - Log shows `Nitrous stage 1 state` 5 (`Finished`) early while the pedal is held: max active time or max MAP ended it;

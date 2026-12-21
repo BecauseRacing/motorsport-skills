@@ -28,15 +28,15 @@ flat shift and rev matching in [gearbox.md](gearbox.md), DSG blip in [gearbox-ds
 - One throttle motor on **H-Bridge 1** (`DBW Mode` = `Use H-BRIDGE 1`). Black hardware has two bridges. Grey
   connector pins: bridge 1 winding A pin 2, winding B pin 10; bridge 2 pins 3 and 11 [pdf: pinout-black p1]. The
   definition names them `HBRIDGE1 A (6A, G2)`, `HBRIDGE1 B (6A, G10)`, `HBRIDGE2 A (6A, G3)`,
-  `HBRIDGE2 B (6A, G11)` [enum: auxOutputs]. Current: 6.5 A per H-bridge output [pdf: pinout-black p1], full bridge up to
-  7 A [pdf: manual-black p4], `6A` in the option texts [enum: auxOutputs], 8 A for an EWG motor on bridge 2 [help: Boost#Boost]:
-  four figures. Spec: DBW support 1, auto-calibration [pdf: manual-black p4].
+  `HBRIDGE2 B (6A, G11)` [enum: auxOutputs]. The sources give four current figures: 6.5 A per H-bridge output [pdf: pinout-black p1], full bridge up to
+  7 A [pdf: manual-black p4], `6A` in the option texts [enum: auxOutputs], 8 A for an EWG motor on bridge 2 [help: Boost#Boost].
+  Spec: DBW support 1, auto-calibration [pdf: manual-black p4].
 - Bridge 2 doubles as the electronic wastegate output: `EWG output` `Use H-Bridge 2` is value 0, the default
   [enum: ewgOutput; def: ewgOutput]. See [boost.md](boost.md), [boost-ewg.md](boost-ewg.md).
 - `DBW Mode` options (exact texts) [enum: dbwMode]: `Disable` 0, `Use H-BRIDGE 1` 1, `Use DUAL H-BRIDGE CAN` 2,
   `Use ITB BMW module` 3. Stored in `dbwMode` [def: dbwMode] [menu: DBW/Parameters].
   - Mode 2: motor driven by the ECUMASTER Dual H-Bridge module over CAN, ECU transmits on ID 0x774 [help: DBW].
-    The help calls it the recommended way for the BMW S54 ITB because of its current draw; module needs firmware 12.1
+    The help calls it the recommended way for the BMW S54 ITB because of its current draw; the module needs firmware 12.1
     or later [help: DBW]. Module details: [shared-can-modules.md](shared-can-modules.md).
   - Mode 3: external MOSFET module on any AUX, injector or H-bridge half chosen in `BMW ITB output`
     (`dbwBMWITBOutput`, list `auxOutputs`: 6 Aux, 6 Injector, 4 H-bridge halves). Closing then relies only on the
@@ -65,6 +65,7 @@ Menu [menu: Sensors and inputs/TPS, PPS] (path `Sensors and inputs/TPS, PPS/TPS`
 | `Error tolerance` | `tpsCheckMaxError`, `ppsCheckMaxError` | /51 V, 1..255, default 25 (0.49 V) |
 | `PPS check voltage vs pedal pos.` | `ppsPlausibilityTable` | X `ppPlausibilityBins` 8 points, 0..100 % (default 0, 14.3, 28.6 ... 100); values /51 V, default 0.20 0.86 1.51 2.18 2.82 3.49 4.14 4.80 V |
 | `TPS check voltage vs throtlte pos.` | `tpsPlausibilityTable` | same layout, X `tpsPlausibilityBins` |
+
 [def: tpsInputMain, ppsInputMain, ppsFunction, tpsMin, tpsMax, ppsMin, ppsMax, tpsMainFailSafeMin, tpsMainFailSafeMax,
 ppsMainFailSafeMin, tpsCheckFailSafeMin, ppsCheckFailSafeMin, tpsInputCheck, ppsInputCheck, tpsCheckMaxError,
 ppsPlausibilityTable, tpsPlausibilityTable, tpsPlausibilityBins, ppPlausibilityBins; menu: Sensors and inputs/TPS, PPS;
@@ -74,8 +75,8 @@ enum: tpsInputs, ppsInputs, ppsFunction]
   voltage differs by more than `Error tolerance` the ECU flags `Check error` and cuts the throttle motor [help:
   Sensorsandinputs#TPSPPS]. Any table shape (rising, falling, sum-5V, half) can be entered; V3 replaced the V2
   fixed check types with this table [pdf: migration p7].
-- Procedure from the help: calibrate TPS by the tool, set `Voltage for 0%`/`100%` of the pedal by reading the
-  channel at rest and at full press, set `Main valid voltage min` about half of the 0 % voltage and `max` about
+- Procedure from the help: calibrate TPS with the tool, set `Voltage for 0%`/`100%` of the pedal by reading the
+  channel at rest and at full press, set `Main valid voltage min` to about half of the 0 % voltage and `max` to about
   half of (100 % voltage + 5 V). For the check track: read the check voltage at 0 % and 100 % of main, type both into the table,
   interpolate; start with `Error tolerance` 5 V, read `TPS check error` in the log and tighten to a few tenths
   of a volt [help: DBW].
@@ -83,7 +84,7 @@ enum: tpsInputs, ppsInputs, ppsFunction]
 - Statuses (`TPS main status` etc.) [enum: tpsStatus]: `Unassigned` 0, `OK` 1, `Short to ground` 2,
   `Short to 5V` 3, `Check error` 4. Short to ground means below `valid voltage min` or missing +5 V; short to 5V
   means above `max` or missing sensor ground [help: Sensorsandinputs#TPSPPS/TPS; logdef: tpsStatusMain].
-- With a mechanical throttle PPS equals TPS, only TPS is configured, `PPS function` stays `TPS (mechanical throttle)`
+- With a mechanical throttle, PPS equals TPS: configure only TPS and leave `PPS function` at `TPS (mechanical throttle)`
   [help: Sensorsandinputs#TPSPPS/PPS].
 - `Use DBW target for tps rate calc.` (`dtpsUseDBWTarget`) computes `TPS Rate` from the target rather than the
   measured position: faster response, wrong if the plate does not reach the target [def: dtpsUseDBWTarget;
@@ -93,23 +94,23 @@ enum: tpsInputs, ppsInputs, ppsFunction]
 
 ## DBW calibration tool (autotune)
 
-Opens from `Tools` and the tree [menu: DBW/DBW autotune; pdf: guide3 p43]. Redesigned in V3, under 40 s [pdf: migration p7].
+Opens from `Tools` and the tree [menu: DBW/DBW autotune; pdf: guide3 p43]. Redesigned in V3; a run takes under 40 s [pdf: migration p7].
 
-Before: engine off; set `Check signal input` of TPS and PPS to `None` (a check error aborts the tool); set `DBW Mode`;
-leave frequency 4000 Hz if unknown; test the motor with `DBW/Overrides` `Override DC` and watch `TPS` [pdf: guide3 p43;
+Before a run: engine off; set `Check signal input` of TPS and PPS to `None` (a check error aborts the tool); set `DBW Mode`;
+leave the frequency at 4000 Hz if unknown; test the motor with `DBW/Overrides` `Override DC` and watch `TPS` [pdf: guide3 p43;
 help: DBW#DBWautotune]. Throttle type drop-down: `Standard throttle` (H-bridge) or `BMW S54 ITB` [pdf: guide3 p44].
 
 Tool states (log channel `DBW cal. tool state`, list `calibrationToolState`): `Disable` 0, `TPS sensor dir` 1,
 `TPS return to limp` 2, `Find 10%` 3, `Pre find 90%` 4, `Find 90%` 5, `Find 85%` 6, `Return to limp` 7, `Find -30%` 8,
 `Find -80%` 9, `Find -75%` 10, `Write data to ECU` 11, `PID tuning` 12 [enum: calibrationToolState; logdef: dbwCalibrationToolState].
-Reading: sensor direction, spring-return (limp) position, opening-side points, closing-side points below limp,
+Sequence: sensor direction, spring-return (limp) position, opening-side points, closing-side points below limp,
 write, then relay-style PID tuning using the `PID tuning` override and the debug channels `PID Tu` (ms*2) and
 `PID Ampl` (%) [def: dbwPIDTuning; logdef: dbwPIDTu, dbwPIDAmp]. The step meanings are inferred from the names.
 
 Written by the tool [pdf: guide3 p44-45]: `DBW/Parameters`: `Enable`, `Disable when no RPM`, `TPS limp postion voltage`,
 `Integrator reset threshold`, `Throttle plate speed limit`, `Invert motor direction`; `Voltage for 0%` and `Voltage for
 100%` in TPS, PPS; both PID blocks (P, I, D, `Friction factor`); tables `Spring DC reference` and `Friction
-characteristic`. The help list (`DBW wizard` item) is the same [help: DBW#DBWautotune]. Guide and help
+characteristic`. The help list (`DBW wizard` item) is the same [help: DBW#DBWautotune]. The guide and help
 say "Enable" for the first item; 3_061 has no such parameter, only `DBW Mode` [def: dbwMode].
 The pedal cannot be moved by the tool, so the pedal voltages are hand entries [assumed].
 
@@ -120,8 +121,8 @@ and two names that 3_061 no longer has (`dbwEnable`, `dbwFilter`) [client: XML/d
 Errors and causes (all in help) [help: DBW#DBWautotune]: engine running; plate does not move (motor wiring, wrong input);
 PPS check/main error; TPS check shorted to ground or +5 V (below `Check valid voltage min`, above `max`); main and check
 disagree (tolerance table); TPS main `UNASSIGNED`/shorted; no move from limp; no move 10 % to 90 %.
-After the run: if the throttle is slow raise `Proportional gain`; if it reaches target quickly raise `Derivative gain`;
-too high gives overshoot or oscillation. Help example: kP 2 reached target in 400 ms, kP 3 280 ms, kP 4 110 ms, kP 5 90 ms
+After the run: if the throttle is slow raise `Proportional gain`; if it reaches target quickly raise `Derivative gain`.
+Too high a gain gives overshoot or oscillation. Help example: kP 2 reached target in 400 ms, kP 3 280 ms, kP 4 110 ms, kP 5 90 ms
 with overshoot, then kP 4.5 with kD 0.08 removed it [help: DBW#PIDabovelimpposition].
 Base map sample: kP 4.17 both blocks, kI 76.5, kD 0.057, friction 13 % above and 22.5 % below [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
@@ -149,12 +150,13 @@ Base map sample: kP 4.17 both blocks, kI 76.5, kD 0.057, friction 13 % above and
 | `DBW characteristic Y axis` | `dbwUseMAPAsYAxis` | `RPM` 0, `MAP` 1, `Pre throttle boost` 2 | Y axis of the two characteristic tables |
 | `Enable CAN control`, `CAN ID(hex)`, `CAN timeout` | `enableDBWCANControl`, `dbwCANControlID`, `dbwCANTimeout` | bool 0; 50-2047, 0x667; ms 20-250, 20 | see CAN control |
 | `Disable otuput func.` | `dbwDisableOutputFn` | list `timerTrigger` | when this function is true the throttle output is disabled |
+
 [def: dbwMode, dbwBMWITBOutput, dbwFreqency, dbwInvertMotor, dbwLimpPosVoltage, dbwIntegratorResetThreshold, dbwDeadband,
 dbwMinDC, dbwMaxDC, dbwMaxCurrent, dbwDisableIfNoRPM, dbwThrottleSpeedLimit, dbwCharacteristicSwitchType, dbwSwtichInput,
 dbwBlendCharactSrc, dbwUseMAPAsYAxis, enableDBWCANControl, dbwCANControlID, dbwCANTimeout, dbwDisableOutputFn;
 enum: throttleSpeedLimit, dbwBlendCharactSrc, dbwCharacteristicSwitchType, DBWYAxisChannel; help: DBW#Parameters]
 
-- `throttleSpeedLimit` texts: `No limit` 0, then `50 %/s` (1) to `1000 %/s` (20) in 50 steps, then `1100 %/s` 22, `1200 %/s` 24,
+- `throttleSpeedLimit` texts: `No limit` 0, then `50 %/s` (1) to `1000 %/s` (20) in steps of 50 %/s, then `1100 %/s` 22, `1200 %/s` 24,
   `1300 %/s` 26 [enum: throttleSpeedLimit]. V2 changelog advises 800-900 %/s [pdf: changelog2 p3].
 - For `Pre throttle boost` and the MAP axis the Y bins are not shown in the definition (only `dbwRPMBins` is referenced;
   `dbwMAPBins` 20-200 kPa exists) [def: dbwMAPBins, dbwCharacteristic1].
@@ -176,6 +178,7 @@ limp (rest) position [help: DBW#PIDabovelimpposition; pdf: migration p7].
 | `PID below limp position` (same four) | `dbwUnderLimpkP/kI/kD/FrictionFactor` | kP default 1280 (5.0), rest as above | limp to closed |
 | `Friction characteristic` | `frictionCharacteristic` | 3 points, DC 0-250 %, default 0, 100, 250; X `frictionCharacteristicBin` 0, 0.5, 5.0 % | added to DC while the plate is still; X labelled `Target` |
 | `Spring DC reference` | `springDCRef` | 5 points, /2 %, X `springDCBin` -100, -1, 0, 1, 100 %, default 0 | DC that cancels the spring |
+
 [def: dbwOverLimpkP, dbwOverLimpkI, dbwOverLimpkD, dbwOverLimpFrictionFactor, dbwUnderLimpkP, dbwUnderLimpkI, dbwUnderLimpkD,
 dbwUnderLimpFrictionFactor, frictionCharacteristic, frictionCharacteristicBin, springDCRef, springDCBin; menu: DBW/PID above limp position, DBW/PID below limp position]
 
@@ -190,7 +193,7 @@ dbwUnderLimpFrictionFactor, frictionCharacteristic, frictionCharacteristicBin, s
 ## Overrides
 
 [menu: DBW/Overrides] [def: dbwOverrideDC, dbwOverridedDC, dbwOverrideTarget, dbwOverridedTarget, dbwMovementTest, dbwPIDTuning]
-- `Override DC` + `DC value` (/2, -100..100 %): fixed motor duty; positive opens. Also the connection test.
+- `Override DC` + `DC value` (/2, -100..100 %): fixed motor duty; positive opens. Also serves as the connection test.
 - `Override target` + `Target` (/10 %, 0-100): fixed target. `Movement test`: sweeps 0 to 100 % and back. `PID tuning`: used by the tool.
 - The channel `DBW Override` shows `NONE` 0, `DC` 1, `TARGET` 2 [enum: dbwOverride]. Priority: override is highest [help: DBW].
 - Idle `Airflow/Override` `Override airflow %` (`idleOverrideAirDC`) takes the throttle unconditionally with DBW [help: Idle#Airflow/Override].
@@ -206,6 +209,7 @@ dbwUnderLimpFrictionFactor, frictionCharacteristic, frictionCharacteristicBin, s
 | `Opening speed scale` / `Closing speed scale` | `dbwSpeedOpeningScale/ClosingScale` | X `dbwRPMBins` 8; sbyte -75..50 % | 0 |
 | `CLT Limit table` | `dbwCLTLimitTable` | X `dbwCLTLimitBins` 0, 40, 100, 110, 120 degC; value 0-100 % | 100 |
 | `Boost target Limit` | `dbwBoostTargetLimit` | X `dbwBoostTargetLimitBin` 20-120 kPa (6 points, plain `kPa`); value 0-100 % | 100 |
+
 [def: dbwCharacteristic1, dbwCharacteristic2, dbwPPSBins, dbwRPMBins, dbwMAPBins, dbwRotaryBlend, tcAdjustBins,
 dbwSpeedOpeningScale, dbwSpeedClosingScale, dbwCLTLimitTable, dbwCLTLimitBins, dbwBoostTargetLimit, dbwBoostTargetLimitBin; help: DBW]
 
@@ -216,7 +220,7 @@ dbwSpeedOpeningScale, dbwSpeedClosingScale, dbwCLTLimitTable, dbwCLTLimitBins, d
   disagree. Settle by logging `DBW target blend percent` and `DBW target` with different table contents [help: DBW#DBWblend; def: dbwRotaryBlend].
   `DBW characteristic 2` shows 1 when the blend exceeds 50 % [help: DBW].
 - Speed scale: only changes the limit from `Throttle plate speed limit`, only when the target comes from the characteristic
-  table, and only if the limit is not `No limit`. Exact sign convention is not documented; test by timing a pedal step [help: DBW#Openingspeedscale].
+  table, and only if the limit is not `No limit`. The sign convention is not documented; test it by timing a pedal step [help: DBW#Openingspeedscale].
 - `CLT Limit table` caps opening when cold (power limit); `Boost target Limit` caps opening when boost target is
   high, against boost creep [help: DBW#CLTLimittable, DBW#BoosttargetLimit].
 - Gear-based maximum opening and scaling do not exist in V3 (no `dbwGear*` symbol in 3_061); in V2 and Classic they do.
@@ -241,6 +245,7 @@ its menu has no DBW setting [menu: Traction control]. See [traction.md](traction
 | Pit limiter / Rolling start | `Override DBW` `pitLimiterOverrideDBW`, `ralOverrideDBW`; tables `DBW limit` `pitLimiterDBWLimit`, `DBW target` `ralDBWTarget` |
 | Flat shift | `Override throttle` `flatShiftOverrideThrottle`, `Throttle position` `FlatShiftThrottlePos` |
 | Rev matching and DSG blip | needs DBW; `Throttle blip ref level` `revMatchThrottleBlipRefLvl`; `DSG Gearbox/Parameters` `Down shift rev match min dbw pos` `dsgRevMatchMinDBWPos` (default 4 %) |
+
 [def: idleDBWTargetMin, idleDBWTargetMax, idleDBWBlendPointTbl, cyclingIdleAirflowApplyToDBW, overrunDBWOverride, overrunDBW,
 lcDBWTargetTable, lcPrestageDBWTarget, lcThrottleSpeedLimit, alsDBWTarget, pitLimiterDBWLimit, ralDBWTarget, flatShiftOverrideThrottle,
 FlatShiftThrottlePos, revMatchThrottleBlipRefLvl, dsgRevMatchMinDBWPos; help: Idle, Sport, Overrun, DSGGearbox]
@@ -255,23 +260,23 @@ FlatShiftThrottlePos, revMatchThrottleBlipRefLvl, dsgRevMatchMinDBWPos; help: Id
 - The ECU flags `DBW` as a check-engine code (CEL) [pdf: guide3 p18]; reporting to the lamp is `Engine protection/Check engine light`
   `Report failure of DBW` (`failReportDBW`, default off) [def: failReportDBW].
 - `DBW HW state` (`dbwHWState`): `No error` 0, `Error no signal` 1, `Error wrong freq` 2, `DBW mode` 3; `DBW control line active`
-  (`dbwPortOutState`) is yes/no; meaning of both is not documented, probably the driver link state [enum: dbwHWState; logdef: dbwHWState, dbwPortOutState].
+  (`dbwPortOutState`) is yes/no; the meaning of both is not documented, probably the driver link state [enum: dbwHWState; logdef: dbwHWState, dbwPortOutState].
 - `dbwLimpPosVoltage` is the boundary between the two PID sets, so a wrong value moves the split [assumed from the block names].
 
 ## CAN control
 
-Enable `Enable CAN control`: external throttle target, default ID 0x667 (1639) [def: dbwCANControlID]. Frame at 100 Hz, DLC 8:
-bytes 0-1 target 0-1000 (0.1 %) big endian, byte 2 gear (when gear input is CAN), rest 0; ECU takes control back
+`Enable CAN control` lets an external device set the throttle target; default ID 0x667 (1639) [def: dbwCANControlID]. Frame at 100 Hz, DLC 8:
+bytes 0-1 target 0-1000 (0.1 %) big endian, byte 2 gear (when gear input is CAN), rest 0. The ECU takes control back
 if no frame within `CAN timeout` (20 ms min) [help: DBW; def: dbwCANTimeout].
-`DBW Target source` = `CAN control` then.
+While CAN control is active, `DBW Target source` = `CAN control`.
 
 Moved to [dbw-cruise.md](dbw-cruise.md): Cruise control.
 
 ## Stuck throttle
 
 `Engine protection/Stuck throttle`: `Enable` `stEnable` (0), `Minimum RPM` `stMinRPM` (rpm 500-20000, 1000), `TPS level` `stTPSLevel`
-(% 5-100, 30), `Brake timeout` `stBrakeTimeout` (ms 400-3000, 600). Brake pressed with throttle above level and rpm above minimum for the
-timeout: fuel is cut. The brake switch is `Sensors and inputs/Switches/Clutch, brake/Brake pedal switch input` (`brakePedalInput`) [help:
+(% 5-100, 30), `Brake timeout` `stBrakeTimeout` (ms 400-3000, 600). If the brake is pressed with throttle above `TPS level` and rpm above `Minimum RPM` for longer than
+`Brake timeout`, fuel is cut. The brake switch is `Sensors and inputs/Switches/Clutch, brake/Brake pedal switch input` (`brakePedalInput`) [help:
 Engineprotection#Stuckthrottle; def: stEnable, stMinRPM, stTPSLevel, stBrakeTimeout, brakePedalInput]. Which channel `TPS level` tests (pedal or plate)
 is not documented in V3 (V2 had a `Throttle position` choice). Disabled by default in the sample map [maps: AUDIA3_R32_BUB_FW_3_057_V1]. Details:
 [protection.md](protection.md).
@@ -293,6 +298,7 @@ Group `DBW` plus `Cruise control` [help: DBW#logGroup_DBW]:
 | `TPS voltage`, `TPS check error`, `PPS Voltage`, `PPS check error` | `tpsVoltage` ... | V /51 |
 | `DBW cal. tool state`, `DBW control line active`, `DBW HW state` | `dbwCalibrationToolState`, `dbwPortOutState`, `dbwHWState` | lists |
 | `PID Tu`, `PID Ampl` | `dbwPIDTu`, `dbwPIDAmp` | debug group |
+
 [logdef: dbwTarget, dbwOutputDC, dbwDeltaError, etcFrictionCorr, dbwBlendPercent, dbwChar2, tpsStatusMain, tpsVoltage, tpsCheckError, dbwCalibrationToolState]
 
 CAN stream: `DBW Position` and `DBW Target` at base ID + 5 (default 0x605) bytes 0 and 1, 8 bit, factor 0.5 %; error `ERR_DBW` [pdf: manual-black p11, p12]. Full list in [log-channels.md](log-channels.md).
@@ -338,7 +344,7 @@ V3 ships none [client: XML/dbw/autotune.definition]; V2 and Classic ship 86 and 
 
 ## Flaws to look for
 
-- `DBW Mode` = `Disable` (0) while a PPS or DBW tables are set up: pedal does nothing [def: dbwMode].
+- `DBW Mode` = `Disable` (0) while PPS or DBW tables are set up: pedal does nothing [def: dbwMode].
 - `PPS function` = `TPS (mechanical throttle)` with `DBW Mode` on, or the reverse [def: ppsFunction, dbwMode].
 - `Check signal input` set but plausibility tables still default (0.20 to 4.80 V rising) or `Error tolerance` left at 5 V: check never trips or always trips;
   read `TPS check error` [def: tpsPlausibilityTable, tpsCheckMaxError].

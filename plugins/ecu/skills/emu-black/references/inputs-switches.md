@@ -43,8 +43,8 @@ Functions (Fn 1 to 12): [functions.md](functions.md). Traction control use of ax
   (`triggerEdge`, VSS): 0 `Falling`, 1 `Rising`, 2 `Both`. [enum: primTrigSensorType, secTrigSensorType, pupdList,
   ignInputFilter, primTrigAdaptive, triggerEdge]
 - Vendor advice: VR needs a shielded cable grounded at one end, a 1K pulldown (4K7 when there is no signal while cranking)
-  and a filter only if noise causes errors (the lower, the less delay). Hall or optical: a 1K pullup and no filter; sensors
-  need 5 V or 12 V supply. For unexpected missing-tooth errors at low rpm with a VR sensor, about 10K in series with the signal
+  and a filter only if noise causes errors (the lower, the less delay). Hall or optical: a 1K pullup and no filter; these sensors
+  need a 5 V or 12 V supply. For unexpected missing-tooth errors at low rpm with a VR sensor, about 10K in series with the signal
   may help. The VR input adapts its threshold (from 50 mV); `Adaptive threshold` changes its strength for uneven signals. The
   help also mentions a 2K pullup, which the list does not offer. [help: Sensorsandinputs#Digitalinputs/Primarytrigger;
   Sensorsandinputs#Digitalinputs/CAM1]
@@ -66,7 +66,7 @@ Functions (Fn 1 to 12): [functions.md](functions.md). Traction control use of ax
 - Group `VSS and Gearbox`: paramblocks `Gearbox`, `Vehicle speed`, `Wheels setup`, `Driven axle`, `Non-driven axle`, `Paddle
   shifters`; groups `Gear position sensor`, `Gear lever`; log group `Vss and gears`. [menu: Sensors and inputs/VSS and Gearbox]
 - Speeds in logs and CAN: `Vehicle Speed` (`vssSpeed`), `Driven axle speed`, `Undriven axle speed`, `Wheel speed FL`/`FR`/`RL`/`RR` all
-  word /16 km/h (1/16 km/h per bit); `GPS speed` (`gpsSpeed`) byte of 2 km/h; `Driven axle input frequency`,
+  word /16 km/h (1/16 km/h per bit); `GPS speed` (`gpsSpeed`) byte, 2 km/h per bit; `Driven axle input frequency`,
   `Non-driven axle input frequency` (/16 Hz). On user-defined CAN the same formats apply (160 = 16 km/h; GPS 100 = 200 km/h).
   [logdef: vssSpeed, drivenSpeed, gpsSpeed, vssDrivenAxleInputFreq; help: Sensorsandinputs#VSSandGearbox; pdf: guide3 p40]
 - `Vehicle speed` (`vssSource`, default 0): 0 `None`, 1 `Driven axle`, 2 `Non driven axle`, 3 `Average wheel speed`, 4 `Ecumaster
@@ -100,7 +100,7 @@ Functions (Fn 1 to 12): [functions.md](functions.md). Traction control use of ax
   Gearbox/Gearbox; enum: gearDetectionType; def: numGears, gearRatio1, gearRatioTolerance, gearDelay]
 - Ratio formula: gear ratio = 16 x vehicle speed (km/h) / RPM. Read it from the log channel `Gear speed to RPM ratio` (`gearRatio`,
   /4096) in each gear on the road, and enter those numbers. Calculation fails with the clutch pressed: assign the clutch pedal
-  switch so the strategy knows. Log `Gear` (-1 reverse). [help: Sensorsandinputs#VSSandGearbox/Gearbox; logdef: gearRatio, gear]
+  switch so the strategy knows when it is pressed. Log `Gear` (-1 reverse). [help: Sensorsandinputs#VSSandGearbox/Gearbox; logdef: gearRatio, gear]
 - Gear position sensor (`Gear position sensor`): `Gear sensor input` (`gearSensorInput`: `None` 0, `CAN` 1, six analog pins, `Analog
   input CAN 1` to `12`), `Sensor valid voltage min`/`max` (`gearboxSensorFailSafeMin`/`Max`, raw 10 and 245 = 0.20 and 4.80 V),
   `Gear detection time` (`gearboxSensorDetectionTime`, ms, 0..200, default 0: needed when the voltage passes 5 V between gears;
@@ -157,7 +157,7 @@ directly). [menu: Sensors and inputs/Switches; pdf: migration p12, p13]
   Switch input 1`/`2`/`3`. Three ground switches on one analog input through a resistor ladder (1 % resistors, sensor ground): per
   the help picture each switch is in series with 10K (SW1), 4K7 (SW2), 2K2 (SW3), all joined at the input with a 2K2 pullup to +5
   V; one switch alone then gives about 4.10, 3.41, 2.50 V (derived; combinations and thresholds are not documented). Functions
-  see `MUX switch 1` to `3` (codes 40 to 42). Log `Mux switch voltage raw`, `MUX switch 1` to `3`. [menu: Sensors and
+  see them as `MUX switch 1` to `3` (codes 40 to 42). Log `Mux switch voltage raw`, `MUX switch 1` to `3`. [menu: Sensors and
   inputs/Switches/MUX Switch; help: Sensorsandinputs#Switches/MUXSwitch; logdef: switchesRawVoltage, muxSwitch1]
 - `Latching switch` (one on the device inputs): `Latching switch 1 input` (`latchingSwitchInput`, list `switches`), `Latching switch 1
   default state` (`latchingSwitchDefaultState`: 0 `LSW_A`, 1 `LSW_B`, 2 `LSW_C`, 3 `LSW_D`), `Latching switch 1 number of states`
@@ -191,7 +191,7 @@ directly). [menu: Sensors and inputs/Switches; pdf: migration p12, p13]
 
 ## 5. A switch to ground on an analog input
 
-Example: a clutch pedal switch to ground. Pieces of section 4 and [pinouts.md](pinouts.md) in order:
+Example: a clutch pedal switch to ground. The steps, drawn from section 4 and [pinouts.md](pinouts.md):
 
 1. Wire the switch between an analog input and sensor ground. Pins: Analog input 1 B31, 2 B4, 3 B17, 4 B30, 5 B35, 6 B37
    [pdf: pinout-black p1; enum: switchesInputs].
@@ -258,7 +258,7 @@ Example: a clutch pedal switch to ground. Pieces of section 4 and [pinouts.md](p
   and can be a switch only when no CAM 1 signal is needed; the Flex Fuel input (B9) is the ethanol sensor, fuel temperature, an axle source or a
   switch. These uses exclude each other electrically: only one device on the pin. [help: Sensorsandinputs#Digitalinputs;
   Sensorsandinputs#VSSandGearbox/Drivenaxle; Sensorsandinputs#Othersensors/Turboshaftspeed; enum: switchesInputs, axleSpeedSource]
-- Analog pins carry one sensor or switch; a switch or sensor on the same pin as another needs both to agree on the pull setting (one
+- An analog pin carries one sensor or switch. If two uses share a pin, they must agree on the pull setting (one
   setting per pin: `anNPullup`).
 
 ## 8. V2 and Classic differences
@@ -306,8 +306,7 @@ Example: a clutch pedal switch to ground. Pieces of section 4 and [pinouts.md](p
   Sensorsandinputs#Switches/Userswitches]
 - Flex Fuel input used as a switch without `Invert switch N` (the open circuit reads 1). [help: Sensorsandinputs#Switches/Userswitches]
 - Same pin chosen by two functions (red in the Inputs assignment window): for example `Analog input 3` as oil pressure input
-  and as `User switch 2 input`.
-  [pdf: guide3 p68]
+  and as `User switch 2 input`. [pdf: guide3 p68]
 - `Gear-in lower voltage` equal to `Gear-in upper voltage` (the shipped default): `Gear unknown` stays 1 on real sensor noise. [def:
   gearSensorCalLower]
 - `Gear detection type` 0 with `Gear sensor input` `None`, or type 1 or 2 with the ratios still at the default 4096 (ratios are
@@ -316,6 +315,6 @@ Example: a clutch pedal switch to ground. Pieces of section 4 and [pinouts.md](p
   left at 128 with a wheel-based source: check against GPS speed. [enum: vssSource]
 - `Bias` 100 % with a limited-slip differential or 0 % without: traction control sees the wrong driven speed. [help:
   Sensorsandinputs#VSSandGearbox/Drivenaxle]
-- A V2 project with raw gear ratios (128 = 1.0) loaded into V3 numbers: ratios 32 times too small. [def2: gearRatio1; def: gearRatio1]
+- V2 raw gear ratios (128 = 1.0) carried unchanged into a V3 project: ratios 32 times too small. [def2: gearRatio1; def: gearRatio1]
 - `Rotary switch cal. N` positions not in rising voltage order, or two positions closer than the sensor noise: position jumps in `Rotary
   switch N`. [def: rotarySwitchCal1]

@@ -104,7 +104,7 @@ what TC depends on.
 
 ## Speed based strategy
 
-Method switches with vehicle speed [help: Tractioncontrol#Speedbased]:
+The method switches with vehicle speed [help: Tractioncontrol#Speedbased]:
 
 | Mode | Used | Slip formula in the help | Target table |
 | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ control/Speed based/Perc. mode; def: tcMaxDiffSlip, tcMaxPercSlip, tckPDiff, tck
 | Table (Diff / Perc) | Variable | Size | X, Y | Raw -> shown | Default |
 | --- | --- | --- | --- | --- | --- |
 | `Diff slip target` | `tcMaxDiffSlip` | 7x7 | X `Throttle position` %, Y `Nondriven speed` km/h | /10 km/h, 0..25.5 | 40 (4.0 km/h) |
-| `Perc. slip target` | `tcMaxPercSlip` | 7 wide x 10 high | X TPS %, Y nondriven speed km/h | /10 %, 0..25.0 | 50 (5.0 %) |
+| `Perc. slip target` | `tcMaxPercSlip` | 7 wide x 10 high | X TPS %, Y non-driven speed km/h | /10 %, 0..25.0 | 50 (5.0 %) |
 | `User slip correction` | `tcUserSlipDiff`, `tcUserSlipPerc` | 10 | X rotary position 0..9 | % change, offset -100 | 0 |
 | `Gear correction` | `tcDiffSlipGearMulitplier`, `tcPercSlipGearMulitplier` | 8 | X gear 1..8 | % change, offset -100 | 0 |
 | `kP` | `tckPDiff`, `tckPPerc` | 8 | X rpm | /10; unit `%/(km/h)` (Diff), `%/%` (Perc) | 20 (2.0) |
@@ -179,7 +179,7 @@ based/PID parameters]:
 
 ## RPM based strategy
 
-Slip is the rise of engine rpm [help: Tractioncontrol#RPMbased]. Needs gear information and a rotary switch.
+Slip is the rise of engine rpm [help: Tractioncontrol#RPMbased]. It needs gear information and a rotary switch.
 
 | Display name | Variable | Meaning |
 | --- | --- | --- |
@@ -225,7 +225,7 @@ Tractioncontrol#Cut; menu: Traction control/Ignition retard, Traction control/Cu
   AUDIA3_R32_BUB_FW_3_057_V1]. With both zero and TC enabled, the strategy reports activity but nothing is reduced.
 - `Cut type` (`tcCutType`) decides whether the `Cut` percentage means spark cut or fuel cut [help:
   Tractioncontrol#General; enum: alsCutType]. Whether retard and cut act together, which has priority, and
-  how a partial percentage is spread over cylinders is not documented.
+  how a partial percentage is spread over cylinders are not documented.
 - No DBW closing, boost reduction or other torque means exist in the TC menu: only retard and cut [menu: Traction
   control]. A boost or DBW reduction would have to come from other strategies, see [boost.md](boost.md) and
   [dbw.md](dbw.md); no link from TC to them is documented.
@@ -331,7 +331,7 @@ Classic (1.227) [menu1: Traction control]:
 - `Activation switch` left at `None` (0, the default) with `Enable TC` on: the help does not say what `None` does; a
   rotary-only setup needs `Always active` (255) [enum: switches; help: Tractioncontrol#General]. Check
   `TC status` in a log.
-- `Rotary switch disable pos` points at a position the car actually uses for racing; or left at 11 while expecting an
+- `Rotary switch disable pos` points at a position the car uses for racing; or left at 11 while expecting an
   off position [def: tcDisableAdjPotPos].
 - Slip targets left flat at the defaults (4.0 km/h, 5.0 %; the shipped base map keeps them) or set without first
   settling the Perc formula (Speed based section): log `TC slip` against `TC slip target` [def: tcMaxPercSlip,

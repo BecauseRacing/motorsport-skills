@@ -45,9 +45,9 @@ States and sequence [help: Overrun#Overrun]:
 
 - Entry: PPS below Active when PPS below and RPM above Active when RPM above. On a cable throttle PPS equals TPS
   [help: Overrun#Parameters]. The block has no entry delay parameter [menu: Overrun/Parameters].
-- Enter ignition ramp: timing moves to the Ignition angle table at Ignition enter rate; fuel still from VE, no fuel
+- Enter ignition ramp: timing moves to the Ignition angle table at Ignition enter rate; fuel still comes from VE with no fuel
   correction; DBW from the override table if Override DBW is on.
-- Active: timing from Ignition angle; fuel times (1 + Fuel corr.): -100 % is a full cut, 0 % no change, 100 % double;
+- Active: timing from Ignition angle; fuel multiplied by (1 + Fuel corr.): -100 % is a full cut, 0 % no change, 100 % double;
   spark cut from Spark cut (percentage of ignition events) [help: Overrun#Fuelcorr_1, Overrun#Sparkcut1].
 - Exit (PPS above Inactive when PPS above, or RPM below Inactive when RPM below): Exit ignition ramp, timing returns at
   Ignition exit rate, fuel correction replaced by Exit fuel enrichment that decays by Exit fuel enrich. decay rate per

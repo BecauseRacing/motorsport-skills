@@ -68,7 +68,7 @@ dynoPressure; menu: Other/Dyno]. Accuracy depends on the vehicle parameters and 
 
 Menu Timers [menu: Timers]. A timer runs while its trigger function is 1 and resets when it goes to 0; corrections to fuel,
 ignition and boost target are applied only while the trigger is 1 and follow the timer value through a 10-point table
-[help: Timers#Timers]. Use: enrich and retard during a long wide-open-throttle hold [help: Timers#Timers].
+[help: Timers#Timers]. Typical use: enrich and retard during a long wide-open-throttle hold [help: Timers#Timers].
 
 | Display name | Variable | Default | List |
 | --- | --- | --- | --- |
@@ -105,7 +105,7 @@ ignCorrTimer, boostCorrTimer; enum: dragRaceTrigger, timerTrigger, timersList, f
   [logdef: timer1, timer2, dragRaceTimer, timerFuelEnrich, timerBoostCorr, timerIgnCorr, activeTimers, fuelTimerCorr,
   ignTimerCorr].
 - Timer triggers are user functions: build the trigger in [functions.md](functions.md).
-- Timers V3 project data: R32 map holds 0 in all three tables and all selectors at None [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+- Timers V3 project data: the R32 map holds 0 in all three tables and all selectors at None [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 
 ## Tables switching
 
@@ -134,7 +134,7 @@ VVT/CAM 2]
   include Switch 1 (B10), Switch 2 (B23), Switch 3 (B36), User switch 1..8, Fn 1..12 (= 20..31), MUX switch 1..3, BT switch
   1..8, CAN switch 1..20 and inverted, Latching switch 1..4 A to D [enum: switchesTblFF, switchesTbl, switches].
   Value 253 is "Flex Fuel" in `switchesTblFF` but "Rx switch" in `switches`: decode it with the list of the field.
-- Which switch state selects table 2 is not documented for switches; the log "VE table index" etc. reads "Table 1" 0 / "Table 2"
+- Which switch state selects table 2 is not documented for switches; the "VE table index" log channel and its siblings read "Table 1" 0 / "Table 2"
   1, so toggle the input and watch that channel [enum: tableIdx; help: Functions#Fn1]. "VTEC" selects by VTEC solenoid
   activity [help: VVT#VTECControl].
 - Flex Fuel blend: Blending % = FF blend table value at the current Ethanol content; final value = table 1 x Blending % +
@@ -188,7 +188,6 @@ User functions do not exist in V2 or Classic; their triggers are parametric and 
   power, Aero correction, Show AFR/MAP/IAT), Internal buzzer (two flags, no function), Start/Stop, Password protection, Tables
   switch [menu2: Other]. Classic Other holds Tables switch, Protection (password), Oil press. cut, Check engine, Engine
   protection, Stuck throttle, EGT Alarm, Dyno, Debug functions; no Delayed turn off, buzzer or Start/Stop [menu1: Other].
-
 
 ## Flaws to look for
 

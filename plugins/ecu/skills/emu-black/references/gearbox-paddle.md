@@ -10,7 +10,7 @@ Menu: Sport / Paddle shift [menu: Sport/Paddle shift]. Drives the gear solenoids
 shifts strategy for the cut or blip. Switch assignments (Paddle up/down, N switch, R switch, debouncing, hold time) are under
 Sensors and inputs / VSS and Gearbox / Paddle shifters: [inputs-switches.md](inputs-switches.md)
 [help: Sport#Paddleshift; menu: Sensors and inputs/VSS and Gearbox/Paddle shifters].
-Strategy runs at 500 Hz (2 ms); some logged channels at 25 Hz [help: Sport#Paddleshift].
+The strategy runs at 500 Hz (2 ms); some of its channels are logged at 25 Hz [help: Sport#Paddleshift].
 
 ### Parameters
 
@@ -23,6 +23,7 @@ Strategy runs at 500 Hz (2 ms); some logged channels at 25 Hz [help: Sport#Paddl
 | Up / Down shift actuator output | `psUpActuatorOutput` / `psDownActuatorOutput` | list | auxOutputs (17: None, Aux 1-6, Inj. 1-6, HBRIDGE1/2 A/B) | 0 |
 | Upshift preload Y axis | `psPreloadYAxis` | list | 0=TPS; 1=MAP | 0 |
 | Min RPM for upshift | `psMinRPMForUpshift` | RPM | 0..9000 | 1500 |
+
 [def: psEnable, gearsLayout, psOutputType, psXAPHighPower, psUpActuatorOutput, psDownActuatorOutput, psPreloadYAxis,
 psMinRPMForUpshift; enum: paddleOutputs, gearsLayout, auxOutputs, preloadAxis]
 
@@ -33,6 +34,7 @@ Selecting R, N and 1 (shifts handled without the Gear shifts strategy; solenoid 
 | Neutral selection (R or 1 to N) `psNeutral...` | 0=N switch; 1=N switch with paddle; 2=Hold N switch; 3=Hold paddle | 1..100 km/h, 10 | 0..10000 RPM, 2500 | default 1 | 50..510 ms, 500 |
 | First gear selection (N to 1) `psFirst...` | 0=Paddle up; 1=N switch with paddle up; 2=Hold paddle up | same | same | 1 | same |
 | Reverse gear selection (N to R) `psReverse...` | 0=R switch; 1=R switch with paddle down; 2=Hold R switch; 3=Hold paddle down | same | same | 1 | same |
+
 [def: psNeutralRequestMode, psNeutralMaxVehicleSpeed, psNeutralMaxRPM, psNeutralRejectClutchIfInactive,
 psNeutralPulseTime, psFirstRequestMode, psFirstMaxVehicleSpeed, psFirstMaxRPM, psFirstRejectClutchIfInactive,
 psFirstPulseTime, psReverseRequestMode, psReverseMaxVehicleSpeed, psReverseMaxRPM, psReverseRejectClutchIfInactive,
@@ -53,6 +55,7 @@ psNeutralPulseStep, psNeutralNumPulses; enum: psShiftMethod; help: Sport#Paddles
 | Down shift preload | `psDownShiftPreload` | ms | 7x1 | 2..255 | 100 |
 | Down shift timeout | `psDownShiftTimeout` | ms | 7x1 | 20..510 | 500 |
 | Down shift RPM limits | `psDownShiftLimits` | RPM | 7x1 | 500..15000 | 4000 |
+
 [def: psUpShiftPreload, psUpShiftTimeout, psDownShiftPreload, psDownShiftTimeout, psDownShiftLimits, gearBinsPS, psLoad]
 
 - Timeouts use divider -2: displayed = raw x 2, so raw 10..255 is 20..510 ms and the default raw 250 (as in the base map) is
@@ -72,7 +75,7 @@ psNeutralPulseStep, psNeutralNumPulses; enum: psShiftMethod; help: Sport#Paddles
 
 1. Upshift: paddle up pressed and Min RPM for upshift, vehicle speed and (from N or R) clutch conditions met: up solenoid on.
 2. After Up shift preload (gear, load) ms the Gear shifts strategy runs the torque reduction. If the gear changes before
-   Up shift timeout the solenoid drops at once, else at timeout.
+   Up shift timeout the solenoid drops at once, otherwise at the timeout.
 3. From N or R: the Pulse times of the neutral/first/reverse groups apply and Gear shifts is not used.
 4. Downshift: paddle down plus conditions (clutch for 1 and N) and RPM below Down shift RPM limits: down solenoid on; after
    Down shift preload the blip runs; same drop rule. From 1 or N: the group pulse times, no blip.
@@ -89,4 +92,4 @@ psNeutralPulseStep, psNeutralNumPulses; enum: psShiftMethod; help: Sport#Paddles
   "Paddle up", `paddleShiftDown` "Paddle down", `nSwitch` "N switch", `rSwitch` "R switch", `paddleHoldSwitches`
   (1=Paddle up; 2=Paddle down; 3=N switch; 4=R switch) [logdef: paddleShiftStatus, paddleShiftStates,
   paddlePerformingUpShift, paddleHoldSwitches, nSwitch, rSwitch; enum: paddleHoldSwitches].
-- The Gear shifts strategy during a paddle shift reports through `gearShiftState` above.
+- The Gear shifts strategy during a paddle shift reports through `gearShiftState` ([gearbox.md](gearbox.md)).

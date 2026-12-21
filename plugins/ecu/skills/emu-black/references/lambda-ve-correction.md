@@ -7,7 +7,7 @@ Continues [lambda.md](lambda.md); the sections below were moved here unchanged.
 ## Correcting VE from a log
 
 Documented steps (vendor Autotune):
-1. Trim is allowed to be active while logging; coolant warm; steady state; Lambda target table already built [help:
+1. The trim may stay active while logging; coolant warm; steady state; Lambda target table already built [help:
    Fueling#Autotune].
 2. Load the same project that made the log and select the same VE table, then run Autotune with RPM, TPS, MAP ranges
    and Transients delay [help: Fueling#Autotune].
@@ -26,7 +26,7 @@ Not documented, so [assumed] and to be tested on the car:
 - Cell average: use the mean over samples that pass the exclusions, weighted by dwell time; the vendor shows only the
   sample count.
 
-Exclude from the samples. The vendor's Autotune rejects RPM, MAP, TPS out of range, transient, overrun, fuel cut,
+What to exclude from the samples. The vendor's Autotune rejects RPM, MAP, TPS out of range, transient, overrun, fuel cut,
 spark cut, acc enrich and WBO [enum: autotuneRejection]; the rest of this list is [assumed]:
 - Cold or warmup periods (CLT below normal, warmup and ASE enrichment active, Lambda target corr. in use), cranking.
 - Transients: acceleration or deceleration enrichment, throttle or MAP rate of change, gear shift, within Transients

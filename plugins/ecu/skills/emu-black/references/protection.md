@@ -178,7 +178,7 @@ Menu Boost / Overboost protection [menu: Boost/Overboost protection]; the migrat
 default 200); base map: off, defaults [def: boostCutEnable, boostCutOverboostLimit, boostCutOverboostDuration,
 boostCutOverboostCutTime; maps: AUDIA3_R32_BUB_FW_3_057_V1]. When boost exceeds the boost target by the limit for
 the duration, fuel is cut for at least the cut duration [help: Boost#Overboostprotection]. The limit is a difference
-to the target, so absolute versus gauge does not matter. Log: Fuel cut source 1 = Overboost, Engine protection code
+from the target, so absolute versus gauge does not matter. Log: Fuel cut source 1 = Overboost, Engine protection code
 OVEB [enum: injCutSrc, engineProtection]. Needs boost control with a target: [boost.md](boost.md).
 
 ## 6. Lambda guard
@@ -295,8 +295,8 @@ temperature failsafes, TPS/PPS valid voltage windows and the status channels: [s
 
 ## 13. Device password
 
-No project parameter in V3: Tools / Device password locks the ECU (padlock in the status bar); needed after each ECU
-restart, kept by the client for the session; Quick save during Make permanent is off while locked. On connect: Quit,
+No project parameter in V3: Tools / Device password locks the ECU (padlock in the status bar); the password is needed after each ECU
+restart and kept by the client for the session; Quick save during Make permanent is off while locked. On connect: Quit,
 Enter password, Load package (not yet available), Restore to default (erases all data and the password)
 [pdf: guide3 p42]. A lost password cannot be recovered; only a factory reset helps [pdf: migration p6].
 
@@ -403,7 +403,7 @@ or 4000 if Custom counts: section 4), both limiters Fuel, overrun on, sections 5
   protection, or a cut at peak boost; delay 0 on a noisy MAP cuts on spikes. Log: Overpressure (section 3).
 - Oil pressure cut on with Disable when the sensor fails off and failsafe 0 bar: fault behaviour not documented, test
   it. Table at 0.5 bar at all RPM: protects only at idle pressure (section 7).
-- Lambda guard on with all actions 0: logs Active, does nothing [assumed] (section 6). Window left at Max MAP 200 kPa on an engine boosting
+- Lambda guard on with all actions 0: it logs Active but does nothing [assumed] (section 6). Window left at Max MAP 200 kPa on an engine boosting
   above it: off at peak load, status MAP not in range (section 6).
 - Overboost on without boost control: the target-relative limit means nothing (section 5).
 - Stuck throttle on with no brake pedal input: never triggers (section 9).

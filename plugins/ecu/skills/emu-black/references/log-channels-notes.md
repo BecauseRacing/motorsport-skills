@@ -6,7 +6,7 @@ Continues [log-channels.md](log-channels.md); the sections below were moved here
 
 ## 1. What the groups report (help notes, unexplained channels)
 
-Mostly from the `log_*` items of `MiscElements.xml`, two from Boost and Sensors help; paraphrased. State texts: part 2.
+Paraphrased, mostly from the `log_*` items of `MiscElements.xml`; two entries come from the Boost and Sensors help. State texts: part 2.
 
 - **ALS** [help: MiscElements#log_ALS]: fuel correction and spark/fuel cut percent are the live values from the ALS
   strategy; the angle channel is a correction or an absolute angle depending on ALS settings.
@@ -35,7 +35,7 @@ Mostly from the `log_*` items of `MiscElements.xml`, two from Boost and Sensors 
   alcohol, air bubbles) or Connection error (no signal); `ffInputState` with the input used as a switch: 0 = grounded,
   1 = open.
 - **Idle** [help: MiscElements#log_Idle]: the help says `idleControlActive` is Yes "when the idle state is Inactive",
-  which reads inverted; check against `idleState` in a real log. `idleStep` is clipped at 255; `idleForceOpenLoop` =
+  the reverse of what the name suggests; check against `idleState` in a real log. `idleStep` is clipped at 255; `idleForceOpenLoop` =
   all PIDs off and integrals reset.
 - **Knock Sensing** [help: MiscElements#log_KnockSensing]: `knockLevel` = peak knock since the last sample, 0 = none;
   the help writes it as noise minus peak voltage, while also saying knock is when the peak exceeds the noise
@@ -87,5 +87,5 @@ found for: `m32Reset`, `frameStamp` (rises by 1 per frame in the V2 samples [sam
 `debugW2`, `dbwPortOutState`, `dbwCalibrationToolState` (states only),
 `dbwHWState` (masks only), `boostPIDCorrection`, `internalMapVoltage`, `difCtrlPumpError`, `commInputBufferOverflow`,
 `alsTablesSet`, `fuelPumpDC`, `mainRelayStatus`, `unused22`, `zero`, `one`, the `lamik...` channels of the Data
-Master file, and the `Debug` group, whose help item only lists names [help: MiscElements#log_Debug]. The test that
-settles one is to log it while forcing the function (for example toggle the fuel pump to see `fuelPumpDC`).
+Master file, and the `Debug` group, whose help item only lists names [help: MiscElements#log_Debug]. To settle
+one, log it while forcing the function (for example toggle the fuel pump to see `fuelPumpDC`).

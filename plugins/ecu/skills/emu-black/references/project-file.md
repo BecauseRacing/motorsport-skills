@@ -67,8 +67,7 @@ From the V3 base map [maps: AUDIA3_R32_BUB_FW_3_057_V1]:
 - `version`: firmware/definition version, three decimals ([project-file-definition.md](project-file-definition.md) section 3).
 - Every symbol of the definition is written, in definition order, settings at default included: the
   3.057 map has 1336 variables and 428 tables, the same names and order as `version3_057.xml` [maps:
-  AUDIA3_R32_BUB_FW_3_057_V1]
-  [client: XML/Project/version3_057.xml].
+  AUDIA3_R32_BUB_FW_3_057_V1] [client: XML/Project/version3_057.xml].
 - Variable `<symbol>`: `name`, `value` (decimal integer, negative with a minus sign: `ignitionTrim4`
   `-3`), `storage`, `type` (`value`, `bool`, `paramList`, `struct`) [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - In the project, `storage` loses the bit width: a definition `ubyte:1` is written `ubyte` (`enableBaro`)
@@ -77,9 +76,8 @@ From the V3 base map [maps: AUDIA3_R32_BUB_FW_3_057_V1]:
   Read storage and option texts from the definition, not from the project.
 - Struct symbols (`iatSensorCal`, `cltSensorCal`, `genericTempSensorCal`: `eTmpSensorCal`;
   `genericPressSensorCal`: `ePressureSensorCal`) are written with `value="0"` and no fields, in every
-  V3, V2 and Classic base map [maps: AUDIA3_R32_BUB_FW_3_057_V1, Honda_Civic_K20A2, Honda S2000 F20C]. The struct
-  fields (sensor wizard choice, bins, resistances
-  [def: struct eTmpSensorCal]) are therefore not in the file; the calibration itself is in tables.
+  V3, V2 and Classic base map [maps: AUDIA3_R32_BUB_FW_3_057_V1, Honda_Civic_K20A2, Honda S2000 F20C]. The struct fields (sensor
+  wizard choice, bins, resistances [def: struct eTmpSensorCal]) are therefore not in the file; the calibration itself is in tables.
 - Table `<symbol>`: `name`, `storage`, `width`, `height`, `data` (section 4). No divider, unit or axis
   names: all from the definition.
 
@@ -131,9 +129,8 @@ AUDIA3_R32_BUB_FW_3_057_V1]. So V3 correction tables are 0-based (0 = no correct
 
 `radix="16"`: shown in hex, stored decimal in the file: `canFrame600` `value="1536"` = 0x600
 [def: canFrame600] [maps: AUDIA3_R32_BUB_FW_3_057_V1]. In a changes file for `apply`, give such a
-setting as the string `"0x600"`; a bare number is refused. `cylindersDependent="1"` (58 symbols, per-cylinder settings
-such as
-`knockSensorGainCyl1`) [def: knockSensorGainCyl1]: meaning not documented. `prec` (decimal places shown)
+setting as the string `"0x600"`; a bare number is refused. `cylindersDependent="1"` (58 symbols, per-cylinder
+settings such as `knockSensorGainCyl1`) [def: knockSensorGainCyl1]: meaning not documented. `prec` (decimal places shown)
 on 38 tables [def: lambdaTable]. One symbol has the typo `divide="1"` instead of `divider`
 [def: egtAlarmInvOutput].
 
@@ -141,7 +138,7 @@ Paramlists: `type="paramList"` uses the `<paramlist>` of the same name, `type="p
 (all 498 references to 176 lists resolve in 3_061; 14 of the 190 lists are unused) [client:
 XML/Project/version3_061.xml]. `<list name value>` order is display order, not value order (`canBUSDash`:
 0, 17, 61, 4, 63...) [enum: canBUSDash]. The list decides validity, not `max`: 263 V3 drop-downs declare a
-`max` below their own highest option, e.g. `fuelingType` `max="1"` with options 0 to 4 [def: fuelingType]
+`max` below their own highest option, for example `fuelingType` `max="1"` with options 0 to 4 [def: fuelingType]
 [enum: fuelingType]. Look options up by value. `export` on 123 paramlists (`1` or `0`): meaning not documented.
 
 ## 4. Tables: hex data, cell order, axes
@@ -151,13 +148,12 @@ XML/Project/version3_061.xml]. `<list name value>` order is display order, not v
 - Cell order: row-major, X (`width`, `xBins`) runs fastest, one row per Y bin (`height`, `yBins`).
   Evidence: `crankingCorrTbl` 8 x 5 (`xBins="cltBinsCranking"`, `yBins="crankRevCntBins"`); the map data
   falls along each 8-cell row (warmer coolant) and from row to row (100, 88, 48, 20, 7 in column 1 as
-  the map's `crankRevCntBins` 1, 3, 6, 8, 10 revolutions pass) [def: crankingCorrTbl] [maps: AUDIA3_R32_BUB_FW_3_057_V1]. `veTable` 16 x
-  20: each 16-cell
-  row rises with `mapBins` [def: veTable] [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+  the map's `crankRevCntBins` 1, 3, 6, 8, 10 revolutions pass) [def: crankingCorrTbl] [maps: AUDIA3_R32_BUB_FW_3_057_V1].
+  `veTable` 16 x 20: each 16-cell row rises with `mapBins` [def: veTable] [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - Main tables: `veTable`, `ignTable` X = `mapBins` (16), Y = `rpmBins` (20); `lambdaTable` X = `mapBinsL8`,
   Y = `rpmBins10` [def: veTable, ignTable, lambdaTable]. The X axis carries the load; which channel it
   is (MAP or TPS) depends on the load strategy, see [fuel.md](fuel.md). "Load on Y axis" in the options
-  only turns the display of VE, AFR and IGN tables [pdf: guide3 p29, p64]; `loadOnYAxis="1"` is the
+  only rotates the display of VE, AFR and IGN tables [pdf: guide3 p29, p64]; `loadOnYAxis="1"` is the
   shipped default [client: XML/config.xml]. File order is unaffected [assumed: the map data above fits
   X fastest; confirm by saving one project with the option on and off].
 - A bins table has `bins="1"`; `logdep` names the log channel that moves the cursor (`RPM`, `MAP`, `TPS`,
@@ -177,16 +173,13 @@ XML/Project/version3_061.xml]. `<list name value>` order is display order, not v
 `<userNames>`: 87 `<userName id default name>` (V3 3.057), ids 0 to 86 from "Injector 1" through outputs,
 H-bridges, ignition outputs, analog inputs, CAN analog inputs, switches, user switches, latching,
 rotary, CAN switches to "Rotary switch CAN 4" [maps: AUDIA3_R32_BUB_FW_3_057_V1]. `name=""` means the default is
-used. Up to 16
-characters; names show in the Assigned Outputs and Inputs window and in logs; set in Menu / Tools
+used. Names are up to 16 characters; they show in the Assigned Outputs and Inputs window and in logs; set in Menu / Tools
 [help: GeneralHelp#user_names].
 
 `<userFunctions ver="1">`: 12 `<function id name output value opStartIdx numOps action invert>`, then 32
 `<operator id value channelIdx timeOn timeOff flags operator orGroup>` [maps: AUDIA3_R32_BUB_FW_3_057_V1]. A function
-uses `numOps`
-operators from the shared pool starting at `opStartIdx` ("intake f": 0, 2; "Launch": 2, 1) [maps:
-AUDIA3_R32_BUB_FW_3_057_V1]. 12
-functions and 32 operators, AND within a group, OR between groups; name max 8 characters
+uses `numOps` operators from the shared pool starting at `opStartIdx` ("intake f": 0, 2; "Launch": 2, 1) [maps:
+AUDIA3_R32_BUB_FW_3_057_V1]. 12 functions and 32 operators, AND within a group, OR between groups; name max 8 characters
 [help: Functions#Functions]. Codes of `operator`, `channelIdx`, `flags`, `action`: see
 [functions.md](functions.md). The same content is also in the table `userFunctions` (380 bytes, desc
 "User CAN Stream" copied by the vendor) [def: userFunctions]: in the map it decodes as 12 records of 13
@@ -297,14 +290,13 @@ own version's definition, never the newest.
   [client2: XML/Project/version2_100.xml, XML/Project/version2_175.xml].
 - Strings: `string16`/`string32` symbols are written `storage="char"` with the text in `value`, padded
   with spaces in Classic (`copyrightsStr` "mc" plus spaces), unpadded in V2 (empty, or `po8Name`
-  "EHPS pump") [maps: Honda S2000 F20C,
-  Honda_Civic_K20A2]. V2 has `po1Name` to `po8Name` (User name of parametric outputs, Outputs/Parametric)
+  "EHPS pump") [maps: Honda S2000 F20C, Honda_Civic_K20A2]. V2 has `po1Name` to `po8Name` (User name of parametric outputs, Outputs/Parametric)
   [def2: po1Name; menu2: Outputs/Parametric/Param. output 1].
 - Password: V2 and Classic define `passwdEnabled` and `password` (`string16`) with Copyrights and Contact
   info, under Other/Password protection (V2) and Other/Protection (Classic) [def2: passwdEnabled, password;
   menu2: Other/Password protection; def1: password; menu1: Other/Protection]. The projects never contain
-  these two symbols [maps: Honda_Civic_K20A2, Honda S2000 F20C]. The V2 help: the password guards all
-  data and logs; without it only a factory reset [help2: other_passwordprotection.html]. No encrypted V2 or Classic project exists in the sources.
+  these two symbols [maps: Honda_Civic_K20A2, Honda S2000 F20C]. The V2 help says the password guards all
+  data and logs; without it, only a factory reset remains [help2: other_passwordprotection.html]. No encrypted V2 or Classic project exists in the sources.
 - Schema extras: `movable="0"` on 8 V2 variables (`scndFRAssignInj1`...) [def2: scndFRAssignInj1];
   `reinterpolationType="1"` on one table in V2 and Classic (`etcPosBins`) [def2: etcPosBins]
   [def1: etcPosBins]; a V2 table with a `data` attribute in the definition (`dsgSelectorRotarySwitchCal`)

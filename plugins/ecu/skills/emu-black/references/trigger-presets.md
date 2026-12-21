@@ -12,7 +12,7 @@ Decoder semantics, settings and the timing-light procedure are in [trigger.md](t
 ## Trigger wizard and the 11 preset files
 `Ignition/Trigger wizard` is a wizard window (`eTriggerWizard`) that configures trigger, firing order, coil assignment and injectors for known engines
 [menu: Ignition; help: Ignition#Triggerwizard]. Presets are `XML/triggers/*.xml`: 11 files, each a `<project version="1.0">` holding variables and
-tables [client: XML/triggers]. 2JZ VVTi was added to the wizard in 3.061 and E46 M54B30 coil assignment was fixed in 3.061 [pdf: changelog3 p1]. Files hold no `primTrigLevelSync`, `lockIgnition`, `disableFuelDelivery` or `scopeTakeSkippedEdges`; whether the wizard leaves existing values for variables a file omits is not documented. Every file repeats `ignCAMToothMax` and `primTrigInputDelay`
+tables [client: XML/triggers]. In 3.061 2JZ VVTi was added to the wizard and the E46 M54B30 coil assignment was fixed [pdf: changelog3 p1]. Files hold no `primTrigLevelSync`, `lockIgnition`, `disableFuelDelivery` or `scopeTakeSkippedEdges`; whether the wizard leaves existing values for variables a file omits is not documented. Every file repeats `ignCAMToothMax` and `primTrigInputDelay`
 (duplicate rows). Notes: `2JZ VVTI.xml` has no sensitivity tables and no `vvtCam2TriggerOffset`; `MINI COOPER R50 R53.xml` has no CAM 2 entries and no `cam2Sensitivity`.
 All files: `sparkDistribution` Coils, `ignSyncCrankWithCam` 0, window 0..60, `disableCamSyncOver` 20000, `fireInjectorTwicePerCycle` 0, `nissanCamSyncWindowWidth` 4,
 `injCyl1..n` = injector 1..n [client: XML/triggers]. Preset values (F = Falling, R = Rising, gap = Cranking gap detection scale):
@@ -120,7 +120,7 @@ so cam tooth ranges must be re-read after a version change (the CAM 1 decoder al
   their list numbers could not be resolved [maps: Audi RS4 ASJ idle only].
 
 ## Flaws to look for
-- A project whose trigger values equal a preset but whose `primTrigLevelSync`, `lockIgnition` or `disableFuelDelivery` differ from what the work intended: presets do not set them [client: XML/triggers].
-- Preset applied to a different engine variant: First trigger tooth and Trigger angle are per engine and per crank wheel; always re-verify with a timing light [pdf: howto-trigger p2-p9].
+- A project whose trigger values equal a preset but whose `primTrigLevelSync`, `lockIgnition` or `disableFuelDelivery` differ from what was intended: presets do not set them [client: XML/triggers].
+- A preset applied to a different engine variant: First trigger tooth and Trigger angle are per engine and per crank wheel; always re-verify with a timing light [pdf: howto-trigger p2-p9].
 - Copying V2 cam tooth ranges or CAM 2 edge into V3 (R32 example 14-34 falling against 34-47 rising) [maps: bub_pnp_2153_pattern_fuel_cut, AUDIA3_R32_BUB_FW_3_057_V1].
 - Wasted spark outputs shared by two cylinders (Mini preset 1,2,2,1) in a project meant to run sequential [client: XML/triggers/MINI COOPER R50 R53.xml].

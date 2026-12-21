@@ -36,8 +36,7 @@ does not write a V3 file. Firmware history: [firmware-versions.md](firmware-vers
 - Client and firmware are released together; a newer client talks to older firmware, an older client does not
   work with newer firmware [pdf: guide3 p5].
 - Keep the original `.emub`. The V3 client opens and saves `.emub3` (plus "Save project as XML.."); it reads a
-  V2 project only through
-  File, "Import EMU BLACK V2 project.." [pdf: guide3 p8; help: GeneralHelp#menu_bar].
+  V2 project only through File, "Import EMU BLACK V2 project.." [pdf: guide3 p8; help: GeneralHelp#menu_bar].
 - The V3 client ships one V2 definition, `XML/Project/V2/version2_174.xml` [client: XML/Project/V2/version2_174.xml].
   It is byte-identical to `version2_174.xml` in the V2 client. That the importer reads it is inferred from the
   folder name, not documented. It differs from 2_175 in three places only: `mavericProductionYear` is 2 bits
@@ -101,7 +100,7 @@ Must be set by hand, from the guide:
 Not convertible by name, from the definitions:
 
 - V2 cranking fuel (`crankingTbl`, ms of injector time) versus V3 `crankingCorrTbl` (% VE scale, 0-based)
-  [def2: crankingTbl; def: crankingCorrTbl]. The V3 help agrees (0% = calculated dose unchanged, 100% = double)
+  [def2: crankingTbl; def: crankingCorrTbl]. The V3 help agrees with the % reading (0% = calculated dose unchanged, 100% = double)
   [help: Enginestart#Cranking/Crankingfuel1]; the guide's engine state list says the cranking dose comes directly
   from the Cranking fuel table [pdf: guide3 p17]: the sources contradict each other.
 - V2 soft rev limiter (`enableSoftRevLimiter`, `revLimit`) versus the V3 limiter tables (section 9).
@@ -162,7 +161,7 @@ inputs; pdf: migration p11].
 
 ## 6. Same name, other meaning (the dangerous cases)
 
-A V2 value copied by name into a V3 setting of the same name can be valid and wrong. Display value = raw /
+A V2 value copied by name into a V3 setting of the same name can be valid yet wrong. Display value = raw /
 divider [def]. Full lists: [migration-names.md](migration-names.md) sections 4 and 5.
 
 | Setting (V3 menu) | V2 | V3 | Effect of a raw copy |

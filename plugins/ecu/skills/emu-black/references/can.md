@@ -71,7 +71,7 @@ Menu `CAN, Serial / CAN setup` [menu: CAN, Serial/CAN setup]. Raw values; each c
 | Sport mode on | `canLotusExigeSportRotary` | 0 Button, 1 Rotary switch at CAN analog 8 [enum: exigeSportRotary] | 30 (below) |
 | Sport mode | `canLotusEliseSportMode` | switch list [enum: switches] | 0 None |
 | Production year | `mavericProductionYear` | 0 2021, 1 2022 | 0 |
-| Model | `machZType` | 0-7, e.g. 0 "900 premium dash, with smart shocks", 3 "900R, year 2024, standard dash" | 0 |
+| Model | `machZType` | 0-7, for example 0 "900 premium dash, with smart shocks", 3 "900R, year 2024, standard dash" | 0 |
 | Boost display unit | `machZBoostOnDashUnit` | 0 Metric, 1 Imperial | 0 |
 | Type | `fordFocusType` | 0 RS, 1 ST | 0 |
 | Version | `fiat500Version` | 0 EU EURO 5, 1 EU EURO 6, 2 US Version [enum: fiat500Model] | 0 |
@@ -81,8 +81,8 @@ Menu `CAN, Serial / CAN setup` [menu: CAN, Serial/CAN setup]. Raw values; each c
 | EVO X spray indicator | `evoXICSprayIdnicator` | switch list | 0 |
 | PMU analogs import | `pmuAnalogImport` | 0 Disable, 2 "Analog 1-8 (0x66a)", 1 "Analog 9-16 (0x66b)" | 1 |
 
-`CAN-Bus speed` and the terminator are in section 1. Which rows the client enables, by `CAN-Bus stream` value, from
-the rules in the menu tree [menu: CAN, Serial/CAN setup]. RX8 rows at 12; VW rows at 4 and 63 (rules also name
+`CAN-Bus speed` and the terminator are in section 1. Rows the client enables, by `CAN-Bus stream` value, per the
+menu tree rules [menu: CAN, Serial/CAN setup]: RX8 rows at 12; VW rows at 4 and 63 (rules also name
 27 and 33, which the V3 list does not have); IMMO at 20; Sport mode on at 28; Sport mode at 43 and 44;
 Production year at 55; Model and Boost display unit at 56; Type at 10; Version and Reverse gear switch at 16;
 Reverse gear switch GP at 58; EVO X spray at 19; RZR switches at 62. Bosch ABS and PMU analogs import are always shown.

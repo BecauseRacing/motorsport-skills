@@ -54,7 +54,7 @@ V2 top-level items of `<configuration>` with their groups (G) and paramblocks (P
 
 | V2 item | Contents |
 | --- | --- |
-| Sensors setup | P Analog inputs (pull-up switches), Momentary switch, MUX Switch, Oxygen Sensor, TPS; G IAT, CLT / MAP, BARO / Pressure / Temperature / Other sensors / VSS and Gearbox |
+| Sensors setup | P Analog inputs (pullup switches), Momentary switch, MUX Switch, Oxygen Sensor, TPS; G IAT, CLT / MAP, BARO / Pressure / Temperature / Other sensors / VSS and Gearbox |
 | Engine start | P Parameters, tables Cranking fuel #1/#2 [menu2: Engine start] |
 | Enrichments | G Afterstart, Acceleration, Warmup [menu2: Enrichments] |
 | Fueling | P General, Fuel cut, Per inj. fuel cut, Lambda guard, Second fuel line; G Corrections, Short term trim, Fuel tables, Injectors, Staged injection [menu2: Fueling] |
@@ -82,8 +82,8 @@ Where the home of a V3 subject is in V2 (by variable names that exist in both an
 
 | V3 subject (menu) | V2 home | Note |
 | --- | --- | --- |
-| Sensors and inputs/Analog inputs [menu: Sensors and inputs/Analog inputs] | Sensors setup/Analog inputs | V2 block is only the pull-up switches `an1Pullup`..`an6Pullup`, `cltPullup`, `iatPullup` [menu2: Sensors setup/Analog inputs] |
-| Sensors and inputs/Digital inputs | Ignition/Triggers, VSS and Gearbox | trigger pull-up in `primTrigPullup`, `secTrigPullup`, `cam2Pullup` (list `pupdList`) [menu2: Ignition/Triggers/Primary trigger] |
+| Sensors and inputs/Analog inputs [menu: Sensors and inputs/Analog inputs] | Sensors setup/Analog inputs | V2 block is only the pullup switches `an1Pullup`..`an6Pullup`, `cltPullup`, `iatPullup` [menu2: Sensors setup/Analog inputs] |
+| Sensors and inputs/Digital inputs | Ignition/Triggers, VSS and Gearbox | trigger pullup in `primTrigPullup`, `secTrigPullup`, `cam2Pullup` (list `pupdList`) [menu2: Ignition/Triggers/Primary trigger] |
 | Sensors and inputs/Switches, TPS, PPS | Sensors setup/Momentary switch, MUX Switch, TPS | V2 has no user switches 1 to 8; the pedal sits on the TPS input [menu2: Sensors setup/MUX Switch] |
 | Engine start/Cranking, Afterstart, Warmup | Engine start; Enrichments/Afterstart; Enrichments/Warmup | `Cranking fuel #1` is an injector time in V2 [menu2: Engine start] |
 | Fueling/Acceleration | Enrichments/Acceleration | also holds the `Dec.` tables [menu2: Enrichments/Acceleration; def2: decDTPSRate] |
@@ -309,7 +309,7 @@ differ: read the file's V2 section first. Not = the V3 body describes a design V
 | project-file.md, software.md, software-tools.md, base-map.md | care | `.emub`, no functions, password symbols, 2014 help |
 | firmware-versions.md | not | V3 history; use [firmware-versions-v2-classic.md](firmware-versions-v2-classic.md) |
 | migration-v2-v3.md, migration-names.md | as written | V2 is the source side |
-| sensors.md, inputs-switches.md | care | pull-up switches, 2-point pressure cal, inverted list entries (section 4) |
+| sensors.md, inputs-switches.md | care | pullup switches, 2-point pressure cal, inverted list entries (section 4) |
 | trigger.md, trigger-presets.md | care, not | lists renumbered; no Trigger wizard, no presets |
 | fuel.md, fuel-start.md, lambda.md | care | 100-based tables, 8 x 10 lambda table, other trim design |
 | ignition.md, knock.md, protection.md | care | different menu homes (section 2) |

@@ -6,8 +6,8 @@ Continues [ignition.md](ignition.md); the sections below were moved here unchang
 
 ## 1. Log channels
 
-From `XML/Log/version3_061.xml` (display = raw / divider, an [assumed] rule for log channels: gauge
-ranges and, for V2, the samples support it, [logging.md](logging.md) section 11):
+From `XML/Log/version3_061.xml` (display = raw / divider; for log channels this rule is [assumed], supported
+by the gauge ranges and, for V2, by the samples; see [logging.md](logging.md) section 11):
 
 | Channel (symbol) | Storage, divider, unit | Meaning |
 | --- | --- | --- |

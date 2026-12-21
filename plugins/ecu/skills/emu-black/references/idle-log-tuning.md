@@ -21,7 +21,7 @@ ignition correction" sbyte divider 2 °; `idleIgnCutPercent` "Idle cut percent" 
 airflow custom corr." sbyte; `idleControlActive`, `idleIsCustomAirflowCorrActive` ("Idle airflow custom corr. active")
 and `idleForceOpenLoop` ("Idle force open loop") are yes/no.
 
-- Help wording conflicts: it says `idleControlActive` is Yes when the state is Inactive (reads inverted vs the name);
+- Help wording conflicts: it says `idleControlActive` is Yes when the state is Inactive (the reverse of what the name suggests);
   `curentPIDCorrection` is described as airflow correction in most places but as ignition correction in the Idle log
   group item; the main help names the channel "Idle PID airflow % correction", the definition "Idle PID air %
   correction"; `idleEffectiveDC` is "Idle effective DC %" in text. Verify from a log: with the airflow PID gains 0

@@ -269,7 +269,7 @@ value = pressure). `Unassigned` when no input, `CAN-BUS` when a user CAN stream 
   [boost.md](boost.md). [def: ewgMin; logdef: ewgPosition; help: Sensorsandinputs#Othersensors/EWGpositionsensor]
 - `Turboshaft speed`: `Sensor input` (`turboShaftSensorInput`: 0 `Disabled`, 1 `VSS input`, 2 `CAM2 input`), `Num blades` (2..64,
   default 14), `Sensor frequency divier` (2..32, default 8: the sensor conditioner's divider), `Signal edge` (`Falling`/`Rising`).
-  Result in `Turboshaft speed` (kRPM, /100); the input is then taken from VSS or CAM 2. [def:
+  The result is in `Turboshaft speed` (kRPM, /100); the input is then taken from VSS or CAM 2. [def:
   turboShaftSensorInput; enum: turboshaftSensorInput, signalEdge; logdef: turboShaftSpeed; help:
   Sensorsandinputs#Othersensors/Turboshaftspeed]
 - Flex fuel input (pin B9): fixed 10k pullup to +5 V; `FF input state` is 1 open, 0 grounded. It can be a user switch source, an
@@ -308,7 +308,7 @@ Moved to [sensors-oxygen.md](sensors-oxygen.md): Oxygen sensor hardware setup.
   CLT range -30..120 °C). None for pressure or temperature sensors. [def2: failSafeCLTValue; def1: failSafeCLTValue; help2:
   sensorssetup_Failsafe.html]
 - TPS: `TPS min voltage`/`max voltage` (`tpsMin` 10, `tpsMax` 240 raw), `TPS value under min voltage`/`over max voltage`
-  (divider 2, % ; defaults 0 and 100 %), `Update interval` (`dtpsInterval`, divider 2, default raw 50 = 25 ms, raw 10..240 =
+  (divider 2, %; defaults 0 and 100 %), `Update interval` (`dtpsInterval`, divider 2, default raw 50 = 25 ms, raw 10..240 =
   5..120 ms). V2 adds `Enable virtual TPS` and `Idle enable when`. No PPS block or check sensor in Sensors: pedal inputs are in
   DBW ([dbw.md](dbw.md)). [def2: tpsMin,
   tpsValueOverMax, dtpsInterval, enableVirtualTPS; def1: dtpsInterval; pdf: migration p7]

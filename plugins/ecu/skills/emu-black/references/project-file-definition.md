@@ -46,7 +46,7 @@ Menu paths are the `name`s from `<item>` down to the paramblock: `rpmLimit` is "
 Fueling/Fuel cut [menu: Fueling/Fuel cut; def: rpmLimit]; `veTable` is "VE table 1" in
 Fueling/Fuel tables [menu: Fueling/Fuel tables; def: veTable].
 
-Rules: `arg1` is the display name of a param in the same paramblock; `cond1` one of `eq` (215), `neq`
+Rules: `arg1` is the display name of a param in the same paramblock; `cond1` is one of `eq` (215), `neq`
 (38), `true`, `false`, `gt`, `gte`, `lt`, `lte`; `arg2` a raw value or, for `veto`, another param's
 display name; `action` `disable` (124), `enable` (85), `gray` (35), `control` (27), `veto` (10); `atrgtN`
 the display names acted on [client: XML/Project/version3_061.xml]. Example: Sensor type `neq` 3 disables
@@ -76,11 +76,9 @@ scaling ([project-file.md](project-file.md) section 8).
 `version="1.0"` is not a firmware: every partial preset carries it (triggers, DBW, `.emut`) [client:
 XML/triggers] [client2: XML/DBW], and three Classic base maps (`Nissan S13 CA18DET`, `Toyota Aristo 2JZ-GTE
 VVT-i`, `Toyota Celica ST205 3S-GTE idle only`) [maps: Nissan S13 CA18DET, Toyota Aristo 2JZ-GTE VVT-i].
-`version="0.000"` is on seven Classic base maps
-[maps: Toyota Supra Mk4 2JZ-GTE, GM LS7 idle only]. Neither names a definition file. By symbol set they match: S13
-1_037/1_038, Aristo 1_053, Celica
-1_015/1_016, Supra Mk4 (0.000) 1_167 to 1_169, Supra Mk3 1_161, Audi RS4 1_163/1_164, LS7 1_119/1_120,
-Evo IX 1_171 to 1_173, Evo IV-VIII 1_114 to 1_117, S54B32 1_185 to 1_189 [maps: Mitsubishi Lancer Evo IX 4G63 idle
-only, BMW E46 M3 S54B32 partially mapped]. For such a file pick the
-definition by matching names and table sizes, and treat scaling as unconfirmed when the candidates
-differ. Why the client wrote these values: not documented.
+`version="0.000"` is on seven Classic base maps [maps: Toyota Supra Mk4 2JZ-GTE, GM LS7 idle only]. Neither
+value names a definition file. By symbol set they match: S13 1_037/1_038, Aristo 1_053, Celica 1_015/1_016, Supra Mk4
+(0.000) 1_167 to 1_169, Supra Mk3 1_161, Audi RS4 1_163/1_164, LS7 1_119/1_120, Evo IX 1_171 to 1_173, Evo IV-VIII
+1_114 to 1_117, S54B32 1_185 to 1_189 [maps: Mitsubishi Lancer Evo IX 4G63 idle only, BMW E46 M3 S54B32 partially
+mapped]. For such a file, pick the definition by matching names and table sizes, and treat scaling as unconfirmed when
+the candidates differ. Why the client wrote these values: not documented.

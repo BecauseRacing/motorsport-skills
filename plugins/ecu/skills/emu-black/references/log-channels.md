@@ -14,8 +14,8 @@ V2 and Classic differences. Log files and the definition: [logging.md](logging.m
 ## 1. How to read the tables
 
 - Source of every row: a `<symbol>` of `black3/app/XML/Log/version3_061.xml` [logdef: analogIn4]. 564 channels
-  in 54 groups; the `group` attribute of a channel is a comma list, here each channel sits under its first group that is
-  not marked with `!`, and extra groups are not shown. The Graph Log has its own 57 `logGroups` (for example "Engine
+  in 54 groups. The `group` attribute of a channel is a comma list; here each channel sits under its first group that
+  is not marked with `!`, and extra groups are not shown. The Graph Log has its own 57 `logGroups` (for example "Engine
   basic", "Sensors status"), which overlap but do not equal these [logdef: Engine basic].
 - Line format: `symbol | display name | unit | /divider | storage | note | V2 C`. `display name` is `userName`
   (vendor spelling kept, for example "Erorrs", "otuputs", "corection"); `-` = the channel has no `userName`. Units as
@@ -25,9 +25,9 @@ V2 and Classic differences. Log files and the definition: [logging.md](logging.m
   `/-5`) [logdef: Warmup, engineTorqueNm]. No source states it [assumed]; the V2 samples (fitted layout) support it
   for V2 ([logging.md](logging.md) section 11). Raw is the stored integer, signed for `sbyte`, `sword`. `shorTermTrim`
   has two readings, see [logging.md](logging.md) section 8.
-- Storage `ubyte` `sbyte` = 1 byte, `word` `sword` = 2 bytes; `ubyte:N`, `word:N` are narrow fields (N bits) and
-  `percent7` a 7-bit percent, consecutive bit fields sharing a byte or word: fitted on the V2 samples, not documented;
-  a 3_061 frame is then 436 bytes ([logging.md](logging.md) sections 8, 11). `percent7` channels: `wboHeaterDC`,
+- Storage `ubyte` `sbyte` = 1 byte, `word` `sword` = 2 bytes. `ubyte:N` and `word:N` are narrow fields (N bits) and
+  `percent7` is a 7-bit percent. Consecutive bit fields share a byte or word: this layout is fitted on the V2 samples,
+  not documented. With it, a 3_061 frame is 436 bytes ([logging.md](logging.md) sections 8, 11). `percent7` channels: `wboHeaterDC`,
   `sparkCutPercent`, `fcProbability`.
 - Note column: `enum NAME` = the value is a state or, for `bitfield="1"` lists, a bit set; texts and the bit rule are
   in part 2; `bool`; `off N` = `offset`; `xN` = `logFreqMult` (rate = 25 Hz x N, absent = 25 Hz [assumed base]; 1, 2,

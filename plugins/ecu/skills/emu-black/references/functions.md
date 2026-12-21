@@ -43,7 +43,7 @@ Functions/Fn 12].
 - Function name: up to 8 characters; shown wherever a function can be selected [pdf: guide3 p34].
 - Evaluation: sequential from F1 to F12, so a function may use the result of a lower-numbered one in the same pass; the rate is
   25 Hz, same as the log channels, so a change reaches the output up to 40 ms late [help: Functions#Functions; pdf: guide3
-  p35]. Using a higher-numbered function as an operand gives, presumably, the previous pass value [assumed]; keep dependencies
+  p35]. A higher-numbered function used as an operand probably gives the previous pass value [assumed]; keep dependencies
   ascending.
 - Monitor: log channels "Fn 1" to "Fn 12" (on/off, group Outputs) and status bar fields F1 to F12 (green = 1) [logdef: fn1, fn12; pdf: guide3 p35]. The log value is 0 or 1 whatever the action [pdf: guide3 p34].
 - Each operator's delays are in seconds with 0.1 s as the default shown (dialog shows "0,1 s") [help: Functions#Functions] (images
@@ -63,12 +63,12 @@ Actions [pdf: guide3 p34; help: Functions#Functions]:
 - "Set output only": sets the assigned output; with Virtual only the function value changes.
 - "Set rev limiter": while the function is 1 a rev limit equal to Value is active. When several sources limit, the lowest RPM wins.
   Log: "Rev. limiter target source" = "User function" 6 [help: Functions#Fn1].
-- "Set ignition correction": while 1, adds the Value correction; negative = retard, positive = advance. Log flag "I.User fn
+- "Set ignition correction": while the function is 1, adds the Value correction; negative = retard, positive = advance. Log flag "I.User fn
   correction" [help: Functions#Fn1; logdef: userFnIgnCorr].
-- "Set check engine": while 1 the check engine light is activated; log flag "User fn check engine flag" [logdef:
+- "Set check engine": while the function is 1 the check engine light is activated; log flag "User fn check engine flag" [logdef:
   userFnCheckEngineFlag]. The light output and fail list are in [protection.md](protection.md).
 - A function with a real Output always sets that output as well as running its action [pdf: guide3 p34].
-- Units and range of Value per action are not documented in text. The sample dialog shows "Value: -50" greyed out for "Set output
+- The units and range of Value per action are not documented in the text. The sample dialog shows "Value: -50" greyed out for "Set output
   only" [help: Functions#Functions] (image functions_definition_window). Test: set an action, read the log channel of the
   strategy it drives.
 
@@ -103,9 +103,9 @@ changes state [pdf: guide3 p35]. The help lists the two delays on Testing, Compa
 - Dialog examples: Hysteresis on "Analog 4" lower 2 V upper 3 V; Changed on "Analog 4" threshold 1 V, Time on 1 s; Flash on
   "Switch 1" 1 s / 1 s; Pulse on "CAN Switch 3" rising, count 1, 1 s / 1 s [help: Functions#Functions] (images). Constants are typed in
   display units (V, °C, %), not raw counts [same images].
-- The operator type is stored as a number: 0 on the CAN-switch operator of the "Launch" function, read as Is True; the order Is True, Is False, Equal,
-  Not Equal, Less, Less or Equal, Greater, Greater or Equal then the rest follows the help order and is consistent with the sample
-  (5 and 7 next to RPM and PPS) but the codes above 7 are not documented [maps; assumed].
+- The operator type is stored as a number. The CAN-switch operator of the "Launch" function holds 0, read as Is True. The order Is True,
+  Is False, Equal, Not Equal, Less, Less or Equal, Greater, Greater or Equal, then the rest, follows the help order and is consistent with
+  the sample (5 and 7 next to RPM and PPS); the codes above 7 are not documented [maps; assumed].
 
 ## Operands: channels, units, bitfields
 
@@ -121,8 +121,8 @@ changes state [pdf: guide3 p35]. The help lists the two delays on Testing, Compa
   divider 37, Lambda 1 divider 1024) [logdef: PPS, TPS, vssSpeed, Batt, wboLambda]. Whether the operator's stored `value` is in
   raw or display units is not settled by the sources; the R32 sample holds RPM 3900 and PPS 100 [maps]. Test: set a constant
   with a divider-10 channel in the client and read the stored value.
-- Bitfield and enumeration channels (help lists all in the Fn 1 to Fn 12 items, which are identical apart from their own name)
-  [help: Functions#Fn1]. Bit values for And bitwise masks:
+- Bitfield and enumeration channels: the help lists all of them in each Fn 1 to Fn 12 item (the items are identical apart from
+  their own name) [help: Functions#Fn1]. Bit values for And bitwise masks:
 
 | Channel | Bits (value) |
 | --- | --- |
@@ -300,7 +300,7 @@ What replaces them is the parametric output [help2: Outputs_param_output1.html; 
   [help: Functions#Functions] [assumed].
 - Hysteresis with Lower above Upper (Above polarity), a latch with Set and Reset both true for long (reset wins, output stays 0), a Toggle
   left with default state true.
-- Delay values compared against the 25 Hz evaluation: a delay below 0.04 s is meaningless [help: Functions#Functions].
+- Delays shorter than one 25 Hz evaluation step: a delay below 0.04 s is meaningless [help: Functions#Functions].
 - Operand constants copied from raw counts: units differ from display for channels with a divider (PPS divider 10, Vehicle
   Speed divider 16, Battery voltage divider 37) [logdef: PPS, vssSpeed, Batt].
 - Two functions driving one output (Outputs assignment shows red) [pdf: guide3 p69].

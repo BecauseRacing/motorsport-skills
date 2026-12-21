@@ -106,7 +106,7 @@ nearest V3 setting where one exists. Four V2 variables are V3 tables of the same
   gearCutBlipDuration, gearCutBlipLevel, gearCutFuleMultipler, gearCutGearCutLevel, gearCutGerCutDuration,
   gearCutMAPMultiplier, lcFuelEnrichTbl1, lcFuelEnrichTbl2, lcIgnRetardTbl1, lcIgnRetardTbl2, lcSparkCutTbl1,
   lcSparkCutTbl2, lcWGOverrideTbl1, lcWGOverrideTbl2
-- Traction control (9 variables, 1 tables): tcAdjustPotInput, tcDisableIfSecondTablesSet, tcDrivenWheels,
+- Traction control (9 variables, 1 table): tcAdjustPotInput, tcDisableIfSecondTablesSet, tcDrivenWheels,
   tcDrivenWheelsBias, tcDrivenWheelSpdCorr, tcPidIntegralLimitMinus, tcUnDrivenWheels, tcUnDrivenWheelsBias,
   tcUnDrivenWheelSpdCorr; tables tcAdjPosCal
 - VVT (12 variables, 0 tables): vvtCam1DTerm, vvtCam2DTerm, vvtCam1IntegralLimit, vvtCam2IntegralLimit,

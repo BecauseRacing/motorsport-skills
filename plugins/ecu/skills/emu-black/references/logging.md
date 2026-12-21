@@ -45,8 +45,8 @@ Open it from the tree (Log / Graph 1), the toolbar icon, or Tools / Loggraph (F6
 guide3 p47].
 
 - **What is recorded.** The ECU streams every channel continuously; the window shows only the channels chosen in its
-  tabs, but all of them are recorded and can be shown later [pdf: guide3 p47; howto-files p2]. That "all channels"
-  means every channel of the log definition, not only the visible ones, is [assumed].
+  tabs, but all of them are recorded and can be shown later [pdf: guide3 p47; howto-files p2]. Reading "all
+  channels" as every channel of the log definition, not only the visible ones, is [assumed].
 - **Data is temporary until saved.** Samples live in PC memory; a log that is not saved by hand is lost [pdf:
   howto-files p2]. General Options has Auto save logs (automatic saving to the hard drive); the status bar shows `SL`
   while an auto save is running [pdf: guide3 p51, p19]. The file name pattern of auto saved logs is not documented.
@@ -66,10 +66,10 @@ guide3 p47].
   logged parameters), Log presets, Channels config, Log condition (opens the Conditional log window), cursor read-outs
   C, S, L.
 - **Pause** only stops the display. The ECU keeps sending and the paused span is drawn on resume [pdf: guide3 p48].
-  General Options "Stop logging when paused", when disabled, keeps recording in the background [pdf: guide3 p51].
+  With General Options "Stop logging when paused" disabled, recording continues in the background [pdf: guide3 p51].
 - **Markers.** Key `M` places a flag marker (red dot on the time axis) at the current moment, only while logging is
   active [pdf: guide3 p51]. The log definition also has a bitfield block `flags1` (`Was reset` = 1, `Fuel cut` = 2)
-  [logdef: flags1]; where it sits in the file and how the client uses it is not documented.
+  [logdef: flags1]; where it sits in the file and how the client uses it are not documented.
 - **Context menu** [pdf: guide3 p49]: Set log channel, Setup channel, Change preset, Zoom, Crop to selection (the
   cropped log can be saved), line style, Hide, Create dyno graph (needs a selection).
 - **Channel config** [pdf: guide3 p50]: min, max, redline, condition (Greater / Lower), enable alarm, alarm value,
@@ -80,7 +80,7 @@ guide3 p47].
   Boost, VVT, Idle, Launch control, WBO, Traction control, AutoTrans, Rev. matching, Engine torque, Cruise control
   [logdef: Cruise control].
 - **Conditional logging**: only the icon, the status bar flag `CL` and the V3 "Log condition" button are mentioned;
-  what the condition can be is not documented in guide, help or V2 / Classic help [pdf: guide3 p19, p48].
+  what the condition can be is not documented in the guide, the help or the V2 / Classic help [pdf: guide3 p19, p48].
 - **Scope** (trigger waveforms) is a separate window and file, see [trigger-tools.md](trigger-tools.md). In V3 scope is always
   enabled and also shows ignition and injection output signals [pdf: howto-files p4-5].
 
@@ -140,7 +140,7 @@ So `.bgc` is documented as the Classic-era EDL-1 format; `.bg3` and `.bgg` are u
 ## 6. CSV and text export
 
 - **Client (V3):** Graph Log toolbar icon "Export to CSV" [pdf: guide3 p48, p50-51; howto-files p3]. No menu item is
-  documented; the icon is the only path. If a range is selected only that range is written. The window has Export
+  documented; the icon is the only path. If a range is selected, only that range is written. The window has Export
   (Only visible or All channels), Frequency, and an estimated size; about 5 MB per minute of logging. Channels whose
   native rate is at or above the chosen frequency (RPM, analog inputs) are written at that rate, all others at 25 Hz
   [pdf: guide3 p50-51]. The help lists 50 Hz and 100 Hz as the frequency options [help: MiscElements#log_Graph_1].
@@ -152,8 +152,8 @@ So `.bgc` is documented as the Classic-era EDL-1 format; `.bg3` and `.bgg` are u
   or 500 Hz), interpolation, system or fixed separators, and a command-line batch export; details in
   [shared-data-master.md](shared-data-master.md) [pdf: datamaster p41, p68-69; datamaster-export p2-3]. It reads
   `.emublog` and V3 logs [pdf: datamaster-changelog p1, p3, p5].
-- A CSV export is the way to give a log the script cannot decode (EDL-1, or a `.emublog3` / `.emulog` that does not
-  fit, section 12) to `emublack_log.py`. Whether the header holds display names or symbol names is not documented; the
+- To give `emublack_log.py` a log it cannot decode (EDL-1, or a `.emublog3` / `.emulog` that does not fit,
+  section 12), export it to CSV. Whether the header holds display names or symbol names is not documented; the
   reader matches both, and its CSV reading is untested.
 
 ## 7. Files to send to support
@@ -221,12 +221,12 @@ Root `<log>` with three children: `<frameData>`, `<presets>`, `<logGroups>` (V2 
 
 - The firmware version is not in the file header (section 11). V3 logs have the channel `fwVersion` ("Firmware
   version"): "3.xx, with xx the value in the channel" [logdef: fwVersion; help: MiscElements#log_Other]; V2 and Classic
-  logs have no such channel. Which definition the client then opens is not documented; the client folder holds
+  logs have no such channel. Which definition the client then opens is not documented. The client folder holds
   `version3_000` to `version3_061` plus `version2_156` [client: XML/Log/version2_156.xml] (byte-identical to the V2
-  client's `version2_156.xml`), the V2 client holds `version2_000` to `version2_175`, the Classic client
+  client's `version2_156.xml`); the V2 client holds `version2_000` to `version2_175`; the Classic client holds
   `version0_256` to `version1_227` (218 files).
 - A log needs the definition of the firmware that wrote it: the channels sit in definition order (fitted, section
-  11), so one added or removed channel moves every channel after it. On the samples 2.108 to 2.175 all fit, so give
+  11), so one added or removed channel moves every channel after it. On the samples, every definition from 2.108 to 2.175 fits, so give
   the reader the project the log was recorded with. V2 2.068 changed the log format so that older
   clients cannot open the file [pdf: changelog2 p19]. Data Master 2025.1 added V3 logs, 2025.5 "from 3.057", 2026.3
   "from 3.064 or later" [pdf: datamaster-changelog p1, p3, p5]; see shared-data-master.md.
@@ -243,7 +243,7 @@ Xml/EMU/log.xml]:
 | `EMU` 207 | 1_227, 208 | DM has `reserved1b`; client has `btSwitches`, `edlVersion`; `fcProbability` is `ubyte` /1 in DM, `percent7` /2 in the client; `reserved2` storage differs; `channel` differs on 17 |
 
 - The DM V3 file looks newer than the 3.061 client (extra channels) [assumed] and is **not frame compatible** with
-  3_061: inserts at positions 478, 563 and 565 to 580, and `unused22` missing, shift offsets (packed frame 452 against
+  3_061: inserts at positions 478, 563 and 565 to 580 and the missing `unused22` shift offsets (packed frame 452 against
   436 bytes). The DM version it matches is not documented.
 - DM-only attributes: `blackOnly` (25 symbols); `channel` differs on 45 symbols [dm: Xml/EMU_BLACK_V3/log.xml].
 - Data Master 2026.3 added "Bitfield support for EMU Black / Classic logs" [pdf: datamaster-changelog p1]; older Data

@@ -132,7 +132,7 @@ Menu `Ignition/Coils` [menu: Ignition/Coils].
 - Three presets hold first values above the table maximum of 250 raw (`10E`, `106`, `12C` = 13.5, 13.1,
   15.0 ms at 6 V) [client: XML/Sensors.xml; def: dwellTime]. Whether the wizard clips them is not
   documented.
-- Test outputs limits coil on-time to 20 ms per cycle [pdf: guide3 p69]. A running-engine overdwell
+- The Test outputs tool limits coil on-time to 20 ms per cycle [pdf: guide3 p69]. A running-engine overdwell
   limit is not documented; the log flag `overdwell` shows when the requested dwell did not fit between
   events, critical with a distributor at high RPM [help: MiscElements#log_Ignition; logdef: overdwell].
 
@@ -319,7 +319,7 @@ Moved to [ignition-log-channels.md](ignition-log-channels.md): Log channels; Bas
 Menus: V2 `Ignition/Coils`, `Ignition/Corrections`, `Ignition/Ign. tables`, `Ignition/Soft Rev
 Limiter`, `Ignition/General`; Classic has most of these items directly under `Ignition` [menu2: Ignition; menu1: Ignition].
 
-- Final angle formula is documented for V2 and Classic (same help file in both): Angle = IGN(load,rpm) +
+- The final angle formula is documented for V2 and Classic (same help file in both): Angle = IGN(load,rpm) +
   CYLCorr + IATCorr + CLTCorr + KSCorr + IDLECorr + LCCorr + Nitro(load,rpm) + TPSvsMAP(tps,MAP)
   [help2: IgnitionStrategies.html; help1: IgnitionStrategies.html]. Do not assume it holds in V3.
 - No firing order table. Ignition outputs map ignition *events* to outputs: `ignitionEvent1..12`
@@ -387,7 +387,7 @@ Limiter`, `Ignition/General`; Classic has most of these items directly under `Ig
 - Custom correction condition 99 "Always active" with a table left from testing; axis changed but
   breakpoints still on TPS/MAP values.
 - Rev limiter Cut type 0 "Spark" left at the default while the tuner expects a fuel cut limiter.
-- `IgnAngle` versus timing light mismatch blamed on the table: remember trims and knock are outside
-  `IgnAngle`, and check the trigger angle setup first ([trigger.md](trigger.md)).
+- `IgnAngle` versus timing light mismatch blamed on the table: trims and knock are outside
+  `IgnAngle`; check the trigger angle setup first ([trigger.md](trigger.md)).
 - V2 project with IAT/CLT ignition trims: these tables do not exist in V3; rebuild them as custom
   corrections after migration ([migration-v2-v3.md](migration-v2-v3.md)).

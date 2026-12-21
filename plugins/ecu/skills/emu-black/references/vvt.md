@@ -62,7 +62,7 @@ Vanos` enables output 1 and 2 [menu: VVT/CAM 1/Parameters].
   `HBRIDGE1 A (6A, G2)` 13; `HBRIDGE1 B (6A, G10)` 14; `HBRIDGE2 A (6A, G3)` 15; `HBRIDGE2 B (6A, G11)` 16
   [enum: auxOutputs]. The symbol bounds in the definition (0..2) are stale: the list has 17 entries [def: vvtCam1Output1].
 - Low-side outputs (`INJ`, `AUX`) have no built-in flyback diodes on `INJ` and `AUX1`/`AUX2`: external diodes are
-  required for VVT solenoids there [help: VVT#VVT]. V2 help states `AUX3` to `AUX6` and the H-bridges have built-in
+  required for VVT solenoids there [help: VVT#VVT]. The V2 help states `AUX3` to `AUX6` and the H-bridges have built-in
   flyback [help2: vvt_solenoid_wiring.html].
 - H-bridge outputs drive high-side (+12 V) solenoids, the usual case for OEM Double Vanos and VTEC solenoids
   [help: VVT#VVT, VVT#VTECControl; help2: vvt_solenoid_wiring.html].
@@ -103,12 +103,11 @@ help: VVT#CAM1/Parameters]
 - `Overriden DC` replaces both clamps while `Override DC` is on; `Override target` is not described in the V3 help
   (fields have empty descriptions) and the matching status is `Active - Target override` [help: VVT#CAM1/Parameters;
   enum: vvtStatus].
-- `Min oil temp`: the source is presumably the oil temperature sensor ([sensors.md](sensors.md)) [assumed]. No status text
-  for "below oil temp" exists in the status list, so a block from this gate is not distinguishable in `VVT CAMn
-  status`: not documented. Test: raise `Min oil temp` above the real value and read the status.
+- `Min oil temp`: the source is presumably the oil temperature sensor ([sensors.md](sensors.md)) [assumed]. The status list
+  has no "below oil temp" text, so how a block from this gate shows in `VVT CAMn status` is not documented. Test: raise `Min oil temp` above the real value and read the status.
 - Min/Max solenoid DC clamp the PID output around Steady pos DC; hold duty is `Steady pos DC` (there is no separate
   hold-duty setting) [help: VVT#CAM1/PID].
-- In the V3 help the Double Vanos section gives no steady duty rule. V2 help says it should be 50 % for Double Vanos
+- In the V3 help the Double Vanos section gives no steady duty rule. The V2 help says it should be 50 % for Double Vanos
   [help2: vvt_cam_1parameters.html].
 
 ## Target tables
@@ -135,8 +134,8 @@ Four tables: `CAM1 angle 1`, `CAM1 angle 2`, `CAM2 angle 1`, `CAM2 angle 2` (`ca
 - Sign: the target is the cam angle relative to the crank [help: VVT#logGroup_VVT]. `Maximum retard/advance` is the
   largest cam angle; that it clips the target is [assumed] [help: VVT#CAM1/Parameters]. The help never says which sign
   is advance. Base map Audi R32: table 1 for cam 1 holds 0 to +36.5 deg, table 1 for cam 2 holds 0 to -18 deg, with `Higher DC` 0 for cam 1 and 1 for cam 2
-  [maps: AUDIA3_R32_BUB_FW_3_057_V1]. So sign and cam role are per project; the log channel `VVT CAMn angle` is in the
-  same sign as the table. Test: move the cam by override and see the angle channel.
+  [maps: AUDIA3_R32_BUB_FW_3_057_V1]. Sign and cam role are therefore per project; the log channel `VVT CAMn angle` is in the
+  same sign as the table. Test: move the cam by override and watch the angle channel.
 
 ## PID
 
@@ -174,7 +173,7 @@ vvtCam1OutputMax, vvtCam1Deadband, vvtCam2IntegralLimitMin]
 2. Start the engine with solenoids unpowered. Read the cam offsets from the scope; they should equal the log channels
    `VVT CAM1 angle` and `VVT CAM2 angle`. Enter them in `CAM offset` so the angle channel reads 0.
 3. Select `Override DC` and change `Overriden DC` to find the duty at which the cam changes direction (watch the angle
-   channel). That value is `Steady pos DC`. If more duty increases the angle set `Higher DC` to `increases cam angle`,
+   channel). That value is `Steady pos DC`. If more duty increases the angle, set `Higher DC` to `increases cam angle`,
    otherwise `decreases cam angle`. Check the angle is right over the whole range and ignition stays clean (a wrong cam
    trigger setup shows as ignition problems). Keep RPM high enough during this; moving the cam can stall the engine
    at low rpm.
@@ -183,7 +182,7 @@ vvtCam1OutputMax, vvtCam1Deadband, vvtCam2IntegralLimitMin]
 
 ## Two-cam, V-engine and Double Vanos setups
 
-- Two variable cams (for example VVT-i intake and exhaust): do not put both solenoids on one H-bridge, they interfere.
+- Two variable cams (for example VVT-i intake and exhaust): do not put both solenoids on one H-bridge; they interfere.
   Use low-side outputs (`INJ`, `AUX`) with external flyback diodes, or one solenoid on `H-Bridge 1` and one on `H-Bridge 2`
   [help: VVT#VVT].
 - BMW Dual VANOS: supported through the built-in H-bridges, an external low-side to high-side module, or by changing
@@ -265,7 +264,7 @@ pinned at Min or Max DC with an error points at the clamp or the direction.
 
 ## V2 and Classic differences
 
-V2 (2.175) and Classic (1.227) menu `VVT` exists in both, with the same overall layout [menu2: VVT; menu1: VVT].
+V2 (2.175) and Classic (1.227) both have a `VVT` menu with the same overall layout [menu2: VVT; menu1: VVT].
 
 | Topic | V3 | V2 | Classic |
 | --- | --- | --- | --- |

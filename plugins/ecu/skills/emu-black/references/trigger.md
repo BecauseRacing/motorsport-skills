@@ -45,7 +45,7 @@ Primary trigger, `Ignition/Triggers/Primary trigger` [menu: Ignition/Triggers/Pr
 | Ignition angle lock | `lockIgnition` | bool, default 0 | forces the spark angle |
 | Locked angle | `lockIgnitionAngle` | sbyte, divider 2: -30..60 deg (raw -60..120), default 0 | angle used while locked |
 | Disable fuel delivery | `disableFuelDelivery` | bool | injectors off, for timing-light work |
-| Take skipped edges on scope | `scopeTakeSkippedEdges` | bool | show ignored edges as gray lines |
+| Take skipped edges on scope | `scopeTakeSkippedEdges` | bool | show ignored edges as grey lines |
 
 [def: primTrigEdge, numTeeth, gapDetectionScaleCranking, ignSyncCrankWithCam, ignCAMToothMin, ignCAMToothMax, primTrigInputDelay,
 lockIgnition, lockIgnitionAngle, disableFuelDelivery, scopeTakeSkippedEdges].
@@ -111,7 +111,7 @@ Firing order, `Ignition/Firing order` [menu: Ignition/Firing order]: `numCylinde
   on a missing tooth [help: Ignition#Triggers/Primarytrigger, Ignition#Triggers].
 - Tooth indexes in cam-related fields run over the whole 720 deg cycle: scope shows "Primary tooth index (full cycle)" and CAM 2 tooth
   ranges in presets exceed Num teeth (BMW E46 N42B18 range 70-83 on a 60-tooth wheel) [pdf: guide3 p55; client: XML/triggers/BMW E46 N42B18.xml].
-- `Input delay`: the help gives about 0.5 deg at 3000 rpm and 1 deg at 6000 rpm of delay, roughly 28 us (calculated) [help: Ignition#Triggers/Primarytrigger].
+- `Input delay`: the help gives a delay of about 0.5 deg at 3000 rpm and 1 deg at 6000 rpm, roughly 28 us (calculated) [help: Ignition#Triggers/Primarytrigger].
 - V2 2.163 added a validation: Trigger angle at most 720 / cylinders [pdf: changelog2 p2]. V3 limits are a fixed 30..120; whether V3 applies that rule is not documented [def: triggerAngle].
 
 ## Primary trigger types
@@ -154,7 +154,6 @@ Help text is in [help: Ignition#Triggers/Primarytrigger], flags in the menu rule
 [help: Ignition#Triggers/Secondarytrigger]. The V3 help for "Subaru 36-2-2-2" says Num teeth is hidden because the pattern is
 converted to multitooth. The presets still store 12 for it (MAZDA MX-5 NC) and for the VQ35 wheel [client: XML/triggers/MAZDA MX-5 NC.xml, XML/triggers/NISSAN VQ35.xml].
 
-
 Nissan trigger setup: sensor 1 (360 pulses) to Primary trigger, sensor 2 (home slots) to CAM 1; both optical, so Hall type, 820 ohm pullup,
 falling edge on both, no filter; CAM 1 pattern Nissan trigger with `Nissan sync window width` = the number of primary pulses in the one
 unique home slot; only injection angle control "Start at ignition event" works. Timing accuracy is limited by cam-mounted sensors
@@ -189,7 +188,7 @@ cam signal is lost it keeps the last sync. `Disable camsync above RPM` stops tha
 be used with VVT because cam angle calculation stops [help: Ignition#Triggers/Secondarytrigger]. `Trigger edge`: choose edges that put cam and crank
 teeth as far apart as possible; if they overlap, belt or chain slack can move the cam signal across a crank tooth and shift timing by one tooth.
 For unique wheels such as 60-2 the cam position only has to stay before the first tooth after the gap, which is why VVT engines tolerate it
-[help: Ignition#Triggers/Secondarytrigger]. 
+[help: Ignition#Triggers/Secondarytrigger].
 
 ## CAM 2 patterns and the tooth range
 CAM 2 is for the second cam in VVT, not for phase sync, except two fast-start modes [help: Ignition#Triggers/CAM1]. Values [enum: cam2Types2]:
@@ -208,7 +207,7 @@ other CAM 2 tooth may enter it. The scope CAM#2 section prints the nearest prima
   and starts fuel and spark without waiting for a cam edge. Scope marker at the first tooth after the gap: circle mid-height = cam low, top = cam high.
   It needs a stable, aligned cam signal, otherwise it falls back to edge detection [help: Ignition#Triggers/Primarytrigger]. The migration guide
   credits V3 with faster starting because ignition and injection start earlier [pdf: migration p8]. The BUB base map uses "Sync with CAM low level" [maps: AUDIA3_R32_BUB_FW_3_057_V1].
-- Cranking gap detection scale: normal rule printed in the help is `isGap = T * 2 > previous T`, cranking rule multiplies by the scale. The help's prose
+- Cranking gap detection scale: the normal rule printed in the help is `isGap = T * 2 > previous T`; the cranking rule multiplies it by the scale. The help's prose
   says "current T at least twice the previous T", which is the opposite reading of the printed formula, so the direction of the effect is not documented; settle it
   by changing the value while watching `Trigger error` during cranking [help: Ignition#Triggers/Primarytrigger].
 
@@ -274,7 +273,7 @@ V2 first-tooth and angle ranges equal V3 (0..57, 30..120) [def2: firstTriggerToo
 ignition timing must be checked with a timing light after the first start [pdf: migration p4].
 
 ## Flaws to look for
-- Primary trigger type or CAM 1 pattern number from another firmware line (value 24, 27, 2 mean different things); compare the text, not the number [enum: primTrigerType; enum2: primTrigerType].
+- Primary trigger type or CAM 1 pattern number from another firmware line (values 24, 27 and 2 mean different things); compare the text, not the number [enum: primTrigerType; enum2: primTrigerType].
 - `Num teeth` that does not match the type: 60-2 with 58, a CAM-wheel type with the full cam tooth count instead of half, a converted type (Subaru 36-2-2-2, VQ35) with something other than 12 [help: Ignition#Triggers/Primarytrigger].
 - 360 / Num teeth not an integer, or Num teeth x 2 not divisible by `numCylinders`; ignition events on a missing tooth [help: Ignition#Triggers/Primarytrigger].
 - `Ignition angle lock` still on in a tune; `lockIgnition` = 1 or `ignLockCorr` = YES in a log while the ignition table should apply [pdf: howto-trigger p8; logdef: ignLockCorr].

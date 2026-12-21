@@ -56,7 +56,7 @@ Where each list is used:
   [shared-pmu-adu.md](shared-pmu-adu.md) section 3.
 - Only Aux 4 has a built-in pull-up to +12 V; the other low-side outputs need an external pull-up for a low-voltage
   signal such as an original tach [help: Outputs#Tachooutput].
-- One output used by two functions shows red in Outputs assignment (below). All "Invert output" options are plain booleans,
+- One output used by two functions shows red in Outputs assignment ([outputs-other.md](outputs-other.md)). All "Invert output" options are plain booleans,
   default 0 [def: acClutchInvert, coolantFanInvOutput, mainRelayInvertOutput, fuelPumpInvertOutput, altCtrlInvert,
   acFanInvertOutput].
 
@@ -78,7 +78,7 @@ Menu Outputs/Fuel pump/Parameters, table `EKP pump DC` [menu: Outputs/Fuel pump]
 - BMW E9x EKP CAN (M2, M3 type pumps): the EMU sends a CAN frame to the EKP module, which must be on the EMU CAN bus; set
   Output to None because the module drives the pump. The duty comes from table `EKP pump DC`
   (`fuelPumpDC`): 5 points, X = Air flow in g/s (bins default 10, 50, 100, 200, 300; stored divider 10), value 10..100
-  (no unit in the definition; the log channel is in %), default 100. Higher airflow, higher duty. The mode also works when the "BMW E90 CAN stream" is selected in CAN
+  (no unit in the definition; the log channel is in %), default 100. Higher airflow gives higher duty. The mode also works when the "BMW E90 CAN stream" is selected in CAN
   configuration [help: Outputs#Fuelpump, Outputs#Fuelpump/Parameters, Outputs#Fuelpump/EKPpumpDC; def: fuelPumpDC, fuelPumpAirflowBins].
   The CAN stream itself belongs to [can.md](can.md). Control type and the table first appear in definition 3_056, so a
   project older than 3.056 has neither [def: fuelPumpControlType, fuelPumpDC]. The migration guide describes the EKP
@@ -131,7 +131,7 @@ coolantFanForceOnInput, cltFanPWMCtrl, cltFanPWMMin, cltFanPWMMax, cltFanACMinDC
   documented; a log of "Coolant fan DC" against CLT settles it.
 - Time to engage delays the output after the conditions are met so idle control can add air first [help:
   Outputs#Coolantfan].
-- The fan output frequency is chosen by the fan's own list, not by the PWM outputs block.
+- The fan's own `PWM control` list sets the fan output frequency, not the PWM outputs block.
 - R32 map: output Aux 5, inverted, off during cranking and when no RPM, PWM 50 Hz, min 10, max 90, gain 10, act 95 °C,
   hyst 3 [maps: AUDIA3_R32_BUB_FW_3_057_V1]. That map predates `coolantFanForceOnInput`: the variable is absent in
   the file, so a loader must use the definition default [maps; def: coolantFanForceOnInput].
@@ -195,7 +195,7 @@ acEvapMinTemp, acTimeToEngage, acFanOutput; help: Outputs#ACclutch]
   multiplier by indicated/actual RPM. The 0.01 step limits how finely the cluster can be matched.
 - Tacho and speedo outputs are limited to the `auxOutputs` list (no ignition outputs, no CAN-Bus) [enum: auxOutputs].
   For a low-voltage tach signal use Aux 4 (pull-up) or an H-bridge output [help: Outputs#Tachooutput].
-- Main relay output is ground-switching like any other output; with Delayed turn off the ECU itself stays powered (below).
+- Main relay output is ground-switching like any other output; with Delayed turn off the ECU itself stays powered ([outputs-other.md](outputs-other.md)).
 
 ## Alternator control
 
@@ -252,7 +252,7 @@ ewpCLTPoint2OnTime, ewpCLTPoint2OffTime, ewpCLTPoint2PWMDC, ewpFailSafeDC, ewpTa
   it cycles with the Set point 2 times at Set point 2 DC; above Set point 2 it runs continuously at the duty from the EWP
   DC table [help: Outputs#Electricwaterpump/Parameters, Outputs#Electricwaterpump/EWPDCtable]. The two-point cycling lets a cold
   engine warm faster [help: Outputs#Electricwaterpump].
-- To keep the pump alive after key-off use Delayed turn off (below). Log: "EWP active" [logdef: ewpActive].
+- To keep the pump running after key-off, use Delayed turn off ([outputs-other.md](outputs-other.md)). Log: "EWP active" [logdef: ewpActive].
 
 ## Power steering
 
@@ -295,7 +295,7 @@ pwmTableDisableOutputIfNoRPM, pwmTrigger, pwmMinDCWhenACActive, pwm2Trigger]
 - Tables `PWM 1 table` (`pwmTable`) and `PWM 2 table` (`pwmTable2`): 8x8, duty 0..100 %, default 40 %. Default bins X = TPS
   (0 16 33.5 46.5 60 73.5 86.5 100, divider 2), Y = RPM (0 1886 2455 3023 3591 4159 4727 5295) [def: pwmTable, pwmTable2,
   pwmXAxis, pwmYAxis]. The bins are fixed symbols, so after changing the axis type the bin values must be retyped [assumed].
-- The activation function is an Fn number (see [functions.md](functions.md)): note Fn n is value n here and in the timer,
+- The activation function is an Fn number (see [functions.md](functions.md)): Fn n is value n here and in the timer,
   buzzer and delayed-turn-off lists, but value 19 + n in every `switches` list [enum: fuelCorrTrigger, switches].
 - The help's PWM 1 Parameters item lists the PWM 2 variables (`pwm2TableXAxisType` ... `pwm2Trigger`); the menu uses
   `pwmTableXAxisType` ... `pwmTrigger` for PWM 1 [help: Outputs#PWM/PWM1Parameters; menu: Outputs/PWM/PWM 1 Parameters].

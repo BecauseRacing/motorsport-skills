@@ -205,7 +205,7 @@ decodes trace lines; both follow the tables above and print the section 7 caveat
 | Lambda, Lambda Corr. | ecu.lambda1, ecu.lambda1Trim | TC DRPM RAW, TC DRPM | c_ecu_tcDrpmRaw, c_ecu_tcDrpm |
 | EGT1, EGT2 | ecu.egt1, ecu.egt2 | TC / PIT torque red. | c_ecu_tcTrqRdc, c_ecu_pitLTrqRdc |
 
-  Pairing by description; the note lists ADU channels only, not frame positions. ADU `ecu.flags2` is the stream's
+  Pairs are matched by description; the note lists ADU channels only, not frame positions. ADU `ecu.flags2` is the stream's
   OUTFLAGS1 (names shifted by one). The note also lists `ecu.boost` and `ecu.injDC`, which no frame carries as such,
   and no channel for base+7 (Boost Target, PWM DC, DSG Mode, Lambda Target, Fuel Used). [pdf: adu-black p5-7]
 - ADU and PMU manuals: lambda in the stream is 0 to 255 with 128 = 1.0; on the ADU scale it with multiplier 1000,
@@ -226,7 +226,7 @@ decodes trace lines; both follow the tables above and print the section 7 caveat
 - The EDL-1 (logger) serial protocol carries more channels, including error flags and flags 1, 2 and 5.
   [pdf: adu-classic-serial p3, p7] Byte format not documented.
 - `EMU classic serial protocol compatibility` (`emuClassicSerialCompatibility`, default 0): oil temperature and
-  pressure are sent differently by Classic and Black; on sends them the Classic way. [help: CANSerial#Serial]
+  pressure are sent differently by Classic and Black; when on, the ECU sends them the Classic way. [help: CANSerial#Serial]
   [def: emuClassicSerialCompatibility] How they differ is not documented.
 - `Send data to BTCAN module` sends to the BT CAN module on ID 0x7DB. [help: CANSerial#CANsetup] Layout not
   documented ([shared-can-io.md](shared-can-io.md) section 6).
@@ -237,7 +237,7 @@ decodes trace lines; both follow the tables above and print the section 7 caveat
   V3 definition defaults `canBusSpeed` to 1 = "500 Kbps" [def: canBusSpeed]; V2 defaults to 0 = "1 Mbps"
   [def2: canBusSpeed].
 - FLAGS1 bit 7 BRAKE SWITCH: in the manual [pdf: manual-black p12] and the V2 help [help2: emuCANStream.html]; not in
-  the V3 help [help: CANSerial#CANSerial] nor in the ADU `ecu.flags1` list [pdf: adu-black p5].
+  the V3 help [help: CANSerial#CANSerial] or in the ADU `ecu.flags1` list [pdf: adu-black p5].
 - Error Flag bit 10 ERR_FPR: in the V3 help, manual and V2 help; the ADU `ecu.errorFlags` list has 10 errors and no
   FPR [pdf: adu-black p5]; the Classic help stops at bit 9 [help1: emuCANStream.html].
 - ADU `ecu.flags4` lists 9 flags, the ninth "MIL" [pdf: adu-black p6]; OUTFLAGS3 has 8 bits and no frame has a MIL bit.

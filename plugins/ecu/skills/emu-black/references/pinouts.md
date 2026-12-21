@@ -26,8 +26,8 @@ trigger inputs in [trigger.md](trigger.md), plug-in ECUs and adapters (other pin
   connector" and "Grey 24pin connector". [pdf: pinout-black p1; comparison p1]
 - Pin labels in the vendor tools are a letter and the pin number: B1 to B39 for the black connector, G1 to G24 for the grey
   one (wiring example, minimal configuration, definition lists). [pdf: wiring-black p1; manual-black p7; enum: auxOutputs]
-- The PC cable plugs into a USB socket between the connectors, with no pin number. The manual says USB-C, the comparison sheet
-  says "Micro USB", the V3 help speaks of "a USB-C or Micro USB port": the sources disagree on the connector type.
+- The PC cable plugs into a USB socket between the connectors, with no pin number. The manual says USB-C; the comparison sheet
+  says "Micro USB"; the V3 help speaks of "a USB-C or Micro USB port": the sources disagree on the connector type.
   [pdf: manual-black p7; comparison p1; help: Sensorsandinputs#OxygenSensor]
 - The pinout PDF page 2 is a "how to read" sheet: a connector picture with pins 1, 13, 27, 39 (black) and 1, 8, 17, 24
   (grey) marked, the two WBO sensor connector tables and the ratings footer. [pdf: pinout-black p2]
@@ -178,7 +178,7 @@ Alternative functions, each from the V3 definition or help:
   [help: Sensorsandinputs#Switches/Userswitches, Sensorsandinputs#VSSandGearbox/Drivenaxle]
 - **EGT 1 as CLT.** "Use EGT 1 as CLT sensor" (Sensors and inputs / Temperature / Standard sensors) for air-cooled engines.
   [def: useEGT1asCLT]
-- **Analog pull-ups as switch inputs.** An analog input with its pull-up on works as a switch to ground. [help: Sensorsandinputs] Steps:
+- **Analog pull-ups as switch inputs.** An analog input with its pull-up on works as a switch to ground. [help: Sensorsandinputs] For the steps, see
   [inputs-switches.md](inputs-switches.md) section 5.
 
 ## 5. Output and input selection lists in the V3 definition
@@ -398,7 +398,7 @@ output, E or 5 orange motor -, F or 6 blue motor +. [pdf: dbw-module p2; manual-
   [pdf: wiring-black p1, pinout-black p1, adu-black p2]
 - **B28.** The wiring example labels B28 "Power GND" in a list of four (B28, B27, G17, G24); the pinout and manual name B28 "Ecu Ground" (separate from power ground). [pdf: wiring-black p1; manual-black p7]
 - **Ignition rating.** Pinout footer: ignition 7 A (15 A peak); definition texts "15A" (and "10A" in the stale lists); booklet "6 outputs 15A". [pdf: pinout-black p2; booklet p4]
-- **H-bridge rating.** Pinout footer 6.5 A, definition texts 6A, manual "up to 7A", booklet "lower than 6,5 A" throttles, boost help "must not exceed 8A". [pdf: pinout-black p2; manual-black p4]
+- **H-bridge rating.** Pinout footer 6.5 A, definition texts 6A, manual "up to 7A", booklet "lower than 6,5 A" for throttles, boost help "must not exceed 8A". [pdf: pinout-black p2; manual-black p4]
 - **Analog pull-up range.** `an1Pullup` to `an6Pullup` in the definition have max 1 while the list has three options; the V3 base map stores `an4Pullup` 1.
   A max in a definition is not a bound on the stored value (a base map stores `oxygenSensorType` 2 against max 1). [def: an4Pullup, oxygenSensorType; maps: AUDIA3_R32_BUB_FW_3_057_V1]
 - **Help versus definition, Hall pull-up.** V3 help text says "a 2K pull-up to +5V can be activated" [help: Sensorsandinputs#Digitalinputs/Primarytrigger]; the list offers 4K7, 1K and 820 Ohm pull-ups, and the same help recommends 1K. Use the list. [enum: pupdList]

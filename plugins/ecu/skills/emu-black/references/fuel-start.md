@@ -37,9 +37,9 @@ ECU State (`EMUState`): 0 UNKNOWN, 1 INACTIVE, 2 CRANKING, 3 AFTERSTART, 4 RUNNI
   bin of the ASE table, then RUNNING [help: Enginestart#Afterstart].
 - Below Engine stall rev limit the ECU stops fuel and spark and returns to INACTIVE
   [help: Enginestart#Cranking/Parameters].
-- **Sources contradict on the cranking dose.** The guide's status bar text says that in CRANKING the dose is "taken
+- **The sources disagree on the cranking dose.** The guide's status bar text says that in CRANKING the dose is "taken
   directly from Cranking fuel table" [pdf: guide3 p17], as the V2 and Classic status bar help says
-  for their ms tables [help2: statusBar.html; help1: statusBar.html] (V2 differences); the V3 help says the
+  for their ms tables [help2: statusBar.html; help1: statusBar.html] (see V2 and Classic differences); the V3 help says the
   VE-based dose is scaled by the table (section 3) [help: Enginestart#Enginestart]. The 3.061 table is a % with
   offset -100 and description "VE scale", which sides with the help [def: crankingCorrTbl].
 
@@ -58,12 +58,12 @@ ECU State (`EMUState`): 0 UNKNOWN, 1 INACTIVE, 2 CRANKING, 3 AFTERSTART, 4 RUNNI
 
 [def: crankingThreshold, engineStallRevs, crankingIgnAnlge, crankingLambdaTarget, minOilPressureToDeliverFuel]
 [def: disSparkWhenCrankDelay]
-- Rules: Cranking threshold must stay above Engine stall rev limit; the client vetoes the other order
+- Rules: Cranking threshold must stay above Engine stall rev limit; the client rejects the reverse order
   [menu: Engine start/Cranking/Parameters].
 - Lambda target: used in CRANKING instead of Lambda trgt. table; lower value = more fuel
-  [help: Enginestart#Enginestart] [help: Enginestart#Cranking/Crankingfuel1]. A log check: Lambda target channel
+  [help: Enginestart#Enginestart] [help: Enginestart#Cranking/Crankingfuel1]. Log check: the Lambda target channel
   should equal this value while ECU State is CRANKING.
-- Cranking ign. angle: ignition advance in CRANKING [help: Enginestart#Cranking/Parameters]; details
+- Cranking ign. angle: ignition advance in CRANKING [help: Enginestart#Cranking/Parameters]; details in
   [ignition.md](ignition.md).
 
 ## 3. Cranking fuel
@@ -74,7 +74,7 @@ Cranking fuel 1 and 2 (`crankingCorrTbl`, `crankingCorrTbl2`), described in the 
 - X `cltBinsCranking` CLT °C, default -40, -20, 0, 20, 40, 60, 80, 100. Y `crankRevCntBins` engine revolutions
   (unit Revs), default 1, 2, 3, 10, 32; the Y axis has no log dependency (`logdep` empty), so no log channel shows the
   revolution count [def: crankingCorrTbl, cltBinsCranking, crankRevCntBins].
-- Meaning: scales the calculated dose: **0 % = unchanged, 100 % = double**. The base dose is computed as when running,
+- Meaning: the table scales the calculated dose: **0 % = unchanged, 100 % = double**. The base dose is computed as when running,
   from the main VE table and the corrections; the help names the main VE table explicitly. Fuel also depends on the
   cranking Lambda target [help: Enginestart#Enginestart] [help: Enginestart#Cranking/Crankingfuel1].
 - Shape advised by the help: falling with revolutions, higher at low CLT [help: Enginestart#Enginestart].
@@ -104,11 +104,11 @@ Prime pulse (`primePulseTable`) [menu: Engine start/Cranking] [help: Enginestart
 
 - Start delay (`engineStartDelay`): 8 x 1, Revs, 0-200, X CLT (`cltBinsCranking`), default 0: crank revolutions to
   wait before starting, to build oil pressure [def: engineStartDelay] [help: Enginestart#Cranking/Startdelay].
-  Disable spark when start delay also suppresses spark during it [help: Enginestart#Cranking/Parameters].
+  Disable spark when start delay also suppresses spark during the delay [help: Enginestart#Cranking/Parameters].
 - Minimum oil pressure to start: injectors stay off below it; on an oil pressure sensor error the limit is ignored
   [help: Enginestart#Cranking/Parameters]. Added in 3.045 [def: minOilPressureToDeliverFuel]. Sensor setup:
   [sensors.md](sensors.md).
-- Not the same as Start delay of the Start/Stop switch (section 11), which delays the starter relay.
+- Not the same as the Start delay of the Start/Stop switch (section 11), which delays the starter relay.
 
 ## 7. Cranking airflow and cranking ignition
 
@@ -169,7 +169,7 @@ tables, Switch Warmup tables (`tblsCranking`, `tblsASE`, `tblsWarmup`: None, VTE
 [enum: switchesTblFF] [menu: Tables switching]. Final value = table 1 x Blending% + table 2 x (100 % - Blending%),
 Blending% from FF Crank. fuel blend / FF ASE blend / FF Warmup blend over ethanol content
 [help: Tablesswitching#FFCrank_fuelblend] [help: Tablesswitching#FFASEblend] [help: Tablesswitching#FFWarmupblend].
-Flex sensor must be enabled [help: Enginestart#Cranking/Crankingfuel1]. Log: FF Blend Cranking Fuel, FF Blend ASE,
+The flex sensor must be enabled [help: Enginestart#Cranking/Crankingfuel1]. Log: FF Blend Cranking Fuel, FF Blend ASE,
 FF Blend Warmup (/2 %, 100 = table 1) [logdef: ffBlendCrankingFuel, ffBlendASE, ffBlendWarmup]. Whether the Lambda
 target corr. tables follow the warm-up switch is not documented. More: [functions.md](functions.md).
 
@@ -240,7 +240,7 @@ Channels to plot together [logdef: EMUState, ignSyncStatus, RPM, CLT, engineRunt
 - In AFTERSTART: Afterstart Enrichment decays with Engine runtime (s); Warmup enrichment follows CLT. RUNNING begins
   when ASE reaches 0 % or runtime passes the last bin.
 - Lambda 1 is useful only once Lambda is valid = yes (sensor heated) ([lambda.md](lambda.md)).
-- Fuel cut source 1 non-zero during a failed start names the blocker; it is a bit field, decode the mask (Start / stop
+- Fuel cut source 1 non-zero during a failed start names the blocker; it is a bit field, so decode the mask (Start / stop
   4096, Oil press. cut 1024) [enum: injCutSrc] [help: Functions].
 - V3 logs some channels (RPM, MAP, TPS) at 50 Hz; V2 logged all at 25 Hz [pdf: migration p5]. Log decoding of
   `.emublog3` is untested: no V3 sample log exists ([logging.md](logging.md)).

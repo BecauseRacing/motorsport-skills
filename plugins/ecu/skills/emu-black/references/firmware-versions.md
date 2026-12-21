@@ -26,7 +26,7 @@ V2 and Classic history (change logs 2.014 to 2.169, 1.000 to 1.227, plus definit
 
 - Client and firmware are shipped together; the latest client must be used with the latest firmware. A client talks
   to older firmware, but an older client does not work with newer firmware [help: GeneralHelp#software_and_firmware;
-  pdf: guide3 p5]. Classic manual says the same for Classic [pdf: manual-classic p12].
+  pdf: guide3 p5]. The Classic manual says the same for Classic [pdf: manual-classic p12].
 - The number NNN is one counter per line: client build, firmware build and definition file carry the same NNN
   where all three exist (3.061 client, `emuBlack_3_061.bin`, `version3_061.xml`) [client: XML/Project/version3_061.xml].
 - The definition file is the layout and scale of the project and the log of one firmware. A project's `version`
@@ -37,11 +37,11 @@ V2 and Classic history (change logs 2.014 to 2.169, 1.000 to 1.227, plus definit
   definitions from 3_049 on (absent in 3_047 and 3_048, present in 3_049 [client: XML/Log/version3_049.xml]) and in
   neither the V2 nor the Classic log definition [logdef2: frameStamp; logdef1: frameStamp]. What number it stores
   (it is one byte) is not documented; a log from a known firmware would settle it.
-- Classic manual describes an older scheme (first digit main version, two digits sub version, a third digit for
+- The Classic manual describes an older scheme (first digit main version, two digits sub version, a third digit for
   client-only changes: "1.013 = first firmware update, fourth client modification") [pdf: manual-classic p12]. Real
   Classic numbers are three digits after the dot (1.100 to 1.227) and bin names carry the whole number, so the scheme
   does not describe them.
-- Hardware manual for EMU Black (v1.4, July 2026) is written for firmware "2.169 or later" [pdf: manual-black p1], i.e.
+- The hardware manual for EMU Black (v1.4, July 2026) is written for firmware "2.169 or later" [pdf: manual-black p1], i.e.
   for V2 software. The V3 guide is for "3.059 or later" [pdf: guide3 p5].
 - 3.059 is the first official V3 release; the change log has no entry before it [pdf: changelog3 p1]. That earlier 3.0NN
   builds were test builds is [assumed] from this. Test and development builds are published on a separate "test
@@ -85,15 +85,15 @@ start maps carry 2.075 to 2.153 [maps: bub_pnp_2153_pattern_fuel_cut]; Classic m
 
 ## Upgrade, downgrade and compatibility
 
-- V3: File > Upgrade firmware... then open the matching firmware file. Do not interrupt it, disconnect injectors and
-  coils first, save the project beforehand, do not start with an unstable PC power supply. If it fails, restart the
+- V3: File > Upgrade firmware... then open the matching firmware file. Before flashing, save the project, disconnect injectors
+  and coils, and do not start with an unstable PC power supply; do not interrupt the flash. If it fails, restart the
   device and repeat [help: GeneralHelp#software_and_firmware; pdf: guide3 p6, p8]. Whether the stored calibration
-  survives the flash is not documented for V3. Classic manual says all parameters and tables are imported
+  survives the flash is not documented for V3. The Classic manual says all parameters and tables are imported
   automatically after the upgrade, and warns to save the project first [pdf: manual-classic p13].
 - Client upgrade V2 to V3: start the V3 client and connect to a V2 device; it detects V2 firmware and offers to
-  upgrade the ECU. Back: start the V2 client, connect to a V3 device, accept the downgrade offer. Migration guide
+  upgrade the ECU. Back: start the V2 client, connect to a V3 device, accept the downgrade offer. The migration guide
   says V2 client 2.163 or later is required [pdf: migration p3]. The V2 change log puts it in 2.162B ("Detection of V3
-  firmware and possibility to downgrade") [pdf: changelog2 p2]: guide and log differ by one build; treat 2.162B as the
+  firmware and possibility to downgrade") [pdf: changelog2 p2]: the guide and the log differ by one build; treat 2.162B as the
   first client that offers it, 2.163 as the documented minimum.
 - Projects do not carry across: V3 is not backward compatible with V2 calibration files; File > Import EMU BLACK V2
   project (`*.emub`) converts what it can and "all major fuel and ignition maps" [pdf: migration p3, p4; guide3 p8].
@@ -104,7 +104,7 @@ start maps carry 2.075 to 2.153 [maps: bub_pnp_2153_pattern_fuel_cut]; Classic m
 - Opening a project newer than the client (for example 3.066 in this 3.061 client) is not documented. Scripts cannot
   decode it: there is no `version3_066.xml`.
 - Older project (for example 3.057) in a newer client, or loaded into newer firmware: not documented. The sources say
-  only that the client talks to older firmware, an older client not to newer firmware [pdf: guide3 p5;
+  only that a client talks to older firmware and an older client does not talk to newer firmware [pdf: guide3 p5;
   help: GeneralHelp#software_and_firmware], and the 3.061 client folder holds one definition per V3 version from
   3_000 [client: XML/Project/version3_000.xml]. Whether the client converts the values on open or on writing to the
   ECU, and what happens to settings removed in between (for example the 3_057 launch control PID), is not stated;
@@ -157,7 +157,7 @@ match its definition; the encrypted maps expose these sizes (see the web base ma
 
 ### 3_047 to 3_057 (cumulative, detail)
 
-Base map 3_047 is the oldest version with a shipped map; 3_057 the newest plain map. Steps in between:
+Base map 3_047 is the oldest version with a shipped map; 3_057 is the newest plain map. Steps in between:
 3_048 ignition lock after start, 3_049 rev-match and delay changes, 3_050 BT inputs, 3_052 boost DC correction,
 3_053 idle ignition PID, 3_054 DSG emulation and EWG, 3_055 dyno and EWG type, 3_056 fuel pump and ALS tables,
 3_057 launch control PID removal.
@@ -190,7 +190,7 @@ Variables removed (29): the launch-control PID and exit variables `lcControlType
 `dynoRPMRatio`, `dynoShowAFR`, `dynoShowMAP`. The five dyno names went in 3_055; the 19 `lc*` and 5 `ral*` names
 were still in 3_056 and went in 3_057 [client: XML/Project/version3_056.xml]. None is in 3_061. Also removed: table `lcCylinderCutTable`; paramlists `ignCutType`,
 `lcControlType`; PID debug options "LC Cut", "LC Ign", "Rolling start" from `pidDebug` [enum: pidDebug]. A 3_047
-project with launch-control PID values keeps no home for them in 3_057 or later.
+project with launch-control PID values has nowhere to store them in 3_057 or later.
 
 Scale, range and default changes (3_061 values; old value in text):
 - `lgFuelCutDelay`, `lgGearCutDelay`, `lgTransientDelay` (Fueling/Lambda guard: Fuel cut delay, Gear shift delay,
@@ -352,7 +352,7 @@ reading an old project against a newer definition does not.
 - A 3.057+ project with launch-control PID names (`lcCutKP`, `lcIgnKP`, `ralKP`) or `lcCylinderCutTable`: they do not
   exist in the definition; the project was edited by hand or converted wrongly.
 - `lcCutType` raw value above 1: from the 3_047 default 15 on a 1-bit field. Values should be Spark 0 or Fuel 1.
-- Trigger names compared with a `$BENCH TESTED` or `$NOT IMPLEMENTED` suffix: the list of 3_047 vs 3_048/3_057.
+- Trigger names compared with a `$BENCH TESTED` or `$NOT IMPLEMENTED` suffix: the tags differ between 3_047, 3_048 and 3_057 (see Paramlist option changes).
 - `revMatchType` raw 2 and `primTrigLevelSync` raw 2 exceed the `max` printed in 3_061 (max 1) although the paramlist has
   the option; for `paramList` types trust the list, not min/max [def: revMatchType, primTrigLevelSync; enum:
   revMatchType, primTrigLevelSync].
@@ -361,6 +361,6 @@ reading an old project against a newer definition does not.
 - Overrun spark cut that fails while a blip is active: fixed in 3.060 [pdf: changelog3 p1]; a log on 3.059 can show
   it.
 - Extended-ID CAN receive messages missing on a 3.059 or 3.060 log: fixed in 3.061 [pdf: changelog3 p1].
-- Log without `fwVersion` channel (or V2/Classic log) cannot prove the firmware version; a log decoded with a
+- A log without the `fwVersion` channel (or a V2 or Classic log) cannot prove the firmware version; a log decoded with a
   mismatching definition shows implausible values in channels whose layout changed (see the list above).
 - V2 firmware 2.162 to 2.175 and Classic details are in [firmware-versions-v2-classic.md](firmware-versions-v2-classic.md).

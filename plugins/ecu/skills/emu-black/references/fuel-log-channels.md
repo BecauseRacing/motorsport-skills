@@ -40,14 +40,14 @@ offset -100 channels below) the order does not matter [logdef: Warmup] [logdef: 
   [help: Fueling#Shorttermtrim/logGroup_Shortterm]
 - The help lists value channels "Fuel custom correction 1, 2, 3" [help: Fueling#Corrections]; the 3.061 log
   definition has only the flags F.Custom correction 1-3 [logdef: fuelCustomCorr1, fuelCustomCorr2, fuelCustomCorr3].
-- Fuel cut source 1 and 2 are **bit fields**, several causes at once: list option N = bit 2^(N-1). Source 1: TC 1,
+- Fuel cut source 1 and 2 are **bit fields**: several causes can be set at once; list option N = bit 2^(N-1). Source 1: TC 1,
   Idle 2, LC 4, Rev limiter 8, Flat shift 16, Pit limiter 32, ALS 64, Rolling start 128, Gear shift 256, Overboost 512,
   Oil press. cut 1024, Stuck throttle 2048, Start / stop 4096, Overrun 8192, Overpressure 16384; source 2: Per inj. cut
   1, Cycling idle 2, Cut over RPM 8 [enum: injCutSrc, injCutSrc2] [help: Functions]. Overpressure = Fuel cut above
   pressure, Cut over RPM = RPM Limit ([fuel.md](fuel.md) section 12), Per inj. cut = Per cylinder fuel cut
   [help: MiscElements#log_Fuelcutsource]. Flags F.ASE, F.Warmup, F.IAT user corr., F.EGT, F.BARO, F.FPR, F.Fuel temp.,
-F.Accelerate, F.Decelerate, F.Fuel cut, F.Custom correction 1-3 and others show which corrections act
-[logdef: fuelCorrASE, fuelCorrAcc, fuelCorrDecc, fuelCorrFPR].
+  F.Accelerate, F.Decelerate, F.Fuel cut, F.Custom correction 1-3 and others show which corrections act
+  [logdef: fuelCorrASE, fuelCorrAcc, fuelCorrDecc, fuelCorrFPR].
 
 ## 2. Base maps as observations
 

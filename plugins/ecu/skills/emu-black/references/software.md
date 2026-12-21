@@ -249,7 +249,7 @@ The V2 and Classic help HTML is dated 2014 and partly stale [help2: menu.html; h
 - Classic `Available strategies`: "unused strategies could be disabled and will not displayed in parameter panel", stronger
   wording than V3; the effect is not documented [help1: menu.html].
 - Make permanent: help text "store all parameters inside EMU device data flash", toolbar icon, key F2 [help2: menu.html,
-  mainToolbar.html; pdf: manual-classic p14]. QuickSave is old: Classic 1.000 EXP1 "saves current project into QuickSave
+  mainToolbar.html; pdf: manual-classic p14]. QuickSave dates back to Classic: 1.000 EXP1 "saves current project into QuickSave
   directory of current device", 1.007 added a sound [pdf: changelog1]. V2 2.165 and 2.166: F2 clears changed-cell marks without
   a connected ECU [pdf: changelog2]. V2 changelog 2.042 mentions a connect-time difference between PC calibration and ECU
   calibration [pdf: changelog2]. Folders and files: Classic `My documents / EMU`, project `*.emu`, log `*.emulog`, scope
@@ -259,7 +259,7 @@ The V2 and Classic help HTML is dated 2014 and partly stale [help2: menu.html; h
   `Enable password protection` (`passwdEnabled`), `Copyrights` (`copyrightsStr`, string32), `Contact info` (`contactStr`,
   string32), `Password` (`password`, string16), `Enable log when protected`, `Logging level when protected` (`Log all`, `Log
   limited`) [def2: passwdEnabled, copyrightsStr, contactStr, password, enableLogWhenProtected, loggingLevel; def1: passwdEnabled,
-  password; enum2: loggingLevel]. The password is needed to access any data and log; if lost, factory restore and total data
+  password; enum2: loggingLevel]. The password is needed to access any data and log; if it is lost, only a factory restore remains, with total data
   loss [help2: other_passwordprotection.html]. Limited log drops ignition angle, injector PW and DC, targets, cam angles, VE
   [pdf: changelog1]. The six V2 base maps contain no `password` or `passwdEnabled` symbol [maps:
   Ford_Focus_ST_RS_Mk2_B5254T]. No encrypted package and no Quick save restriction is documented. Importer handling: not
@@ -309,7 +309,7 @@ The V2 and Classic help HTML is dated 2014 and partly stale [help2: menu.html; h
   (section 7).
 - Autotune applied to a `VE table` other than the logged one, without a Lambda target, or on a log mostly rejected by
   `autoTuneRejectionReason` ([software-wizards.md](software-wizards.md) section 2).
-- A sensor table from a wizard whose pull-up `Rx` does not match the wiring ([software-wizards.md](software-wizards.md) section 1).
+- A sensor table from a wizard whose pullup `Rx` does not match the wiring ([software-wizards.md](software-wizards.md) section 1).
 - A `.emub3` that is a zip of four `.crypted` files: an encrypted project of any firmware; unreadable here (section 4).
 - Status bar or log codes the help lists but the Log definition lacks (`ignError` masks 4 and 8) (section 5).
 - Windows-side flaws (dyno, scope, logging): see [software-tools.md](software-tools.md).

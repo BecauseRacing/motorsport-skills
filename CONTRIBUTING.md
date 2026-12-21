@@ -110,7 +110,7 @@ Add `--datamaster <Data Master program folder>` to check the `[client:]` paths i
 
 The `emu-black` skill cites the definition files and the help of three clients (EMU Black
 V3, EMU Black V2, EMU Classic), the vendor's PDFs and base maps. If you change it, pass the
-sources you have; a kind of citation whose source is missing is skipped, not failed:
+sources you have. Citations of a source you do not pass are skipped, not failed:
 
 ```shell
 python tools/check_emublack_sources.py --black3 <V3 client folder> --black2 <V2 client folder> \

@@ -6,8 +6,8 @@ Continues [dbw.md](dbw.md); the sections below were moved here unchanged.
 
 ## Cruise control
 
-Menu `Other/Cruise control`. Works only with an electronic throttle; needs a brake switch; brake or clutch cancels; the
-brake pedal must be pressed during start after enabling or fuel is cut [help: Other#Cruisecontrol; menu: Other/Cruise control].
+Menu `Other/Cruise control`. It works only with an electronic throttle and needs a brake switch; brake or clutch cancels it.
+After enabling, press the brake pedal during start or fuel is cut [help: Other#Cruisecontrol; menu: Other/Cruise control].
 
 | Display | Variable | Scale, default |
 | --- | --- | --- |
@@ -20,6 +20,7 @@ brake pedal must be pressed during start after enabling or fuel is cut [help: Ot
 | `Integral term max change rate`, `limit min`, `limit max` | `ccIntegralLimitMaxRate`, `ccIntegralLimitMin`, `ccIntegralLimitMax` | 5000 %/s; -20 %; 20 % |
 | `Output min`, `Output max`, `Deadband` | `ccOutputMin`, `ccOutputMax`, `ccDeadband` | -15 %, 15 %, 1 km/h |
 | `Throttle target` | `ccThrottleTarget` | 8 x 6: X gear `gearBins`, Y `ccTargetSpeedBin` /16 km/h, 20-250, default 16, 32, 48, 64, 80, 96; value /2 %, default 0 |
+
 [def: cruiseControlEnable, cruiseControlSetInput, cruiseControlResumeInput, cruiseControlSpeedPlusInput, cruiseControlSpeedMinusInput,
 cruiseControlChangeStep, cruiseControlMinSpeed, cruiseControlMarginBelowTarget, ccKP, ccKI, ccKD, ccIntegralLimitMaxRate,
 ccIntegralLimitMin, ccIntegralLimitMax, ccOutputMin, ccOutputMax, ccDeadband, ccThrottleTarget, ccTargetSpeedBin]

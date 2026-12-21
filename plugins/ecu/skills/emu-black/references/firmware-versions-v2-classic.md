@@ -90,8 +90,8 @@ Version numbers, files per client, upgrade rules and the V3 change log are in
   2.124 Custom fuel correction and custom ignition correction tables replace the TPS/MAP fuel and ignition correction
   tables (old tables must be rewritten by hand); a CAM missing tooth decoder bug fix changes engine phase, so the
   ignition output offset must be changed by 2 (4 cyl), 3 (6 cyl) or 4 (8 cyl). 2.128 oil metering pump can drive DC
-  motors; second speed limit; a bug that clamped negative custom fuel and ignition correction values to 0 on project
-  load fixed. 2.129 equal min and max in the CAM sync
+  motors; second speed limit; fixed a bug that clamped negative custom fuel and ignition correction values to 0 on project
+  load. 2.129 equal min and max in the CAM sync
   tooth window forces that primary tooth during cranking (starting high compression engines).
 
 ### 2.131 to 2.160 [pdf: changelog2 p2 to p6]
@@ -107,7 +107,7 @@ Version numbers, files per client, upgrade rules and the V3 change log are in
   pattern fuel cut; pattern fuel cut for launch; nitrous deactivation input; tacho multiplier up to 50; two WBO2CAN modules
   as Lambda1 and Lambda2.
 - 2.154 WBO Ri/Vs measurement changed; EWG analog input invert; knock gear-cut delay works above 255 ms. 2.155 ignition
-  outputs in parametric outputs; with engine not running the DBW target comes from the characteristic table. 2.156 ignition
+  outputs in parametric outputs; with the engine not running the DBW target comes from the characteristic table. 2.156 ignition
   outputs in PWM #1/#2 tables; fuel usage filtering. 2.157 nitrous activation TPS can be 0. 2.159 DBW throttle speed
   limit parameter (vendor suggests 800 to 900 %/s); auto tune PID less aggressive. 2.160 alternative function (spark
   and fuel cut %) on both PWM outputs.
@@ -253,6 +253,6 @@ Dates exist only for 1.222 (03.11.2022), 1.223 (14.06.2023), 1.224 (13.10.2023),
   it across firmware only with the right scale.
 - Classic analog switch thresholds are 3.66 V on and 1.22 V off from 1.141; before that 3.9 V and 0.96 V [pdf: changelog1 p9].
 - Classic project older than 1.003 with boost PID values, older than 1.145 with launch control settings, older than 1.068
-  with a knock noise table: vendor says retune or lower the table about 0.22 V [pdf: changelog1 p8, p15, p23].
+  with a knock noise table: the vendor says retune (boost PID, launch control) or lower the noise table about 0.22 V [pdf: changelog1 p8, p15, p23].
 - Classic firmware 1.110 to 1.113 with negative charge air temperature: wrong fuel dose, fixed in 1.115 [pdf: changelog1 p12].
 - Dates in either change log are not a safe ordering of builds (see Scope).

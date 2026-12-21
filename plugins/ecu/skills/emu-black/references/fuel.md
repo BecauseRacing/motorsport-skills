@@ -29,8 +29,8 @@ sensor inputs: [sensors.md](sensors.md). Output pins: [outputs.md](outputs.md), 
 
 The help names the inputs, not a formula: air amount from VE, IAT and MAP, plus lambda target, ethanol content
 (fixed or flex sensor), injector size, displacement, regulator type and pressure, and corrections; the result is
-injector open time in ms [help: Fueling#Fueling]. **The V3 help gives no fuel equation: not documented.** The V2
-help gives one (section V2 differences); many V3 strategies were rewritten and re-parameterized [pdf: migration p3],
+injector open time in ms [help: Fueling#Fueling]. **The V3 help gives no fuel equation.** The V2
+help gives one (section V2 and Classic differences); many V3 strategies were rewritten and re-parameterized [pdf: migration p3],
 so do not assume V2 terms hold.
 
 `fuelingType`, Fueling type [menu: Fueling/General] [enum: fuelingType]:
@@ -81,7 +81,7 @@ divider 32, ms, 0-5.0 ms; X `vbattVBins` battery voltage (divider 37, V; default
 effective pressure [help: Fueling#Injectors/Injectorscal_]. The pressure axis is new in V3 [pdf: migration p9].
 Default row 3.25 ms at 6 V to 0.47 ms at 17 V, same in all four pressure rows [def: injOpeningTimeTbl].
 
-Injectors wizard ([menu: Fueling/Injectors/Injectors wizard]): pick a preset, it writes Injectors cal.
+Injectors wizard ([menu: Fueling/Injectors/Injectors wizard]): pick a preset and it writes Injectors cal.
 [help: Fueling#Injectors/Injectorswizard]. Presets: 127 `<injector>` entries, 12 values each; most names carry the
 flow, many also the test pressure [client: XML/Sensors.xml]. The unit of the preset values is not documented. Number of cylinders
 (`numCylinders`) is in [menu: Ignition/Firing order] ([ignition.md](ignition.md)).
@@ -102,7 +102,7 @@ flow, many also the test pressure [client: XML/Sensors.xml]. The unit of the pre
 `fuelRailType` [enum: fuelRailType] [help: Fueling#General] [pdf: migration p9]:
 - 0 MAP referenced: rail follows MAP 1:1, effective pressure = Base pressure.
 - 1 MAP referenced + fuel pressure sensor: as 0; if measured pressure less MAP differs from Base pressure, the dose is
-  corrected; difference in Fuel pressure error.
+  corrected; the difference shows in Fuel pressure error.
 - 2 Baro referenced: rail held at Base pressure; effective pressure changes with MAP and changes the dose.
 - 3 Baro referenced + fuel pressure sensor: effective pressure from measured rail pressure and MAP.
 - No sensor, or sensor status not OK: no sensor-based correction; effective pressure is then computed from Base
@@ -119,10 +119,10 @@ documented. Sensor setup (`fuelPressureInput`, Fuel pressure cal.): [sensors.md]
 
 Ethanol correction (`ethanolFuelScale`): 11 x 1, ubyte, divider 4, %, 0-60 %, X `ethanol10Bins` 0-100 % ethanol in
 10 % steps; default 0, 3.25, 6.5, 10.25, 14.5, 19, 23.75, 29.5, 35.5, 42.5, 50.25 %
-[def: ethanolFuelScale, ethanol10Bins]. Ethanol from the flex sensor or from Ethanol content. Right for gasoline
+[def: ethanolFuelScale, ethanol10Bins]. Ethanol comes from the flex sensor or from Ethanol content. The table is right for gasoline
 0.723 g/cm³ and ethanol 0.789 g/cm³; other gasoline densities need edits (image ethanolContent.png)
 [help: Fueling#Corrections/Ethanolcorrection]. [menu: Fueling/Corrections/Ethanol correction]. No offset: 0 = no
-correction, as the log channel [help: Fueling#Corrections].
+correction, as in the log channel [help: Fueling#Corrections].
 
 ## 5. VE and lambda target tables
 
@@ -135,10 +135,10 @@ correction, as the log channel [help: Fueling#Corrections].
 
 [def: veTable, veTable2, lambdaTable, lambdaTable2, mapBins, rpmBins, rpmBins2, mapBinsL8, rpmBins10]
 - VE is absolute: the share of theoretical cylinder fill [help: Fueling#Fueltables]. What 100 % refers to (pressure
-  and temperature) is not documented in V3; V2 states 100 kPa and 21 °C (section V2 differences).
+  and temperature) is not documented in V3; V2 states 100 kPa and 21 °C (section V2 and Classic differences).
 - X axes: help lists TPS, MAP sensor load or MAP sensor as possible X axes [help: Fueling#Fueltables/VEtable1]
   [help: Fueling#Fueltables/Lambdatrgt_1]. `mapBins` defaults 20-290 kPa, 0-600 allowed [def: mapBins]. Which
-  Fueling type puts TPS on the axis is not stated in V3; V2 help says VE(tps,rpm) for Alpha-N
+  Fueling type puts TPS on the axis is not stated in V3; the V2 help says VE(tps,rpm) for Alpha-N
   [help2: Fuelling_General.html].
 - Lambda target is part of the fuel model: changing it changes the dose directly, with or without short term trim
   [help: Fueling#Fueltables/Lambdatrgt_1]. Tune order: lambda target first, then VE until lambda = target
@@ -227,7 +227,7 @@ a dose correction is trimmed back out [help: Fueling#Corrections]. "Modify" list
 - Fuel trim 1-4 (`fuelTrim1Table`..`4`): 5 x 5, sbyte %, -50..+50; X `fuelTrimLoad` (unit "MAP"), Y `fuelTrimRPM`
   1000-8000 [def: fuelTrim1Table, fuelTrimLoad, fuelTrimRPM].
 - Trim tables assignemet (sic): Cylinder 1-8 (`fuelCyl1TrimTableIdx`..): 0 Do not use corr. table, 1-4 Uset fuel
-  trim N table (sic) [enum: fuelCylTrimTableIdx]. Table value is summed with the fixed trim
+  trim N table (sic) [enum: fuelCylTrimTableIdx]. The table value is summed with the fixed trim
   [help: Fueling#Cylinderstrim/Trimtablesassignemet]. Added in 3.045 [def: fuelCyl1TrimTableIdx].
 
 ## 10. Flex fuel
@@ -329,7 +329,7 @@ a dose correction is trimmed back out [help: Fueling#Corrections]. "Modify" list
 
 ## 14. How the pieces combine
 
-- Whether V3 multiplies or adds active % corrections is **not documented** (V2 multiplies, V2 differences). Test:
+- Whether V3 multiplies or adds active % corrections is **not documented** (V2 multiplies; see V2 and Classic differences). Test:
   log Injectors PW at a steady point with one correction active, then two, and compare.
 - Lambda-target corrections (warm-up lambda corr., custom corrections set to Lambda target) shift the target, which
   short term trim then holds [help: Fueling#Corrections] [help: Enginestart#Warmup/Lambdatargetcorr_1].
@@ -378,7 +378,7 @@ Moved to [fuel-log-channels.md](fuel-log-channels.md): Log channels; Base maps a
 
 ## Flaws to look for
 
-- V2 import with 100 % left in V3 correction tables (section 2, V2 differences): every correction doubles the dose.
+- V2 import with 100 % left in V3 correction tables (section 2, V2 and Classic differences): every correction doubles the dose.
 - Custom corr. Modify left at 0 (Lambda target) while the user meant a PW change, or the reverse (section 8).
 - Corrections tuned as PW changes with short term trim active: trim removes them (section 8).
 - Fuel composition 0 with Ethanol content at the default raw 10 (5 %) on ethanol-free fuel, or flex sensor fitted but
@@ -386,7 +386,7 @@ Moved to [fuel-log-channels.md](fuel-log-channels.md): Log channels; Base maps a
 - Fuel pressure regualtor set to a "+ fuel pressure sensor" type with no sensor or status not OK: no correction,
   Fuel pressure error meaningless (section 4).
 - Base pressure not equal to the pressure at which Injectors size was rated (section 3).
-- Injectors cal. pressure rows identical while effective pressure varies (Baro referenced): dead time ignores it.
+- Injectors cal. pressure rows identical while effective pressure varies (Baro referenced): dead time ignores the pressure change.
 - Injection angle control 1 or 2 without cam sync; Aux 1/2 used as injectors (no flyback) (section 6).
 - Acc. enrichment type 0, or async on with the table still -100 % (section 11).
 - `fuelCutAbovePressure` left at the default 400 kPa (absolute) where boost never gets near it: no overpressure cut;

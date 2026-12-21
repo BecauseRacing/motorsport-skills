@@ -54,7 +54,7 @@ dash) before trusting the rest.
 
 Rates: `logFreqMult` is 2 for `RPM`, `MAP`, `TPS`, `PPS`, `IgnAngle`, `camSyncPrimTooth`, DBW target and TPS/PPS
 voltages, 4 for analog inputs 1-3, 5, 6 and the gear shift channels, 10 for `analogIn4` [logdef: RPM, analogIn1,
-analogIn4, gearShiftState]; none reads as 25 Hz [assumed]: a 10 ms event can fall between rows.
+analogIn4, gearShiftState]; no multiplier reads as 25 Hz [assumed]: a 10 ms event can fall between rows.
 The top rate is contradicted: guide3 p47 and help `MiscElements#log_Graph_1` give 25, 50, 100 or 200 Hz; the
 migration guide, help `Sensorsandinputs#Analoginputs` and `Sensorsandinputs#VSSandGearbox/Gearpositionsensor` give
 250 Hz for Analog 4 [pdf: guide3 p47, migration p5; help: MiscElements#log_Graph_1, Sensorsandinputs#Analoginputs,
@@ -86,7 +86,7 @@ fcProbability, sparkCutPercent, revLimiterTarget, canBusRevLimiterTarget]
   overboost, STT = stuck throttle, OILP = oil pressure, OILTL/OILTH = oil temperature low/high [pdf: guide3 p18].
 - **Bit masks**: `injCutSrc`, `injCutSrc2`, `sparkCutSrc`, `engineProtection`, `cel`, `ignError`, `knockCylinders` and
   `dbwOverride` use lists marked bitfield [enum: injCutSrc, engineProtection, checkEngine, dbwOverride]: the logged
-  number is a sum of flags, list value N is bit 2^(N-1). The help prints the masks, e.g. `injCutSrc` Rev limiter 8,
+  number is a sum of flags, list value N is bit 2^(N-1). The help prints the masks, for example `injCutSrc` Rev limiter 8,
   Overrun 8192, Overpressure 16384, `injCutSrc2` Cut over RPM 8, `sparkCutSrc` DSG 2048, `engineProtection` OILP 128
   [help: Functions#Fn1]. So 8200 = Rev limiter + Overrun: a raw value need not be in the list; split the bits before
   naming a source (`decode` splits a value). The other state lists (`activeRevLimiter`, `revLimiterTargetSource`) are
@@ -175,15 +175,15 @@ fcProbability, sparkCutPercent, revLimiterTarget, canBusRevLimiterTarget]
     the ECU does above the last bin is not documented.
   - **Fuel temperature and ethanol**: `ethanolCorrection` and `fuelTempCorr` change the dose; `flexFuelStatus` 2
     "Sensor error" or 3 "Connection error" means the ethanol value is not measured [enum: FFStatus].
-  - `chargeTemp` comes from IAT and CLT through the Charge temp table [help: MiscElements#log_Fuel]: error only after
-    heat soak points there. Lambda 1 and 2 differing: bank or sensor ([lambda.md](lambda.md)).
+  - `chargeTemp` comes from IAT and CLT through the Charge temp table [help: MiscElements#log_Fuel]: an error that
+    appears only after heat soak points there. Lambda 1 and 2 differing: bank or sensor ([lambda.md](lambda.md)).
   - Same percent error everywhere: injector data, base pressure or fuel type, not VE [assumed]
     ([fuel.md](fuel.md) section 3).
   - Error only in some cells, trim able to follow: VE. `lambdaErrorMult` is the theoretical VE multiplier, valid in
     steady state only [help: MiscElements#log_Fuel]; scaling is [assumed]: V2 (/200, offset 1) is supported by the samples, V3 (sbyte, /2, offset 1) has two readings, unsettled
     ([fuel-log-channels.md](fuel-log-channels.md)) [logdef: lambdaErrorMult]. `ve` proposes cell changes (method [assumed]). Cell work: [lambda.md](lambda.md).
-- Next test: one cell's lambda target 5 % richer, trims off; lambda moves 5 %: supply had margin, VE was wrong; it
-  moves less: injector or pump at its limit [assumed].
+- Next test: set one cell's lambda target 5 % richer, trims off. Lambda moves 5 %: supply had margin, VE was wrong.
+  It moves less: injector or pump at its limit [assumed].
 
 ### 3.3 Knock retard
 
@@ -194,8 +194,8 @@ fcProbability, sparkCutPercent, revLimiterTarget, canBusRevLimiterTarget]
 - Tell apart:
   - `knockLevel` is the peak since the previous log sample, 0 = no knock; knock is detected when a cylinder's
     `knockVoltagePeakCyl` exceeds `engineNoise` [help: MiscElements#log_KnockSensing].
-  - Retard in one cylinder only (`knockCylinders`, one `knockIgnCorrCyl`): that cylinder, or an assignment error of
-    sensor to cylinder. All cylinders together at one RPM: noise table too low there, or a mechanical noise source
+  - Retard in one cylinder only (`knockCylinders`, one `knockIgnCorrCyl`): that cylinder, or a sensor-to-cylinder
+    assignment error. All cylinders together at one RPM: noise table too low there, or a mechanical noise source
     ([knock.md](knock.md)).
   - `knockActionsStatus` 0 or 1: the action strategy is off or its conditions are not met, so no retard is applied
     whatever the level shows [help: MiscElements#log_KnockSensing]. Whether `knockLevel` is computed while the status is
@@ -328,7 +328,7 @@ Moved to [log-diagnosis-drivetrain.md](log-diagnosis-drivetrain.md).
   log [help: MiscElements#log_Enginebasic]; the V2 samples step to 10 [sample: Dyno.emublog]. `ecuResetCause` 0 Power on, 1 Watchdog, 2 Software reset, 3 JTAG,
   4 Other [enum: resetCause]. The Log definition also declares a bitfield set `flags1` with "Was reset" (1) and "Fuel
   cut" (2) [logdef: flags1]; no V3 channel uses it.
-- Power on: supply interruption (ignition feed, main relay, ground). Watchdog: very uncommon, the vendor asks for the
+- Power on: supply interruption (ignition feed, main relay, ground). Watchdog: uncommon; the vendor asks for the
   log and project [help: MiscElements#log_ECU]. Software reset: for example a firmware upgrade [help:
   MiscElements#log_ECU].
 - Look at `Batt` in the rows before the step; a reset at the same moment as a fan, pump or starter event names the
@@ -369,7 +369,7 @@ line's own definition: scaling and list numbers differ ([log-channels-2.md](log-
 - **Strategy states**: V2 and Classic have no `lcState`, `alsStatus`, `ralState`, `idleState`, `gearShiftState`,
   `tcStatus`, `dbwTargetSource`, `lambdaGuardStatus`, `knockActionsStatus`, `overrunStatus`; they log YES/NO
   `lcActive`, `alsActive`, `ralActive`, `gcActive`, `idleControlActive`; V2 also `tcActive`, `lgActive`,
-  `cruiseControlActive` [logdef2: lcActive, gcActive, tcActive, lgActive; logdef1: lcActive, gcActive]. A flag tells
+  `cruiseControlActive` [logdef2: lcActive, gcActive, tcActive, lgActive; logdef1: lcActive, gcActive]. A flag shows
   that a strategy acted, not why it did not. V2 `torqueCorrFlags` lists torque reductions (1 NITROUS, 2 TRACTION
   CONTROL, 5 SPARK CUT, 7 FUEL CUT, 11 ENGINE START BLOCKED and more) [enum2: torqueCorrectionFlags].
 - **Protection and CEL**: V2 has `engineProtection`; Classic none [logdef2: engineProtection].

@@ -193,7 +193,7 @@ wboLambda2 | Lambda 2 | λ | /1024 | word |  | -
 ## 2. State texts of all paramlists (enums)
 
 58 `<paramlist>` elements of `version3_061.xml` [logdef: tblSet]. Format `value=text`, texts exactly as in the file
-(case and typos kept). In square brackets the channels that use the list.
+(case and typos kept). Square brackets hold the channels that use the list.
 
 **Bit sets.** A list marked `(bitfield=1)` is a bit set, not a code: 0 = none, option N = bit 2^(N-1), and several bits
 can be set at once (Fuel cut source 1 = 8200 is Rev limiter 8 plus Overrun 8192). The V3 help prints the masks for
@@ -315,8 +315,8 @@ Counts [logdef: flags1; logdef2: flags1; logdef1: flags1]:
 | rate | 25 to 200 Hz per channel [pdf: guide3 p47; help: MiscElements#log_Graph_1], but 250 Hz for Analog 4 [pdf: migration p5; help: Sensorsandinputs#Analoginputs, Sensorsandinputs#VSSandGearbox/Gearpositionsensor]: contradiction, part 1 section 1 | 25 Hz, all channels [pdf: migration p5] | not documented |
 
 - Same symbol name in V3 and V2: 282; in V3 and Classic: 148; in V2 and Classic: 190. In V3 and not in V2: 282 (marked
-  `-` or `1` in the `V2 C` column of the tables). In V3 and not in Classic: 416. A same name does not mean same
-  scaling (below).
+  `-` or `1` in the `V2 C` column of the tables). In V3 and not in Classic: 416. The same name does not mean the
+  same scaling (below).
 - **Renamed (same display name, other symbol)**: V2 and Classic `etcDC`, `etcTarget`, `etcDeltaError` are V3
   `dbwOutputDC`, `dbwTarget`, `dbwDeltaError`; V2 `ffTemp`, `ffTempFuelCorr` are V3 `fuelTemperature`, `fuelTempCorr`;
   V2 `wbo2Lambda` is V3 `wboLambda2`; Classic `gearBoxOilTemperature` is `gearBoxOilTemp` in V2 and V3. Scaling

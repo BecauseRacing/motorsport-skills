@@ -59,14 +59,14 @@ Contents (read only the section you need):
   current project as XML" [pdf: guide3 p8].
 - The migration guide says a V3 firmware for EMU Classic is planned so that base maps can be shared between Classic and
   Black [pdf: migration p3]; the Classic 1.227 change log (14.03.2026) lists "Detection of Classic V3 firmware for downgrade"
-  [pdf: changelog1 p1]. Both are documented, they do not agree on whether a Classic V3 firmware exists; no such project file
+  [pdf: changelog1 p1]. Both are documented but do not agree on whether a Classic V3 firmware exists; no such project file
   exists here.
 
 ## Table of maps: identity, engine, fuel
 
-Line by id: M1 = V3 (`.emub3`), M2 to M7 = V2 base maps, M8 to M12 = plug-in start maps (V2), M13 to M37 = Classic.
+Rows by id: M1 = V3 (`.emub3`), M2 to M7 = V2 base maps, M8 to M12 = plug-in start maps (V2), M13 to M37 = Classic.
 SD = Speed density. Fuel = `fuelingType` text. Inj = `injectorsSize` (cc/min). RPM = `rpmLimit` (rpm). Definition used: the
-one of the version column; "~" means inferred (see above). Every project below is plain XML, readable.
+one named in the version column; "~" means inferred (see above). Every project below is plain XML, readable.
 
 | Id | File | Version | Cyl | Fuel | Inj | RPM |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -206,11 +206,11 @@ Moved to [base-map-first-start.md](base-map-first-start.md): Choosing a start po
 - Base maps: V2 and Classic share the definition schema with V3, but about half of the setting names differ between V2 and
   V3 (count from the orchestrator, not rechecked here) [assumed]; a V2 file therefore is not a V3 file. V2 to V3 import is done by the client and the migration guide describes it
   [pdf: migration p3]; see [migration-v2-v3.md](migration-v2-v3.md). Classic to V3 import: not documented. The migration guide
-  calls a Classic V3 firmware planned, the 1.227 change log already detects one (section "Encrypted maps")
+  calls a Classic V3 firmware planned, while the 1.227 change log already lists detection of one (section "Encrypted maps")
   [pdf: migration p3; changelog1 p1].
 - Trigger wizard: none in V2 or Classic (the V2 and Classic menus have no `Trigger wizard`) [menu2: Ignition; menu1: Ignition].
   V2 has wizards for IAT, CLT, pressure, temperature, injectors, coils dwell and DBW [menu2: Sensors setup/Pressure/Sensor wizard,
-  Fueling/Injectors/Injectors wizard, DBW/DBW wizard]; Classic for IAT, CLT, injectors, coils dwell and DBW [menu1: Sensors setup/IAT
+  Fueling/Injectors/Injectors wizard, DBW/DBW wizard]; Classic has wizards for IAT, CLT, injectors, coils dwell and DBW [menu1: Sensors setup/IAT
   sensor wizard, Fueling/Injectors wizard, DBW/DBW wizard]. V3 adds Fueling/Autotune [menu: Fueling/Autotune]. A `XML/Sensors.xml` exists in all three clients [client2: XML/Sensors.xml; client1: XML/Sensors.xml].
 - Ignition outputs: V2 and Classic use `ignitionEvent1..12` (paired values like "Ignition output 1 + 4 (G8 + B14)" exist in
   V2) plus `ignitionOutputOffset`; V3 replaced them by `firingOrder1..8`, `ignCyl1..8` and `ignOutputsMode`
@@ -220,7 +220,7 @@ Moved to [base-map-first-start.md](base-map-first-start.md): Choosing a start po
 - MAP: V2 and Classic `analogInputs` has no "Internal MAP analog input" option (V3 `analogInputsMAP` value 14); Classic
   has 4 analog inputs (Analog input #1 (B20), #2 (B3), #3 (B11), #4 (B19)), V2 and V3 six (B31, B4, B17, B30, B35, B37).
   `mapSensorCal` has 4 points in V2 and Classic, 2 in V3 [enum: analogInputsMAP; enum2: analogInputs; enum1: analogInputs;
-  def2: mapSensorCal; def1: mapSensorCal]. the V2 change log (file for 2.169) lists under version 2.111 (01-03-2020) that a plug-in ECU's internal
+  def2: mapSensorCal; def1: mapSensorCal]. The V2 change log (file for 2.169) lists under version 2.111 (01-03-2020) that a plug-in ECU's internal
   MAP sensor can be calibrated with the MAP Cal. table [pdf: changelog2 p10]; `useMapCalibrationForInternalMAPSensorAin` exists in V2 only [def2: useMapCalibrationForInternalMAPSensorAin].
 - Pin names in Classic maps (`G8`, `B20`, `G21`) are Classic connector pins, not the Black pins used in V3 and V2; see
   [pinouts.md](pinouts.md).
@@ -247,8 +247,8 @@ Moved to [base-map-first-start.md](base-map-first-start.md): Choosing a start po
 - `rpmLimit` equal to the base map (M16/M17 4000, M10/M11 6700) or `fuelCutAbovePressure` kept (M1 and the BFH/BUB maps: 120 kPa) [maps: AUDIA3_R32_BUB_FW_3_057_V1, bfh_startup_135, bub_pnp_2153_pattern_fuel_cut].
 - MAP table top at the default 250 kPa (or 416.25 kPa) while the sensor on the car has another range; the vendor note for M1
   says 400 kPa.
-- Trigger values copied from a map of another engine, or `triggerAngle` never confirmed with a timing light:
-  a locked ignition angle left on (`lockIgnition` = 1) after setup [def: lockIgnition].
+- Trigger values copied from a map of another engine, or `triggerAngle` never confirmed with a timing light;
+  or a locked ignition angle left on (`lockIgnition` = 1) after setup [def: lockIgnition].
 - Plug-in start maps (M8 to M12) assign outputs to the stock car (fuel pump, fans, VVT solenoids, A/C): on an engine out of
   that car these outputs drive nothing or the wrong device [maps: MiniR53_PNP_ECU, bfh_startup_135].
 - DSG settings kept from M1 or the BFH/BUB maps (`dsgEnable`; `dsgMDNorm` 320 and `dsgMaxEngineTorque` 640 in M1, 320 and 320 in

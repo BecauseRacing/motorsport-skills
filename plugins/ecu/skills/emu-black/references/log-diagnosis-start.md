@@ -28,7 +28,7 @@ fitted layout; `.emublog3`, `.emulog` and CSV untested, EDL-1 refused ([logging.
 - Rates: `RPM` is logged at 2x the base rate, states and most channels at the base rate, so at about 25 Hz a 200 rpm
   crank gives about 7 rows per revolution [logdef: RPM; help: MiscElements#log_Graph_1] [assumed for the base rate].
   A single tooth or spark is never visible in a log: use the Scope (section 3).
-- `CLT` with `cltSensorStatus` 1 "OK": every start table runs on CLT, and a failed sensor reads CLT failsafe value
+- Check `CLT` with `cltSensorStatus` 1 "OK": every start table runs on CLT, and a failed sensor reads CLT failsafe value
   (default 80 °C) [enum: sensorStatus; def: failSafeCLTValue]. A cold engine started on 80 °C tables gets too little
   fuel.
 - Read the Logbook (Tools) after a failure: error codes since its last reset and the watchdog reset count
@@ -75,7 +75,7 @@ fitted layout; `.emublog3`, `.emulog` and CSV untested, EDL-1 refused ([logging.
   - 2 SYNCHRONISED: fuel and ignition run.
 - `ignError` (Trigger error), V3 Log definition list, options 0 NO ERROR, 1 TOOTH OUT OF RANGE, 2 UNEXPECTED MISSING TOOTH,
   5 FALSE SEC TRIGGER, FILTERED, 6 FALSE PRIM TRIGGER, FILTERED, 7 FALSE CAM2 TRIGGER, FILTERED [enum: ignError].
-  The logged value is a bit mask (bit-field list): 1, 2, 16, 32, 64 for these, and the help also lists CAM SYNC ERROR 4 and CAM SYNC
+  The logged value is a bit mask (bit-field list): 1, 2, 16, 32, 64 for these. The help also lists CAM SYNC ERROR 4 and CAM SYNC
   ERROR, TOOTH OUT OF RANGE 8 [help: Functions#Fn1]. The guide's status bar (TERR) shows both CAM SYNC ERROR texts too
   [pdf: guide3 p17]; the Log definition has no entry for them (list values 3 and 4 are unused), so a decoder using the
   definition alone prints mask 4 or 8 as unknown.
@@ -120,7 +120,7 @@ fitted layout; `.emublog3`, `.emulog` and CSV untested, EDL-1 refused ([logging.
   Cranking fuel 1/2 at the logged CLT; `lambdaTarget` should equal the cranking Lambda target
   (`crankingLambdaTarget`, default 1.00) [def: crankingLambdaTarget; help: Enginestart#Enginestart]. The prime pulse
   is not in `pulseWidth`; only the Scope shows it [help: Enginestart#Cranking/Primepulse].
-- **Pulse width 0 while synced**, look for:
+- **Pulse width 0 while synced**. Look for:
   - `injCutSrc` set: it names the strategy (Start / stop, Oil press. cut) [enum: injCutSrc].
   - Fuel TPS correction (anti-flood): fuel is suspended with the throttle open
     [help: Enginestart#Cranking/FuelTPScorrection]. A TPS reading high at rest (calibration, or a DBW plate at limp
@@ -141,7 +141,7 @@ fitted layout; `.emublog3`, `.emulog` and CSV untested, EDL-1 refused ([logging.
   of RPM [help: Outputs#Fuelpump/Parameters]. With Control type "BMW E9x EKP CAN" the pump runs from a CAN frame and
   Output should be None [enum: fuelPumpControlType; help: Outputs#Fuelpump/Parameters]; the duty comes from the EKP
   pump DC table over airflow [def: fuelPumpDC; help: Outputs#Fuelpump]. Log `fuelPumpDC` (Fuel pump DC, %) has no help
-  text; that it is that duty is [assumed] [logdef: fuelPumpDC]. `fuelPressure` (bar) with sensor status OK
+  text; that it logs this duty is [assumed] [logdef: fuelPumpDC]. `fuelPressure` (bar) with sensor status OK
   shows whether pressure built; a failed sensor reads Fuel pressure failsafe value (raw 48 = 3.0 bar)
   [def: fuelPressureFailSafe].
 - **Main relay**: Outputs / Main relay, output `mainRelayControlOutput`, switched on when the EMU powers up; inactive
@@ -157,7 +157,7 @@ fitted layout; `.emublog3`, `.emulog` and CSV untested, EDL-1 refused ([logging.
 ## 5. Start interlocks: start/stop switch, oil pressure, gearbox, OEM CAN
 
 - **Start/Stop switch** (Other / Start/Stop switch): starter relay on an EMU output, start button, optional stop
-  button. Autostart time 0 keeps the relay on while the button is held or until the state leaves CRANKING; above 0 for
+  button. Autostart time 0 keeps the relay on while the button is held or until the state leaves CRANKING; above 0, for
   that time or until CRANKING ends. With only a start button a second press stops the engine by cutting injectors; the
   stop button must be held for Stop switch timeout [help: Other#StartStopswitch; def: startSwitchEnable,
   stopSwitchTimeout]. The stop shows as `injCutSrc` "Start / stop" [enum: injCutSrc]. No crank at all with the switch
@@ -174,7 +174,7 @@ fitted layout; `.emublog3`, `.emulog` and CSV untested, EDL-1 refused ([logging.
   start awaiting the brake pedal [help: MiscElements#log_DSG, MiscElements#log_Other]. Check `brakeSwitch`.
   DSG set-up: [gearbox-dsg.md](gearbox-dsg.md).
 - **Immobiliser and OEM CAN**: the 3.061 definition has no immobiliser setting outside CAN, Serial / CAN setup.
-  Documented cases, all from [help: CANSerial#CANsetup]
+  Documented cases, all from [help: CANSerial#CANsetup]:
   - Renault Clio 3 RS: the immobiliser frame 0x511 must match the car. Send IMMO code (ID 0x511)
     (`sendClio3ImmoMessage`, CAN, Serial / CAN setup, default on) can be turned off and
     the frame read from the OEM ECU sent by User defined CAN [def: sendClio3ImmoMessage].
@@ -189,7 +189,7 @@ fitted layout; `.emublog3`, `.emulog` and CSV untested, EDL-1 refused ([logging.
 
 ## 6. Starts, then stalls
 
-- Look at over the first 20 s: `EMUState`, `RPM`, `engineRuntime`, `ase`, `Warmup`, `lambdaTarget`, `wboLambda`,
+- Look at, over the first 20 s: `EMUState`, `RPM`, `engineRuntime`, `ase`, `Warmup`, `lambdaTarget`, `wboLambda`,
   `lambdaIsValid`, `idleState`, `idleAirflow`, `IgnAngle`, `ignAfterstartLock`, `injCutSrc`, `oilPressure`,
   `engineProtection`, `ignSyncStatus`, `tpsStatusMain`, `ppsStatusMain`, `Batt`, `wasReset`.
 - Tell apart by when it dies:
@@ -209,8 +209,8 @@ fitted layout; `.emublog3`, `.emulog` and CSV untested, EDL-1 refused ([logging.
   - `RPM` under Engine stall rev limit: state back to INACTIVE by design (section 2).
   - Not causes in the first seconds: short term trim waits for Min CLT (default 50 °C) and its other conditions;
     lambda guard needs Min RPM (default 3000) [def: shortTermMinClt, lgMinRPM] ([lambda.md](lambda.md)).
-- Next test: restart and hold 1500 rpm on the pedal for 20 s; it survives: idle air or ASE; it dies at the same
-  second: a timed protection, read its source [assumed].
+- Next test: restart and hold 1500 rpm on the pedal for 20 s. If it survives: idle air or ASE. If it dies at the same
+  second: a timed protection; read its source [assumed].
 
 ## 7. ECU resets during cranking or at key-on
 
@@ -224,7 +224,7 @@ fitted layout; `.emublog3`, `.emulog` and CSV untested, EDL-1 refused ([logging.
 - Watchdog: uncommon; the vendor asks for log and project [help: MiscElements#log_ECU]. The Logbook counts them
   (WDR cntr) [pdf: guide3 p70].
 - `tablesCRCError` or `variablesCRCError` 1 "Data corrupted" after a reset [enum: crc; logdef: tablesCRCError]: no help
-  text; read as calibration in flash damaged, reload the project [assumed].
+  text; read it as damaged calibration in flash and reload the project [assumed].
 - A reset during firmware upgrade: restart the device and repeat the upgrade [pdf: guide3 p6].
 
 ## 8. Password-locked device, wrong firmware or project version
@@ -261,7 +261,7 @@ fitted layout; `.emublog3`, `.emulog` and CSV untested, EDL-1 refused ([logging.
 - **Trigger error** `ignError` (V2 and Classic): 0 NO ERROR, 1 TOOTH OUT OF RANGE, 2 UNEXPECTED MISSING TOOTH, 4 CAM
   SYNC ERROR, 5 CAM SYNC ERROR, TOOTH OUT OF RANGE, 8 FALSE SEC TRIGGER, FILTERED, 16 FALSE PRIM TRIGGER, FILTERED
   [enum2: ignError; enum1: ignError]. Not marked bitfield: the values are the codes, 5 has its own text (4 + 1); no
-  CAM2 entry. The V3 masks for the same texts differ (section 3): V2 code 16 is FALSE PRIM, V3 mask 16 FALSE SEC.
+  CAM2 entry. The V3 masks for the same texts differ (section 3): V2 code 16 is FALSE PRIM, V3 mask 16 is FALSE SEC.
   V2 help: FALSE SEC TRIGGER can appear only with Secondary trigger / Advanced filter on
   [help2: Ignition_troubleshooting.html].
 - **Fuel pump**: V2 `fpumpOutput`; Classic packs it in `miscOutputs` (list entry 4 FPUMP) [logdef2: fpumpOutput;

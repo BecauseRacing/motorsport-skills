@@ -26,7 +26,7 @@ plug-in ECUs in [plug-in-ecus.md](plug-in-ecus.md), ECUMASTER modules in [shared
 
 ## 1. Specification summary
 
-One hardware platform runs V3 (3.xxx) and V2 (2.xxx) firmware; V3 installs on any EMU Black whatever its board revision; the V2
+One hardware platform runs V3 (3.xxx) and V2 (2.xxx) firmware. V3 installs on any EMU Black, whatever its board revision. The V2
 client (2.163 or later) offers the downgrade back to V2. [pdf: migration p3]
 
 | Item | EMU Black | Source |
@@ -94,8 +94,8 @@ Injector pulse width resolution: log channel `Injectors PW` is a word with divid
 - Ratings: pinout footer "maximum current 7A (15A peak)"; booklet "6 outputs 15A"; V3 texts "15A". The 12 smart coils in the specification are probably six outputs
   driving two coils each in wasted spark [assumed; the catalogue says "(wasted spark)", the manual does not]. [pdf: pinout-black p2; booklet p4; manual-black p3; catalogue p12]
 - With passive coils the enclosure is the heat sink (Classic wording, same output design family). [pdf: manual-classic p32]
-- Ignition outputs not used for coils can drive Fuel pump, Coolant fan, Check engine lamp (V2.121). Low side with several amps for passive-coil setting; with active-coil setting
-  a high side +9 V output at 80 mA maximum. [pdf: changelog2 p9]
+- Ignition outputs not used for coils can drive Fuel pump, Coolant fan, Check engine lamp (V2.121). With the passive-coil setting the output is low side and carries several amps; with the active-coil setting
+  it is a high-side +9 V output, 80 mA maximum. [pdf: changelog2 p9]
 - Test outputs (Tools): coil on-time limited to 20 ms per cycle; polarity follows the coil type. Strobe-light check of coil type (guide trigger procedure): if no spark
   appears with the plug grounded, check the coil type setting, supply and grounding. [pdf: guide3 p69, p78-79]
 - Wiring order: in V3 the ignition output wiring does not have to follow firing order (cylinder to output is assigned in software); in V2 it had to match. [pdf: guide3 p87]
@@ -115,11 +115,11 @@ sheet lists them for EMU PRO only). Outputs are listed as "protected" without th
 
 ## 4. Inputs: analog, switches, trigger and speed, flex fuel, EGT, knock
 
-**Analog inputs.** Measure 0 to 5 V, survive up to 20 V per the help. Six general inputs (B31, B4, B17, B30, B35, B37) plus CLT, TPS, IAT. [pdf: manual-black p4; help: Sensorsandinputs#Analoginputs]
+**Analog inputs.** Measure 0 to 5 V and survive up to 20 V, per the help. Six general inputs (B31, B4, B17, B30, B35, B37) plus CLT, TPS, IAT. [pdf: manual-black p4; help: Sensorsandinputs#Analoginputs]
 - Pull option per general input (`an1Pullup` to `an6Pullup`, Sensors and inputs / Analog inputs, "Ain n Pullup / Pulldown"): "1M Pulldown" (default, keeps an open input at 0 V), "4K7 Pulldown",
   "4K7 Pullup". Use 1M for voltage sensors, 4K7 pull-up for NTC and switches to ground. Digital filter per input: "500Hz (no filter)", "50Hz", "25Hz", "10Hz", "5Hz", "2Hz", "1Hz"; no filter on TPS, PPS and
   gear sensors. [enum: analogInputPuPd, digitalFilter; def: an1Pullup, an1DigitalFilter; help: Sensorsandinputs#Analoginputs]
-- CLT and IAT have a built-in 2.2 kOhm pull-up (the Classic manual says to +5 V), each can be disabled (`cltPullup`, `iatPullup`, default on) to share the sensor with another ECU or fit an external resistor.
+- CLT and IAT each have a built-in 2.2 kOhm pull-up (the Classic manual says to +5 V). Each can be disabled (`cltPullup`, `iatPullup`, default on) to share the sensor with another ECU or fit an external resistor.
   [help: Sensorsandinputs#Analoginputs; def: cltPullup, iatPullup; pdf: manual-classic p33]
 - Analog 4 (B30) is logged at 250 Hz, the others at 100 Hz. [help: Sensorsandinputs#Analoginputs]
 
@@ -200,7 +200,7 @@ with the shield grounded at one end (Classic manual). Cylinder to input assignme
 ## 9. Installation and wiring rules
 
 Mounting [pdf: manual-black p5-6]:
-- Inside the cabin if possible; away from water, mud, the exhaust and the turbo; nothing moving behind it; hard to touch by crew.
+- Inside the cabin if possible; away from water, mud, the exhaust and the turbo; nothing moving behind it; out of the crew's easy reach.
 - Any orientation, heat sink fins up or 0 to 90 degrees from up preferred, never upside down; at least 20 mm free around the case; plugs reachable with room to unplug.
 - One M6 mounting point; not directly on chassis or firewall, rubber-metal silent blocks if shock or vibration is heavy.
 

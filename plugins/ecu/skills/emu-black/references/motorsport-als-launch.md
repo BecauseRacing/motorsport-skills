@@ -24,7 +24,7 @@ Switch names in every "Activation input": [inputs-switches.md](inputs-switches.m
   0 = no correction; `min`/`max` 50..200 bound (file value + 100), so the usable range is -50..100 % [def: lcFuelEnrichment].
   The Audi map holds 3 (+3 %) in every cell [maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - Switch-type inputs use paramlist `switches` (full list with numbers in [motorsport.md](motorsport.md)) [enum: switches].
-- Help text for launch control describes parameters that are not in the 3.061 definition (see Flaws). The 3.061 definition and menu rule.
+- Help text for launch control describes parameters that are not in the 3.061 definition (see Flaws). Where they differ, the 3.061 definition and menu rule.
 - Rotary selectors use paramlist `rotarySwitches`: Not assigned 0, Rotary switch 1-5, CAN 1-4 (10-13), BT 1-4 (20-23) [enum: rotarySwitches].
 
 ## Launch control
@@ -161,7 +161,7 @@ The held target is logged as `LC RPM target` (lcRPMTarget) [logdef: lcRPMTarget]
 
 The strategy keeps the turbo spinning with the throttle closed: with DBW it controls the throttle, with a kicker or solenoid it adds air, with a mechanical throttle it
 needs a partly open throttle (then idle must use cycling idle or cut idle) [help: Sport#ALS]. Late combustion is made by ignition retard plus cut [help: Sport#ALS].
-Boost measured behind a part-open throttle reads far lower than before it, so the help prefers a pre-throttle boost sensor [help: Sport#ALS].
+Boost measured behind a part-open throttle reads far lower than upstream of it, so the help prefers a pre-throttle boost sensor [help: Sport#ALS].
 
 | Value | State | Meaning [help: Sport#ALS; enum: alsStatus] |
 | --- | --- | --- |
@@ -226,7 +226,7 @@ Actuator options [help: Sport#ALS/Parameters]:
 | Cut restore rate | alsExitCutRestoreRate | % per rev, 1..100 | 5 |
 
 [def: alsExitIgnAngle, alsExitIgnRestoreRate, alsExitCutPercent, alsExitCutRestoreRate; menu: Sport/ALS/Strategy exit]. The angle and cut percent are the starting
-values at exit so exits repeat [help: Sport#ALS/Strategyexit].
+values at exit, so exits are repeatable [help: Sport#ALS/Strategyexit].
 
 ### Tables (menu Sport/ALS), two sets
 
@@ -307,12 +307,12 @@ ALS:
 - Launch Activation input left on None: the strategy can never start; the Audi map shows a working choice (Fn 5) [def: lcActivationInput; maps: AUDIA3_R32_BUB_FW_3_057_V1].
 - RPM target 4000 in every column with RPM delta 2000 default: activation begins above 2000 RPM, so a launch can start at low revs; check the delta against the target [def: lcRPMTarget, lcRPMActivationDelta].
 - Max VSS default 1 km/h: LC cannot start, and is interrupted, above 1 km/h; moving starts are the job of Rolling start [def: lcMaxVSS; help: Sport#Launchctrl_/Parameters].
-- Prestage enabled with Boost target lower than what the turbo reaches at the prestage RPM: ends only on the Timeout (default 4 s); compare `LC boost target` and `Boost` in the log [def: lcPrestageBoostTarget].
+- Prestage enabled with Boost target lower than what the turbo reaches at the prestage RPM: prestage ends only on the Timeout (default 4 s); compare `LC boost target` and `Boost` in the log [def: lcPrestageBoostTarget].
 - Project from firmware 3.056 or older holding launch Cut PID, Ignition PID, exit angle/cut or Cylinder cut values: 3.057 and later define none of them,
   so a tune that relied on them behaves differently after an update (see "How the RPM is held").
 - ALS `Min RPM` not lower than `Arming above RPM`: the help requires lower; defaults 1800 and 2000 [def: alsMinRPM, alsArmingRPM].
 - ALS Actuator type Throttle kicker with Actuator output None, or DBW with empty DBW target table: air is never added [def: alsActuatorType, alsActuatorOuptut].
 - ALS Max duration raw 30 is 3 s, not 30 s [def: alsMaxDurationTime].
 - Ignition control mode Absolute with the table still at its default (raw -10, shown -5 deg): that value becomes the final angle, where Relative would only offset the main table [def: alsIgnAngle, alsIgnAngleMode].
-- ALS Max EGT (855) below the shared EGT alarm of 950 ALS LC: ALS leaves first [def: alsMaxEGT, egtAlarmTemperatureALSLC].
+- ALS Max EGT (855) below the shared `EGT temperature ALS LC` alarm (950): ALS leaves first [def: alsMaxEGT, egtAlarmTemperatureALSLC].
 - `ALS state` stuck in 5..8 while testing: a limit (CLT, EGT, VSS) blocks, not the pedal logic [enum: alsStatus].

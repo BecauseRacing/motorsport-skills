@@ -21,7 +21,7 @@ as M13 to M37.
 Document: "P&P adapter Mini Cooper S R50-R53", for firmware 1.1 of the EMU (Classic), software 1.140 or higher
 [pdf: pnp-r53-old p3, p6]. The adapter has a DBW module built in [pdf: pnp-r53-old p5].
 
-- Mounted inside the original ECU box, the box lid drilled for the harness; the EMU goes near the ABS pump. WBO connects to the
+- The adapter mounts inside the original ECU box, with the lid drilled for the harness; the EMU goes near the ABS pump. WBO connects to the
   EMU sub-harness with an LSU 4.2 socket [pdf: pnp-r53-old p6].
 - Additional sensors (WBO, EGT, fuel pressure, DBW module) connect to the EMU, not to the adapter [pdf: pnp-r53-old p7].
 - CAN needs EMU CAN or a CAN module. EMU sends RPM, coolant temperature, fuel consumption, check engine light, oil pressure and
@@ -73,7 +73,7 @@ Document version 2.0, 09 Dec 2025, EMU Classic firmware 1.1, 19 pages, for RB20D
   in the client: ignition pins 1, 2, 11, 12 are Ign #1, #2, #3, #4 on SR20 and Ign #1, #5, #6, #2 on RB26; injector pins
   101, 110, 103, 112 are Inj #1, #2, #3, #4 on SR20 and Inj #1, #5, #3, #6 on RB26. The manual states firing order 1-3-4-2 and
   "ignition outputs should be set to 1-6-2-5" and injector phase outputs "1-3-5-6, the order 4-3-1-2"; the wording is not
-  clear, check against a timing light [pdf: pnp-nissan76 p13-14].
+  clear, so check with a timing light [pdf: pnp-nissan76 p13-14].
 - Pinout columns R32/R33 RB20DET, R32/R33 RB25DET, R32/R33 RB26DETT, R34 RB26DETT (OEM pin): ground `B17` 50; power
   ground `G17` 107 (R34 108), `G24` 108, `B24` 116; +12 V `G18` 45 (R34 8); ignition coils `G8` 1, `G16` 12, `G9` 3, `B16` 13,
   `B8` 2, `G1` 11; injectors `G7` 101, `G15` 105, `G23` 103, `G6` 112/114/114/115, `G14` 110, `G22` 114/112/112/112;
@@ -111,7 +111,7 @@ not say 64 pin; the catalogue lists a 64 pin connector for S13/S14/S15 [pdf: cat
   12 A/C switch signal; 13 primary trigger S14; 14 primary trigger S13/S15 [pdf: pnp-sr20 p7, p13]. Jumper 6 is in all
   three car lists while the table describes it for S15 only: contradiction, check the car's wiring.
 - IAT: the SR20DET has no IAT sensor, which the EMU needs; install one and connect sensor ground (`B17`) and signal (`B21`)
-  [pdf: pnp-sr20 p8]. The manual says the engine is "SR20SET" in this note (typo).
+  [pdf: pnp-sr20 p8]. This note in the manual spells the engine "SR20SET" (typo).
 - Pinout (EMU terminal, OEM pin): ground `B17` 39,48; power ground `G17`/`G24`/`B24` 6,13,107,108,116; +12 V `G18` 36; sensor
   ground `B18` 21; ignition `G8` 1, `G16` 3, `G9` 5, `B16` 25; injectors `G7` 101, `G15` 110, `G23` 103, `G6` 112; INJ5 `G14` 113 idle
   control valve; INJ6 `G22` 114 VTC solenoid (jumper); AUX1 `G21` 24 MIL; AUX3 `G5` 102 boost (jumper); AUX4 `G20` 2 tacho; AUX6
@@ -121,7 +121,7 @@ not say 64 pin; the catalogue lists a 64 pin connector for S13/S14/S15 [pdf: cat
   (jumper); Analog #2 `B3` 43 power steering valve [pdf: pnp-sr20 p11-12].
 - Free: ignition 5, 6, AUX2, AUX5, EGT 1/2, CAM #2, stepper 2B, Analog #3, #4 [pdf: pnp-sr20 p12]; the list prints `B2` for EGT 1,
   which is KS #1 in the same table (EGT 1 is `B1` in the pinouts).
-- Output assignment the base config makes: Aux 1 Other/Check Engine; Aux 3 Boost/Solenoid output; Aux 4 Outputs/Tacho; Aux 6
+- Output assignment in the base config: Aux 1 Other/Check Engine; Aux 3 Boost/Solenoid output; Aux 4 Outputs/Tacho; Aux 6
   Outputs/Fuel Pump; Injector 1 to 4 Injector; Injector 5 Idle/idle PWM; Injector 6 VVT/VTEC output; Stepper 1A Outputs/AC fan
   output; Stepper 1B Outputs/Fuel Pump; Stepper 2A Outputs/AC clutch; ignition 1 to 4 Ignition event [pdf: pnp-sr20 p13].
   Compare: the `Nissan S14 SR20DET (EU)` Classic map has idle PWM on Injector 5, fuel pump Aux 6, check engine Aux 1, tacho Aux 4,
@@ -155,7 +155,7 @@ Document "P&P adapter 3S-GTE", 12 pages; fits ST185, ST205, SW20 II and SW20 (II
 Document "P&P adapter Fiat 500 Abarth", 16 pages, Euro 5 1.4 T-Jet [pdf: pnp-abarth p1; catalogue p34]. The adapter has a DBW
 module built in [pdf: pnp-abarth p5].
 
-- Installation: battery out (washer reservoir removed, one M8 nut), OEM ECU on four M6 nuts, EMU fitted between the metal mounting and the stock harness, 3M Dual
+- Installation: remove the battery (washer reservoir removed, one M8 nut), OEM ECU on four M6 nuts, EMU fitted between the metal mounting and the stock harness, 3M Dual
   Lock tape, heat shield bolts M6 at 12 Nm; connect CAN to the extension port; run the supplied vacuum hose from the intake
   manifold to the EMU with a T-piece in the fuel pressure regulator hose [pdf: pnp-abarth p6-8].
 - CAN data the EMU transmits or receives: RPM, coolant temperature and the coolant warning light, fuel consumption, check engine
@@ -175,7 +175,7 @@ module built in [pdf: pnp-abarth p5].
   [pdf: pnp-abarth p16]. `B8`, `G1`, `B9`, `B1` and `G22` appear both as used and free: the manual's footnote says interconnector
   terminals are used for wiring the CAN connector [pdf: pnp-abarth p15].
 - Outputs to verify before start: Outputs / Fuel pump with Invert; Coolant fan low speed with Invert; Parametric Output #1 with
-  Invert for high speed [pdf: pnp-abarth p12-13]. The TPS section text mentions a Mini Cooper S: copied text.
+  Invert for high speed [pdf: pnp-abarth p12-13]. The TPS section mentions a Mini Cooper S: the text is copied.
 - Classic map `Fiat 500 Abarth 1.4 T-Jet` (M19): `fuelPumpOutput` Stepper 1A inverted, `mainRelayControlOutput` Aux 1, `etcOutput`
   Aux 2, `boostOutput` Injector 6, `acClutchOutput` Aux 3, `acFanOutput` Aux 4, `coolantFanOutput` Aux 5, `canBusDashType` Fiat
   500, `acActivation` CAN SW1, `boostSwitchInput` CAN SW2, `stBrakeSwitch` CAN Analog #1; the CAN switch numbers in the manual
@@ -214,7 +214,7 @@ Document "P&P adapter Mitsubishi Evolution 4 5 6 7 8", 12 pages, for 4G63 [pdf: 
   engine; AUX4 `G20` C58 tacho; stepper 1A `G2` A4, 2A `G10` A17, 1B `G3` A5, 2B `G11` A18 ISC coils; WBO heater `G19` C60 front O2
   heater; WBO Vs `B5` D76; CLT `B4` D83; IAT `B21` D72; TPS `B12` D84; KS #1 `B2` D78; +5 V `B23` D81; VSS `B14` D86; primary `B7`
   D89; CAM `B15` D88; Analog #1 `B20` B43 clutch switch (pullup +5 V); Analog #2 `B3` B45 A/C switch (pulldown 10k) [pdf: pnp-evo p12].
-  The stepper terminal labels are swapped between 1B/2A compared with other manuals; read as printed.
+  The stepper terminal labels 1B and 2A are swapped compared with other manuals; read them as printed.
 - Classic maps `Mitsubishi Lancer Evo IV-VIII 4G63 idle only` (M25) and `Evo IX` (M26): `idleValveType` Unipolar stepper,
   `fuelPumpOutput` Aux 2, `mainRelayControlOutput` Aux 1, `boostOutput` Aux 5, `tachoOutput` Aux 4, `checkEngineLightOutput` Injector 6;
   the manual lists AUX1 as a fan relay, so the map's main-relay assignment on Aux 1 differs from the manual
@@ -240,4 +240,4 @@ Document "P&P adapter Mitsubishi Evolution 4 5 6 7 8", 12 pages, for 4G63 [pdf: 
   mapping" lines (cylinder 2 to out #5) disagree [pdf: pnp-nissan76 p13-14]. A wrong order shows as misfire or no sync; settle it
   with Output Test and a timing light.
 - Wasted spark pairs in the Mini maps (M12 events 1,2,1,2, M24 4,5,4,5): strategies that assume one output per cylinder do not apply.
-- Base map output assignments (fuel pump, fans, boost, VTEC) kept on an engine out of the original car.
+- Base map output assignments (fuel pump, fans, boost, VTEC) kept on an engine fitted to a different car.

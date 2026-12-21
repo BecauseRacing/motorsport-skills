@@ -47,10 +47,10 @@ proposal so it can be checked.
    as `--client DIR` (repeat it for several clients, or set `EMUBLACK_CLIENT`). It holds the
    dictionary for every firmware version: names, menu paths, units, scaling, limits,
    defaults and the text of every drop-down option. The scripts pick the definition file
-   that matches the project's version. Without it they show only raw names and numbers: say
-   what you could not look up.
-3. **Compare versions.** The references describe 3.061 (and 2.175, 1.227). A project names its
-   own version. What changed between versions:
+   that matches the project's version. Without it they show only raw names and numbers; tell
+   the user what you could not look up.
+3. **Compare versions.** The references describe 3.061, 2.175 and 1.227. A project names its
+   own version. For what changed between versions, see
    [firmware-versions.md](references/firmware-versions.md).
 4. **Get the log and the project that made it.** See section 4 for what the log reader can
    and cannot open. Check the pair with `emublack_log.py match`.
@@ -63,8 +63,8 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 
 - **Propose changes as a diff**: setting name, display name and menu path, old value, new
   value, reason. Never hand over a modified file without one.
-- **Write a project file or to the ECU only when the user explicitly asks for it**, and show
-  the diff first. While the client is connected, an edit acts on the engine at once and is
+- **Write to a project file or to the ECU only when the user explicitly asks**, and show the
+  diff first. While the client is connected, an edit acts on the engine at once and is
   kept in the ECU only after Make permanent ([software.md](references/software.md)).
 - **Never invent a setting name, option, unit or number.** Look it up with
   `emublack_project.py explain` or in the references. Do not answer from memory of ECUMaster
@@ -102,7 +102,7 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 | A base map or a new engine set up | `emublack_basemap.py list`, `rank`, `show`, `presets`; then [base-map.md](references/base-map.md), [base-map-first-start.md](references/base-map-first-start.md), `emublack_project.py pins` and `check` |
 | A project reviewed | Ask for engine, fuel, boost, coils, injectors and sensors. `info`, `check`, `pins`, then `origin` to find the base map it came from and `diff` against it: that shows what the last tuner did; report the rest as base map values. Compare what the user named (injector flow, boost, rev limit, sensors) with what the file holds. Then the tables with `show`, judged for the fuel in the tank. Then [tuning-workflow-red-flags.md](references/tuning-workflow-red-flags.md) and "Flaws to look for" at the end of each subject file |
 | A V2 project moved to V3 | [migration-v2-v3.md](references/migration-v2-v3.md), then `emublack_project.py migrate FILE.emub`, then [migration-names.md](references/migration-names.md) and [migration-names-2.md](references/migration-names-2.md). The client does the conversion; you review it: compare the V2 file with the imported V3 file setting by setting |
-| A log explained, or a fault found | `emublack_log.py info` (check what the reader assumed), `match`, `events`, `clipped`, then [log-diagnosis.md](references/log-diagnosis.md), [log-diagnosis-drivetrain.md](references/log-diagnosis-drivetrain.md) for shifts, launch, anti-lag and traction, or [log-diagnosis-start.md](references/log-diagnosis-start.md) for no start, no sync, stalls and resets In the answer always say: how the log was read (definition used; fitted, partial; no firmware version in the file), whether `match` says the project made it, and every sensor `clipped` reports as flat or clipped |
+| A log explained, or a fault found | `emublack_log.py info` (check what the reader assumed), `match`, `events`, `clipped`, then [log-diagnosis.md](references/log-diagnosis.md), [log-diagnosis-drivetrain.md](references/log-diagnosis-drivetrain.md) for shifts, launch, anti-lag and traction, or [log-diagnosis-start.md](references/log-diagnosis-start.md) for no start, no sync, stalls and resets. In the answer, always say: how the log was read (definition used; fitted, partial; no firmware version in the file), whether `match` says the project made it, and every sensor `clipped` reports as flat or clipped |
 | To know why power was cut | `emublack_log.py events`, then `decode CHANNEL NUMBER` for one logged number. V3: the cut source masks in [protection.md](references/protection.md) and [control-logic.md](references/control-logic.md). V2 and Classic have no mask channels: read the per-reason flags listed at the top of [log-diagnosis.md](references/log-diagnosis.md) |
 | VE corrected from a log | [lambda-ve-correction.md](references/lambda-ve-correction.md) first: every unpublished step is [assumed]. Then `emublack_log.py ve` with the matching project |
 | New injectors, fuel or sensors fitted | [fuel.md](references/fuel.md) (ethanol on Classic: [classic-differences.md](references/classic-differences.md)), [sensors.md](references/sensors.md), [sensors-oxygen.md](references/sensors-oxygen.md), [shared-sensors.md](references/shared-sensors.md) |
@@ -137,7 +137,6 @@ Files and versions: [project-file.md](references/project-file.md),
 
 Work the same way each time: **evidence, mechanism, change, test.** What does the file show?
 Why would this ECU do that? What is the smallest change? Which log would prove it wrong?
-
 
 ## 4. Scripts
 
@@ -196,13 +195,13 @@ and `row` and `col` count from zero in file order: row 0 is the first Y axis val
   clean result does not mean the calibration is right. Shipped base maps carry values outside
   their own definition's limits, so a warning is not proof of an edit. It does not check CAN
   IDs: run `emublack_can.py conflicts`.
-- `migrate` prints first what concerns this project: stored numbers that mean another option
+- `migrate` first prints what concerns this project: stored numbers that mean another option
   in V3, values whose scale changed, 100-based tables that become 0-based, settings with no V3
-  counterpart. The lists about the definitions follow (`--all` for all of them). It matches
-  by name, plus the renames the migration reference confirms; it writes no file and does not
+  counterpart. Shortened lists of differences between the two definitions follow (`--all`
+  prints them in full). It matches by name, plus the renames the migration reference confirms; it writes no file and does not
   know what the client's importer does.
-- `pins` identifies an output by its number, not by the pin label in the option text, and
-  prints both texts where the vendor's lists disagree.
+- `pins` identifies an output by its number, not by the pin label in the option text. Where
+  the vendor's lists disagree, it prints both texts.
 - `apply` writes the same XML form as the input, and an empty change list gives a
   byte-identical file. It leaves the two checksum values as stored; whether the client checks
   them is not documented, and no file written by `apply` has been loaded into a client: say so
@@ -227,8 +226,8 @@ and `row` and `col` count from zero in file order: row 0 is the first Y axis val
   with a verdict line.
 - `emublack_can.py plan` lists the IDs and bit rates of the devices you name and the clashes
   between them, from the same table as `conflicts`. `decode` and `dbc` cover the standard EMU
-  stream only. The user defined CAN
-  stream is stored as one block with no documented layout and is shown as bytes.
+  stream only. The user-defined CAN stream is stored as one block with no documented layout
+  and is shown as bytes.
 - Without Python, read the files directly: a project is XML, and
   [project-file.md](references/project-file.md) explains every element.
 
@@ -267,7 +266,7 @@ Read this before advising. Details and sources are in the linked files.
 - V3 has no single rev limit. The limiter target is the lowest of five tables, all 15000 rpm
   by default, so in a new project the only limit is RPM Limit (6000 rpm, a full fuel cut). A
   requested limit needs the tables set, not only RPM Limit. The two help pages disagree on
-  which of the two should sit lower.
+  which of the two should be lower.
 - Rev limiter, launch, traction, anti-lag and shift cuts default to Spark.
 - Overrun is off by default in V3. V2 and Classic cut fuel on deceleration with no enable.
 - Knock inputs default to Disable and maximum knock retard to 0.

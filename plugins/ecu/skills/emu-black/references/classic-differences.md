@@ -290,7 +290,7 @@ timers_Parameters.html]. The manual gives the speed-density equation without a l
 manual-classic p55; help1: fuelling_advancedFuelling_.html]. Classic help is HTML named like V2 (227 entries, same
 `<Item>_<Block>.html` scheme, [v2-differences.md](v2-differences.md) section 6); pages that only Classic has include
 `Fuelling_EGOFeedback.html`, `Fuelling_AFRLambda_1.html`, `Fuelling_AFRtable_1.html`, `ext_port_*.html`, `sport_gearcut.html`,
-`sport_rollingantilag.html`. The ignition sum page has the same text in the V2 and Classic help; the fuel equation page differs by the
+`sport_rollingantilag.html`. The ignition sum page is the same in the V2 and Classic help; the fuel equation page differs by the
 `/ LambdaTrgt` term [help1: Fuelling_General.html, IgnitionStrategies.html; help2: Fuelling_General.html, IgnitionStrategies.html].
 
 ## 8. The Classic log (`.emulog`) against V2
@@ -368,7 +368,7 @@ How much fuel a given ethanol content needs is engine theory, not in this skill.
   100 %, default 100), blend switches `ffBlendVE`, `ffBlendIGN`, `ffBlendAFR`, `ffBlendBoost`, `ffBlendCrankingFuel`,
   `ffBlendASE`, `ffBlendWarmup`, fail-safe values [def1: ffFuelInput, ffSensorMaxTPS; enum1: flexFuelInput]. The help also requires `Tables switch mode` 3 "FlexFuel blend"
   [help1: flexFuel_parameters.html; enum1: tblSwitchMode].
-- `Ethanol fuel scale factor` (`ethanolScaleFactor`): 100 to 200 %, divider 100, default 100 %. The help: the fuel dose
+- `Ethanol fuel scale factor` (`ethanolScaleFactor`): 100 to 200 %, divider 100, default 100 %. Per the help, the fuel dose
   scale at 100 % ethanol (100 % = no change), scaled by the current ethanol content [def1: ethanolScaleFactor;
   help1: flexFuel_parameters.html]. The law between 0 and 100 % is not documented.
 - Blend tables (`VE blend` `flexFuelVEBlend`, `AFR Blend` `flexFuelAFRBlend`, five more): 9 cells, divider 2, %;
@@ -376,7 +376,7 @@ How much fuel a given ethanol content needs is engine theory, not in this skill.
   table 1 x Blending% + table 2 x (100 % - Blending%) [help1: flexFuel_VEBlend.html, flexFuel_AFRBlend.html].
 - Log: `FF Ethanol content` [logdef1: flexFuelEthanolContent].
 - The advanced model's help lists lambda target as used in the fuel dose in Advanced mode and not in Basic; in the Basic model the table only sets the target
-  for the lambda feedback [help1: fuelling_advancedFuelling_.html, Fuelling_AFRLambda_1.html]. So under `fuelStrategy`
+  for the lambda feedback [help1: fuelling_advancedFuelling_.html, Fuelling_AFRLambda_1.html]. Under `fuelStrategy`
   0 or 1 a richer target adds no fuel by itself, only through EGO feedback; ethanol fuel then comes from the VE blend
   and `ethanolScaleFactor`.
 

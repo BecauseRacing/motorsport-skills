@@ -51,7 +51,7 @@ channels: [logging.md](logging.md); Scope reading: [trigger-tools.md](trigger-to
   - Always enabled in V3; grey pulses (skipped edges of multitooth wheels) need `Take skipped edges on scope` in Primary trigger
     [def: scopeTakeSkippedEdges; pdf: guide3 p55, p75].
   - Title bar: number of teeth, first tooth, trigger angle, cylinders, phase inversion, firing order, ignition angle at capture,
-    file path. Keys Q or Up zoom in, A or Down zoom out, Z zoom to selection. Files `.emubscp3` [pdf: guide3 p75]. F5 [pdf:
+    file path. Keys Q or Up zoom in, A or Down zoom out, Z zoom to selection. Files `.emubscp3` [pdf: guide3 p75]. Shortcut F5 [pdf:
     migration p4].
 - Graph Log (Tools, toolbar, F6, tree Log / Graph 1) [help: MiscElements#log_Graph_1; pdf: guide3 p47-51]:
   - The device logs every channel at 25, 50, 100 or 200 Hz per channel (shown beside the name); 12 tabs, each named with its own
@@ -88,7 +88,7 @@ All from [help: GeneralHelp#menu_bar] plus the item named in each line.
 - `Decode VW coding...` (PQ35, MQB): reads CAN traffic recorded from the stock ECU with USBtoCAN and Light Client, extracts CAN
   version, engine version, gearbox code, MDI torque configuration, cylinder count, engine type, and can fill the VW CAN Stream
   parameters [help: GeneralHelp#decode_vw_coding].
-- `Calibrate WBO circuit`: unplug the sensor, run; improves accuracy near lambda 1, recommended for PCBs older than revision "O";
+- `Calibrate WBO circuit`: unplug the sensor and run it; it improves accuracy near lambda 1, recommended for PCBs older than revision "O";
   the value is kept in the Logbook, independent of project and firmware [help: GeneralHelp#calibrate_wbo_circuit].
 - `User names...`: names of up to 16 characters for Outputs, Analog inputs, CAN switches, Switches; shown in the assignment
   windows and in logs [help: GeneralHelp#user_names].

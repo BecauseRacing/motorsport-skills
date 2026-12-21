@@ -6,7 +6,7 @@ Continues [sensors.md](sensors.md); the sections below were moved here unchanged
 
 ## 1. Oxygen sensor hardware setup
 
-Closed-loop trim and lambda target: [lambda.md](lambda.md). Only the sensor and its controller here.
+Closed-loop trim and lambda target: [lambda.md](lambda.md). This section covers only the sensor and its controller.
 
 - Paramblock `Oxygen Sensor/Parameters`: `Sensor type` (`oxygenSensorType`), `Fuel type (for AFR)` (`wboFuelType`), `Use WBO
   Heater for NBO sensor`, `Heater mode`, `AFR at 0V`, `AFR at 5V`, `Ext. controller input`, `Lambda 2 enable`, `Lambda 2 AFR at
@@ -26,17 +26,15 @@ Closed-loop trim and lambda target: [lambda.md](lambda.md). Only the sensor and 
   Ethanol` (3617, 3471, 3325, 3179, 3033, 2889, 2741, 2596, 2523). It sets only the AFR display; the ECU works in lambda. [enum:
   fuelType; help: Sensorsandinputs#OxygenSensor/Parameters]
 - External analog controller (type 3): `wboAFRAt0V`/`wboAFRAt5V` (divider 8, AFR; defaults 10.0 and 20.0); extrapolate to 0 and 5 V
-  when the controller spans 0.5 to 4.5 V. [def: wboAFRAt0V; help:
-  Sensorsandinputs#OxygenSensor/Parameters]
+  when the controller spans 0.5 to 4.5 V. [def: wboAFRAt0V; help: Sensorsandinputs#OxygenSensor/Parameters]
 - Lambda 2 (`wbo2Enable`, list `lambda2Source`): 0 `Disable`, 1 `Analog input`, 2 `ECUMASTER LAMBDA to CAN (id 0x664)`, 4
   `ECUMASTER LAMBDA to CAN (id 0x644)`, 3 `Haltech Lambda controller (id 0x2B1)`, 5 `User defined CAN`. The help prints the
   primary type list for it; the definition list is the one the client shows. Log `Lambda 2`, `AFR 2`. [enum: lambda2Source;
   help: Sensorsandinputs#OxygenSensor/Parameters]
 - Built-in controller: Bosch LSU 4.9 or 4.2. Pins: WBO Vs B6, Ip B19, Rcal B22, VGND B33, heater G19. The trim resistor in the
-  sensor connector carries the factory calibration. LSU 4.9 on a board older than
-  revision "O" needs 150 kOhm between WBO Vs and +5 V; revision in Help / About. Sensor limits: 930 °C continuous, 1030 °C short
-  term; Launch Control and ALS shorten life. [pdf: pinout-black p1; manual-black p8; help: Sensorsandinputs#OxygenSensor]
-- `Calibrate WBO circuit` (Tools): sensor unplugged, runs by itself, improves readings near lambda 1 (advised for boards older
+  sensor connector carries the factory calibration. LSU 4.9 on a board older than revision "O" needs 150 kOhm between WBO Vs and +5 V; the revision shows in Help / About. Sensor limits: 930 °C continuous, 1030 °C short
+  term; Launch Control and ALS shorten sensor life. [pdf: pinout-black p1; manual-black p8; help: Sensorsandinputs#OxygenSensor]
+- `Calibrate WBO circuit` (Tools): run with the sensor unplugged; it runs by itself and improves readings near lambda 1 (advised for boards older
   than "O"); `Sensor type` must be an LSU first. The value (`WBO cal` in Tools / Logbook) is independent of project and
   firmware, so a copied project does not carry it. Log `WBO is calibrating`. [pdf: guide3 p45, p70; migration p12; logdef:
   wboCalibration]
@@ -45,7 +43,6 @@ Closed-loop trim and lambda target: [lambda.md](lambda.md). Only the sensor and 
   not heated or faulty, lowest shown about 620). [logdef: wboLambda, wboAFR, riADC, wboRI, wboHeaterDC, wboVS, wboIPMeas,
   wboTemperature, lambdaIsValid; help: Sensorsandinputs#OxygenSensor]
 - Hidden in 3_061 (commented out of `<configuration>`, variables and help remain): controller PID `wboHeaterKP/KI/KD`,
-  `wboPumpKP/KI/KD` (divider 1024) and the `WBO Lambda table` (`wboIPNormTable`: 20
-  points of IP in mA /1024, X `wboLambdaTable` = raw/128 from 0.477 to 1.891, value 0 at lambda 1.0). Help item `WBOLambdatable`
+  `wboPumpKP/KI/KD` (divider 1024) and the `WBO Lambda table` (`wboIPNormTable`: 20 points of IP in mA /1024, X `wboLambdaTable` = raw/128 from 0.477 to 1.891, value 0 at lambda 1.0). Help item `WBOLambdatable`
   labels X "IP Normalized [mA]", `OxygenSensor/WBOLambdatable` "Lambda [%]"; the definition has lambda on X. `Use table` (`wboUseTable`) is in the help only. [def: wboHeaterKP,
   wboIPNormTable, wboLambdaTable; menu: Sensors and inputs/Oxygen Sensor; help: Sensorsandinputs#OxygenSensor/OxygenSensorPID]

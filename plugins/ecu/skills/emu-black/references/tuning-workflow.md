@@ -38,9 +38,9 @@ Nothing in this skill was tested on an ECU; V3 log reading is untested because n
    the go-back file in every proposal ([software.md](software.md) "Make permanent, Quick save, what is not saved").
 7. **Red flags beat progress** ([tuning-workflow-red-flags.md](tuning-workflow-red-flags.md) section 1).
 
-Applying a change: a few cells, the tuner types them while connected, checks, presses F2. Larger: a changes file,
-`emublack_project.py apply` writes a NEW project, `diff` shows it in displayed units; the tuner opens and writes it,
-then reads one changed value back. Option numbers come from `emublack_project.py explain <name>`, never from memory.
+Applying a change: for a few cells, the tuner types them while connected, checks them and presses F2. For more, write a
+changes file: `emublack_project.py apply` writes a NEW project and `diff` shows it in displayed units; the tuner opens
+and writes it, then reads one changed value back. Option numbers come from `emublack_project.py explain <name>`, never from memory.
 
 Proposal: **Finding** (channels, time range, sample count); **Change** (names, displayed units); **Why on this ECU**
 (mechanism, citation); **Confidence and what proves it wrong**; **Check first** (any [assumed] sign); **Next log**
@@ -149,7 +149,7 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
 
 ### 2. Trigger and sync (cranking, fuel off)
 - Enter: stage 1 done; battery charger on.
-- Set: sensor type, pull-up and filter in Sensors and inputs / Digital inputs (V3 moved them there from Ignition /
+- Set: sensor type, pullup and filter in Sensors and inputs / Digital inputs (V3 moved them there from Ignition /
   Triggers) [pdf: howto-trigger p3]; Trigger type, Num teeth (incl. missing), CAM 1 Pattern, edges in Ignition /
   Triggers; Number of cylinders and firing order in Ignition / Firing order; Spark distribution, Coils type and
   cylinder outputs in Ignition / Coils / Ignition outputs [pdf: howto-trigger p2, p7] ([trigger.md](trigger.md),
@@ -163,12 +163,12 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
 - Log: RPM, MAP, Trigger sync status, Trigger error, CAM sync trigger tooth, Executed sparks count
   [pdf: howto-trigger p5] (`ignSyncStatus`, `ignError`, `camSyncPrimTooth`, `ignSparkCount`); `ignLockCorr` shows the
   lock [logdef: ignSyncStatus, ignError, camSyncPrimTooth, ignSparkCount, ignLockCorr]. Scope (F5) while cranking.
-- Done: `ignSyncStatus` 2 "SYNCHRONISED" [enum: emuIgnStatus], `ignError` 0, `camSyncPrimTooth` constant, strobe equal
-  to two lock angles, lock and Disable fuel delivery off again. After a migration, the strobe check is mandatory
+- Done: `ignSyncStatus` 2 "SYNCHRONISED" [enum: emuIgnStatus], `ignError` 0, `camSyncPrimTooth` constant, strobe matching
+  at two lock angles, lock and Disable fuel delivery off again. After a migration, the strobe check is mandatory
   [pdf: migration p4].
 
 ### 3. First start
-- Enter: stage 2 done; RPM Limit set for the engine (default 6000); someone on oil pressure and leaks.
+- Enter: stage 2 done; RPM Limit set for the engine (default 6000); someone watching oil pressure and leaks.
 - Set: Engine start / Cranking (Cranking threshold default 400, Cranking ign. angle 10°, Lambda target 1.00, Cranking
   fuel table, Prime pulse, Start delay, Fuel TPS correction for flood clear, Minimum oil pressure to start), Afterstart
   (ASE table, ignition lock) and Warmup [def: crankingThreshold, crankingIgnAnlge, crankingLambdaTarget]
@@ -218,7 +218,7 @@ usage in SKILL.md. Protections that guard the engine (oil, lambda guard) can be 
   70 kPa, TPS limit 60 % [def: shortTermMinClt, shortTermMinRPM, shortTermMaxRPM, shortTermMinMAP, shortTermMaxMAP,
   shortTermMaxTPS].
 - Mistakes: injector size or regulator wrong and fixed in VE; a VE cell asked to move more than 20 % (look at injector
-  data first) [assumed]; Autotune run on the other VE table than the one the log used.
+  data first) [assumed]; Autotune run on a VE table other than the one the log used.
 
 ### 6. Ignition and knock
 - Best timing needs a dyno or a torque comparison; a log alone cannot find it. Say so.
@@ -319,6 +319,7 @@ iteration so another session can continue. Keep owner names, plates, VINs and EC
 
 | # | File in | File out | Change (names, shown units) | Why | Log that proved it | Result | Next |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+
 ```
 
 ## V2 and Classic differences
