@@ -108,6 +108,19 @@ python tools/check_emupro_sources.py --client <EMU PRO program folder> --pdf <fo
 Add `--datamaster <Data Master program folder>` to check the `[client:]` paths in
 `shared-data-master.md` too.
 
+The `emu-black` skill cites the definition files and the help of three clients (EMU Black
+V3, EMU Black V2, EMU Classic), the vendor's PDFs and base maps. If you change it, pass the
+sources you have. Citations of a source you do not pass are skipped, not failed:
+
+```shell
+python tools/check_emublack_sources.py --black3 <V3 client folder> --black2 <V2 client folder> \
+  --classic <Classic client folder> --pdf <folder of .txt files> \
+  --datamaster <Data Master program folder> --maps <folder of base maps>
+```
+
+It also checks that the five `shared-*.md` references are identical in `emu-pro` and
+`emu-black`. Edit them in both skills or in neither.
+
 ## Release
 
 Raise the plugin's `version` in [tools/catalog.toml](tools/catalog.toml) and run

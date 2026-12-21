@@ -83,7 +83,9 @@ All 11-bit IDs. Reserved and default IDs collected from the sources; "fixed" mea
 - The keyboard IDs follow CANopen: BASE = 0x180 + node, RCV = 0x600 + node, STATUS = 0x700 + node; factory node
   0x15. In a PMU the keyboard base may be 0x180 to 0x195. [pdf: keypad p3, p5; pmu p105] A node below 0x08
   puts the keyboard RCV ID inside 0x600-0x607, the default ECU stream range. The old keyboard sheet says EMU Black
-  supports only the default IDs 0x195 / 0x615 / 0x715. [pdf: keypad p3]
+  supports only the default IDs 0x195 / 0x615 / 0x715. [pdf: keypad p3] The client definitions offer CANopen nodes
+  0x15 to 0x1F on EMU Black V3 (paramlist `keypadID`) and 0x15 and 0x17 on EMU Black V2 (`spEnable`)
+  [black: XML/Project/version3_061.xml, XML/Project/version2_175.xml].
 - The ADU changelog lets GPS sit at 0x646 ("does not need to be a multiple of 0x8"), while the ADU manual still
   says multiple of 8. [pdf: adu-changelog p8; adu p205]
 
