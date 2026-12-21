@@ -202,9 +202,13 @@ class Ctx:
 
 
 def fmt_cell(s: Optional[ed.Symbol], v: int) -> str:
+    """A table cell as displayed, with enough digits to read back to the same file value (an
+    afr cell of divider 128 stored as 89 prints 0.6953, not 0.70, which apply would store as 90)."""
     if s is None:
         return str(v)
-    return ed.fmt_number(s.display(v), s.decimals())
+    if s.radix == 16:       # cells print in decimal; apply reads them so (file_value)
+        return ed.fmt_number(s.display(v), s.decimals())
+    return s.text_of(v)
 
 
 def print_header(ctx: Ctx) -> None:

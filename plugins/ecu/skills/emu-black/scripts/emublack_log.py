@@ -888,12 +888,13 @@ def match_header(ld: Optional[ed.LogDef], index, header: str) -> Tuple[Optional[
 
 
 def text_value(pl: ed.Paramlist, text: str) -> float:
-    """An option text (or 'N text', as `show` prints it; bit fields: names joined by + , ; |) -> number."""
-    m = re.match(r"^\s*(-?\d+)\s+\S", text)
-    if m:
-        return float(m.group(1))
+    """An option text (bit fields: names joined by + , ; |), else 'N text' as `show` prints it -> number.
+    The option text comes first: some begin with a number ('40 uSec' is option 0 of knockIntegrator)."""
     v = pl.value_of(text) if pl.bitfield else pl.lookup(text)
-    return float(v) if v is not None else NAN
+    if v is not None:
+        return float(v)
+    m = re.match(r"^\s*(-?\d+)\s+\S", text)
+    return float(m.group(1)) if m else NAN
 
 
 def read_csv(path: str, args, ctx: Ctx) -> Log:
@@ -1154,11 +1155,15 @@ def value_text(c: Optional[Column], v: float) -> str:
 
 def option_text(pl: ed.Paramlist, v: int) -> str:
     """The option text alone (bit fields: names joined by ' + ', 0 as option 0 or '0'); the number
-    when the list lacks it."""
+    when the list lacks it. A text that reads as a number ('1' is option 0 of tblSet) is written
+    'N text', as `show` prints it, since a CSV cell that is a number is read as the option number."""
     if pl.bitfield and v == 0:
-        return next((o.name for o in pl.options if o.value == 0), "0")
-    t = pl.text(v)
-    return t if t is not None else str(v)
+        t = next((o.name for o in pl.options if o.value == 0), None)
+    else:
+        t = pl.text(v)
+    if t is None:
+        return str(v)
+    return f"{v} {t}" if finite(to_float(t, ".")) or finite(to_float(t, ",")) else t
 
 
 class Out:

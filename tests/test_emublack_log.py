@@ -472,6 +472,20 @@ class ReviewFixTest(LogCase):
         self.assertEqual(tool.option_text(blank, 9), "PER INJ FC + unknown bits 0x8")
         self.assertEqual(tool.text_value(blank, tool.option_text(blank, 9)), 9)
 
+    def test_option_texts_that_are_or_begin_with_numbers_read_back(self):
+        def cell_value(pl, cell):       # as read_csv reads a cell: a number first, else option text
+            v = tool.to_float(cell, ".")
+            return v if tool.finite(v) else tool.text_value(pl, cell)
+        knock = ed.Paramlist("knockIntegrator", [ed.Option(i, f"{40 + 5 * i} uSec") for i in range(32)])
+        tbl = ed.Paramlist("tblSet", [ed.Option(0, "1"), ed.Option(1, "2")])
+        self.assertEqual(tool.text_value(knock, "40 uSec"), 0)
+        self.assertEqual(tool.text_value(knock, "0 40 uSec"), 0)     # as show prints it
+        self.assertEqual(tool.option_text(tbl, 0), "0 1")
+        self.assertEqual(tool.option_text(tbl, 5), "5")
+        for pl in (knock, tbl):
+            for o in pl.options:
+                self.assertEqual(cell_value(pl, tool.option_text(pl, o.value)), o.value, (pl.name, o.name))
+
     def test_export_onto_its_input(self):
         log = self.write_log()
         code, out = self.run_tool("export", log, "--client", self.client, "-o", log)

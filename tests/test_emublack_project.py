@@ -823,6 +823,15 @@ class BlindTestFixesTest(ToolCase):
         with self.assertRaises(ed.ToolError):
             tool.file_value(s, "gearRatio1", 1043.5 / 128, False)       # halfway: refused
 
+    def test_table_cells_as_shown_read_back_to_the_same_file_value(self):
+        # divider 128 with prec 2: file 89 (0.6953) printed as 0.70 would be stored back as 90
+        s = ed.Symbol("wboLambdaTable", "table", "ubyte", divider=128, prec=2, width=1, height=1,
+                      minimum=0, maximum=255)
+        self.assertEqual(tool.fmt_cell(s, 89), "0.6953125")
+        self.assertEqual(tool.fmt_cell(s, 128), "1.00")
+        for v in range(256):
+            self.assertEqual(tool.file_value(s, s.name, float(tool.fmt_cell(s, v)), False), v, v)
+
     def test_apply_prints_the_exact_stored_value(self):
         src = self.project("a.emub3")
         out = self.dir / "o.emub3"
