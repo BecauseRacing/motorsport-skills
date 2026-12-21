@@ -1,5 +1,5 @@
 name: Wrong or missing fact
-description: A skill states something wrong, unsourced or out of date
+description: A skill states something wrong, unsourced or out of date, or leaves out something it should cover
 labels: ["bug"]
 body:
   - type: markdown
@@ -24,7 +24,7 @@ body:
     id: location
     attributes:
       label: File and line
-      description: "For example, `plugins/ecu/skills/rusefi/references/fuel.md:120`"
+      description: "Where it is, or where it belongs if it is missing. For example, `plugins/ecu/skills/rusefi/references/fuel.md:120`"
       placeholder: plugins/ecu/skills/<skill>/...
     validations:
       required: true
@@ -32,6 +32,7 @@ body:
     id: wrong
     attributes:
       label: What the skill says
+      description: Quote it. For a missing fact, write "nothing".
     validations:
       required: true
   - type: textarea
@@ -56,6 +57,7 @@ body:
       label: Source or measurement
       description: >
         A link, or a manual and page. For a measurement, the firmware version,
-        hardware and conditions.
+        hardware and conditions. If you have neither, say why you think it is
+        wrong.
     validations:
       required: true

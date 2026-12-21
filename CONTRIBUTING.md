@@ -4,7 +4,7 @@ Wrong information here can damage an engine. A missing fact is better than a
 guessed one: leave a TODO.
 
 By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md). Report a
-security problem privately, as [SECURITY.md](SECURITY.md) says, not in an issue.
+security problem privately (see [SECURITY.md](SECURITY.md)), not in an issue.
 
 ## What we cannot accept
 

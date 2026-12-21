@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
     url: https://github.com/BecauseRacing/motorsport-skills/security/advisories/new
-    about: Report it privately, not in a public issue.
+    about: Goes privately to the maintainers. Do not open a public issue for it.

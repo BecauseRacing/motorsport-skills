@@ -6,8 +6,8 @@ body:
     attributes:
       value: |
         Remove VINs and customer names from anything you attach, including file names.
-        If the bug lets a crafted file run code or reach the network, report it
-        privately instead: see SECURITY.md.
+        If a crafted file makes the script run code, write outside its files, or
+        connect to a network or an ECU, report it privately instead: see SECURITY.md.
   - type: input
     id: script
     attributes:
@@ -33,12 +33,12 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: Python, operating system, ECU firmware and tuning software
-      placeholder: Python 3.12, Windows 11, firmware ..., client ...
+      description: Python, operating system, and ECU firmware and tuning software where they apply
+      placeholder: Python 3.12, Windows 11, firmware ..., tuning software ...
     validations:
       required: true
   - type: textarea
     id: files
     attributes:
       label: Files
-      description: Attach the tune, project or log if you may share it. A small one that shows the problem is best.
+      description: Attach the tune, project or log if you are allowed to share it. A small one that shows the problem is best.

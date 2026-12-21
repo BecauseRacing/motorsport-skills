@@ -1,5 +1,5 @@
 name: New device or feature
-description: Ask for a skill for another ECU, PDM or dash, or for more in an existing one
+description: Ask for a skill for another ECU, PDM or dash, or for more coverage in an existing skill
 labels: ["enhancement"]
 body:
   - type: input
