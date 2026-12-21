@@ -457,6 +457,16 @@ class ReviewFixTest(LogCase):
         self.assertIn("engineProtection is a bit field; give a value of 0 or more", out)
         self.assertNotIn("0x-", out)
 
+    def test_bit_field_option_text_reads_as_its_mask(self):
+        path = self.dir / "bits.xml"
+        path.write_text(log_def(ign=IGN_BITS), encoding="utf-8")
+        pl = ed.load_log_definition(path).paramlists["ignError"]
+        for text, want in (("FALSE SEC TRIGGER, FILTERED", 16), ("TOOTH OUT OF RANGE", 1), ("NO ERROR", 0),
+                           ("TOOTH OUT OF RANGE + FALSE SEC TRIGGER, FILTERED", 17)):
+            self.assertEqual(tool.text_value(pl, text), want, text)
+            self.assertEqual(tool.text_value(pl, tool.option_text(pl, want)), want, text)
+        self.assertEqual(tool.text_value(self.ld.paramlists["emuState"], "RUNNING"), 4)
+
     def test_export_onto_its_input(self):
         log = self.write_log()
         code, out = self.run_tool("export", log, "--client", self.client, "-o", log)

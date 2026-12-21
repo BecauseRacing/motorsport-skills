@@ -893,18 +893,18 @@ def text_value(pl: ed.Paramlist, text: str) -> float:
     if m:
         return float(m.group(1))
     v = pl.lookup(text)
-    if v is not None:
-        return float(v)
     if pl.bitfield:
-        total = 0
-        parts = [p.strip() for p in re.split(r"[,;|+]", text) if p.strip()]
-        for part in parts:
-            o = pl.lookup(part)
-            if o is None or o <= 0:
-                return NAN
-            total |= 1 << (o - 1)
-        return float(total) if parts else NAN
-    return NAN
+        # Option N of a bit field is the mask 2^(N-1), not N; option 0 is no bit set.
+        if v is not None:
+            return float(1 << (v - 1)) if v > 0 else 0.0 if v == 0 else NAN
+        # '+' first: it is what option_text joins with, and some option names hold a comma.
+        for sep in (r"\+", r"[,;|+]"):
+            parts = [p.strip() for p in re.split(sep, text) if p.strip()]
+            opts = [pl.lookup(p) for p in parts]
+            if parts and all(o is not None and o > 0 for o in opts):
+                return float(sum({1 << (o - 1) for o in opts}))
+        return NAN
+    return float(v) if v is not None else NAN
 
 
 def read_csv(path: str, args, ctx: Ctx) -> Log:
