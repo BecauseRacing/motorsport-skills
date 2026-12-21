@@ -1,0 +1,31 @@
+name: New device or feature
+description: Ask for a skill for another ECU, PDM or dash, or for more coverage in an existing skill
+labels: ["enhancement"]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device or skill
+      placeholder: 'For example, Link G5, or "rusefi: support for ..."'
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What you want the agent to do with it
+      description: The questions you would ask it, in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Public sources
+      description: >
+        Manuals, help files, definition files or firmware source that a skill
+        could be written from. We cannot use leaked or decompiled material.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - label: I can help write or test it (see CONTRIBUTING.md)

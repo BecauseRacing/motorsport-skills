@@ -3,6 +3,9 @@
 Wrong information here can damage an engine. A missing fact is better than a
 guessed one: leave a TODO.
 
+By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md). Report a
+security problem privately (see [SECURITY.md](SECURITY.md)), not in an issue.
+
 ## What we cannot accept
 
 - **Copied vendor manuals.** Write facts in your own words and link to the source.
@@ -48,7 +51,8 @@ python -m pip install -r requirements-dev.txt
    tuner would type.
 4. Fill in what you can source. Leave the TODO markers where you cannot, and
    keep `metadata.status: draft`.
-5. Add the skill to the table in [README.md](README.md).
+5. Add the skill to the table in [README.md](README.md) and to the `Skill` list in
+   [the wrong-fact issue form](.github/ISSUE_TEMPLATE/wrong-fact.yml).
 6. Run `python tools/build_manifests.py`, then the checks below.
 
 When no TODO is left and the skill has been tested on real firmware, remove the
