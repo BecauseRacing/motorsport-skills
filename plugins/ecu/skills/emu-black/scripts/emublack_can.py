@@ -1088,7 +1088,7 @@ def cmd_plan(args) -> int:
         for dev, bus, r in rates:
             if r.default is not None and r.default not in common and r.rates and len(r.rates) > 1:
                 lines.append(f"  {dev}{' ' + bus if bus else ''}: default {kbps(r.default)} is not shared: set its rate "
-                             f"({'Light Client' if dev not in ('EMU Black', 'ADU', 'CAN keypad') else 'its own setup'})")
+                             f"({'its own setup' if dev in ('EMU Black', 'ADU') or dev.startswith('CAN keypad') else 'Light Client'})")
     else:
         lines.append("no rate is offered by every device listed: they cannot share one bus as documented here")
     lines.append("not checked: devices not given here, OEM streams, user defined CAN frames")

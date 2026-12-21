@@ -381,6 +381,9 @@ class AnalysisTest(LogCase):
         text = target.read_text().splitlines()
         self.assertEqual(text[0], "Time [s],RPM [rpm],EMUState")
         self.assertTrue(text[1].endswith(",RUNNING"))
+        code, out = self.run_tool("info", str(target), "--client", self.client)   # reads its own export back
+        self.assertEqual(code, 0, out)
+        self.assertIn("unit row: no", out)
         code, out = self.run_tool("export", self.write_log(), "--client", self.client, "-o", str(target))
         self.assertEqual(code, 2)
         self.assertIn("never overwrites", out)
@@ -418,6 +421,17 @@ class CsvTest(LogCase):
         self.assertIn("'Unknown thing': no channel of this name", out)
         code, out = self.run_tool("stats", str(p), "--client", self.client, "-c", "wboLambda,rpm")
         self.assertIn("0.945", out)
+
+    def test_csv_of_mostly_option_texts_reads_back(self):
+        # export --text of mostly state channels: each data row is under half numbers
+        p = self.dir / "states.csv"
+        p.write_text("Time [s],EMUState,Flag A,Flag B\n"
+                     + "".join(f"{i * 0.04:.2f},RUNNING,NO,YES\n" for i in range(20)), encoding="utf-8")
+        code, out = self.run_tool("info", str(p), "--client", self.client)
+        self.assertEqual(code, 0, out)
+        self.assertIn("header row: row 1", out)
+        self.assertIn("unit row: no", out)
+        self.assertIn("EMUState: 20 option texts mapped", out)
 
     def test_csv_without_client_and_time_in_ms(self):
         p = self.dir / "plain.csv"

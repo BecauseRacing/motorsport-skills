@@ -949,7 +949,9 @@ def read_csv(path: str, args, ctx: Ctx) -> Log:
             continue
         textish = sum(not is_num(c) for c in cells) / len(cells)
         after = [sum(is_num(c) for c in r if c) / max(1, len([c for c in r if c])) for r in rows[i + 1:i + 6]]
-        if textish >= 0.5 and after and max(after) >= 0.5:
+        # a row of names only, straight above a row with numbers, is the header even when most data
+        # cells are option texts (export --text of mostly state channels)
+        if textish >= 0.5 and after and (max(after) >= 0.5 or (textish == 1 and after[0] > 0)):
             header_at = i
             break
     if header_at is None:
@@ -959,7 +961,8 @@ def read_csv(path: str, args, ctx: Ctx) -> Log:
     units = [""] * len(header)
     nxt = rows[start] if start < len(rows) else []
     cells = [c for c in nxt if c]
-    unit_row = bool(cells) and sum(not is_num(c) for c in cells) / len(cells) >= 0.6 and all(len(c) <= 16 for c in cells)
+    # units hold no numbers: a first data row of mostly option texts is not a unit row
+    unit_row = bool(cells) and not any(is_num(c) for c in cells) and all(len(c) <= 16 for c in cells)
     if unit_row:
         units = [c.strip("[]() ") for c in nxt] + [""] * (len(header) - len(nxt))
         start += 1
