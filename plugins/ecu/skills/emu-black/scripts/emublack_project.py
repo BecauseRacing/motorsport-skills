@@ -1206,11 +1206,12 @@ def variable_text(d: ed.Defs, s: ed.Symbol, name: str, value, ignore_limits: boo
         pl = d.paramlist_of(s)
         if pl is None:
             ed.die(f"{name}: option list {s.paramlist_name} not found")
-        if isinstance(value, str) and ed.integer(value) is None:
+        if isinstance(value, str):       # option text first: some texts are numbers ("2.00" = 0 in knockSensorGain)
             v = pl.lookup(value)
-            if v is None:
+            if v is not None:
+                return str(v)
+            if ed.integer(value) is None:
                 ed.die(f"{name}: {value!r} is not an option of {pl.name}: " + "; ".join(o.name for o in pl.options[:30]))
-            return str(v)
         v = None if isinstance(value, bool) or not isinstance(value, (int, float, str)) else ed.integer(value)
         if v is None or v not in pl.values():
             ed.die(f"{name}: {value!r} is not an option number of {pl.name}")

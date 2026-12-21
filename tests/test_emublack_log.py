@@ -715,6 +715,29 @@ class EventsGapTest(LogCase):
                       "so the change happened somewhere in between)", out)
 
 
+class EventsCountdownTest(LogCase):
+    def test_only_a_reset_counter_folds_countdowns_and_counts_do_not_depend_on_per_channel(self):
+        extra = ('      <symbol name="sparkCutPercent" storage="ubyte" type="value" divider="1" unit="%"/>\n'
+                 '      <symbol name="wasReset" storage="ubyte" type="value" divider="1" unit=""/>\n')
+        path = Path(self.client) / "XML/Log/version2_175.xml"
+        path.write_text(log_def().replace(NEWER, NEWER + extra), encoding="utf-8")
+        for cache in (ed._INDEX, ed._LOGS):
+            cache.clear()
+        self.ld = ed.load_log_definition(path)
+        data = rows()
+        for i, r in enumerate(data):
+            r["sparkCutPercent"] = [0, 20, 19, 0][i % 4] if i < 40 else 0     # 10 x (0 -> 20, 20 -> 19, 19 -> 0)
+            r["wasReset"] = 10 - (i - 100) if 100 <= i <= 110 else 0
+        log = self.write_log(data=data)
+        for per_channel in ("1", "12", "1000"):
+            code, out = self.run_tool("events", log, "--client", self.client, "--kind", "cut,reset",
+                                      "--per-channel", per_channel)
+            self.assertIn("cut: sparkCutPercent, 30 event(s)", out, per_channel)
+            self.assertIn("reset: wasReset, 1 event(s)", out, per_channel)
+            self.assertIn("0 -> 10, then counts down by 1 to 0 in 10 steps", out, per_channel)
+            self.assertNotIn("counts down by 1 to 19", out, per_channel)
+
+
 class SampleStepTest(unittest.TestCase):
     def test_info_names_the_step_sample_frames_used(self):
         for n in (1499, 1500, 3001, 4499, 13808, 16704):

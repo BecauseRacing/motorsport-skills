@@ -1673,19 +1673,23 @@ def cmd_events(args) -> int:
                 (kinds and "all" not in kinds and kind not in kinds):
             continue
         prev, changes, total = None, [], 0
-        countdown = c.pl is None and not is_state(c.ch)       # a plain counter (wasReset): collapse countdowns
+        # a reset counter (wasReset) steps up and then counts down by 1: fold the countdown into that event
+        countdown = kind == "reset" and c.pl is None and not is_state(c.ch)
+        last_end, last_stored = None, False                   # value after the latest event; is it in changes?
         for i, (t, v) in enumerate(zip(log.time, c.values)):
             if not finite(v):
                 continue
-            if countdown and prev is not None and v == prev - 1 and changes and changes[-1][2] == prev:
-                start_t, start_text, _, steps = changes[-1]
-                changes[-1] = (start_t, start_text, v, steps + 1)
-                prev = v
+            if countdown and prev is not None and v == prev - 1 and last_end == prev:
+                if last_stored:
+                    start_t, start_text, _, steps = changes[-1]
+                    changes[-1] = (start_t, start_text, v, steps + 1)
+                last_end = prev = v
                 continue
             if prev is None and is_bad_state(kind, c, v):     # a fault that never changes is still a fault
                 problem = True
                 total += 1
                 changes.append((t, f"already set at the first sample: {value_text(c, v)}", v, 0))
+                last_end, last_stored = v, True
             if prev is not None and v != prev:
                 if c.pl is not None and c.pl.bitfield:
                     a, b = int(prev), int(v)
@@ -1699,7 +1703,8 @@ def cmd_events(args) -> int:
                 if is_bad_state(kind, c, v):
                     problem = True
                 total += 1
-                if len(changes) < args.per_channel:
+                last_end, last_stored = v, len(changes) < args.per_channel
+                if last_stored:
                     changes.append((t, text, v, 0))
             prev = v
         if total:

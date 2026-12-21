@@ -396,6 +396,19 @@ class ApplyTest(ToolCase):
         self.assertEqual(code, 2)
         self.assertIn("NaN is not allowed", text)
 
+    def test_option_text_that_looks_like_a_number_is_read_as_text(self):
+        # knockSensorGain has texts "2.00" = 0, "1.00" = 14: a text must not be taken as an option number
+        defs = Path(self.client) / "XML/Project/version3_057.xml"
+        defs.write_text(defs.read_text(encoding="utf-8").replace(
+            '<list name="20" value="1"/>', '<list name="20" value="1"/><list name="1.00" value="2"/>'), encoding="utf-8")
+        src = self.project("a.emub3", project_xml().replace('name="boostDelay" value="1"', 'name="boostDelay" value="0"'))
+        for value, raw in (("1.00", 2), ("20", 1), ("1", 1), (1, 1)):
+            out = self.dir / f"o{raw}{value!r}.emub3"
+            code, text = self.run_tool("apply", src, self.changes([{"name": "boostDelay", "value": value}]),
+                                       "-o", str(out), "--client", self.client)
+            self.assertEqual(code, 0, text)
+            self.assertEqual(ed.open_project(out).raw("boostDelay"), raw, value)
+
     def test_missing_setting_cannot_be_added(self):
         src = self.project("b.emub3", project_xml().replace(
             '<symbol name="stallRpm" value="300" storage="word" type="value"/>', ""))
