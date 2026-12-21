@@ -483,6 +483,30 @@ class ConflictTest(Case):
         self.assertIn("extension port Device is 'AIM Dashboard'", out)
         self.assertIn("[off]", out)
 
+    def test_id_setting_gate_matches_option_text_not_number(self):
+        # gearDetectionType 2 is 'CAN BUS' in Classic but 'Calculated (Front wheels)' in V2
+        gear = ('<?xml version="1.0"?><project><memorymap><variables>'
+                '<symbol name="gearDetectionType" storage="ubyte" type="paramList" divider="1" default="0" min="0" max="3"/>'
+                '<symbol name="gearCANID" storage="word" type="value" radix="16" divider="1" default="301" min="0" '
+                'max="2047"/><paramlist name="gearDetectionType"><list name="Calculated" value="0"/>{}</paramlist>'
+                '</variables><tables/></memorymap><configuration><item name="VSS"><paramblock name="Gear">'
+                '<param name="Gear detection type" variable="gearDetectionType"/>'
+                '<param name="CAN ID" variable="gearCANID"/></paramblock></item></configuration></project>')
+        client = self.dir / "gear"
+        (client / "XML" / "Project").mkdir(parents=True)
+        (client / "XML/Project/version2_075.xml").write_text(
+            gear.format('<list name="Calculated (Front wheels)" value="2"/>'), encoding="utf-8")
+        (client / "XML/Project/version1_227.xml").write_text(
+            gear.format('<list name="CAN BUS" value="2"/>'), encoding="utf-8")
+        syms = ('<symbol name="gearDetectionType" value="2" storage="ubyte" type="paramList"/>'
+                '<symbol name="gearCANID" value="301" storage="word" type="value"/>')
+        for name, version, active in (("g.emub", "2.075", "0 active of 1"), ("g.emu", "1.227", "1 active of 1")):
+            p = self.write(name, f'<?xml version="1.0"?><project version="{version}"><variables>{syms}'
+                                 f'</variables></project>')
+            code, out = run_tool("conflicts", p, "--client", str(client))
+            self.assertEqual(code, 0, out)
+            self.assertIn(f"({active})", out)
+
     def test_json(self):
         code, out = self.run_conflicts(canBusSendEMUDataOverCAN=1, canBusDashType=53)
         code, js = run_tool("conflicts", self.project("j.emub3", canBusSendEMUDataOverCAN=1, canBusDashType=53),

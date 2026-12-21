@@ -703,12 +703,14 @@ HBRIDGE_DBW_ID = 0x774
 # 0x773; the bridge then sends its own stream on 0x770..0x773 (shared-can-modules.md, Dual H-Bridge, ID+0..ID+3).
 HBRIDGE_STREAM = (0x770, 4)
 DEVICE_LABELS = {"pmuAnalogImport": "PMU analogs import", "csbType": "CAN switch board"}
-# ID settings (variable holding the ID, enabling variable, enabling option text or value, device label)
+# ID settings (variable holding the ID, enabling variable, enabling bool value or option text, device label).
+# Option gates match on text, not number: the same number means another option in another line (V2 stores
+# gearCutCANID and gearCANID too, but its option 3 / 2 are 'Paddle shift staretgy' / 'Calculated (Front wheels)').
 ID_SETTINGS = [
     ("dbwCANControlID", "enableDBWCANControl", 1, "DBW CAN control"),    # V3 / V2 / Classic definition: default 0x667
-    ("ewgCANControlID", "ewgOutput", 1, "EWG CAN control"),             # V3 definition: 'Use CAN BUS' = 1
-    ("gearCutCANID", "gearCutSignalSrc", 3, "Gear cut CAN source"),     # Classic definition: option 3 'CAN BUS'
-    ("gearCANID", "gearDetectionType", 2, "Gear detection CAN source"),  # Classic definition: option 2 'CAN BUS'
+    ("ewgCANControlID", "ewgOutput", "Use CAN BUS", "EWG CAN control"),  # V3 definition: option 1
+    ("gearCutCANID", "gearCutSignalSrc", "CAN BUS", "Gear cut CAN source"),     # Classic definition: option 3
+    ("gearCANID", "gearDetectionType", "CAN BUS", "Gear detection CAN source"),  # Classic definition: option 2
 ]
 
 
@@ -818,8 +820,8 @@ def claims_of(ctx: Ctx) -> Tuple[List[Claim], List[str]]:
     for var, gate, value, label in ID_SETTINGS:
         v = ctx.raw(var)
         if v is not None and ctx.raw(gate) is not None:
-            c.append(Claim(v, 1, False, label, f"{ctx.menu_of(var) or var} ({var})", "definition " + var,
-                           ctx.raw(gate) == value))
+            on = ctx.option(gate) == value if isinstance(value, str) else ctx.raw(gate) == value
+            c.append(Claim(v, 1, False, label, f"{ctx.menu_of(var) or var} ({var})", "definition " + var, on))
     return c, notes
 
 
