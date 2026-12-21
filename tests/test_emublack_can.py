@@ -206,6 +206,12 @@ class DecodeTest(Case):
         self.assertIn("Battery Voltage 16.362 V", out)    # 0x025E = 606 x 0.027
         self.assertIn("AIN #1 5 V", out)
 
+    def test_frames_on_both_sides_of_an_option(self):
+        code, out = run_tool("decode", "604#0AF0" "5E02" "0000", "--line", "V3", "601#0004")
+        self.assertEqual(code, 0, out)
+        self.assertIn("Battery Voltage 16.362 V", out)
+        self.assertIn("AIN #1 5 V", out)
+
     def test_classic_differs(self):
         data = "602#0000" "00" "00" "00" "20" "0000"
         code, v3 = run_tool("decode", data)

@@ -1573,6 +1573,28 @@ def clean(o, digits: Optional[int] = None):
     return o
 
 
+def parse_args_any_order(parser, argv=None):
+    """parse_args that also takes positionals after options ('channels LOG --client DIR lambda').
+    Python before 3.12 settles an optional positional ('?', '*') with the first run of positionals, so
+    the later ones come back unrecognized; they are given to that positional here."""
+    args, extra = parser.parse_known_args(argv)
+    if extra and not any(s.startswith("-") for s in extra):
+        sub = next((a.choices.get(getattr(args, a.dest, None)) for a in parser._actions
+                    if isinstance(a.choices, dict)), None)
+        late = [a for a in (sub or parser)._actions if not a.option_strings and a.nargs in ("?", "*", "+")]
+        if len(late) == 1:
+            a, have = late[0], getattr(args, late[0].dest)
+            if a.nargs == "?" and have is None and len(extra) == 1:
+                setattr(args, a.dest, extra[0])
+                extra = []
+            elif a.nargs != "?" and isinstance(have, list):
+                have.extend(extra)
+                extra = []
+    if extra:
+        parser.error("unrecognized arguments: " + " ".join(extra))
+    return args
+
+
 def run_main(build_parser: Callable, argv=None) -> int:
     """Parse, run args.func and map errors to exit codes: bad input 2, a closed pipe 0, Ctrl-C 130
     (no traceback), anything unexpected 3 with a one-line 'internal error'."""
@@ -1580,7 +1602,7 @@ def run_main(build_parser: Callable, argv=None) -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # units such as λ and °
     except (AttributeError, ValueError):
         pass
-    args = build_parser().parse_args(argv)
+    args = parse_args_any_order(build_parser(), argv)
     try:
         code = args.func(args)
         sys.stdout.flush()
