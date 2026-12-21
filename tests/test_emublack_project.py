@@ -408,6 +408,11 @@ class ApplyTest(ToolCase):
                                        "-o", str(out), "--client", self.client)
             self.assertEqual(code, 0, text)
             self.assertEqual(ed.open_project(out).raw("boostDelay"), raw, value)
+        for value in ("1.0", 1.0):   # a respelt text must not be written as option number 1
+            code, text = self.run_tool("apply", src, self.changes([{"name": "boostDelay", "value": value}]),
+                                       "-o", str(self.dir / "bad.emub3"), "--client", self.client)
+            self.assertEqual(code, 2, (value, text))
+            self.assertIn("is not an option", text)
 
     def test_missing_setting_cannot_be_added(self):
         src = self.project("b.emub3", project_xml().replace(

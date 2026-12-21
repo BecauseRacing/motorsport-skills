@@ -1210,9 +1210,9 @@ def variable_text(d: ed.Defs, s: ed.Symbol, name: str, value, ignore_limits: boo
             v = pl.lookup(value)
             if v is not None:
                 return str(v)
-            if ed.integer(value) is None:
+            if not re.fullmatch(r"\s*-?\d+\s*", value):   # "2.0" is a respelt text, not option number 2
                 ed.die(f"{name}: {value!r} is not an option of {pl.name}: " + "; ".join(o.name for o in pl.options[:30]))
-        v = None if isinstance(value, bool) or not isinstance(value, (int, float, str)) else ed.integer(value)
+        v = int(value) if type(value) in (int, str) else None   # not 2.0: it may be meant as the text "2.00"
         if v is None or v not in pl.values():
             ed.die(f"{name}: {value!r} is not an option number of {pl.name}")
         return str(v)
