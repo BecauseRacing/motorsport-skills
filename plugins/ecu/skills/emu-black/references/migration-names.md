@@ -130,7 +130,7 @@ Only default, min or max changed (31) [def2; def]: `alsMaxCLT` (default 105 to 1
 255 to 250); `shortTrimTransientDelay` (default 500 to 100); `tcDisableAdjPotPos` (min 1 to 0); `tpsMax` (default 240
 to 250); `tpsMin` (default 10 to 5); `vvtCam1Deadband`, `vvtCam2Deadband` (default 0 to 1; max 20 to 5);
 `vvtCam1MinCoolantTemp`, `vvtCam2MinCoolantTemp` (min -30 to -40); `wbo2AFRAt0V` (min 10 to 0); `wbo2AFRAt5V` (min 10
-to s0); `wboAFRAt0V`, `wboAFRAt5V` (min 0 to 10)
+to "s0", a typo in the V3 definition); `wboAFRAt0V`, `wboAFRAt5V` (min 0 to 10)
 
 ## 5. Same name, option numbers that changed meaning
 

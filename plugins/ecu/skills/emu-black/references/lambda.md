@@ -104,7 +104,7 @@ wbo2Enable, wbo2AFRAt0V, wbo2AFRAt5V, wbo2ExtCtrlInput]
   in Speed density) [def: alphaNUseMAPForAFR; menu: Fueling/General]. The table is a component of the fuel model:
   editing it changes the fuel dose directly, independent of the short term trim [help:
   Fueling#Fueltables/Lambdatrgt_1].
-- Switch Lambda tables (tblsLambda, default 0 None): None 0, VTEC 254, Flex Fuel 253, Switch 1..3, User switch 1..6
+- Switch Lambda tables (tblsLambda, default 0 None): None 0, VTEC 254, Flex Fuel 253, Switch 1..3, User switch 1..8
   and so on [enum: switchesTblFF; menu: Tables switching/Parameters]. Flex Fuel blends the tables: final = table 1 x
   blend + table 2 x (100% - blend); blend from FF Lambda target blend (tblsFFLambdaBlend, x ethanol %, 9 points, /2,
   default 100 87 75 62 50 37 25 12 0 %) [help: Tablesswitching; def: tblsFFLambdaBlend]. With a switch or function the

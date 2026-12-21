@@ -46,7 +46,8 @@ history: [firmware-versions-v2-classic.md](firmware-versions-v2-classic.md). EMU
   fills 291 bytes) and the frame tail is in no definition, so `emublack_log.py` decodes them as partial and cannot
   tell the firmware [logdef2: frameStamp]. Details: [logging.md](logging.md) section 11. V2 logs every channel at
   25 Hz [pdf: migration p5]. 2_175 has 384 channels.
-- Password: a V2 project never contains `passwdEnabled` or `password` (section 4) [maps: Honda_Civic_K20A2].
+- Password: no V2 base map contains `passwdEnabled` or `password`, though the definition has both (section 4); whether
+  the client saves them in a protected project is not known [assumed] [maps: Honda_Civic_K20A2].
 
 ## 2. The V2 menu tree and where a V3 subject lives
 

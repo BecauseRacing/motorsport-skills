@@ -17,7 +17,7 @@ Contents (read only the section you need):
 - 11. Ethanol and E85 on Classic
 - Flaws to look for
 
-Classic is older hardware with its own firmware line (1.000 to 1.227). It shares about 85 % of its setting names with V2, so
+Classic is older hardware with its own firmware line (1.000 to 1.227). It shares 84 % of its setting names with V2, so
 read [v2-differences.md](v2-differences.md) first for everything that V2 and Classic have in common against V3; this file
 holds what differs from V2. Every subject file has a `## V2 and Classic differences` section.
 
@@ -43,7 +43,7 @@ holds what differs from V2. Every subject file has a `## V2 and Classic differen
   manual-classic p12]. 1.227 is dated 14.03.2026 in the change log and adds detection of Classic V3 firmware for downgrade
   [pdf: changelog1 p1]; the V3 migration guide says V3 firmware for Classic is only planned [pdf: migration p3]. The two
   statements are not reconciled in the sources.
-- Password: `passwdEnabled` and `password` exist in the definition but never in a project [maps: Honda S2000 F20C]; the
+- Password: `passwdEnabled` and `password` exist in the definition but in no base map [maps: Honda S2000 F20C]; the
   block is Other/Protection with an extra `Logging level when protected` list (Log all, Log limited) [menu1:
   Other/Protection; def1: passwdEnabled, password; help1: other_protection.html].
 

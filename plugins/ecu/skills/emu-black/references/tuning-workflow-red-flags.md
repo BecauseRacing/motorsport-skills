@@ -92,5 +92,5 @@ V2 `.emub` and Classic `.emu` (V3 settings above do not exist there):
   [def2: enableSoftRevLimiter, revLimit; help2: ignition_softrevlimiter.html].
 - `warmupTbl` or `aseTbl` cells under 100 at operating CLT: 100 means no change, so these lean the engine
   [help2: enrichments_warmup_1.html; def2: aseTbl; def1: warmupTbl, aseTbl].
-- `passwdEnabled` 1: protected project (V2 Other / Password protection, Classic Other / Protection)
+- `passwdEnabled` 1, if the project holds it (no base map does): protected project (V2 Other / Password protection, Classic Other / Protection)
   [def2: passwdEnabled; def1: passwdEnabled]. V3 has no such variable.

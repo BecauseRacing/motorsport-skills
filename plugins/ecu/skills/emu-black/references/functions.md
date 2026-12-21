@@ -250,7 +250,7 @@ for that list (see What a function can drive).
    correction", Value -2 (negative = retard; the unit of Value is not documented). The False delay stops the correction chattering around the
    threshold.
 6. Toggle a mode from one button. Fn 7, Virtual: Toggle, Edge Rising, Toggle channel "CAN Switch 3", Default state false. Use "Fn 7"
-   as PWM 1 Activation function (value 7) or as a table selector.
+   as PWM 1 Activation function (value 7: `pwmTrigger` uses the trigger-type list `fuelCorrTrigger`) or as a table selector.
 7. Flashing warning. Fn 8, Virtual: Greater on CLT, Constant 108 °C. Fn 9, Output "Aux 6 (5A, G4)": Flash, Channel "Fn 8", Time
    on 0.2 s, Time off 0.2 s. The flasher is the higher number, so it sees Fn 8 from the same pass.
 8. Two groups OR: output when (CLT Greater 90 °C AND Battery voltage Greater 13 V) OR (CAN Switch 1 is true), output Aux 1,

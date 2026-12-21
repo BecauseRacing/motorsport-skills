@@ -57,7 +57,7 @@ Functions (Fn 1 to 12): [functions.md](functions.md). Traction control use of ax
 - Check: the Scope window shows the real waveform; the log has `CAM1 signal present`, `CAM2 signal present` and, when the pin
   is a switch, `CAM1 input level`, `CAM2 input level` (`Low`/`High`). [logdef: camSyncPresent, cam2Present, cam1SignalLevel;
   help: Sensorsandinputs#Digitalinputs/CAM1; pdf: guide3 p77]
-- Audi A3 map (all Hall except the primary): primary VR, pullup 0 (`None`), adaptive 1 (`High`), filter 1; CAM 1 Hall, pullup
+- Audi A3 map (cams Hall; primary and VSS VR): primary VR, pullup 0 (`None`), adaptive 1 (`High`), filter 1; CAM 1 Hall, pullup
   1 (`Pullup 4K7`), filter 0; CAM 2 Hall, pullup 1; VSS VR, `None`, filter 0, edge `Falling`. [maps:
   AUDIA3_R32_BUB_FW_3_057_V1]
 

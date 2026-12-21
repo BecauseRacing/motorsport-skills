@@ -294,7 +294,7 @@ own version's definition, never the newest.
   [def2: po1Name; menu2: Outputs/Parametric/Param. output 1].
 - Password: V2 and Classic define `passwdEnabled` and `password` (`string16`) with Copyrights and Contact
   info, under Other/Password protection (V2) and Other/Protection (Classic) [def2: passwdEnabled, password;
-  menu2: Other/Password protection; def1: password; menu1: Other/Protection]. The projects never contain
+  menu2: Other/Password protection; def1: password; menu1: Other/Protection]. No base map contains
   these two symbols [maps: Honda_Civic_K20A2, Honda S2000 F20C]. The V2 help says the password guards all
   data and logs; without it, only a factory reset remains [help2: other_passwordprotection.html]. No encrypted V2 or Classic project exists in the sources.
 - Schema extras: `movable="0"` on 8 V2 variables (`scndFRAssignInj1`...) [def2: scndFRAssignInj1];

@@ -340,7 +340,7 @@ Moved to [sensors-oxygen.md](sensors-oxygen.md): Oxygen sensor hardware setup.
 
 ## 12. Flaws to look for
 
-- Switch to ground on an analog input with `anNPullup` = `1M Pulldown`: the input never goes low enough; needs `4K7 Pullup`.
+- Switch to ground on an analog input with `anNPullup` = `1M Pulldown`: the input reads low with the switch open or closed; needs `4K7 Pullup`.
   [enum: analogInputPuPd]
 - `anNDigitalFilter` above 0 on the TPS, PPS or gear sensor input: delay inside DBW or gear cut. Gear sensor for the closed-loop
   gear cut not on analog input 4 (code 4): logged at 100 Hz, not 250 Hz. [help: Sensorsandinputs#Analoginputs]

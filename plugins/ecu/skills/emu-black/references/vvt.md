@@ -302,7 +302,7 @@ V2 (2.175) and Classic (1.227) both have a `VVT` menu with the same overall layo
 - Table targets beyond `Maximum retard/advance` (30 default): probably clipped [assumed] [def: vvtCam1MaxAdvance].
 - Target tables left at 0 in table 2 while `Switch CAM n tables` selects a switch that is on: cam goes to 0 [def: cam1AdvTblB].
 - `Min RPM` above the idle speed: status `Inactive - below RPM` at idle is normal; above cruise RPM means VVT never runs [enum: vvtStatus].
-- Large `Start delay` or low `Min coolant temp` gate vs actual warm-up in a log: status `Inactive - start delay` / `Inactive - below CLT`.
+- Large `Start delay` or high `Min coolant temp` gate vs actual warm-up in a log: status `Inactive - start delay` / `Inactive - below CLT`.
 - PID `Integral gain` high with a low integral limit has little effect; a high limit with deadband 0 invites hunting
   [assumed] [def: vvtCam1KI, vvtCam1IntegralLimitMax].
 - `Override DC` or `Override target` still on in a delivered project: status `Active - DC override` / `Active - Target override` [enum: vvtStatus].
