@@ -13,6 +13,11 @@ security problem privately (see [SECURITY.md](SECURITY.md)), not in an issue.
   names first, including from file names and metadata.
 - **Decompiled or leaked firmware**, or facts taken from it.
 
+For factory ECUs, item names, addresses and scalings from definition files that a tuning
+community publishes openly (for example TunerPro XDF files) may be cited. The files
+themselves, firmware images, and vendor A2L or DAMOS files never go into this repository:
+scripts read the user's own copies.
+
 ## Tag every technical fact
 
 | Tag | Meaning | Also needed |
