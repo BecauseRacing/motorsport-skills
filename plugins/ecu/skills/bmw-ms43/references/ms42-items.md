@@ -224,9 +224,10 @@ Cam constants. All MS42 M52TU stock images: `c_cam_op_in` 227.9, `c_cam_ini_in` 
 
 ## DTC
 
-- MS42 has 16 `c_dtc_*` code items, MS43 647. `c_abc_inc_*` 68 against 79,
-  `c_abc_max_*` 78 against 86. Do not expect an MS43 DTC item to exist. Search the MS42
-  definition by name. [xdf42: c_dtc_*, c_abc_inc_*, c_abc_max_*; xdf43: c_dtc_*, c_abc_inc_*, c_abc_max_*]
+- MS42 has 150 code items, 134 `k_dtc_*` with German names and 16 `c_dtc_*`, one code each.
+  MS43 has 647 `c_dtc_*`, up to four slots per fault. `c_abc_inc_*` 68 against 79,
+  `c_abc_max_*` 78 against 86. Do not expect an MS43 DTC item to exist. All MS42 codes:
+  [dtc.md](dtc.md#ms42-codes). [xdf42: k_dtc_*, c_dtc_*, c_abc_inc_*, c_abc_max_*; xdf43: c_dtc_*, c_abc_inc_*, c_abc_max_*]
 - Suppression works the same way: increment to 0. [wiki: Siemens MS42#Suppressing Diagnostic Trouble Codes]
 
 ## Logging
@@ -235,7 +236,8 @@ Value ids in the MS42 v1.7 log: `RPM`, `TPS`, `ACCELERATORPED`, `MAF`, `IGNITION
 `IGNITION6`, `FUELPULSE1`, `FUELPULSE2`, `LAMBDA1%`, `LAMBDA2%`, `VANOSINTAKE`,
 `VANOSEXHAUST`, `ENGINELOADTI`, `ENGINELOADIGA`, `ENGINELOADIVVT`, `ovigaknk1` to
 `ovigaknk6`, `RONADFACTOR`, `MAPCALCULATED`, `ACTIVEVALVEOVE`. MS43 logs use different
-ids, so scripts need a mapping. See [log-channels.md](log-channels.md). [adx42: RPM, TPS, ACCELERATORPED, MAF, IGNITION*, FUELPULSE*, LAMBDA*, VANOSINTAKE, VANOSEXHAUST, ENGINELOAD*, ovigaknk*, RONADFACTOR, MAPCALCULATED, ACTIVEVALVEOVE]
+ids, so scripts need a mapping. The scale of `FUELPULSE1`, `FUELPULSE2` is unsettled (a third too high if
+the XDF is right). See [log-channels.md](log-channels.md#fuel-and-lambda). [adx42: RPM, TPS, ACCELERATORPED, MAF, IGNITION*, FUELPULSE*, LAMBDA*, VANOSINTAKE, VANOSEXHAUST, ENGINELOAD*, ovigaknk*, RONADFACTOR, MAPCALCULATED, ACTIVEVALVEOVE]
 
 ## Patches
 

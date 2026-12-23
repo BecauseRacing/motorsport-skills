@@ -31,7 +31,8 @@ file gives order and proof. From symptom to cause: [log-diagnosis.md](log-diagno
 Hold for all software.
 
 1. **Name three files with every log**: the image that ran, the definition (XDF) for that software, the ADX that recorded it.
-   A v2.9 ADX on MS43X001 reads wrong offsets. [adx43: LOADMG/STK; adx43x: MAFMES]
+   A v2.9 ADX on MS43X001 waits for another reply header, so expect no data: [logging.md](logging.md#logging-command-and-patch).
+   [adx43: LOADMG/STK; adx43x: MAFMES] [assumed: headers compared in the files / connect once]
 2. **One subject per flash.** Air, then fuel, then spark. A load error moves the cell of fuel, spark, cams and torque at once,
    so nothing after it can be judged until load is right.
 3. **One question per log**, agreed before it is recorded. Channel lists per job: [logging.md](logging.md).
@@ -86,8 +87,9 @@ blamed or trusted.
 1. `ms43_bin.py info`. Calibration ID text: `43006901` is 430069, `43X00101` is MS43X001, `0110C601` is MS42.
    [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS43X001_E46_M54B30_EU4_LHD, MS42_0110C6_E46_M52TUB28_EU3_LHD]
    An older version: decide on the update to 430069 now, because every item address moves. See [flashing.md](flashing.md).
-2. `ms43_bin.py check`. It reports contradictions inside the file, not taste. A stock 430069 file passes. On MS43X001 it cannot check
-   load ceilings or duty, and in the B22 image it finds the MAF table but not the bad VE table.
+2. `ms43_bin.py check`. It reports contradictions inside the file, not taste. A stock 430069 file has none between its items.
+   The published MS43X001 M54B22 image does not pass: its MAF table reads four times too high. `check` does not see that image's bad
+   VE table 1. On MS43X001 it cannot check load ceilings or duty, and a report about `ldpm_map_1` is no fault: that axis is out of use.
 3. `ms43_bin.py diff STOCK CAR`. The right stock image is the one with the fewest changed items.
 
 Expected distance between unmodified images, in changed items out of 3745:
@@ -234,7 +236,7 @@ turbo MS43 the default is MS43X001.
 | Spark in all new columns lowered **before** the first boosted pull, RON91 below it | `show` of the last columns |
 | `ip_tq_max__n__pvs_cor_rpl`, `ip_tqi_maf__n__maf`, substitute table, each with its monitor copies | no throttle closing or P1602 to P1604 on a pull at spring pressure |
 | Full-load entry: pedal thresholds, or the load-based patch | lambda goes rich before pressure passes ambient |
-| Catalyst protection set on purpose, all three tables, [limits.md](limits.md#catalyst-protection-and-catalyst-heating) | no step in lambda when spark is changed |
+| Catalyst protection set on purpose, all four tables, [limits.md](limits.md#catalyst-protection-and-catalyst-heating) | no step in lambda when spark is changed |
 | Spring pressure, then 10 to 15 kPa steps | `ENGINELOADTI` rises with `LOADMG/STK` to the top, spark cylinders equal |
 
 [adx43: MAF, ENGINELOADTI, LOADMG/STK]
@@ -247,7 +249,7 @@ boost control is open loop by load and exists for 430069 only. MS42 has no monit
 The published images ship with `c_conf_load` = 1, the MAF. [bin: MS43_MS43X001_E46_M54B30_EU4_LHD, MS43_MS43X001_E46_M54B25_EU4_LHD, MS43_MS43X001_E46_M54B22_EU4_LHD]
 
 1. Start from the MS43X001 image of the engine and bring values in by physical value: [ms43x.md](ms43x.md#move-a-430069-calibration).
-   Fix the known image errors first; the B22 image reads four times too much air.
+   Fix the known image errors first: the B22 image reads four times too much air, has 22 load items at twice their value and a wrong VE table 1.
 2. `c_inj_flow`, `c_eng_disp`, dead time, `ip_ti_fac_map__map` for the fitted regulator. The shipped factor is 1.0 everywhere, which
    is right for a manifold-referenced regulator only [wiki: MS43X Custom Firmware#Injector Linearization]. The shipped flow (272 on the B30) is not
    the flow at 3.5 bar (254). Change flow and factor **together**: [ms43x.md](ms43x.md#fuel-pressure-reference).
@@ -306,7 +308,7 @@ One changed without the others is a fault in the file. Holds for 430069; MS43X00
 | Idle target | base duty for the same condition | controller runs out of range [wiki: Siemens MS43#Idlespeed] |
 | `ip_n_min_puc__tco` | `ip_n_min_accin_puc__tco` | overrun cut depends on the A/C [wiki: Siemens MS43#Exhaust Pop Modifications] |
 | Overrun cut removed | `c_mis_max_nr_off_iv` 0 | a cylinder shut off once stays off |
-| Catalyst protection off: `ip_maf_min_cop__n__iga_dif` 1389 (MS43X001 2778) | `ip_maf_min_cop_ron__n__iga_dif` the same, `ip_temp_sub_cat_min_cop__iga_dif` 987 [assumed: see [limits.md](limits.md#catalyst-protection-and-catalyst-heating)], and the fuel put into the full-load table | rich steps in a low-RON state, or lean without them |
+| Catalyst protection off: `ip_maf_min_cop__n__iga_dif` 1389 (MS43X001 2778) | `ip_maf_min_cop_ron__n__iga_dif` the same, `ip_temp_sub_cat_min_cop__iga_dif` and `ip_temp_sub_cat_min_cop_ron__iga` 987 [assumed: see [limits.md](limits.md#catalyst-protection-and-catalyst-heating)], and the fuel put into the full-load table | rich steps in a low-RON state, or lean without them |
 | Rear sensors removed | `c_conf_cat` 1 (MS43X001 6), `c_abc_inc_vls_down` and `c_abc_inc_vls_down_t` 0, unplug both, clear variants | dead rear trim keeps acting |
 | Checksum bypass | program part and calibration part in one write | permanent checksum fault [wiki: TunerPro MS43 Community Patchlist#Checksum Bypass] |
 
@@ -341,7 +343,7 @@ Red flags in an image someone else tuned. "See" is the item for `ms43_bin.py sho
 | Load ceiling left in place | `ldpm_map_1`, `ldpm_maf_8`, `ldpm_maf_iga_2` stock on a boosted car | B30 1250 hPa, 700, 700 mg/stk |
 | Axis moved, map bytes untouched | axis in the diff, its maps not | |
 | Torque limit opened alone | `ip_tq_max__n__pvs_cor_rpl` changed, `_mon` twins not | |
-| Soft limiter above hard | `id_n_max_mt__gear`, `id_n_max_max_mt__gear` | B30 6464 to 6592 / 6592 to 6688 rpm |
+| Soft limiter above hard (right only with the ignition cut patch) | `id_n_max_mt__gear`, `id_n_max_max_mt__gear` | B30 6464 to 6592 / 6592 to 6688 rpm |
 | Cylinder multipliers left in | `t_ti_as_0` to `t_ti_as_5`, `t_iga_as_0` to `t_iga_as_5` | 1.0 and 0 |
 | Dead time equals stock with other injectors | `ip_ti_add_dly__vb` not in the diff while fuel maps are scaled | |
 | Undeclared program patches | changed bytes in the program area | [patchlist.md](patchlist.md#ms43-patches-is-it-applied) |

@@ -76,7 +76,7 @@ Slows the fall of the pedal signal when the driver lifts [wiki: Siemens MS43#Dri
   [assumed: from the formula / log pedal and throttle after a lift].
 - `lc_dhp_ltc` = 1 drops the dashpot when the clutch is pressed [wiki: Siemens MS43#Drivers Wish Dashpot].
   Stock is 0 in all images [bin: MS43_MS430069_E46_*M54*, MS43_MS430069_E53_*].
-- After a flywheel or cam change also check overrun entry in [limits.md](limits.md). A long dashpot
+- After a flywheel or cam change also check overrun entry in [fuel.md](fuel.md#overrun-fuel-cut). A long dashpot
   delays the fuel cut.
 
 ## Input correction (tip-in)
@@ -264,6 +264,7 @@ Change these together. Relation measured over the 13 factory images:
 | `ip_tqi_maf__n__maf` | `ip_tqi_ref_mon`, `ip_tqi_ref_mon2` | rounded up to even Nm |
 | `ip_iga_optm_tco_2__n__maf` | `ip_iga_ref_mon`, `ip_iga_ref_mon2` | reduced 8x8 copies, own axes |
 | `ip_tq_max__n__pvs_cor_rpl` | `ip_tq_max_mon`, `ip_tq_max_mon2` | rounded up to even Nm |
+| `ip_maf_1_diag__n__tps_av` | `ip_maf_sub_mon` | reduced 8x8 table, own axes (compared on the B30 only) |
 | `ip_pq_main_col_tq__n__tps_sum` | `ip_pq_main_col_tq_mon` | equal |
 | `ip_fac_tps_isa__tps_av` | `ip_fac_tps_isa_mon` | equal, B22 differs |
 | `ip_fac_pq_isa__isapwm` | `ip_fac_pq_isa_mon` | equal |
@@ -318,7 +319,7 @@ Order that keeps cause and effect readable [assumed: from the dependencies above
    protection fuel starts at less load: [limits.md](limits.md).
 5. Scale `ip_tqi_maf__n__maf` and both references if load goes past the axis or the gearbox needs true torque.
    Then `ip_tqi_pvs__n__pvs` and its inverse.
-6. Checksums: monitor sum, then CRC.
+6. Checksums: monitor sum, then CRC. `ms43_bin.py apply` does both.
 
 Naturally aspirated with stock pedal map: steps 1-3 are normally enough
 [assumed: load stays inside the stock axes / same check].
@@ -339,11 +340,11 @@ Naturally aspirated with stock pedal map: steps 1-3 are normally enough
 | --- | --- | --- |
 | Is the throttle where the table says? | `[adx43: ACCELERATORPED, TPS, RPM]` | compare with `ip_tps_sp_pvs__pvs__n`. Lower at the same pedal and rpm = limited by torque, limp home or DSC |
 | ICV or throttle? | `[adx43: IDLEACTUATOR%]` | carries the air below about 15 °PVS |
-| What cut torque? | `[adx43x: TQINTVASR, TQINTVMSR, TQINTVLIMIT, TQINTVGEAR, TQINTVAMT]` | MS43X001 only: one flag per source |
+| What cut torque? | `[adx43: STATE_TQ_INTV, tqi_etcu_can]`; `[adx43x: TQINTVASR, TQINTVMSR, TQINTVLIMIT, TQINTVGEAR, TQINTVAMT]` | stock: ASC/DSC and automatic gearbox only. MS43X001: one flag per source |
 | Predicted torque | `[adx43: ENGINETORQUE]`, `[adx43x: TQITQR]` | model value. It proves a limit, not power |
 
-Stock software has no intervention flag in its log. Prove a torque limit there by repeating the pull with the
-three torque tables raised: throttle or ignition changes, load inputs do not.
+The v2.9 log has intervention flags for ASC/DSC (`STATE_TQ_INTV`) and the automatic (`tqi_etcu_can`), but none for the ECU's own
+torque limit. Prove that one by repeating the pull with the three torque tables raised: throttle or ignition changes, load inputs do not.
 
 ## Flaws to look for
 

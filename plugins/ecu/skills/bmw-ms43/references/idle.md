@@ -316,7 +316,7 @@ Big injectors idle badly for one more reason: small pulses near dead time. See [
 | Valve working range | `[adx43: IDLEACTUATOR%, IDLEDUTY%]` | warm B30 about 10-20 %. Near 100 % = blocked valve or base far off |
 | Air leak | same, plus `[adx43: LAMBDA1%, LAMBDA2%]` | duty very low and trims positive on both banks |
 | Valve or throttle | `[adx43: TPS]` | above 0 at idle = duty past the valve range, or an ICV delete |
-| Idle state | `[adx43x: ISSTATE]` | 0 at closed pedal = pedal rest value or rpm window |
+| Idle state | `[adx43: FD2C.6IDLE]`, `[adx43x: ISSTATE]` | 0 at closed pedal = pedal rest value or rpm window |
 | Controller | `[adx43x: ISAPWMIS, ISAPWMISA]` | MS43X001 |
 | Ignition work | `[adx43x: IGAAVG]` with `[adx43: RPM]` | mirror image of rpm error |
 | Overlap | `[adx43x: CAMAVIN, CAMAVEX]` | cams must reach target. Low oil pressure at idle makes them drift |

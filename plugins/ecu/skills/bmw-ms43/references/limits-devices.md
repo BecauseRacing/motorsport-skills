@@ -94,7 +94,7 @@ Intake flap. Table output 1 or 0. In stock data the state is 1 at low rpm. Which
 [bin: MS43_MS430069_E46_*M54*, MS43_MS430069_E53_*]
 
 - Both tables share the axis `ldpm_n_vim_1`. Move the switch point there. The cells are not blended, so the switch falls on a
-  breakpoint: 4050, 4120 or 4100 rpm, not somewhere between two of them [assumed: tables named id do not interpolate / log `VIMSTATE`].
+  breakpoint: 4050, 4120 or 4100 rpm, not somewhere between two of them [assumed: tables named id do not interpolate / log `DISA`, on MS43X001 `VIMSTATE`].
 - `ip_n_vim_tia__tia` shifts the rpm input with intake temperature: B30 +140 rpm at -10 °C to -85 at 80 °C
   [bin: MS43_MS430069_E46_M54B30_EU4_LHD].
 - Finding the point: two full pulls, one with all 1, one with all 0. Switch where the curves cross. Repeat after
@@ -175,7 +175,7 @@ Item list: [ms42-items.md](ms42-items.md).
 | --- | --- | --- |
 | Thermostat, fan | `[adx43: COOLANTTEMP, COOLANTTEMPEX, OILTEMP]` | target follows the table with minutes of delay |
 | Oil still under the threshold? | `[adx43: OILTEMP]` | below 98 °C (B25, B22 95) the target is `c_tco_sp_toil_min` |
-| DISA, flap, pump relay | `[adx43x: VIMSTATE, EFSTATE, EFPRLYSTATE]` | MS43X001 only |
+| DISA, flap, pump relay | v2.9 `DISA`, `FD1C4&FDC8.6`, `FDC8.5` [adx43: DISA, FDC8.5]; `[adx43x: VIMSTATE, EFSTATE, EFPRLYSTATE]` | output state, not the position of the part |
 
 ## Flaws to look for
 

@@ -23,7 +23,7 @@ Holds for stock 430069, MS43X001 and MS42 (0110C6).
 - 500 kbit/s. The C167 has 15 message boxes. [wiki: Siemens MS43 CAN Bus, Siemens MS42 CAN Bus]
 - 11-bit IDs. Bytes are numbered from 0, bit 0 is the LSB. [wiki: Siemens MS43 CAN Bus]
 
-Box setup as read from the stock images. IDs, lengths (DLC) and direction are identical in all 18 stock 430069 images and all 5 MS43X001 images; MS42 is identical in all 16 stock images. [bin: MS43_MS430069_*, MS43_MS43X001_*, MS42_0110C6_*]
+Box setup as read from the stock images. IDs, lengths (DLC) and direction are identical in all 18 published 430069 images and all 5 MS43X001 images; MS42 is identical in all 16 stock images. [bin: MS43_MS430069_*, MS43_MS43X001_*, MS42_0110C6_*]
 
 | Box | ID | Name | Dir | DLC MS43 | DLC MS42 |
 |---|---|---|---|---|---|
@@ -225,7 +225,7 @@ Torque items [wiki: CanTCU Integration#MS42 & MS43 Torque Model]
 
 - Set `c_tq_stnd` slightly above the engine's maximum torque, best as a multiple of 16. Torque above it cannot be sent. Every percentage on the bus rescales, and every consumer must use the new base. [wiki: CanTCU Integration#MS42 & MS43 Torque Model]
 - Extend the torque table axes to the real rpm and pedal range. Extend `ip_iga_tqr__n__maf` axes to the real rpm and load. Start around -10 to -13 deg CRK at full load for shift retard. [wiki: CanTCU Integration#MS42 & MS43 Torque Model]
-- Extrapolate `ip_iga_optm_tco_1__n__maf` and `ip_iga_optm_tco_2__n__maf` to the axes of the main ignition maps. The DME computes the torque of a retard from them, so do not copy the running ignition into them. [wiki: CanTCU Integration#MS42 & MS43 Torque Model]
+- Extrapolate `ip_iga_optm_tco_1__n__maf` and `ip_iga_optm_tco_2__n__maf` to the axes of the main ignition maps. The DME computes the torque of a retard from them, so do not copy the running ignition into them. [wiki: CanTCU Integration#MS42 & MS43 Torque Model] On MS43, where the optimum itself changes, change the monitor copies `ip_iga_ref_mon` and `ip_iga_ref_mon2` with it: [torque-throttle.md](torque-throttle.md). MS42 has none. [xdf43: ip_iga_ref_mon*]
 - Shift reduction goes ignition first, then throttle, then fuel cut. Retard raised exhaust manifold pressure by about 70-80 kPa in the authors' logs: on a turbo build let the throttle take part of the reduction. [wiki: CanTCU Integration#MS42 & MS43 Torque Model]
 
 Limits: clusters based on E38 cannot show gears above 5; gear display does not work with an M3 cluster (its checksum uses the same bit as the torque request); no support for the stock automatic selector. [wiki: CanTCU Integration#Limitations]

@@ -159,11 +159,12 @@ Entry rpm, delays and pops: [fuel.md](fuel.md), section "Overrun fuel cut". Here
 Protection (COP) enriches when load passes a threshold set by rpm and ignition retard. Tables, B30 values and
 effect on a pull: [fuel.md](fuel.md), section "Catalyst protection enrichment".
 
-- Off: all cells of `ip_maf_min_cop__n__iga_dif` **and** `ip_maf_min_cop_ron__n__iga_dif` to 1389 mg/stk
-  [wiki: Siemens MS43#Catalyst Overheating Prevention].
-- A modelled temperature is a second input, which the wiki recipe leaves out: `ip_temp_sub_cat_min_cop__iga_dif`, B30 839 °C with
-  no retard to 803 at 15 ° [bin: MS43_MS430069_E46_M54B30_EU4_LHD]. Set all cells to 987 °C, the top of the cell, as well
-  [assumed: whether it can trigger alone is not sourced / wideband on a long pull with only the two load tables raised].
+- Off: **four tables**. The wiki names two: all cells of `ip_maf_min_cop__n__iga_dif` and `ip_maf_min_cop_ron__n__iga_dif`
+  (poor fuel) to 1389 mg/stk, on MS43X001 2778 [wiki: Siemens MS43#Catalyst Overheating Prevention; xdf43x: ip_maf_min_cop*].
+- A modelled temperature is a second input, which the wiki recipe leaves out. It has the same pair: `ip_temp_sub_cat_min_cop__iga_dif`,
+  B30 839 °C with no retard to 803 at 15 °, and `ip_temp_sub_cat_min_cop_ron__iga`, 839 to 787 at 25 °
+  [xdf43: ip_temp_sub_cat_min_cop__iga_dif, ip_temp_sub_cat_min_cop_ron__iga; bin: MS43_MS430069_E46_M54B30_EU4_LHD]. Set all cells of both to
+  987 °C, the top of the cell, as well [assumed: whether they can trigger alone is not sourced / wideband on a long pull with only the two load tables raised].
   `c_temp_max_sub_cat` is 903. The model does not know a turbo or a different manifold [assumed: it uses load and ignition tables only].
 - At 6016 rpm the B30 threshold is 229 mg/stk with no retard and 125 at 9 °
   [bin: MS43_MS430069_E46_M54B30_EU4_LHD]. Every full pull crosses it. With COP off that fuel is gone: put what
@@ -250,6 +251,7 @@ Item list: [ms42-items.md](ms42-items.md). Limiter axis and patch: [ms42.md](ms4
   rpm per km/h, not by gear [xdf42: id_n_max_*__nvs]. The wiki calls them gear dependent
   [wiki: Siemens MS42#Engine Speed Limiter]. A final drive or tyre change moves the gears to other columns. Write one
   value across all three.
+- Catalyst protection has one load table, `ip_maf_min_cop__n__iga_dif`, and no temperature threshold table [xdf42: ip_maf_min_cop*].
 - Vehicle speed: one item `c_vs_max_1`, 255 km/h, TUB20 216. `c_n_min_vs_max` 800 works the same
   [bin: MS42_0110C6_*].
 - Secondary air, DISA, exhaust flap, thermostat: [limits-devices.md](limits-devices.md).
@@ -260,17 +262,17 @@ Item list: [ms42-items.md](ms42-items.md). Limiter axis and patch: [ms42.md](ms4
 | --- | --- | --- |
 | Which limiter? | `[adx43: RPM, GEAR, VEHICLESPEED]` | 5248 with speed 0: missing signal. 6500-6700: normal. 1312: throttle limp home |
 | Soft or hard? | `[adx43: RPM]` at the highest rate | soft holds rpm flat, hard saws by the hysteresis |
-| Overrun cut | `[adx43x: PUSTATE, PUCSTATE]` | MS43X001; stock: injection time drops to 0 |
+| Overrun cut | `[adx43: FD2C.8, FD2C.9]`, `[adx43x: PUSTATE, PUCSTATE]` | trailing throttle, then the cut |
 | Cylinder shut off | `[adx43x: MISSTATE, MISSTATEOFFIV]` | stock: one bank's lambda integrator goes to the rich limit |
-| Knock retard | `[adx43x: IGAKNK1, IGAKNK6]` and the ones between, `[adx42: ovigaknk1]` | the stock MS43 log has only sensor voltage [adx43: KNOCK1VOLT, KNOCK2VOLT] and `[adx43: RONADFACTOR]` |
+| Knock retard | `[adx43x: IGAKNK1, IGAKNK6]` and the ones between, `[adx42: ovigaknk1]` | the stock MS43 log has only the averaged noise levels of cylinders 3 and 4 [adx43: KNOCK1VOLT, KNOCK2VOLT] and `[adx43: RONADFACTOR]` |
 
 ## Flaws to look for
 
-- Soft limiter raised above the hard limiter by mistake: only the violent cut is left.
+- Soft limiter raised above the hard limiter without the ignition cut patch: only the violent cut is left.
 - Manual tables edited in a car with an automatic, or the reverse. SMG uses the manual tables.
 - Rev limit raised, table axes still end at 6500 rpm.
 - Swap without a speed signal, `c_n_max_vs_diag` stock.
 - `c_vs_max_mt_1` at 255 taken for "limiter off".
-- COP disabled in one load table only, or with the modelled temperature table still stock.
+- COP disabled in one load table only, or with the two modelled temperature tables still stock.
 - COP disabled and the full load table not raised: the pull is leaner than before.
 - Overrun cut disabled, misfire cylinder shut-off still on.

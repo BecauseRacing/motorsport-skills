@@ -69,7 +69,7 @@ Pattern: starter turns, rpm is seen, no injection. The ECU refuses to run with a
 | 4. Checksum bypass in the file? | `lc_swi_cal_mon_cks` 165 and the program bytes belong together. Bypassed program with a normal calibration gives a permanent error [wiki: TunerPro MS43 Community Patchlist#Checksum Bypass] |
 | 5. Read back and compare | a read that differs from the file is a failed write |
 
-- `ms43_bin.py apply` corrects the monitor sum and the calibration CRC. It never touches the program area, so after a program patch the program CRC must come from the flasher.
+- `ms43_bin.py apply` corrects the calibration monitor sum and the calibration CRC, never the program area. After a program patch the program sum and CRC must come from the flasher: [flashing.md](flashing.md#checksums).
 - Write broken off: power cycle, write again over OBD. The bootloader stays intact. [wiki: How to connect#OBD Programming]
 - Low battery voltage during a write resets the ECU. [wiki: MS4x Flasher#Settings] Charger on.
 - After a boot mode write: bytes 0x00, 0x04, 0x08 and 0x0C must read 0xFA, otherwise the pin was still grounded. [wiki: How to connect#How to connect]
@@ -81,7 +81,7 @@ Recovery table: [flashing.md](flashing.md#recovery-after-a-failed-write).
 | Pattern | Cause | Proof |
 | --- | --- | --- |
 | No start after writing a partial | calibration of another software version than the program [wiki: First steps and requirements] | calibration ID against program ID in `ms43_bin.py info` |
-| No start after an update from one modified 430056 file (the wiki says both "won't crank" and "non starting") | that file held an immobiliser delete written in boot mode | patch `Daniel_F. 430056 Update Fix`, or write the stock file in boot mode first [wiki: TunerPro MS43 Community Patchlist#Daniel_F 430056 Update Fix; patch43: Daniel_F. 430056 Update Fix] |
+| After an update from the modified 430056 file by Daniel_F, the engine does not start (the sources say both "won't crank" and "non starting") | left over from that file [assumed: an immobiliser delete written in boot mode] | an unmodified 430069 in boot mode, or the patch `Daniel_F. 430056 Update Fix`: [flashing.md](flashing.md#updating-old-software) [wiki: TunerPro MS43 Community Patchlist#Daniel_F 430056 Update Fix; patch43: Daniel_F. 430056 Update Fix] |
 | Starts, runs badly at all loads, VANOS faults | file of another engine | `diff` against the images: B30 has `c_cam_ini_in` 126, B25, B22 and MS42 120 |
 | Loads half or double, runs very rich or lean | extended-load or MS43X001 calibration mixed with stock, or MAF patch without its table | `LOADMG/STK` at warm idle against the stock car |
 | Runs, but gear, A/C, coils or fan act wrong | learned variants of the old set-up | clear learned variants [wiki: Siemens MS43#Gearbox Variant Detection, Siemens MS43#Ignition Coil Detection] |

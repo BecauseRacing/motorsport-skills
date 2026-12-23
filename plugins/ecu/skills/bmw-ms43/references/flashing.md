@@ -130,11 +130,13 @@ What must be redone:
 - Log definition: the ADX must match the software and the logging patch.
   [wiki: Logger Definition Files]
 
-One trap: a DME that carries an old boot mode "EWS delete" for 430056. Write its
-original back in boot mode before flashing 430069. If the engine does not crank after
-the update and boot mode is not an option, use the patchlist entry
-`Daniel_F. 430056 Update Fix`. It is only for a DME that once held that 430056 file.
-[wiki: TunerPro MS43 Community Patchlist; patch43: Daniel_F. 430056 Update Fix]
+One trap: a DME that carries an old boot mode "EWS delete" for 430056. Write the car's own
+original back in boot mode before flashing 430069. If this was not done and, after the update
+from the modified 430056 file by Daniel_F, the engine does not start (the sources say both
+"won't crank" and "non starting"), there are two ways out: an unmodified 430069 in boot mode,
+or the patchlist entry `Daniel_F. 430056 Update Fix`. Use the patch only on a DME that held that file and only
+when it does not start.
+[wiki: TunerPro MS43 Community Patchlist#Daniel_F 430056 Update Fix; patch43: Daniel_F. 430056 Update Fix]
 
 Public stock files hold no valid VIN. That matters only for a boot mode write.
 [wiki: Firmware Files]
@@ -174,8 +176,12 @@ the CRCs. [wiki: Siemens MS43#Checksums]
 - Editing a monitoring item (the wiki's example is `ip_pvs_isa_isapwm__isapwm`) needs the
   calibration addition sum corrected. MS4x Flasher does this.
   [wiki: Siemens MS43#Idle Control Valve Delete]
-- The skill's scripts do not compute the additive sums. Leave them to the flasher.
-  [assumed: not verified]
+- `scripts/ms43_bin.py apply` corrects the calibration sum and then the calibration CRC. The
+  rules were reproduced on 430069 and MS43X001 (MS42: CRC only, it has no such sum). For other
+  MS43 versions it writes them only if its calculation gives the values stored in the input
+  file, else it says so. [assumed: recomputed; the flasher's correction log would confirm]
+- It never changes the program area. After a program patch, the program sum and CRC must come
+  from MS4x Flasher. `info` shows every sum and CRC, stored and calculated, except the boot CRC.
 
 Disabling the calibration checksums (factory bypass, for old tools that cannot correct):
 
@@ -238,6 +244,9 @@ To MS43X001 (from stock or patched 430069):
 1. Full read, keep it.
 2. Start from the MS43X001 full file for the engine and market; only some variants have
    one (`hardware.md`). [bin: MS43_MS43X001_*]
+   The E46 M54B22 image is faulty as published: the MAF table reads four times too much air, 22 load items
+   stand at twice the stock load and VE table 1 is a copy of table 8. Correct them before the first start:
+   [ms43x.md](ms43x.md#errors-in-the-published-images).
 3. Carry over your changes by physical value with the MS43X001 XDF. Patchlists do not
    apply. [wiki: MS43X Custom Firmware#Downloads]
 4. Write 512 KiB over OBD. Use the MS43X001 XDF and ADX from then on.

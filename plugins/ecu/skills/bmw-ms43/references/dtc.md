@@ -61,7 +61,7 @@ The codes are the values stored in stock 430069 [bin: MS43_MS430069_E46_M54B30_E
 - **Wiki only**: codes the wiki table lists for the group [wiki: Diagnostic Trouble Code Translation] that neither image stores. The ECU reports the stored code, so use that one. P0xxx is the wiki's placeholder for "no code".
 - **Suppress**: the word after c_abc_inc_. `*` means the name differs and was matched by its description [assumed: confirm by setting the fault]. `-` means the group has no increment item.
 
-Compared across all 18 stock 430069 images, the EU images store the same codes. Three US images (E46 M54B25, E46 M54B30, E53) add the US codes shown, except vim, which only the two E46 have. The E39 US image has P0344 in cam slot 0, P0369 in cam_ex slot 0, P0455 in dmtl_leak slot 0, and P0411 in slot 0 of sap_safm, sav_safm and sav_1_safm. In several images `c_dtc_lsh_down_2_0` holds 0x2058, which reads P2058. [assumed: a data error in the stock file, P0058 is meant.]
+Compared across all 18 published 430069 images, the EU images store the same codes. Three US images (E46 M54B25, E46 M54B30, E53) add the US codes shown, except vim, which only the two E46 have. The E39 US image (a 430066 port by the MS4X team) has P0344 in cam slot 0, P0369 in cam_ex slot 0, P0455 in dmtl_leak slot 0, and P0411 in slot 0 of sap_safm, sav_safm and sav_1_safm. In several images `c_dtc_lsh_down_2_0` holds 0x2058, which reads P2058. [assumed: a data error in the stock file, P0058 is meant.]
 
 | Group | Stored code | Wiki only | Suppress | Fault |
 | --- | --- | --- | --- | --- |
@@ -270,8 +270,16 @@ MS42 has 134 k_dtc_ and 16 c_dtc_ items. They hold one code each, with no slots,
 | `k_dtc_disa`, `k_dtc_kfk`, `k_dtc_kfk_mech` (DISA, map thermostat) | P1593, P1622, P1624 |
 | `k_dtc_tv` (road speed), `k_dtc_timeout_egs1` | P0500, P0600 |
 | `k_dtc_cu`, `k_dtc_stg`, `c_dtc_mccu_comm` (ECU) | P0601 |
+| `k_dtc_uls_ksma_up_1`, `k_dtc_uls_ksma_up_2`, `k_dtc_uls_ksub_up_1`, `k_dtc_uls_ksub_up_2` | P0130, P0150, P0130, P0150 |
+| `k_dtc_uls_ksma_down_1`, `k_dtc_uls_ksma_down_2`, `k_dtc_uls_ksub_down_1`, `k_dtc_uls_ksub_down_2` | P0136, P0156, P0136, P0156 |
+| `k_dtc_uls_nkat_fm_1`, `k_dtc_uls_nkat_fm_2` (post-cat sensor) | P0139, P0159 |
+| `k_dtc_uls_nkat_sa_1`, `k_dtc_uls_nkat_sa_2`, `k_dtc_uls_nkat_nsa_1`, `k_dtc_uls_nkat_nsa_2`, `k_dtc_uls_nkat_time_1`, `k_dtc_uls_nkat_time_2` | P0140, P0160, P0140, P0160, P0140, P0160 |
+| `k_dtc_lsh_obd_up_1`, `k_dtc_lsh_obd_up_2`, `k_dtc_lsh_obd_down_1`, `k_dtc_lsh_obd_down_2` (heaters) | P0135, P0155, P0141, P0161 |
+| `k_dtc_lr_anschl_1`, `k_dtc_lr_anschl_2`, `k_dtc_lr_trim_vk_1`, `k_dtc_lr_trim_vk_2`, `k_dtc_lr_trim_nk_1`, `k_dtc_lr_trim_nk_2` | P0170, P0173, P0170, P0173, P0170, P0173 |
+| `k_dtc_pwg1_adap`, `k_dtc_pwg2_adap`, `k_dtc_slv_mech`, `k_dtc_t_lr_akt` | P0220, P0220, P0410, P0125 |
+| `k_dtc_fc_tev`, `k_dtc_ct`, `k_dtc_rs_cc`, `k_dtc_rs_ctoc`, `k_dtc_rs_otcc`, `k_dtc_rul`, `k_dtc_low_fuel` | P0440, P1476, P1475, P1477, P1477, P1145, P1250 |
 
-These store 0, so they give no P code: the EWS items, `c_dtc_ef`, `k_dtc_can_b_o`, `k_dtc_cs`, the seven k_dtc_t_zsr_ items, the three k_dtc_mfl_ items and the ASC and instrument timeouts. The wiki table is for MS43: its codes differ here for the idle valve, the exhaust cam sensor and the mechanical VANOS faults.
+These store 0, so they give no P code: the EWS items, `c_dtc_ef`, `k_dtc_can_b_o`, `k_dtc_cs`, the seven k_dtc_t_zsr_ items, the three k_dtc_mfl_ items, the ASC and instrument timeouts, `k_dtc_bls_plaus`, `k_dtc_bls_pwg`, `k_dtc_elm`, `k_dtc_lu_adap`, `k_dtc_mtc_off`, `k_dtc_rl_kk`, `k_dtc_rl_kp`, `k_dtc_tka`, `k_dtc_vepu` and `c_dtc_igcfb_r`. The wiki table is for MS43: its codes differ here for the idle valve, the exhaust cam sensor and the mechanical VANOS faults.
 
 ## Suppressing a code
 

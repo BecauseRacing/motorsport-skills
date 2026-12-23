@@ -110,18 +110,18 @@ Ways to get it into the log, best first:
 | Input | Pin | Needs | Stock v2.9 channel | MS43X001 channel |
 | --- | --- | --- | --- | --- |
 | Rear O2 bank 1, 2 | X60002.16, .18 | calibration change | `VOLTAGEDLS1`, `VOLTAGEDLS2` | `LSDOWNINPUT1`, `LSDOWNINPUT2` |
-| DMTL signal | X60003.51 | nothing | `DTMLINPUTVOLTA` | `DTMLINPUT` |
+| DMTL signal | X60004.20 (the logging article says X60003.51, which the pinout has as the DMTL heater output) | nothing, but free only without a DMTL module | `DTMLINPUTVOLTA` | `DTMLINPUT` |
 | Secondary air MAF | X60004.15 | nothing; 4.7 kOhm pull-down, too low for a sensor that drives only 0.2 mA (B48, B58 TMAP): fit over 20 kOhm | `SAPMAFINPUTVOL` | MAP sensor lives here |
 | Fuel cap switch | X60004.34 | nothing; 4.7 kOhm pull-up to 5 V | `FUELCAPVOLTAGE` | `FUCINPUT` |
 | EGT pre-cat bank 1 | X60002.02 | solder | `VEGTUP1` | flex fuel sensor lives here |
 | EGT pre-cat bank 2 | X60002.05 | solder | `VEGTUP2` | `TEGUPINPUT2` |
 | EGT post-cat bank 2 | X60002.17 | solder | `VEGTDOWN2` | `TEGDOWNINPUT2` |
 
-[wiki: Additional Analog Inputs For Logging With MS43; wiki: MS43X Custom Firmware#Designated I/O, MS43X Custom Firmware#Data Logging; adx43: VOLTAGEDLS1, DTMLINPUTVOLTA, SAPMAFINPUTVOL, FUELCAPVOLTAGE, VEGTUP1, VEGTUP2, VEGTDOWN2; adx43x: LSDOWNINPUT1, DTMLINPUT, FUCINPUT, TEGUPINPUT2, TEGDOWNINPUT2]
+[wiki: Additional Analog Inputs For Logging With MS43; wiki: Siemens MS43 Pinout, MS43X Custom Firmware#Designated I/O, MS43X Custom Firmware#Data Logging; adx43: VOLTAGEDLS1, DTMLINPUTVOLTA, SAPMAFINPUTVOL, FUELCAPVOLTAGE, VEGTUP1, VEGTUP2, VEGTDOWN2; adx43x: LSDOWNINPUT1, DTMLINPUT, FUCINPUT, TEGUPINPUT2, TEGDOWNINPUT2]
 
 - All take 0 to 5 V. A 12 V signal needs a divider. Stock resolution 4.88 mV; MS43X001 logs them in steps of 19.5 mV. [wiki: Additional Analog Inputs For Logging With MS43; adx43: VOLTAGEDLS1; adx43x: LSDOWNINPUT1]
 - EGT post-cat bank 1 (X60002.12) is used for pencil coil detection on cars that have it from the factory. Leave it. [wiki: Additional Analog Inputs For Logging With MS43#Additional Inputs Available With Hardware Modification]
-- Rear O2 inputs: `c_conf_cat` 0 (single bank) or 1 (twin), `c_abc_inc_vls_down` and `c_abc_inc_vls_down_t` 0, then clear variant adaptations. Wiring and controller scalings are in [sensors.md](sensors.md). [xdf43: c_conf_cat, c_abc_inc_vls_down, c_abc_inc_vls_down_t]
+- Rear O2 inputs: `c_conf_cat` 0 (single bank) or 1 (twin), on MS43X001 5 or 6, `c_abc_inc_vls_down` and `c_abc_inc_vls_down_t` 0, then clear variant adaptations. Wiring and controller scalings are in [sensors.md](sensors.md). [xdf43: c_conf_cat, c_abc_inc_vls_down, c_abc_inc_vls_down_t; xdf43x: c_conf_cat]
 - MS42 has only the two rear O2 inputs as spares. Its other such inputs watch lambda heater current. In the v1.7 log definition the bank 2 channel is broken, see [log-channels.md](log-channels.md#analog-inputs). [wiki: TunerPro MS42 Community Patchlist#DS2 Logging Extensions; adx42: VOLTAGEDLS1, VOLTAGEDLS2]
 - The patchlist page counts 8 or 9 spare inputs on MS43, depending on the pencil coil circuit. [wiki: TunerPro MS43 Community Patchlist#DS2 Logging Extensions]
 
@@ -136,7 +136,7 @@ Always: rpm, load, coolant and intake temperature, ambient pressure, battery vol
 | MAF curve | `MAF`, both trims, wideband | steady points idle to mid load, warm, then WOT pulls |
 | Part-load fuel, stock | `ENGINELOADTI`, `FUELPULSE1`, `FUELPULSE2`, `LAMBDA1%`, `LAMBDA2%` | warm, 10 s or more per point; long-term adaptation off and cleared |
 | Full-load fuel | wideband, `ENGINELOADTI`, `FUELPULSEAVG`, `DUTYCYCLE%` | 3rd or 4th gear, 2000 rpm to limiter |
-| Ignition and knock, stock | `IGNITION1` to `IGNITION6`, `ENGINELOADIGA`, `KNOCK1VOLT`, `KNOCK2VOLT`, `RONADFACTOR`, IAT | full-load pulls, same road, same fuel |
+| Ignition and knock, stock | `IGNITION1` to `IGNITION6`, `ENGINELOADIGA`, `KNOCK1VOLT`, `KNOCK2VOLT` (noise of cylinders 3 and 4 only), `RONADFACTOR`, IAT | full-load pulls, same road, same fuel |
 | Ignition and knock, MS43X001 | `IGA1` to `IGA6`, `IGAKNK1` to `IGAKNK6`, `MAFIGA`, `RONADFAC` | same |
 | VANOS | `VANOSINTAKE`, `VANOSEXHAUST`, `ENGINELOADIVVT`, `ACTIVEVALVEOVE`, oil temperature | cam sweeps at held rpm and load |
 | VE, MS43X001 | `MAP`, `ACTIVEVE`, `MAFTI`, `AFTARGET`, `LAM1`, `LAM2`, `TIADFAC1`, `TIADFAC2`, `TIADADD1`, `TIADADD2`, wideband | warm, long steady and slow ramps through the MAP range |
@@ -149,9 +149,10 @@ Always: rpm, load, coolant and intake temperature, ambient pressure, battery vol
 
 - Stock v2.9 has no knock retard channel and no long-term trim channel. MS42 v1.7 has knock retard per cylinder. [adx43: IGNITION1, KNOCK1VOLT, LAMBDA1%; adx42: ovigaknk1, ovigaknkavg]
 - Stock knock work: compare the six logged angles with each other and with the map value at that load. One cylinder below the others at the same row is retard, unless a correction table explains it. [assumed: inference / log the same pull on low-octane and high-octane fuel]
-- Long-term adaptations work at full load too. To keep them out of a stock MAF or fuel log, raise `c_tco_ti_ad_min` (stock 72 C) to about 140 C, clear adaptations, and log. Short-term control keeps running. Put the old value back afterwards. [wiki: Siemens MS43#Injection, Siemens MS43#Lambda Adaptation; xdf43: c_tco_ti_ad_min; bin: MS43_MS430069_E46_M54B30_EU4_LHD] [assumed: clearing, so that old values do not stay / read the adaptations with a diagnostic tool before the log]
-- There is a second learned trim, per cylinder, -10 to +10 %, active below `c_n_max_cyl_lam` (stock 4000 rpm). No log shows it. With other than factory manifolds it can learn wrong values; 0 turns it off. [wiki: Siemens MS43#Lambda Adaptation; xdf43: c_n_max_cyl_lam; bin: MS43_MS430069_E46_M54B30_EU4_LHD]
+- Long-term adaptations work at full load too. To keep them out of a stock MAF or fuel log, raise `c_tco_ti_ad_min` (stock 72 C, B22 78) to about 140 C, clear adaptations, and log. Short-term control keeps running. Put the old value back afterwards. [wiki: Siemens MS43#Injection, Siemens MS43#Lambda Adaptation; xdf43: c_tco_ti_ad_min; bin: MS43_MS430069_E46_M54B30_EU4_LHD] [assumed: clearing, so that old values do not stay / read the adaptations with a diagnostic tool before the log]
+- There is a second learned trim, per cylinder, -10 to +10 %, active below `c_n_max_cyl_lam` (stock 4000 rpm; 64 in the E46 M54B30 RHD images, so off there). No log shows it. With other than factory manifolds it can learn wrong values; 0 turns it off. [wiki: Siemens MS43#Lambda Adaptation; xdf43: c_n_max_cyl_lam; bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B30_EU*_RHD]
 - The application multipliers `t_ti_as_0` to `t_ti_as_5` do not show in logged injection time: at 1.2 the injector opens longer than the log says, at 0.8 shorter, and logged duty is off the same way. Set them to 1.0 before a fuel log. [wiki: Siemens MS43#Aftermarket Injector Scaling; xdf43: t_ti_as_0, t_ti_as_5]
+- MS42: logged injection time and duty may read a third too high, the scale is unsettled. See [log-channels.md](log-channels.md#fuel-and-lambda).
 
 ## Reading logs with ms43_log.py
 

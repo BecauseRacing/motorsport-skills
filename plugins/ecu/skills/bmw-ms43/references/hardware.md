@@ -126,7 +126,7 @@ coil detection. [wiki: TunerPro MS43 Community Patchlist#DS2 Logging Extensions]
 Constants in the calibration (stock 430069; MS43X001 keeps them except `c_conf_teg`).
 The full value list is on the wiki. [wiki: Siemens MS43#Switches; xdf43: c_conf_*; xdf43x: c_conf_*]
 
-| Item | Meaning | Values in the stock 430069 images |
+| Item | Meaning | Values in the 18 published 430069 images |
 | --- | --- | --- |
 | `c_conf_cat` | lambda sensor layout: 0, 1 learn (single/dual bank), 2, 3 fixed with monitor sensors, 4 learn. MS43X001 adds 5 (one bank) and 6 (two banks), pre-cat sensors only | 3 on US, 4 on all others |
 | `c_conf_dmtl` | tank leak module | 1 on US only |
@@ -229,6 +229,9 @@ The wiki also lists an E39 M54B22 EU4 file that the repository copy does not hav
 MS43X001 base images exist for E39 M54B30, E46 M54B22, B25 and B30 (EU4 LHD) and E46
 M54B30 US. [bin: MS43_MS43X001_*] The wiki also links E39 US and Z3 files.
 [wiki: MS43X Custom Firmware#Downloads]
+The E46 M54B22 image is faulty as published: the MAF table reads four times too much air, 22 load items
+stand at twice the stock load and VE table 1 is a copy of table 8. Correct them before the first start:
+[ms43x.md](ms43x.md#errors-in-the-published-images).
 
 ### MS42 0110C6 (16 images)
 

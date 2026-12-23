@@ -112,8 +112,8 @@ Practical setups:
 
 - `ip_fac_iga_tqr__iga_dif` turns the distance into efficiency: 1.0 at 0, 0.954 at -12 deg, 0.707 at -24, 0.12 at -42. `ip_iga_dif_tqr__tqd_fac` is the same curve the other way [xdf43: ip_fac_iga_tqr__iga_dif, ip_iga_dif_tqr__tqd_fac].
 - The wiki says spark above these maps is gradually pulled back [wiki: Siemens MS43#Optimal Ignition]. The stock data does not support a hard cap. RON98 is above the warm optimum by one map step (0.375 deg) or more in 15 of 320 cells of the B30 (most 1.5 deg), 120 of the B25 (most 4.9 deg at 2500 rpm, 500 mg/stk) and 51 of the B22 (most 3 deg), compared on interpolated axes. Treat it as an effect to check in a log, not as a rule.
-- When dyno torque still rises above the stock optimum, raise the optimum map too. Then the torque model is right again.
-- When you retard spark for boost, do not lower the optimum below real best torque. The distance is information: it feeds catalyst protection enrichment, see [fuel.md](fuel.md). At high boost real best torque is above what the fuel allows. The optimum map stays above the spark map there. The wiki also allows setting it equal to RON98 [wiki: Siemens MS43#Optimal Ignition]. Then the distance reads 0 and that enrichment stays in its first table.
+- When dyno torque still rises above the stock optimum, raise the optimum map too, with its monitor copies `ip_iga_ref_mon` and `ip_iga_ref_mon2`. Then the torque model is right again.
+- When you retard spark for boost, do not lower the optimum below real best torque. The distance is information: it feeds catalyst protection enrichment, see [fuel.md](fuel.md). At high boost real best torque is above what the fuel allows. The optimum map stays above the spark map there. The wiki also allows setting it equal to RON98 [wiki: Siemens MS43#Optimal Ignition]. Then the distance reads 0, that enrichment stays in its first table, and torque reductions are calculated from too low a base. With a CAN gearbox keep it at real best torque, see [can.md](can.md).
 - Monitoring has its own copies: `ip_iga_ref_mon`, `ip_iga_ref_mon2`, `ip_eff_iga_mon`, `ip_eff_iga_mon2` [xdf43: ip_iga_ref_mon*, ip_eff_iga_mon*]. A large change in the main maps with stock copies can trip torque monitoring. See [torque-throttle.md](torque-throttle.md).
 - `ip_iga_max_turb__n__maf` looks like a boost limit map. In stock all cells and both axes are zero. Do not count on it [xdf43: ip_iga_max_turb__n__maf].
 
@@ -149,7 +149,7 @@ Setting it up for a changed engine: run it where it surely does not knock (3 to 
 
 - Recovery of 3 deg, if a segment is one ignition event (three per revolution) [assumed: "seg" is 120 deg elsewhere in the definitions / time the recovery in a log]: 0.025 deg per segment at 5500 rpm is 120 segments or 0.44 s. 0.009 at 6016 rpm is 340 segments or 1.1 s. So one knock event close to 6000 rpm costs power for the rest of the gear, one at 4000 rpm (0.4 s) does not.
 - A log with -3 deg steps that heal slowly is one event each. Steps on top of each other are real, repeating knock.
-- The standard 430069 log definition has spark for each cylinder and two "knock voltages", but no knock retard per cylinder [adx43: KNOCK1VOLT, KNOCK2VOLT, IGNITION1]. The voltages are the averaged noise levels nl_2 and nl_5, so cylinder 3 and cylinder 4 only. They are not the sensor signal, and knock in the other four cylinders does not show there. Compare `[adx43: IGNITION1]` to `[adx43: IGNITION6]`: they are equal without knock control or trim. The difference is the retard. MS43X001 logs it directly [adx43x: IGAKNK*].
+- The standard 430069 log definition has spark for each cylinder and two "knock voltages", but no knock retard per cylinder [adx43: KNOCK1VOLT, KNOCK2VOLT, IGNITION1]. The voltages are the averaged noise levels nl_2 and nl_5, so cylinder 3 and cylinder 4 only [assumed: same index order as the per-cylinder items]. They are not the sensor signal, and knock in the other four cylinders does not show there. Compare `[adx43: IGNITION1]` to `[adx43: IGNITION6]`: they are equal without knock control or trim. The difference is the retard. MS43X001 logs it directly [adx43x: IGAKNK*].
 
 ## Transient knock and anti-jerk
 
@@ -164,7 +164,7 @@ Setting it up for a changed engine: run it where it surely does not knock (3 to 
 2. Log `[adx43: ENGINELOADIGA]`, IGNITION1 to 6, intake and coolant temperature, RONADFACTOR. **Compare spark with the map at ENGINELOADIGA, not at LOADMG/STK.** In transients and at the VO ceiling they are different loads.
 3. Commanded minus map = corrections. In a clean pull it is 0, or the heat retard you can calculate. Find the reason for anything else before you change the map.
 4. Steady state sweeps in 1.5 to 2 deg steps. The map step is 0.375 deg. Stop when torque gains less than about 0.5% per degree or knock starts, whichever is first. Then take off 1.5 to 2 deg of margin where knock was the limit [assumed: step, stop and margin are dyno practice, not from the sources / repeat the pull with hot intake air].
-5. Write the result to RON98, to RON91 minus margin, and to the optimum map where torque was the limit.
+5. Write the result to RON98, to RON91 minus margin, and to the optimum map where torque was the limit, then to `ip_iga_ref_mon` and `ip_iga_ref_mon2`.
 6. Cold map and `ip_igab__n__maf`: **lower cells that are above the result, never raise the rest to it.** At 500 mg/stk the stock B30 has both 2 to 7 deg below RON98 from 1500 to 3500 rpm, and up to 4 deg above it at the top (cold map from 4000 rpm, `ip_igab__n__maf` from 5250). A plain copy of RON98 would add that spark at low rpm in a cold engine or a VANOS fault [bin: MS43_MS430069_E46_M54B30_EU4_LHD].
 
 ## Dwell and coils
@@ -207,7 +207,7 @@ For BMW 12138643360 [wiki: B58 Ignition Coil Conversion#ECU Modification]:
 ## Ignition cut
 
 - Stock limiters cut fuel. `[patch43: Ignition Cut Limiter]` makes the hard limiter set dwell to zero, switched by `[patch43: c_conf_n_max_max_td]`.
-- The hard limiter must sit below the soft one [wiki: TunerPro MS43 Community Patchlist#Ignition Cut Limiter], or the soft limiter cuts fuel first and the patch never acts. Hysteresis small: `c_n_max_hys` 0 to 32, `c_n_max_hys_max` 32. Stock is 32 and 320 in the B30, 0 and 320 in the B25, 0 and 800 in the B22 [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B25_EU4_LHD, MS43_MS430069_E46_M54B22_EU4_LHD]. The wiki gives the same targets for a hard fuel cut [wiki: Siemens MS43#Engine Speed Limiter].
+- The hard limiter must sit below the soft one [wiki: TunerPro MS43 Community Patchlist#Ignition Cut Limiter], or the soft limiter cuts fuel first and the patch never acts. Hysteresis small: `c_n_max_hys` and `c_n_max_hys_max` 32. Stock is 32 and 320 in the B30, 0 and 320 in the B25, 0 and 800 in the B22 [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B25_EU4_LHD, MS43_MS430069_E46_M54B22_EU4_LHD]. For a hard fuel cut the wiki gives 0 and 32 [wiki: Siemens MS43#Engine Speed Limiter].
 - With ignition cut the injectors keep spraying. The charge burns in the exhaust: turbine and catalyst temperature rise with every second on the limiter. More in [limits.md](limits.md).
 
 ## Cylinder trim

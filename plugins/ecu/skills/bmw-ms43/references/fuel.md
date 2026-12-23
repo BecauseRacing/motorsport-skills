@@ -103,7 +103,7 @@ When it switches on [wiki: Siemens MS43#Activation]:
 
 - The trigger is **pedal**, not load or boost. A turbo engine makes boost at part pedal and stays in closed loop at lambda 1 there. Fixes: lower `id_pvs_fl__n`, or `[patch43: MAF Based Full Load Enrichment]`. It gives a 16x12 table `[patch43: ip_ti_fl__n__maf]` for fuel and load thresholds for cams, DISA and A/C. In that table 0.00 means no enrichment and closed loop stays on, any other value switches to open loop [wiki: TunerPro MS43 Community Patchlist#MAF Based Full Load Enrichment]. The table is new, so apply its DATA patch (M54B30) or fill it before the first start.
 - On a dyno the B30 coolant limit matters only until it is passed once. After that the check is off until the next start [wiki: Siemens MS43#Activation].
-- Injection, cams and DISA have separate thresholds. Between 66.6 and 69.8 deg pedal the stock B30 is enriched but still on part-load cam maps.
+- Injection, cams and DISA (`id_pvs_fl_vim__n_vim`) have separate thresholds. Between 66.6 and 69.8 deg pedal the stock B30 is enriched but still on part-load cam maps.
 - A time limit exists in `id_t_max_fl__gear` and `id_t_max_fl_at__gear`. `c_vs_max_fl` at 255 (B22 250) keeps it off [wiki: Siemens MS43#Time Limited Operation]. If somebody lowered `c_vs_max_fl`, enrichment ends in the middle of a pull and stays off until the pedal is lifted below the threshold. First gear allows 2 s in the B30.
 - Learned trims stay active in full load, closed-loop control does not [wiki: Siemens MS43#Full Load Operation]. A +8% long-term trim makes the pull 8% richer.
 
@@ -115,7 +115,7 @@ A second enrichment, separate from full load, and easy to miss.
 - The enrichment is in `ip_ti_cop_nr_1_1__n__maf` to `ip_ti_cop_nr_5_2__n__maf`: first digit the table, second the bank. `ip_nr_ti_cop__iga_dif` picks table 1 to 5 from the spark difference, 0 to 21 deg in the B30 [xdf43: ip_ti_cop_nr_*, ip_nr_ti_cop__iga_dif].
 - B30 with no spark difference: threshold 899 mg/stk at 2208 rpm, 452 at 4256, 185 at 6368. Table 1 is zero up to 4256 rpm and reaches 0.164 at 6368 rpm and 599 mg/stk. Table 5 reaches 0.609 there. Bank 2 has its own copies. The load axis `ldpm_maf_11` ends at 599.
 - Consequence: retarded spark adds fuel. Pulling 10 deg on a knock-limited pull moves the lookup from table 1 to table 4: at 6016 rpm and 599 mg/stk from 0.16 to about 0.33. Raising `ip_iga_optm_tco_2__n__maf` without raising the spark map does the same.
-- Tune with it known. Set both threshold tables to 1389 to switch it off [wiki: Siemens MS43#Catalyst Overheating Prevention], tune base and full load, then restore it if the engine has a catalyst.
+- Tune with it known. To switch it off set both load tables to 1389 [wiki: Siemens MS43#Catalyst Overheating Prevention] and the two temperature tables `ip_temp_sub_cat_min_cop__iga_dif` and `ip_temp_sub_cat_min_cop_ron__iga` to 987 C [assumed: see [limits.md](limits.md#catalyst-protection-and-catalyst-heating)]. Tune base and full load, then restore all four if the engine has a catalyst.
 - Whether it adds to `ip_ti_fl__n` or the larger of the two wins is not documented. Log lambda with and without it. On a stock B30 the threshold without spark distance is 452 mg/stk at 4256 rpm and 185 at 6368, so a normal full load pull passes it from about 4300 rpm and the measured full load lambda there is not that of `ip_ti_fl__n` alone.
 
 ## Start and after-start
@@ -244,7 +244,7 @@ The extended load patchlist adds a physical model with injector flow, fuel densi
 
 ## MS42 and MS43X001
 
-- MS42 0110C6: pulse items count 0.004 ms, not 0.005333 [xdf42: ip_tib__n__maf]. Copy times as ms. A raw paste from MS42 to MS43 is 33% rich. See [ms42.md](ms42.md).
+- MS42 0110C6: pulse items count 0.004 ms, not 0.005333 [xdf42: ip_tib__n__maf]. Copy times as ms. A raw paste from MS42 to MS43 is 33% rich. Unsettled: the scale of MS42 logged injection time. If the XDF is right, logged time and duty read a third too high, see [log-channels.md](log-channels.md#fuel-and-lambda) [adx42: FUELPULSE1, DUTYCYCLE%]. See [ms42.md](ms42.md).
 - MS43X001 has none of the base maps above. Fuel comes from load, injector flow, stoichiometric ratio and a target table [xdf43x: c_inj_flow, ip_af_target_ron98__maf__n, ip_af_target_e85__maf__n]. Do not carry this file's procedures over. See [ms43x.md](ms43x.md).
 
 ## What a log shows
@@ -256,7 +256,7 @@ The extended load patchlist adds a physical model with injector flow, fuel densi
 | Lean at full pedal, trims big and positive before the pull | base map lean, learned trim hides it |
 | Lambda 1.00 under boost at part pedal | full load threshold not reached |
 | Richer when knock retard starts | catalyst protection enrichment |
-| Enrichment starts later than the cams or DISA move | different pedal thresholds, normal |
+| DISA, enrichment and cams switch one after the other | different pedal thresholds, normal. B30 above 1600 rpm: DISA 62.3, enrichment 66.6, cams 69.8 deg. On the B22 enrichment and cams switch together |
 | Trim positive at idle, near zero at load | dead time too short, or an air leak after the MAF |
 
 Channels: [adx43: ENGINELOADTI, FUELPULSE1, FUELPULSE2, DUTYCYCLE%, LAMBDA1%, LAMBDA2%, ACCELERATORPED].

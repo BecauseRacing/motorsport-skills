@@ -21,7 +21,7 @@ Contents (read only the section you need):
 - Patches change **program code**, so work on the full 512 KB file. A 64 KB partial cannot carry them. Entries marked [DATA] in TunerPro only change calibration bytes. [wiki: TunerPro MS43 Community Patchlist]
 - The program checksum must be corrected afterwards. MS4x Flasher does all checksums while writing. The wiki names a program checksum bug in the Chipster MSS5X flasher. [wiki: TunerPro MS43 Community Patchlist] See [flashing.md](flashing.md).
 - TunerPro can only apply or remove a patch cleanly when the bytes in the file match its stock or its patched state. Any third state means an older version, another patch or another firmware.
-- The stock bytes in both lists match every stock image: 18 of 430069 and 16 of 0110C6. So an unmatched state in your file is a change that someone made. Two entries expect another patch instead of stock: Remove Deprecated Launch Control (the old launch control) and the MS42 OLM Boost Gauge (M Cluster LED Support). [bin: MS43_MS430069_*, MS42_0110C6_*]
+- The stock bytes in both lists match every published image: 18 of 430069 and 16 of 0110C6. So an unmatched state in your file is a change that someone made. Two entries expect another patch instead of stock: Remove Deprecated Launch Control (the old launch control) and the MS42 OLM Boost Gauge (M Cluster LED Support). [bin: MS43_MS430069_*, MS42_0110C6_*]
 - A calibration partial flashed later keeps the code patches but replaces all patch **data**. Launch control settings, a rescaled MAF table and the checksum bypass flag go back to that partial's values.
 - The normal 430069 XDF does not show patch items. Load the patchlist as a second definition.
 
@@ -44,8 +44,8 @@ Contents (read only the section you need):
 | Ignition Cut Limiter | Hard limiter cuts coil dwell instead of fuel | `c_conf_n_max_max_td` |
 | Alpha/N | Load from `ip_maf_1_diag__n__tps_av`, MAF ignored, no DTC | That table tuned first |
 | MIL Knock Indicator | Knock events light the MIL | Its data |
-| Daniel_F. 430056 Update Fix | Only for an ECU that does not crank after an update from one modified 430056 file | |
-| E3x Vehicle Speed Sensor Accuracy Improvement | Speed input for a differential sensor (E30, E34 swaps). Set `c_vs_fac` to about 4384 (wiki). The XDF text says about 1096. Check against GPS | |
+| Daniel_F. 430056 Update Fix | Only when, after an update from the modified 430056 file by Daniel_F, the engine does not start (the sources say both "won't crank" and "non starting"). Other way out: [flashing.md](flashing.md#updating-old-software) | |
+| E3x Vehicle Speed Sensor Accuracy Improvement | Speed input for a differential sensor (E30, E34 swaps). Set `c_vs_fac` to 4384 (wiki). The patch text says about 1096. Check against GPS, a wrong choice reads 4 times off. See [engine-swaps.md](engine-swaps.md) | |
 | Fuel Cut Table Switch Over Cruise Control | Overrun maps chosen by the cruise light instead of the AC relay | |
 | Launch Control & Rolling Anti Lag | Limiter with clutch down below a speed; anti lag on the cruise "-" button | LC & RAL Default Values |
 | MAF Based Full Load Enrichment | Full load by load instead of pedal, enrichment table over rpm and load | Its data (M54B30 values) |
@@ -187,6 +187,7 @@ Differences from MS43:
 - The authors put all new functions into MS43X001. [wiki: MS43X Custom Firmware]
 - It has load 2778 mg/stk, MAF 4096 kg/h, a MAP sensor as load source, pressure-based boost control with overboost cut, flex fuel, no lift shift and logging in one program. No patch order, no byte conflicts.
 - Stay with patches when: MS42 hardware, an engine without an MS43X001 image (M52TUB28, E53; the Z3 image is on the wiki only), or a naturally aspirated car that only needs logging and a limiter change.
+- The published E46 M54B22 MS43X001 image is faulty: MAF table four times too high, 22 load items at twice the stock load, VE table 1 a copy of table 8. Correct it before use: [ms43x.md](ms43x.md#errors-in-the-published-images).
 
 | Patch | In MS43X001 |
 | --- | --- |

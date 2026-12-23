@@ -37,7 +37,7 @@ The table is 256 words with **no interpolation**: the 10-bit reading is cut to 8
 
 Index = count / 4 = 16 * row + column, so row is the 16x16 y axis (0, 16, ... 240), column is 0-15, and volts = index * 5/256. [xdf43: ldp_id_maf_tab_1, ldp_id_maf_tab_2; wiki: Siemens MS43#MAF Sensor Scalar Adjustments]
 
-- The M54B30 curve has three versions: E46 and Z3, E39, E53. They differ by 2 to 3 % (463.7, 458.5 and 453.8 kg/h at 4 V). Take the one for the fitted housing. [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E39_M54B30_EU4_LHD, MS43_MS430069_E53_M54B30_EU4]
+- The M54B30 curve has three versions: E46 and Z3, E39, E53. They differ by 1 to 2 % (463.7, 458.5 and 453.8 kg/h at 4 V). Take the one for the fitted housing. [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E39_M54B30_EU4_LHD, MS43_MS430069_E53_M54B30_EU4]
 - Stock M54B30 table tops at 1024.0 kg/h; M54B22, B25 and M52TUB28 at 777.9. [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B22_EU4_LHD, MS43_MS430069_E46_M54B25_EU4_LHD, MS42_0110C6_E46_M52TUB28_EU3_LHD]
 - Diagnostic window: `c_maf_min_diag`, `c_maf_max_diag` (16 bit, 0.25 kg/h). Stock max 890 on M54B30, 750 on B22, B25 and M52TUB28; min 4 on MS43. Raise the max above the new sensor's real airflow. [xdf43: c_maf_min_diag, c_maf_max_diag; bin: MS43_MS430069_E46_M54B*_EU4_LHD, MS42_0110C6_E46_M52TUB28_EU3_LHD; wiki: Audi RS4 MAF Sensor Conversion]
 
@@ -173,7 +173,7 @@ Do not paste the page's 16x16 block for 13628637897: it is identical to the 250 
 
 Holds for MS43 and MS42 (X60002 pins 16 and 18); MS43X001 as analog channels.
 
-The post-cat inputs take any 0-5 V signal. Free them with `c_conf_cat` = 0 (single bank exhaust) or 1 (twin), `c_abc_inc_vls_down` = 0, `c_abc_inc_vls_down_t` = 0, then clear variant adaptations. [wiki: Additional Analog Inputs For Logging With MS43#Additional Inputs Available With Software Modification; xdf43: c_conf_cat, c_abc_inc_vls_down, c_abc_inc_vls_down_t]
+The post-cat inputs take any 0-5 V signal. Free them with `c_conf_cat` = 0 (single bank exhaust) or 1 (twin), on MS43X001 better 5 or 6 (forced, see [lambda.md](lambda.md#sensor-layout-switch)), `c_abc_inc_vls_down` = 0, `c_abc_inc_vls_down_t` = 0, then clear variant adaptations. [wiki: Additional Analog Inputs For Logging With MS43#Additional Inputs Available With Software Modification; xdf43: c_conf_cat, c_abc_inc_vls_down, c_abc_inc_vls_down_t]
 
 - Signal X60002.16 / .18, sensor ground .22 / .24. Never ground on the heater pins .7 / .19. [wiki: Use Rear O2 Inputs For Analog Sensors]
 - Stock `c_conf_cat` is 4 on M54 (learns post-cat presence) and 3 on M52TUB28 MS42. [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS42_0110C6_E46_M52TUB28_EU3_LHD]

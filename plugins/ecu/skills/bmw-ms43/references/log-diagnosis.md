@@ -25,12 +25,12 @@ Contents (read only the section you need):
 
 From symptom to cause: the pattern, the check that separates the causes, the item to change. Car that does not start, stalls or
 hunts at idle: [log-diagnosis-start.md](log-diagnosis-start.md). Channel ids are those of the v2.9 ADX for 430069; the MS43X001 id
-follows after a slash. MS42 v1.7 uses nearly the same ids as v2.9: [log-channels.md](log-channels.md). Items are 430069 unless marked X001.
+follows after a slash. MS42 v1.7 uses nearly the same ids as v2.9, but its injection time and duty may read a third too high (unsettled): [log-channels.md](log-channels.md#fuel-and-lambda). Items are 430069 unless marked X001.
 
 ## Judge the log first
 
 1. `ms43_log.py info LOG`: rate, gaps, mapped channels. Then `events`, then `show` or `stats` around each event with `--from`, `--to`, `--where`.
-2. Which image ran, and does the ADX fit it? A v2.9 ADX on MS43X001 gives wrong offsets. [adx43: LOADMG/STK; adx43x: MAFMES]
+2. Which image ran, and does the ADX fit it? A v2.9 ADX on MS43X001 waits for another reply header, so expect no data. On extended load it shows half the load. [adx43: LOADMG/STK; adx43x: MAFMES] [assumed: headers compared in the files] See [logging.md](logging.md#logging-command-and-patch).
 3. Warm? `COOLANTTEMP` / `TCO` above 80 C for fuel and spark work. Cold maps, warm-up and catalyst heating act before.
 4. Faults stored? Read them before any theory. A MAF, throttle, VANOS or speed fault replaces values and maps.
 5. State: `FD2C.7PARTLOAD`, `FD42.2`, `FD2C.9`, `LAMBDACONTROL1` / `PLSTATE`, `FLSTATE`, `PUCSTATE`, `LAMCTRL1`. An integrator is only a
@@ -117,7 +117,7 @@ Compare four channels on one pull: `LOADMG/STK` (meter), `ENGINELOADTI` (fuel), 
 
 | Meter | Fuel load | Pulse | Ceiling | Item |
 | --- | --- | --- | --- | --- |
-| rises | flat | flat | top of the VO tables; spark load still follows the meter | `ldpm_map_1` and all eight VO tables |
+| rises | flat | flat | top of the VO tables; spark load still follows the meter | `ldpm_map_1` and all eight VO tables. Not on X001: that axis is unused there, never edit it |
 | rises | rises | flat | injection axis end, B30 700 mg/stk | `ldpm_maf_8` and its maps |
 | flat, falls with rpm | same | same | MAF table end, constant kg/h | range patch |
 | flat at 1389 | flat | flat | load variable | X001 or extended load |
@@ -142,7 +142,7 @@ or 120 km/h once. [adx43: FD42.2; adx43x: FLSTATE; bin: MS43_MS430069_E46_M54B30
 | Leaner with rpm, `DUTYCYCLE%` over 90 | injectors | duty = ms x rpm / 1200 | injectors or pressure |
 | Leaner with rpm, duty under 80 | rail pressure falls | gauge in the pull | pump, filter, regulator |
 | Lean above one load, pulse flat | clipped | section above | axes, VO |
-| Rich only above about 4300 rpm | catalyst protection: the B30 threshold falls from 452 mg/stk at 4256 rpm to 229 at 6016, and it adds fuel without any retard | switch it off, all three tables, pull again: leaner = this | `ip_maf_min_cop__n__iga_dif`, `ip_maf_min_cop_ron__n__iga_dif`, `ip_temp_sub_cat_min_cop__iga_dif`: [limits.md](limits.md#catalyst-protection-and-catalyst-heating) |
+| Rich only above about 4300 rpm | catalyst protection: the B30 threshold falls from 452 mg/stk at 4256 rpm to 229 at 6016, and it adds fuel without any retard | switch it off, all four tables (MS42 has only the first), pull again: leaner = this | `ip_maf_min_cop__n__iga_dif`, `ip_maf_min_cop_ron__n__iga_dif`, `ip_temp_sub_cat_min_cop__iga_dif`, `ip_temp_sub_cat_min_cop_ron__iga`: [limits.md](limits.md#catalyst-protection-and-catalyst-heating) |
 | Richer in the second half of a hot session | knock or heat retard feeds the same function | `IGNITION1` lower too | fix spark first |
 | Lambda goes rich first, cams move only with more pedal | separate pedal thresholds: B30 and B25 fuel 66.6, cams 69.8 degrees | cam angles against `FD42.2` | align `id_pvs_fl_ivvt__n` |
 | Full load ends after some seconds at speed | timer enabled, 430069 and MS42 | `c_vs_max_fl` lowered (stock 255, B22 250) | 255 |
@@ -297,7 +297,7 @@ Items and stock tables: [limits-devices.md](limits-devices.md#disa). Stock switc
 | `DISA` / `VIMSTATE` changes, `LOADMG/STK` shows no change of slope | flap stuck, broken, or vacuum lost |
 | Load low below the switch point and normal above | flap stays in the high-rpm state |
 | Load normal below it and falling above | flap stays in the low-rpm state |
-| P1512, P1513 | solenoid circuit only, and only the US images store the codes: EU images hold 0. A broken flap sets no code |
+| P1512, P1513 | solenoid circuit only, and only the two E46 US images store the codes: all others, E39 US and E53 US too, hold 0. A broken flap sets no code |
 | Load step at the switch on a manifold without DISA | tables still switch: fill both with one value |
 
 [adx43: DISA, LOADMG/STK; adx43x: VIMSTATE; wiki: Diagnostic Trouble Code Translation]

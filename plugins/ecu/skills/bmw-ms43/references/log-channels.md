@@ -38,7 +38,7 @@ In the tables the first three columns are ADX value ids; "-" means not in that f
 | Pedal and throttle step | 0.0018 deg | 0.47 deg | 0.0018 deg |
 | Short-term trim step | 0.0015 % | 0.39 % | 0.0015 % |
 | Long-term trim | not logged | logged, both kinds | not logged |
-| Knock correction per cylinder | not logged; knock voltages instead | `IGAKNK1` to `IGAKNK6` | `ovigaknk1` to `ovigaknk6` |
+| Knock correction per cylinder | not logged; noise levels of cylinders 3 and 4 instead | `IGAKNK1` to `IGAKNK6` | `ovigaknk1` to `ovigaknk6` |
 | Gear, battery voltage | `GEAR`, `BATTERYVOLTAGE` | `GEAR`, `VB` | neither |
 | Cam overlap map | `ACTIVEVALVEOVE` (VO) | `ACTIVEVE` (VE) | `ACTIVEVALVEOVE` (VO) |
 
@@ -90,7 +90,7 @@ Loads differ in transients. Bin a log on the load that addresses the map being c
 [xdf43: ip_ti_add_dly__vb, c_ti_min_iv, c_lam_min, c_lam_max, c_ti_ad_fac_min, c_ti_ad_add_min; xdf43x: ip_af_target_ron98__maf__n, ip_af_target_e85__maf__n, ip_ff__v_ff; wiki: Siemens MS43#Lambda Regulation]
 
 - Duty in the ADX is `ti x rpm / 1200` for this four-stroke: one injection per two revolutions. [adx43x: INJDC]
-- MS42 time is in doubt: the v1.7 log file uses 0.00533 ms per count, the MS42 XDF 0.004 ms for the injection maps. If the XDF is right, logged time and duty are a third too high. MS43 uses 0.00533 in both. [adx42: FUELPULSE1; xdf42: ip_ti_tco_2_pl_ivvt_1__n__maf; xdf43: ip_ti_tco_2_pl_ivvt_1__n__maf] [assumed: only compared / measure the pulse at idle with a scope]
+- **Unsettled: the scale of MS42 logged injection time.** The v1.7 ADX uses 0.00533 ms per count, the MS42 XDF 0.004 ms for the injection maps. If the XDF is right, logged time and duty read a third too high. For the XDF speaks that `c_ti_min_iv` is 0.624 ms in the M52TUB25 and M54B25 files only with 0.004 on MS42. Until measured, compare MS42 pulses with each other, not with the map in ms. MS43 uses 0.00533 in both. [adx42: FUELPULSE1; xdf42: ip_ti_tco_2_pl_ivvt_1__n__maf, c_ti_min_iv; xdf43: ip_ti_tco_2_pl_ivvt_1__n__maf, c_ti_min_iv; bin: MS42_0110C6_E46_M52TUB25_EU3_LHD, MS43_MS430069_E46_M54B25_EU4_LHD] [assumed: only compared / measure the pulse at idle with a scope]
 - `TIADADD1` uses 0.004 ms per count, like `c_ti_ad_add_max`, while injection time uses 0.00533. The true value may be a third larger, see [lambda.md](lambda.md). [adx43x: TIADADD1, TIBANK1; xdf43x: c_ti_ad_add_max]
 - The stock files log no commanded lambda. Target comes from the tune or from what you want at that load. See [lambda.md](lambda.md).
 - `AFTARGET` is an AFR number. Divide by the stoich value the calibration uses (14.7 petrol, 9.8 E85 in the X001 B30 image) to get lambda. Where it differs from stoich, narrowband control is off and `LAM1`, `LAM2` say nothing about the mixture. [adx43x: AFTARGET; xdf43x: ip_af_target_ron98__maf__n; xdf43x: c_af_stoich_ron98, c_af_stoich_e85; bin: MS43_MS43X001_E46_M54B30_EU4_LHD]
@@ -102,11 +102,12 @@ Loads differ in transients. Bin a log on the load that addresses the map being c
 | `IGNITION1` to `IGNITION6` | `IGA1` to `IGA6` | `IGNITION1` to `IGNITION6` | deg CRK | final angle per cylinder | `ip_iga_ron_98_pl_ivvt__n__maf`; X001 `ip_iga_ron98_pl__n__maf` |
 | `IGNITIONAVG` | `IGAAVG` | `IGNITIONAVG` | deg CRK | mean of six | computed |
 | - | `IGAKNK1` to `IGAKNK6`, `IGAKNKAVG` | `ovigaknk1` to `ovigaknk6`, `ovigaknkavg` | deg CRK | knock correction per cylinder, 0.375 deg steps, retard is negative | `c_iga_knk_ad_max` |
-| `KNOCK1VOLT`, `KNOCK2VOLT` | - | - | V | two noise levels, not all cylinders, see [ignition.md](ignition.md) | detection threshold factors such as `ip_fac_knk_0__n__maf` |
+| `KNOCK1VOLT`, `KNOCK2VOLT` | - | - | V | averaged noise levels `nl_2` and `nl_5`: cylinder 3 and cylinder 4 only, see below | detection threshold factors such as `ip_fac_knk_0__n__maf` |
 | `RONADFACTOR` | `RONADFAC` | `RONADFACTOR` | see below | octane adaptation between RON98 and RON91 maps | `ip_fac_ron_ad_max__tia__tco` |
 
 [adx43: IGNITION1, IGNITION6, IGNITIONAVG, KNOCK1VOLT, KNOCK2VOLT, RONADFACTOR; adx43x: IGA1, IGA6, IGAAVG, IGAKNK1, IGAKNK6, IGAKNKAVG, RONADFAC; adx42: IGNITION1, ovigaknk1, ovigaknk6, ovigaknkavg, RONADFACTOR; xdf43: c_iga_knk_ad_max, ip_fac_knk_0__n__maf, ip_fac_ron_ad_max__tia__tco]
 
+- `KNOCK1VOLT` is `nl_2` and `KNOCK2VOLT` is `nl_5` in the ADX. The wiki numbers the noise levels per cylinder `nl_0` to `nl_5`; in firing order 1-5-3-6-2-4 these are cylinders 3 and 4. They are not sensor voltages and show nothing about the other four. [adx43: KNOCK1VOLT, KNOCK2VOLT; wiki: Siemens MS43#Knock Detection] [assumed: same index order as the per-cylinder items / log both while one coil or injector of cylinder 3 is off] More in [ignition.md](ignition.md#knock-retard).
 - `RONADFACTOR` scales to 0 to 100. `RONADFAC` scales to 0 to 1 although its unit says %. [adx43: RONADFACTOR; adx43x: RONADFAC]
 - 0 means the RON98 map, a high value the RON91 map: `ip_fac_ron_ad_max__tia__tco` is described as the most the factor may reach before the ECU is fully on RON91. [xdf43: ip_fac_ron_ad_max__tia__tco] [assumed: which end is which / compare the logged angle with both maps at a steady point]
 - Knock correction is 0 with no knock and negative when timing is pulled: its limit `c_iga_knk_ad_max` is -12 (M52TUB28 -10.5). [adx43x: IGAKNK1; xdf43x: c_iga_knk_ad_max; bin: MS43_MS43X001_E46_M54B30_EU4_LHD, MS42_0110C6_E46_M52TUB28_EU3_LHD] [assumed: sign taken from the limit / log a warm cruise, all six should read 0]
@@ -153,15 +154,15 @@ Raw pin voltages. v2.9 and v1.7 use 0.00488 V per count, X001 0.01953125 V.
 
 | v2.9 | X001 | v1.7 | Pin | Input |
 | --- | --- | --- | --- | --- |
-| `VOLTAGEDLS1`, `VOLTAGEDLS2` | `LSDOWNINPUT1`, `LSDOWNINPUT2` | `VOLTAGEDLS1`, `VOLTAGEDLS2` | X60002.16, .18 | rear O2 bank 1, 2 |
-| `DTMLINPUTVOLTA` | `DTMLINPUT` | - | X60003.51 | tank leak diagnosis signal |
+| `VOLTAGEDLS1`, `VOLTAGEDLS2` | `LSDOWNINPUT1`, `LSDOWNINPUT2` | `VOLTAGEDLS1`, `VOLTAGEDLS2` | X60002.16, .18 | rear O2 bank 1, 2. On v1.7 only bank 1 is usable |
+| `DTMLINPUTVOLTA` | `DTMLINPUT` | - | X60004.20 | tank leak diagnosis signal. The logging article says X60003.51, in the pinout the DMTL heater output |
 | `SAPMAFINPUTVOL` | - | - | X60004.15 | secondary air MAF; MAP sensor on X001 |
 | `FUELCAPVOLTAGE` | `FUCINPUT` | - | X60004.34 | fuel cap switch |
 | `VEGTUP1` | - | - | X60002.02 | EGT pre-cat bank 1; flex sensor on X001 |
 | `VEGTUP2` | `TEGUPINPUT2` | - | X60002.05 | EGT pre-cat bank 2 |
 | `VEGTDOWN2` | `TEGDOWNINPUT2` | - | X60002.17 | EGT post-cat bank 2 |
 
-[adx43: VOLTAGEDLS1, DTMLINPUTVOLTA, SAPMAFINPUTVOL, FUELCAPVOLTAGE, VEGTUP1, VEGTUP2, VEGTDOWN2; adx43x: LSDOWNINPUT1, DTMLINPUT, FUCINPUT, TEGUPINPUT2, TEGDOWNINPUT2; adx42: VOLTAGEDLS1; wiki: Additional Analog Inputs For Logging With MS43; wiki: MS43X Custom Firmware#Designated I/O]
+[adx43: VOLTAGEDLS1, DTMLINPUTVOLTA, SAPMAFINPUTVOL, FUELCAPVOLTAGE, VEGTUP1, VEGTUP2, VEGTDOWN2; adx43x: LSDOWNINPUT1, DTMLINPUT, FUCINPUT, TEGUPINPUT2, TEGDOWNINPUT2; adx42: VOLTAGEDLS1; wiki: Additional Analog Inputs For Logging With MS43, Siemens MS43 Pinout; wiki: MS43X Custom Firmware#Designated I/O]
 
 Two packet errors in the files:
 

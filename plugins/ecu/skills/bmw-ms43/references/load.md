@@ -145,7 +145,7 @@ So at high part load the cams follow `ip_maf_1_diag__n__tps_av`, not the meter. 
 - `ip_maf_1_diag__n__tps_av` gives load from throttle angle (x) and rpm (y). It has three jobs: load after a MAF fault, the VANOS load above, and MAF plausibility [wiki: Siemens MS43#Failsafe Mode].
 - Highest cells: B30 550 mg/stk, B25 511, B22 406 [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B25_EU4_LHD, MS43_MS430069_E46_M54B22_EU4_LHD].
 - `ip_maf_2_diag__n` is rpm-only. B30 71 to 142 mg/stk, enough to limp [bin: MS43_MS430069_E46_M54B30_EU4_LHD]. It is used when MAF and throttle signal both fail [xdf43: ip_maf_2_diag__n].
-- To fill the table, log measured load, rpm and throttle angle, and build a histogram [wiki: Siemens MS43#Failsafe Mode]. The wiki text says to log the accelerator pedal. The axis is throttle position, so log `[adx43: TPS]`.
+- To fill the table, log measured load, rpm and throttle angle, and build a histogram [wiki: Siemens MS43#Failsafe Mode]. The wiki text says to log the accelerator pedal. The axis is throttle position, so log `[adx43: TPS]`. Carry the result into the monitor copy `ip_maf_sub_mon` (8x8, own axes) [xdf43: ip_maf_sub_mon].
 - `[patch43: Alpha/N]` makes the ECU run on this table. The table knows neither altitude nor intake temperature. Boost does not appear in it at all: same throttle, same rpm, same load at 0 and 1 bar.
 
 ## Where load clips

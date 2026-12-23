@@ -104,15 +104,15 @@ Hot charge air lowers these by about 3 % for each 10 C.
 2. **VO tables.** Move `ldpm_map_1` (MS42: `ldpm_map_21_7`) up. One axis serves all eight tables. The wiki example takes target plus 500 hPa and drops the lowest rows, because less than about 150 hPa was never seen. New rows: extrapolate from the last two, filling grows nearly in a straight line above 1000 hPa. [wiki: Siemens MS43#Extending VO Tables For Forced Induction; xdf43: ldpm_map_1; xdf42: ldpm_map_21_7]
    For a B30 at 180 kPa: 150, 250, 400, 600, 900, 1100, 1600, 2300 hPa.
 3. **Injection axis** `ldpm_maf_8`. It also serves other maps, listed in [load.md](load.md). Pulses above the old end grow in a straight line with load.
-4. **Ignition axis** `ldpm_maf_iga_2`, VANOS axis `ldpm_maf_ivvt_2`, optimum timing axis `ldpm_maf_iga_1`.
-5. **Substitute table** `ip_maf_1_diag__n__tps_av`: fill the high throttle columns with loads of low boost. In a MAF fault it is the only load. [xdf43: ip_maf_1_diag__n__tps_av]
+4. **Ignition axis** `ldpm_maf_iga_2`, VANOS axis `ldpm_maf_ivvt_2`, optimum timing axis `ldpm_maf_iga_1`. The monitor copies `ip_iga_ref_mon` and `ip_iga_ref_mon2` have their own axes and follow the optimum maps (none on MS42).
+5. **Substitute table** `ip_maf_1_diag__n__tps_av`: fill the high throttle columns with loads of low boost. In a MAF fault it is the only load. MS43: carry it into the monitor copy `ip_maf_sub_mon`. [xdf43: ip_maf_1_diag__n__tps_av, ip_maf_sub_mon]
 6. **Check the model.** Fit a MAP sensor for the log and compare with the calculated pressure. If the MAF is right and the calculated pressure drifts, correct the VO tables, not the MAF. [wiki: Siemens MS43#Extending VO Tables For Forced Induction]
 
 Full detail of the load path: [load.md](load.md).
 
 ## MAP route on MS43X001
 
-Start from [ms43x.md](ms43x.md#first-calibration-order). Extra steps for boost:
+Start from [ms43x.md](ms43x.md#first-calibration-order). The M54B22 image needs repair first: MAF table four times too high, 22 load items not halved, VE table 1 copied from table 8 ([list](ms43x.md#errors-in-the-published-images)). Extra steps for boost:
 
 - Sensor range: at least peak boost + 30 kPa. 0261230119 reads to 300 kPa and is the shipped curve. BMW 13628637897 reads to 425 kPa: build its curve from the equation, the ready wiki table holds the 250 kPa sensor. BMW TMAP outputs are weak and need a larger pull-down on the input. All in [sensors.md](sensors.md).
 - VE rows: keep 100 kPa as a row. Spread the rest evenly to the top. Start with the VE of the 100 to 120 kPa rows in all higher rows. With a turbo, back pressure lowers VE at high rpm, most in the tables for large overlap (6 to 8).
@@ -132,9 +132,9 @@ Flow needed for one injector at 6500 rpm, 90 % duty, 0.5 ms dead time:
 | 1351 (250 kPa) | 582 | 797 | 183 | 250 |
 
 - These are flows **at the pressure across the injector under boost.** The stock regulator vents to atmosphere. At 200 kPa absolute the difference falls from 3.5 to 2.5 bar and the flow to 85 %, at 250 kPa to 76 %.
-- For boost fit a regulator with its reference on the manifold. Then the flow is constant, and in MS43X001 `ip_ti_fac_map__map` stays at 1.0 and `c_inj_flow` is the flow at 3.5 bar. The shipped 272 cm3/min is 7 % too high for stock B30 injectors, so full load runs lean: [ms43x.md](ms43x.md#fuel-pressure-reference). The pump must then deliver at 3.5 bar plus boost. [wiki: MS43X Custom Firmware#Injector Linearization]
+- For boost fit a regulator with its reference on the manifold. Then the flow is constant, and in MS43X001 `ip_ti_fac_map__map` stays at 1.0 and `c_inj_flow` is the flow at 3.5 bar. Stock B30 injectors: enter 254 cm3/min, not the shipped 272, which runs 7 % lean with this regulator: [ms43x.md](ms43x.md#fuel-pressure-reference). The pump must then deliver at 3.5 bar plus boost. [wiki: MS43X Custom Firmware#Injector Linearization]
 - Pierburg regulators for the M54 fuel rail position exist for 3.0, 3.5 and 5.0 bar. More pressure adds flow with the square root: 5.0 bar gives 20 % more. [wiki: E46 Fuel Pressure Regulator Modification]
-- Stock B30 injectors (254 cm3/min) are at the limit without boost. See the duty table in [fuel.md](fuel.md).
+- Stock B30 injectors (254 cm3/min of gasoline at 3.5 bar) are at the limit without boost. See the duty table in [fuel.md](fuel.md).
 - Rescaling on 430069 and MS42 touches many items in ms. MS43X001 needs few. Item list, dead times and the scale conflict of `ip_ti_add_dly__vb`: [injectors.md](injectors.md).
 - Pump: `c_t_efp_prev` is the prime time at ignition on. Lengthen it a little for a large rail. A pump without check valve needs an external one, or cranking gets long. [wiki: Siemens MS43#Upgraded Fuel Pumps; xdf43: c_t_efp_prev]
 - After the injector change correct `ip_fco_map_cor__pq_main_col` for the consumption display. [wiki: Siemens MS43#Correcting the Fuel Consumption Gauge; xdf43: ip_fco_map_cor__pq_main_col]
@@ -145,14 +145,14 @@ Flow needed for one injector at 6500 rpm, 90 % duty, 0.5 ms dead time:
 - Full load on 430069 starts from the pedal. A turbo makes boost at half pedal, and there the narrowband control still pulls to lambda 1. **Lower `id_pvs_fl__n` or switch to load-based detection.** [xdf43: id_pvs_fl__n] MS43X001 does it by load. [wiki: MS43X Custom Firmware#Full Load Detection]
 - The full load timer `id_t_max_fl__gear` is switched off in stock files by `c_vs_max_fl` = 255 km/h (250 in both M54B22 files). Check that nobody lowered that value. [xdf43: id_t_max_fl__gear, c_vs_max_fl; wiki: Siemens MS43#Time Limited Operation; bin: MS43_MS430069_*]
 - Lambda targets to start on petrol: 1.0 below 100 kPa, 0.88 at 110, 0.82 at 150, 0.78 to 0.80 at 200 kPa. [assumed: common practice for port injection turbo engines]
-- Catalyst protection adds fuel at high load when timing is far from optimum. Under boost that is always the case. Switch it off with 1389 while you tune, in **both** `ip_maf_min_cop__n__iga_dif` and `ip_maf_min_cop_ron__n__iga_dif` (bad fuel). MS42 has only the first. [wiki: Siemens MS43#Catalyst Overheating Prevention; wiki: Siemens MS42; xdf43: ip_maf_min_cop__n__iga_dif, ip_maf_min_cop_ron__n__iga_dif] On MS43X001 the same raw maximum reads 2778.
+- Catalyst protection adds fuel at high load when timing is far from optimum. Under boost that is always the case. Switch it off with 1389 while you tune, in **both** `ip_maf_min_cop__n__iga_dif` and `ip_maf_min_cop_ron__n__iga_dif` (bad fuel), and with 987 C in `ip_temp_sub_cat_min_cop__iga_dif` and `ip_temp_sub_cat_min_cop_ron__iga` [assumed: see [limits.md](limits.md#catalyst-protection-and-catalyst-heating)]. MS42 has only the first of the four. [wiki: Siemens MS43#Catalyst Overheating Prevention; wiki: Siemens MS42; xdf43: ip_maf_min_cop__n__iga_dif, ip_maf_min_cop_ron__n__iga_dif] On MS43X001 the load maximum reads 2778.
 
 ## Spark and knock
 
 - Stock timing ends at the last column: on a B30 21.8 degrees at 4800 rpm and 700 mg/stk in the RON98 map. **Held over 1100 mg/stk that is far too much.** Extend the axis before the first boosted pull. [bin: MS43_MS430069_E46_M54B30_EU4_LHD; xdf43: ip_iga_ron_98_pl_ivvt__n__maf]
 - Start value: take off 1 to 1.5 degrees for each 10 kPa above 100 kPa, from the timing at 550 mg/stk. With compression 10.2 : 1 more, on E85 less. [assumed: common practice / knock log and dyno]
 - Both octane maps need the new rows. On lasting knock the ECU fades from RON98 to RON91. If the RON91 map is untouched, its last column is the only thing between knock and more knock. Keep at least the stock gap: on a B30 at 700 mg/stk it is 12 degrees at 3000 rpm, 8 at 4800 and 3 at 6500. Under boost use no less than 4 to 6 anywhere. [wiki: Siemens MS43#Knock Detection; xdf43: ip_iga_ron_91_pl_ivvt__n__maf; bin: MS43_MS430069_E46_M54B30_EU4_LHD] [assumed: the 4 to 6 / knock log]
-- Optimum timing: set `ip_iga_optm_tco_1__n__maf` and `ip_iga_optm_tco_2__n__maf` to dyno values or equal to the RON98 map. If the target is above them, the ECU takes torque out. [wiki: Siemens MS43#Optimal Ignition; xdf43: ip_iga_optm_tco_1__n__maf, ip_iga_optm_tco_2__n__maf] Names on MS43X001 end in `_ron98` and `_e85`: `ip_iga_optm_ron98__n__maf`.
+- Optimum timing: set `ip_iga_optm_tco_1__n__maf` and `ip_iga_optm_tco_2__n__maf` to the measured best torque, and `ip_iga_ref_mon`, `ip_iga_ref_mon2` with them. The wiki also allows the values of the RON98 map; with a CAN gearbox do not, the reductions are calculated from this reference. By the wiki the ECU pulls spark above it back; stock data shows no hard cap, see [ignition.md](ignition.md#optimum-maps-and-the-torque-model). [wiki: Siemens MS43#Optimal Ignition; xdf43: ip_iga_optm_tco_1__n__maf, ip_iga_optm_tco_2__n__maf] Names on MS43X001 end in `_ron98` and `_e85`: `ip_iga_optm_ron98__n__maf`.
 - Anti-jerk retards timing at fast pedal movement. On turbo engines it was reported together with knock on tip-in. Work on the transient knock items (`tra_knk`) first. [wiki: Siemens MS43#Anti-Jerk]
 - Knock windows and noise factors use `ldpm_maf_5`, which ends at 539 mg/stk (B30). Above it the ECU works with factors of a naturally aspirated engine. Check knock with headphones before you trust the retard in the log. [xdf43: ldpm_maf_5; bin: MS43_MS430069_E46_M54B30_EU4_LHD]
 - Plug gap about 0.6 to 0.7 mm. Dwell may need more time at high load. [assumed: common practice]
@@ -169,7 +169,7 @@ Detail: [ignition.md](ignition.md).
 
 ## Torque model and monitoring
 
-- The model `ip_tqi_maf__n__maf` ends at 599 mg/stk (B30, about 340 Nm). Above it the ECU believes torque stays at 340 Nm. [xdf43: ip_tqi_maf__n__maf; bin: MS43_MS430069_E46_M54B30_EU4_LHD]
+- The model `ip_tqi_maf__n__maf` ends at 599 mg/stk (B30, 346 Nm at most, 313 at 6400 rpm). Above it the ECU believes torque stays there. [xdf43: ip_tqi_maf__n__maf; bin: MS43_MS430069_E46_M54B30_EU4_LHD]
 - `ip_tq_max__n__pvs_cor_rpl` limits torque by pedal: 400 Nm at large pedal, 60 to 270 near closed. Part throttle boost runs into the low cells and the throttle closes. Raise the table and its copies `ip_tq_max_mon` and `ip_tq_max_mon2` together. [xdf43: ip_tq_max__n__pvs_cor_rpl, ip_tq_max_mon, ip_tq_max_mon2]
 - The load check `ip_maf_sub_mon` expects 540 mg/stk at most on the B30. Boost is far above. If throttle faults appear under boost, look here first. [xdf43: ip_maf_sub_mon; bin: MS43_MS430069_E46_M54B30_EU4_LHD]
 - MS42 has no monitoring copies in its definition. [xdf42: *]

@@ -82,7 +82,9 @@ Holds for stock 430069 and MS42 0110C6. Who built each image is in
 
 The no-image row is [assumed: B22 and B25 share cam constants and injector data with the
 M52TU; confirm with logs of load, trims and cam adaptation]. MS43X001 base files exist
-only for M54, so an M52TU on MS43X001 means porting onto a B25 or B22 base.
+only for M54, so an M52TU on MS43X001 means porting onto a B25 or B22 base. Prefer the B25:
+the B22 image has a MAF table 4 times too high, 22 load items not halved and VE table 1
+copied from table 8, see [ms43x.md](ms43x.md#errors-in-the-published-images).
 [bin: MS43_MS43X001_*]
 
 ## M52TU onto MS43: calibration
@@ -141,18 +143,18 @@ Stock groups:
 | `c_cor_cam_in_ref` | -7.875 | -1.875 |
 | MAF table | larger tube | one common table |
 | `c_maf_max_diag`, kg/h | 890 | 750 |
-| injector flow at 3.5 bar, cm3/min | 254 | 237 (M52TU) |
+| injector flow at 3.5 bar, g/min n-heptane | 186 | 162 (M52TU) |
 
 `c_cam_op_ex` is 227.9 on all. [bin: MS43_MS430069_*, MS42_0110C6_*; wiki: Fuel Injector Deadtimes#BMW M54B30 OEM injectors, Fuel Injector Deadtimes#BMW M52TU OEM injectors]
 
 - M54B30 MAF on an M52TU: plugs into the M52TU wiring; copy the MS43 M54B30 MAF table
   of the car the housing came from (E46 and Z3, E39 and E53 differ).
   Raise `c_maf_max_diag` to 890. [wiki: Siemens MS42#MAF Scalar Adjustments]
-- B30 injectors on a B25 or M52TU file: the wiki flows disagree. By volume the scale is
-  237/254 = 0.93, by its mass flows 162/186 = 0.87, a 7 % spread. Start at 0.9 and let the
-  trims decide. Add the B30 dead time and minimum time. Method in
-  [injectors.md](injectors.md). [wiki: Fuel Injector Deadtimes#BMW M54B30 OEM injectors, Fuel Injector Deadtimes#BMW M52TU OEM injectors]
-  [assumed: 0.9 is the middle of the two; trims on a warm engine settle it]
+- B30 injectors on a B25 or M52TU file: start at 0.9, expect 0.87 to 0.91, let the trims
+  decide. 0.87 is 162/186, both n-heptane; 0.91 is the mean of the stock fuel maps. Do not
+  use 237/254 = 0.93: 237 cm3/min fits n-heptane, 254 fits gasoline. Add the B30 dead time
+  and minimum time. Method: [injectors.md](injectors.md#injector-data). [wiki: Fuel Injector Deadtimes#BMW M54B30 OEM injectors, Fuel Injector Deadtimes#BMW M52TU OEM injectors]
+  [assumed: fluids from the densities; trims on a warm engine settle it]
 - M52TUB25 and M54B25 share bore, stroke, compression and rpm limit. The M54 has wider
   intake runners and a better air box, and its DISA maps can be copied 1:1.
   [wiki: M52TUB25 Tuning#Intake System, M52TUB25 Tuning#DISA]
@@ -172,7 +174,7 @@ Wire from the DME side with [pinouts-ms43.md](pinouts-ms43.md).
 | Signal source | MS43 `c_vs_fac` | MS42 `c_vs_fac` |
 |---|---|---|
 | E46 ABS, stock | 6248 to 6274 | 6248 to 6270 |
-| E39 stock | 6085 (B30), 6274 (B25) | 6089 (B25, B28), 6270 (B20) |
+| E39 (the MS43 files are MS4X ports) | 6085 (B30), 6274 (B25) | 6089 (B25, B28), 6270 (B20) |
 | E53, E38 stock | 5325 (E53) | 6089 (E38 B28) |
 | E30, E34, E36 differential sensor | 1096 to 1100 | 4384 |
 | same, with `E3x Vehicle Speed Sensor Accuracy Improvement` | about 4384 | no patch needed |

@@ -70,7 +70,7 @@ Consequences:
 
 The last row is a definition conflict, not a firmware change. All five images hold the same dead time bytes as their stock twins (M54B30: 104 at 6 V, 12 at 14 V). The stock definition reads 12 as 0.512 ms, MS43X001 as 0.384 ms. The wiki calls 0.032 the correct factor. [xdf43: ip_ti_add_dly__vb; xdf43x: ip_ti_add_dly__vb; wiki: Fuel Injector Deadtimes; bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS43X001_*]
 
-The other injection times are 0.005333 ms per count in both MS43 definitions. Eight counts are 0.042667, so the larger factor fits this ECU. On MS42 the count is 0.004 ms and eight are 0.032. [xdf43: c_ti_min_iv; xdf43x: c_ti_min_iv; xdf42: c_ti_min_iv] [assumed: 0.032 was inherited from MS42 / measure the injector pulse at two voltages] Detail in [injectors.md](injectors.md).
+0.042667 ms is the likely right scale for MS43, including MS43X001, and 0.032 looks inherited from MS42: all other injection times count 0.005333 ms on MS43 and 0.004 on MS42, and eight counts are 0.042667 and 0.032. [xdf43: c_ti_min_iv; xdf43x: c_ti_min_iv; xdf42: c_ti_min_iv] [assumed: from the time base / an oscilloscope on an injector at a known voltage] Detail in [injectors.md](injectors.md#dead-time-which-scale-is-right).
 
 ### Renamed, same data and address
 
@@ -93,7 +93,7 @@ The old cold and warm table pairs became RON98 and E85 pairs. The warm set lives
 ### Gone
 
 - Fuel: `ip_tib__n__maf`, the six `ip_ti_tco_*_ivvt*` tables, `ip_ti_fl__n`.
-- Load: eight `ip_maf_vo_*__map__n` tables.
+- Load: eight `ip_maf_vo_*__map__n` tables. **Their axis `ldpm_map_1` is still listed, but its bytes (0x75252) now belong to the flex fuel axis `ldp_ff__v_ff` (0x75251): never edit it.** [xdf43x: ldpm_map_1, ldp_ff__v_ff]
 - Fallback ignition: `ip_igab__n__maf`, `ip_igab_is__n__maf` (used by 430069 in a VANOS fault). [wiki: Siemens MS43#Map Reduction]
 - VANOS: the four cold-to-warm factor tables `ip_fac_cam_sp_*` and 16 position-control and delay tables (`ip_t_ctl_ivvt_*`, `ip_t_fac_*`, `ip_dly_*`, `ip_fac_ctl_ivvt_*`). [xdf43: ip_fac_cam_sp_*, ip_t_ctl_ivvt_*, ip_t_fac_*, ip_dly_*, ip_fac_ctl_ivvt_*]
 - Full load by pedal and time: `id_pvs_fl__n`, `id_pvs_fl_ivvt__n`, `id_pvs_fl_vim__n_vim`, `c_pvs_fl_accin`, `id_t_max_fl__gear`, `id_t_max_fl_at__gear`, `c_n_max_fl`, `c_vs_max_fl`.
@@ -196,7 +196,9 @@ Check with the B30 defaults: 400 mg/stk, 14.7, 0.72, 272 gives 8.34 ms. Stock `i
 
 - Start and wall film: `ip_ti_cst_ron98__n__tco`, `ip_ti_cst_e85__n__tco`, `ip_tipr_cst__tco`, `ip_ti_slow_wf_thd_min__tco`, `ip_ti_fast_wf_thd_min__tco`, `id_ti_inc_wf__n`, `id_ti_dec_wf__n`, `c_ti_add_wf_tra`, `ip_ti_lgrd_ast__tco`.
 - **Pedal enrichment `ip_ti_pvs__pvs__n`.** The wiki list leaves it out. Forgotten, it gives a rich spike at each tip-in.
-- Additive trim limits `c_ti_ad_add_max`, `c_ti_ad_add_min`, `c_ti_ad_add_mmv_dif`, and the pulse axes `ldpm_ti_tot_1`, `ldpm_ti_tot_2`, `ldp_ti__soi_st`.
+- Additive trim limits `c_ti_ad_add_max`, `c_ti_ad_add_min`, `c_ti_ad_add_mmv_dif`.
+
+Leave the injection timing axes `ldpm_ti_tot_1`, `ldpm_ti_tot_2`, `ldp_ti__soi_st` for the first start [assumed: they hold real pulse length / idle quality and trims both ways].
 
 [xdf43x: ip_ti_cst_ron98__n__tco, ip_ti_cst_e85__n__tco, ip_tipr_cst__tco, ip_ti_slow_wf_thd_min__tco, ip_ti_fast_wf_thd_min__tco, id_ti_inc_wf__n, id_ti_dec_wf__n, c_ti_add_wf_tra, ip_ti_lgrd_ast__tco, ip_ti_pvs__pvs__n, c_ti_ad_add_*, ldpm_ti_tot_1, ldpm_ti_tot_2, ldp_ti__soi_st; wiki: Siemens MS43#Aftermarket Injector Scaling] Full list with reasons: [injectors.md](injectors.md#full-item-list-for-a-rescale).
 
@@ -216,7 +218,7 @@ B25 (225) is about 23 % rich at 70 mg/stk and 4 % rich at 600. B22 (210) is abou
 Start values for a 3.5 bar regulator vented to atmosphere at 100 kPa. **Change both together:**
 
 - `ip_ti_fac_map__map` = `sqrt(350 / (450 - MAP[kPa]))`: 0.887 at 5 kPa, 0.935 at 50, 1.0 at 100, 1.080 at 150.
-- `c_inj_flow` = the flow at 3.5 bar: 254 for the M54B30 injector. [wiki: Fuel Injector Deadtimes#BMW M54B30 OEM injectors] This pair gives 13.4 ms at 600 mg/stk (stock 13.3) and 5.25 at 250 (stock 5.1 to 5.2). The root table with 272 is 7 % lean everywhere. B25 and B22: about 237. [wiki: Fuel Injector Deadtimes#BMW M52TU OEM injectors] [assumed: same injector as the M52TU, the B25 fuel table implies 235 / trims and wideband]
+- `c_inj_flow` = the flow at 3.5 bar: 254 for the M54B30 injector. [wiki: Fuel Injector Deadtimes#BMW M54B30 OEM injectors] Density stays 0.72: only the product counts. This pair gives 13.4 ms at 600 mg/stk (stock 13.3) and 5.25 at 250 (stock 5.1 to 5.2). The root table with 272 is 7 % lean everywhere. B25 and B22: start at 237. [wiki: Fuel Injector Deadtimes#BMW M52TU OEM injectors] [assumed: near 100 kPa the stock tables imply 254 for B30, about 240 for B25, 232 for B22 / trims and wideband] Test fluids and other injectors: [injectors.md](injectors.md#injector-data).
 
 The wiki starting table (0.789 at 5 kPa, 0.875 at 50, 1.164 at 150) follows 350 / (450 - MAP), a flow proportional to pressure. Flow follows the square root, and the stock B30 tables agree. With 272 the wiki table is about 13 % lean at 50 kPa. [wiki: MS43X Custom Firmware#Injector Linearization; bin: MS43_MS430069_E46_M54B30_EU4_LHD]
 
@@ -262,7 +264,7 @@ Wiring and board work: [pinouts-ms43.md](pinouts-ms43.md), [hardware.md](hardwar
 
 - After a request to change the baud rate the ECU handles serial faster. The engine no longer has to be off for the change. [wiki: MS43X Custom Firmware#Serial Communication]
 - One command, `0B B0`, returns the log packet: 35 digital and 49 analogue values plus six free 5 V inputs. [wiki: MS43X Custom Firmware#Data Logging]
-- Only the MS43X001 ADX decodes it. The v2.9 log definition for the patched 430069 has other offsets and stock load scaling. [adx43x: MAFTI; adx43: *]
+- Only the MS43X001 ADX decodes it. The v2.9 one for the patched 430069 waits for another reply header, so expect no data. [adx43x: MAFTI; adx43: *]
 
 See [log-channels.md](log-channels.md).
 

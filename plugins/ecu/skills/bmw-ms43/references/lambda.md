@@ -237,7 +237,7 @@ The switch is the pedal: `id_pvs_fl__n`, 66.6 ° on B30 above 1600 rpm. Conditio
 | Closed loop on? | `[adx43: LAMBDA1%, LAMBDA2%]` | a saw of a few %. Flat = open loop |
 | Short term error | average of the same | see the correction steps |
 | Learned trims | `[adx43x: TIADFAC1, TIADFAC2, TIADADD1, TIADADD2]` | MS43X001 only. Stock: diagnostic tool |
-| State flags | `[adx43x: LAMCTRL1, LAMCTRL2, FLSTATE]` | MS43X001 only |
+| State flags | `[adx43: LAMBDACONTROL1, LAMBDACONTROL2, FD42.2]`, `[adx43x: LAMCTRL1, LAMCTRL2, FLSTATE]` | lambda control bank 1 and 2, full load |
 | Rear sensors | `[adx43: VOLTAGEDLS1, VOLTAGEDLS2]` | steady 0.6-0.7 V = good catalyst; swinging = none |
 
 Patterns [assumed: from what each trim corrects / fix the cause and see the trim go to 0]:

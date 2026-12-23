@@ -130,7 +130,7 @@ These are not harmless:
 | 430069, extended load | `id_saf_tab__v_saf` (0x70EC6), "secondary air" | the main MAF curve `id_maf_tab__v_maf`. The secondary air curve is `id_saf_tab__v_saf_1__v_saf_2` (0x710C6) |
 | MS43X001 | `id_map_tab__v_saf` (0x710C6) | the MAP sensor curve, same bytes as `id_map_tab__v_map_1__v_map_2`, despite "saf" in the name |
 | MS43X001 | `ldpm_map_1` (0x75252) | the flex sensor axis `ldp_ff__v_ff` (0x75251). No table uses `ldpm_map_1` any more. The VE map axis is `ldpm_ve_map` |
-| MS43X001 | `ldp_toil__toil_pl_mres` (0x746FC) | the axis `ldp_fac_pvs_mdres_pl__mres_pvs`. It reads -48 to 33 °C, stock 10 to 90 °C [assumed: a stale address in the XDF] |
+| MS43X001 | `ldp_toil__toil_pl_mres` (0x746FC) | the axis `ldp_fac_pvs_mdres_pl__mres_pvs`. It reads -48 to 33 °C, stock 10 to 90 °C. The oil axis itself is at 0x749D2, see [ms43x.md](ms43x.md#errors-in-the-published-images) |
 | MS42 | `id_maf_tab (MAF Hack 2048kg/h)` and its 16x16 view | the stock MAF curve, at twice the factor. Right only after the MAF hack |
 
 [xdf43: id_saf_tab__v_saf, id_saf_tab__v_saf_1__v_saf_2; xdf43ext: id_saf_tab__v_saf; xdf43x: id_map_tab__v_saf, ldpm_map_1, ldp_ff__v_ff, ldp_toil__toil_pl_mres, ldp_fac_pvs_mdres_pl__mres_pvs; xdf42: id_maf_tab*; bin: MS43_MS43X001_E46_M54B30_EU4_LHD]
