@@ -169,6 +169,7 @@ python3 scripts/ms43_log.py ve log.xdl --adx ECU.adx --xdf ECU.xdf --bin car.bin
 
 - Read the notes under the result. Every guess is stated there: unit taken from the size of the numbers, target read as AFR or lambda, fuel cut taken from a closed pedal.
 - `--map rpm="Engine RPM"` when a column is not recognised. An unrecognised column is listed, not guessed. A column whose unit contradicts the channel (load in %, gauge pressure) is left out with a note.
+- `--xdf` must be made for the version and the size of `--bin`: a 64K partial needs the 64K definition. A title without a version gives a note, and `ve` then wants `--xdf-is 43X001`. Load thresholds at twice or half their usual value give a WARNING (normal and extended load mixed up), and `ve` refuses the pair.
 - `histogram` and `trims` use the load that addresses the table given with `--table`.
 - `--wb-volts A,B` with `--wb-unit` when the wideband is logged as volts: value = A + B x volts. 0 V and 5 V count as no reading.
 - Each wideband is corrected with the trims of its own bank. One sensor where both banks mix: `--bank avg`. Two widebands more than 5 % apart are refused until `--bank 1` or `--bank 2` is given.

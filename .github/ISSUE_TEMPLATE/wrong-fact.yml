@@ -12,6 +12,7 @@ body:
     attributes:
       label: Skill
       options:
+        - bmw-ms43
         - emu-black
         - emu-pro
         - engine-tuning

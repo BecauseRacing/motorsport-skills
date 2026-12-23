@@ -130,6 +130,14 @@ python tools/check_emublack_sources.py --black3 <V3 client folder> --black2 <V2 
 It also checks that the five `shared-*.md` references are identical in `emu-pro` and
 `emu-black`. Edit them in both skills or in neither.
 
+The `bmw-ms43` skill cites the MS4X wiki, the community definition files, patchlists and
+published images. If you change it, pass the folder that holds them. Its layout is in the
+script's `--help`:
+
+```shell
+python tools/check_ms43_sources.py --sources <folder>
+```
+
 ## Release
 
 Raise the plugin's `version` in [tools/catalog.toml](tools/catalog.toml) and run

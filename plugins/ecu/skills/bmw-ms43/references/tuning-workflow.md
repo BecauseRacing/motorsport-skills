@@ -89,7 +89,7 @@ blamed or trusted.
    An older version: decide on the update to 430069 now, because every item address moves. See [flashing.md](flashing.md).
 2. `ms43_bin.py check`. It reports contradictions inside the file, not taste. A stock 430069 file has none between its items.
    The published MS43X001 M54B22 image does not pass: its MAF table reads four times too high. `check` does not see that image's bad
-   VE table 1. On MS43X001 it cannot check load ceilings or duty, and a report about `ldpm_map_1` is no fault: that axis is out of use.
+   VE table 1. On MS43X001 it cannot check load ceilings or duty.
 3. `ms43_bin.py diff STOCK CAR`. The right stock image is the one with the fewest changed items.
 
 Expected distance between unmodified images, in changed items out of 3745:
