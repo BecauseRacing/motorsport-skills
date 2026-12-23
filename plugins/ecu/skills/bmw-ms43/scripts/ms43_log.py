@@ -16,13 +16,16 @@ data) was learned from core/xdl.py of handmade0octopus/ms43x-ve-auto-tuner (MIT 
 and channels from the ADX. For other definitions the layout is [assumed].
 
 Subcommands
-  info       duration, sample rate, gaps, engine running time, channel mapping, unmatched columns
+  info       duration, sample rate, gaps, engine running time, channel mapping, unmatched columns; with
+             --xdf and --bin also whether the channels belong to that software
   channels   every column: key, unit, min/mean/max, constant, stuck
   stats      min/percentiles/mean of channels where --where holds
   show       channels as a downsampled table
   events     overrun, limiter, throttle opening, knock retard, lambda or trim out of range,
-             load beyond the last axis value, clipped load, sensor stuck or missing, ECU states, sample gaps
-  trims      fuel trim sums by rpm and load cell
+             load beyond the last axis value, clipped load, sensor stuck or missing, ECU states, sample gaps;
+             MS43X001: probable switch to the throttle table after a MAP sensor fault;
+             430069, MS42: calculated MAP at the top of the VO tables, with the load gap by rpm
+  trims      fuel trim sums by rpm and load cell; cells at the controller limit are marked
   ve         MS43X001: correction per VE table from measured against target lambda; writes a changes
              file for ms43_bin.py apply
   histogram  any channel over rpm and load
@@ -31,7 +34,8 @@ Columns are matched by the ADX value id or title, never by position. Every comma
 matched; --map key="column name" overrides it (repeatable). --where takes a small expression, never
 eval:  rpm > 5000 and pedal > 80    abs(stft1) > 8    d(pedal) > 40    "LOADMG/STK" > 300
 
-Axes come from the ECU definition: --xdf FILE.xdf --bin FILE.bin. Without them trims and histogram
+Axes come from the ECU definition: --xdf FILE.xdf --bin FILE.bin, taken by info, events, trims,
+histogram and ve. Without them trims and histogram
 need --rpm-bins/--load-bins or group the data into round bins of their own, and say so. ve needs
 both. The definition must be made for the version and the size of the image: --xdf-is 430069 states the
 version when its title names none. ve refuses a pair that may not belong together; the other commands
@@ -167,6 +171,7 @@ CHANNELS: Dict[str, Tuple[str, Tuple[str, ...]]] = {
     "ron": ("", ("ronadfac", "ronadfactor", "ron adaptation factor")),
     "ff": ("%", ("ffblend", "flex fuel blending percentage")),
     # states (0/1); bit names of the three definitions
+    "fl": ("", ("flstate", "fd42.2", "full load")),
     "puc": ("", ("pucstate", "fd2c.9", "overrun fuel cut", "trailing throttle fuel cut")),
     "lamctl1": ("", ("lamctrl1", "lambdacontrol1", "lambda control 1")),
     "lamctl2": ("", ("lamctrl2", "lambdacontrol2", "lambda control 2")),
@@ -232,10 +237,12 @@ def compile_eq(eq: str) -> Callable[[Dict[str, float]], float]:
 # ============================================================================ ADX and XDL
 
 XDL_DIR, XDL_ENTRY, XDL_FRAME = 44, 51, 12
+ADX_SHARE = 0.85  # of a CSV's columns that its own ADX names at least [assumed]
 
 
 class AdxValue(NamedTuple):
     id: str
+    title: str
     unit: str
     offset: int
     width: int
@@ -261,10 +268,12 @@ class Adx:
             self.size = int(replies[0].findtext("packetsize"))
             self.values: Dict[str, AdxValue] = {}  # by idhash
             self.bits: List[Tuple[str, int, int, int]] = []
+            self.states: List[str] = []  # ids and titles of the bits
             for el in root:
                 if el.findtext("parentcmdidhash") is None or int(el.findtext("parentcmdidhash"), 16) != self.reply_hash:
                     continue
                 if el.tag == "ADXBITMASK":
+                    self.states += [el.get("id") or "", el.get("title") or ""]
                     self.bits.append((el.get("id"), int(el.findtext("packetoffset"), 16),
                                       int(el.findtext("operand"), 16), int(el.findtext("result") or "0", 16)))
                 elif el.tag == "ADXVALUE":
@@ -276,7 +285,7 @@ class Adx:
                     if width not in (8, 16, 32):
                         raise ValueError(f"{el.get('id')} is {width} bits wide")
                     self.values[el.get("idhash")] = AdxValue(
-                        el.get("id"), unit_of(el.findtext("units") or ""), int(el.findtext("packetoffset") or "0", 16),
+                        el.get("id"), el.get("title") or "", unit_of(el.findtext("units") or ""), int(el.findtext("packetoffset") or "0", 16),
                         width // 8, lsb or bool(flags & 2), bool(flags & 1),
                         None if m.get("lookupidhash") else m.get("equation"), links, natives)
             ids = [v.id for v in self.values.values()] + [b[0] for b in self.bits]
@@ -315,6 +324,30 @@ class Adx:
         names = [self.values[h].id for h in keep] + [b[0] for b in bits]
         units = [self.values[h].unit for h in keep] + [""] * len(bits)
         return names, units, cols + bcols
+
+
+def units_from_adx(log: Log, path: str) -> None:
+    """Give the columns of a CSV that state no unit the unit of the ADX value with their id or title. The definitions share
+    many names but not the units, so an ADX that misses many columns is not used."""
+    named: Dict[str, set] = {}
+    adx = Adx(path)
+    for value in adx.values.values():
+        for name in (value.id, value.title):
+            named.setdefault(norm(name), set()).add(value.unit)
+    states, added = set(map(norm, adx.states)), {*TIME_NAMES, *CHANNELS["wb1"][1], *CHANNELS["wb2"][1]}
+    own = [x for x in map(norm, log.names) if x not in added]  # time and wideband come from elsewhere
+    known = sum(x in named or x in states for x in own)
+    if known < ADX_SHARE * len(own):
+        log.notes.append(f"WARNING: {Path(path).name} names only {known} of {len(own)} columns: not the ADX of this log? Its "
+                         "units are not used")
+        return
+    taken = 0
+    for i, name in enumerate(log.names):
+        units = named.get(norm(name), ())
+        if not log.units[i] and len(units) == 1 and "" not in units:
+            log.units[i], = units
+            taken += 1
+    log.notes.append(f"units of {taken} columns taken from {Path(path).name}")
 
 
 def read_xdl(raw: bytes, path: str, adx: Adx, notes: List[str]):
@@ -675,6 +708,8 @@ def read_log(path: str, adx: Optional[str] = None, overrides: Sequence[str] = ()
         log.fmt = "TunerPro XDL"
     else:
         read_csv(log, raw)
+        if adx:
+            units_from_adx(log, adx)
     match_channels(log, overrides)
     build_time(log, rate_hz)
     convert_units(log)
@@ -809,6 +844,24 @@ def load_key(log: Log, kind: str, axis_name: str, table: str = "") -> Tuple[str,
         return "load", (f"{wanted} not logged: the unfiltered load is used, which differs from the load the ECU looks "
                         "up in transients")
     raise LogError(f"the load axis {axis_name or 'mg/stk'} needs a load channel; none matched (--map {wanted}=...)")
+
+
+def lookup_table(xdf: Xdf, name: str) -> Table:
+    """A table fit for interpolation; refused when an axis does not increase or does not fit the values."""
+    t = xdf.table(name)
+    if len(t.y) != len(t.data) or any(len(row) != len(t.x) for row in t.data) or \
+            any(b <= a for axis in (t.x, t.y) for a, b in zip(axis, axis[1:])):
+        raise LogError(f"{name}: an axis is not increasing or does not fit the table; does the XDF belong to this bin?")
+    return t
+
+
+def lookup(t: Table, x: float, y: float) -> float:
+    return sum(wx * wy * t.data[r][c] for r, wy in weights(t.y, y) for c, wx in weights(t.x, x))
+
+
+def injection_load(log: Log) -> str:
+    """The key of the load that fuel is looked up by, or the unfiltered load when only that is logged."""
+    return "load_ti" if log.has("load_ti") else "load"
 
 
 DEFAULT_TABLES = ("ip_map_ve_1__map__n", "ip_ti_tco_2_pl_ivvt_1__n__maf")
@@ -1012,6 +1065,11 @@ def rate(log: Log, col: Sequence[float], window: float = 0.2) -> List[float]:
     return out
 
 
+def median(values) -> float:
+    """Median of the finite values; NaN without any."""
+    return percentile([v for v in values if finite(v)], 50)
+
+
 def median_step(t: Sequence[float]) -> float:
     return percentile([b - a for a, b in zip(t, t[1:])], 50) if len(t) > 1 else 0.1
 
@@ -1061,6 +1119,11 @@ def throttle(log: Log) -> Tuple[str, Optional[List[float]]]:
 
 # ============================================================================ lambda
 
+SUSPECT = 1 / 1.4  # a full load target under this lambda is no tune but a wrong number [assumed]
+STOCK_FACTOR = ("Stock files hold 0 to 0.15 on MS42 and 0.08 to 0.22 on MS43; raw MS43 numbers pasted into MS42 read about 0.6 "
+                "too high")
+RICH = 0.97  # a target under this lambda is an enrichment [assumed]
+FULL_SHARE = 0.8  # of the highest throttle in the log, counted as full load when nothing better is logged [assumed]
 AFTER_CUT = 0.5  # s after a fuel cut in which the wideband still sees air [assumed]
 WB_RANGE = {"lambda": (0.65, 1.35), "AFR": (9.5, 19.8)}
 
@@ -1136,12 +1199,60 @@ def bank_gap(wb: Dict[int, List[float]]) -> float:
     return percentile(gaps, 50) if gaps else 0.0
 
 
+def curve(xdf: Xdf, name: str) -> Callable[[float], float]:
+    """A table with one axis as a function of that axis."""
+    t = lookup_table(xdf, name)
+    return (lambda v: lookup(t, v, 0.0)) if len(t.x) > 1 else lambda v: lookup(t, 0.0, v)
+
+
+def full_load(log: Log, xdf: Optional[Xdf]) -> Tuple[Optional[List[bool]], str]:
+    """(rows with full load enrichment, how that was seen); None when nothing in the log shows it."""
+    flag, pedal, rpm = log.col("fl"), log.col("pedal"), log.col("rpm")
+    if flag is not None and any(map(finite, flag)):
+        return [v > 0.5 for v in flag], f"flag {log.label('fl')!r}"
+    if pedal is not None and rpm is not None and xdf and xdf.has("id_pvs_fl__n") and \
+            known_unit(log.units[log.keys["pedal"]]) != "%":
+        try:
+            need = curve(xdf, "id_pvs_fl__n")
+            return [finite(p) and finite(r) and p >= need(r) for p, r in zip(pedal, rpm)], "pedal above id_pvs_fl__n"
+        except md.ToolError:
+            pass
+    key, thr = throttle(log)
+    if thr is None:
+        return None, ""
+    top = peak(thr, 0, log.n - 1)
+    return [top >= 50 and v >= FULL_SHARE * top for v in thr], \
+        f"{key} at {FULL_SHARE * 100:.0f}% or more of its highest value, if that is 50 or more [assumed]"
+
+
+def enrichment_lambda(log: Log, xdf: Optional[Xdf]) -> Tuple[Optional[List[float]], str]:
+    """(lambda that the full load table asks for, in the full load rows, or None; source or reason). MS43 and MS42."""
+    if not (xdf and xdf.has("ip_ti_fl__n") and log.has("rpm")):
+        return None, ""
+    full, how = full_load(log, xdf)
+    if not full or not any(full):
+        return None, ""
+    if max(xdf.values("ip_ti_fl__n")) >= 1:  # MS42 can hold 0.996 and MS43 0.496
+        return None, "ip_ti_fl__n not used as lambda target: this XDF shows it as raw numbers, not as a factor"
+    extra = curve(xdf, "ip_ti_fl__n")
+    return [1 / max(1 + extra(r), 0.1) if f and finite(r) else NAN for f, r in zip(full, log.col("rpm"))], \
+        f"ip_ti_fl__n, 1/(1+x), compared only at full load ({how}); it holds when the base map gives lambda 1 [assumed]"
+
+
 def target_lambda(log: Log, args, xdf: Optional[Xdf]) -> Tuple[Optional[List[float]], str]:
-    """Commanded lambda per row, and where it came from."""
+    """Commanded lambda per row, and where it came from. A constant belongs to one state only: a rich one to full load,
+    lambda 1 to the rest; the other rows get no target."""
     if args.target_lambda:
-        if not 0.5 <= args.target_lambda <= 1.5:
-            raise LogError(f"--target-lambda {args.target_lambda:g} is not a lambda; divide the AFR by its stoich value")
-        return [args.target_lambda] * log.n, f"--target-lambda {args.target_lambda:g}"
+        goal = args.target_lambda
+        if not 0.5 <= goal <= 1.5:
+            raise LogError(f"--target-lambda {goal:g} is not a lambda; divide the AFR by its stoich value")
+        full, how = full_load(log, xdf)
+        if full is None:
+            return [goal] * log.n, (f"--target-lambda {goal:g}, compared with every row: no full load flag and no pedal or "
+                                    "throttle that moves shows where it applies")
+        rich = goal < RICH
+        return [goal if f == rich else NAN for f in full], \
+            f"--target-lambda {goal:g}, compared only {'at' if rich else 'outside'} full load ({how})"
     col = log.col("af_target")
     if col is None:
         return None, ""
@@ -1185,6 +1296,13 @@ def closed_loop(log: Log, bank: str) -> Optional[List[bool]]:
     return [all(v > 0.5 for v in row) for row in zip(*cols)] if cols else None
 
 
+def at_limit(log: Log, bank: str, xdf: Optional[Xdf]) -> Tuple[List[bool], float]:
+    """(rows where a short term trim is at an end of the lambda controller, the upper end in percent)."""
+    ends = [abs((xdf.constant(name) if xdf else None) or 28.0) for name in ("c_lam_max", "c_lam_min")]
+    cols = bank_cols(log, "stft", bank)
+    return [any(v >= ends[0] - 0.5 or v <= 0.5 - ends[1] for v in row) for row in zip(*cols)] or [False] * log.n, ends[0]
+
+
 def trim_total(log: Log, bank: str, xdf: Optional[Xdf]) -> Tuple[Optional[List[float]], List[str]]:
     """Short term plus multiplicative long term trim in percent; positive adds fuel."""
     parts, notes = [], []
@@ -1198,10 +1316,10 @@ def trim_total(log: Log, bank: str, xdf: Optional[Xdf]) -> Tuple[Optional[List[f
     if not parts:
         return None, ["no fuel trim channel matched"]
     total = [sum(row) for row in zip(*parts)]
-    limit = (xdf.constant("c_lam_max") if xdf else None) or 28.0
-    at_end = sum(any(abs(v) >= limit - 0.5 for v in row) for row in zip(*bank_cols(log, "stft", bank)))
-    if at_end:
-        notes.append(f"WARNING: a short term trim is at its limit of {limit:g}% in {at_end} rows: the true error is larger")
+    pegged, limit = at_limit(log, bank, xdf)
+    if any(pegged):
+        notes.append(f"WARNING: a short term trim is at its limit of {limit:.3g}% in {sum(pegged)} rows: the true error is "
+                     "larger")
     if bank == "avg":
         each = [[v for v in trim_total(log, b, None)[0] or [] if finite(v)] for b in "12"]
         if all(each):
@@ -1361,7 +1479,23 @@ def guess_firmware(log: Log) -> str:
     return "none of the three known channel sets: stock DS2 logging, a part of a log, or another ECU"
 
 
+LOAD_SOURCE = {0: "MAP sensor", 1: "MAF sensor", 2: "alpha-N"}
+
+
+def image_facts(log: Log, xdf: Xdf) -> dict:
+    """What info says about the image: its software and load source. Notes a log of another software."""
+    software, channels = xdf.img.software, guess_firmware(log)
+    usual = {"43X001": "MS43X001", "0110C6": "MS42"}.get(software, "MS43 extended")
+    if not channels.startswith(("none", usual)):
+        log.notes.append(f"WARNING: the log has {channels}, the image is {software}: they do not belong together")
+    conf = xdf.constant("c_conf_load")
+    return {"software": software, "size": xdf.img.size_text,
+            "load_source": "" if conf is None else f"{LOAD_SOURCE.get(int(conf), 'unknown')} (c_conf_load = {conf:g})"}
+
+
 def cmd_info(log: Log, args) -> int:
+    xdf = open_xdf(log, args)
+    image = image_facts(log, xdf) if xdf else {}
     t = log.time
     steps = [b - a for a, b in zip(t, t[1:])]
     med = median_step(t)
@@ -1377,7 +1511,7 @@ def cmd_info(log: Log, args) -> int:
            "running_s": sum(s for i, s in enumerate(steps) if run[i] and s <= limit),
            "max_rpm": max((v for v in rpm or [] if finite(v)), default=NAN), "channel_set": guess_firmware(log),
            "gaps": [{"at_s": a, "length_s": s} for a, s in gaps[:20]], "gap_count": len(gaps),
-           "mapping": matched, "unmatched_columns": unmatched, "not_matched": missing, "notes": log.notes}
+           "mapping": matched, "unmatched_columns": unmatched, "not_matched": missing, "image": image, "notes": log.notes}
     if args.json:
         emit(out)
         return 0
@@ -1385,6 +1519,9 @@ def cmd_info(log: Log, args) -> int:
     print(f"rows {log.n}, columns {len(log.names)}, duration {out['duration_s']:.1f} s, {out['rate_hz']:.1f} Hz; "
           f"time from {log.time_source}")
     print(f"engine running (rpm >= {args.min_rpm:g}) {out['running_s']:.1f} s, max rpm {fmt(out['max_rpm'])}")
+    if image:
+        print(f"image: {image['software']}, {image['size']}" +
+              (f"; load from {image['load_source']}" if image["load_source"] else ""))
     print(f"gaps longer than {limit:.2f} s: {len(gaps)}" + "".join(f"\n  at {a:.2f} s: {s:.2f} s" for a, s in gaps[:10]))
     print("mapped:")
     for k, n in matched.items():
@@ -1478,9 +1615,294 @@ def cmd_show(log: Log, args) -> int:
     return 0
 
 
+# ============================================================================ MAP sensor fault, model ceiling
+
+NEAR_LIMIT = 0.95  # share of c_map_max_diag that counts as close: MAP goes on rising between two rows [assumed]
+STEP_LEFT = 0.85  # MAP falls to under this share in one or two rows; no real manifold does with an open throttle [assumed]
+LEAVES = 0.25  # change of load / (MAP x VE) that no intake temperature makes at once [assumed]
+TABLE_MATCH = 0.2  # how near the load must be to the throttle table's to count as taken from it [assumed]
+FOLLOWS = 0.15  # change of load / (MAP x VE) that still counts as following MAP [assumed]
+THROTTLE_TABLE = "ip_maf_1_diag__n__tps_av"
+VO_TABLE = "ip_maf_vo_1__map__n"
+FAULT_BASIS = ("load-fault, [assumed]: modelled, not measured on a car: how many samples the ECU waits, that MAP then shows a "
+               "value calculated back from the load, and that the throttle table stays in use until a restart (the engine "
+               "at 0 rpm for 1 s). Proof: stored DTC 8")
+
+
+class Fault(NamedTuple):
+    """MAP or load that breaks off: last good row, first row after it, last row concerned. switched: probably on the
+    throttle table from there on; otherwise only an event."""
+    good: int
+    first: int
+    last: int
+    switched: bool
+    text: str
+
+
+def constant_kpa(xdf: Xdf, name: str) -> Optional[float]:
+    v = xdf.constant(name)
+    return None if v is None else v * PRESSURE.get(known_unit(xdf.item(name).unit()), 1.0)
+
+
+def still_open(log: Log, a: int, b: int) -> bool:
+    """Neither pedal nor throttle closed from row a to row b, and they were open."""
+    cols = [c for c in (log.col("pedal"), log.col("tps")) if c is not None and finite(c[a]) and finite(c[b])]
+    return bool(cols) and all(c[a] > 5 and c[b] >= 0.8 * c[a] for c in cols)
+
+
+def map_step(log: Log, lo: int, hi: int, limit: float) -> Optional[Tuple[int, int]]:
+    """(last row before, first row after) MAP drops at once from near the limit with the throttle still open."""
+    t, mp, cut = log.time, log.col("map"), log.col("overboost")
+    if not peak(mp, lo, hi) >= NEAR_LIMIT * limit:
+        return None
+    step = median_step(t)
+    for b in range(lo + 1, hi + 1):
+        for a in (b - 1, b - 2):
+            if a < lo or not mp[b] <= STEP_LEFT * mp[a] or t[b] - t[a] > 3 * step * (b - a) or not still_open(log, a, b):
+                continue
+            before, after = bisect.bisect_left(t, t[a] - 0.5, lo), bisect.bisect_right(t, t[b] + 0.3, b, hi + 1)
+            if peak(mp, before, a) >= NEAR_LIMIT * limit and not (cut and peak(cut, a, b) > 0.5) and \
+                    median(mp[b:after]) <= 0.9 * mp[a]:
+                falling = a == b - 1 and a > lo and mp[a] <= 0.95 * mp[a - 1]  # the drop took two rows
+                return a - falling, b
+    return None
+
+
+def ve_ratio(log: Log, xdf: Xdf, vet: Optional[List[float]]) -> Optional[Callable[[int], float]]:
+    """Row -> load / (MAP x VE), constant while the load comes from MAP but for the intake temperature. None when the VE
+    table in use, a load or the tables are missing."""
+    load, rpm, mp = log.col(injection_load(log)), log.col("rpm"), log.col("map")
+    if vet is None or load is None:
+        return None
+    try:
+        tables, _, _, flip = ve_tables(xdf)
+    except md.ToolError:
+        return None
+
+    def ratio(i: int) -> float:
+        if not (finite(vet[i]) and vet[i] >= 0.5 and finite(load[i]) and load[i] > 0 and finite(rpm[i]) and mp[i] >= 30):
+            return NAN
+        x, y = (mp[i], rpm[i]) if flip else (rpm[i], mp[i])
+        ve = sum(w * lookup(tables[k], x, y) for k, w in table_weights(vet[i]))
+        return load[i] / (ve * mp[i]) if ve > 0 else NAN
+    return ratio
+
+
+def load_leaves_map(log: Log, ratio: Callable[[int], float], lo: int, hi: int,
+                    usable: Sequence[bool]) -> Optional[Tuple[int, int, float]]:
+    """(last good row, first bad row, share) where ve_ratio changes for 1 s or more after a time in which it was
+    constant. None as well when it never is: then the image did not run this log, or the load is not from MAP."""
+    t, speed = log.time, rate(log, log.col("map"))
+    seen = [(i, r) for i, r in ((i, ratio(i)) for i in range(lo, hi + 1) if usable[i] and abs(speed[i]) <= 40) if finite(r)]
+    start = max(25, int(2 / median_step(t)))
+    base = median(r for _, r in seen[:start])
+    if len(seen) < 2 * start or not base > 0:
+        return None
+    good, last, off = 0, seen[0][0], []
+    for k, (i, r) in enumerate(seen):
+        if abs(r / base - 1) <= LEAVES:
+            good += abs(r / base - 1) <= 0.1
+            base += 0.01 * (r - base)  # follows the intake temperature
+            last, off = i, []
+            continue
+        off.append((i, r / base))
+        if k >= start and len(off) >= 10 and t[i] - t[off[0][0]] >= 1.0:
+            if good < 0.9 * (k + 1 - len(off)):
+                return None
+            return last, off[0][0], median(share for _, share in off)
+    return None
+
+
+def after_break(log: Log, xdf: Xdf, ratio: Optional[Callable[[int], float]], good: int, first: int,
+                last: int) -> Tuple[float, float, float]:
+    """(load, load of the throttle table, change of load / (MAP x VE)) as medians of the first second after a break, with
+    the throttle still open. Without the VE table in use the change is that of load / MAP."""
+    tps, load, rpm, mp, t = log.col("tps"), log.col(injection_load(log)), log.col("rpm"), log.col("map"), log.time
+    if load is None:
+        return NAN, NAN, NAN
+    held = [i for i in range(bisect.bisect_left(t, t[first] + 0.25), last + 1)
+            if t[i] <= t[first] + 1.25 and finite(rpm[i]) and still_open(log, first, i)]
+    ratio = ratio or (lambda i: load[i] / mp[i] if mp[i] > 0 else NAN)
+    before = median(ratio(i) for i in range(bisect.bisect_left(t, t[good] - 0.5), good + 1))
+    share = median(ratio(i) for i in held) / before if before > 0 else NAN
+    table = NAN
+    if tps is not None and known_unit(log.units[log.keys["tps"]]) != "%" and xdf.has(THROTTLE_TABLE):
+        try:
+            tbl = lookup_table(xdf, THROTTLE_TABLE)
+            flip = axis_kind(tbl.yunit, tbl.y, tbl.yname) != "rpm"
+            table = median(lookup(tbl, *((rpm[i], tps[i]) if flip else (tps[i], rpm[i]))) for i in held if finite(tps[i]))
+        except md.ToolError:
+            pass
+    return median(load[i] for i in held), table, share
+
+
+def fault_text(log: Log, xdf: Xdf, ratio: Optional[Callable[[int], float]], step: Tuple[int, int], leaves: Optional[float],
+               limit: float, hi: int) -> Tuple[bool, str]:
+    """(switched to the throttle table, what happened) at a break. leaves: the change of load / (MAP x VE), or None for a
+    step of MAP. A load that still follows MAP and misses the throttle table is no switch: then MAP itself fell."""
+    good, first = step
+    rpm, mp, t, key = log.col("rpm"), log.col("map"), log.time, injection_load(log)
+    thr_key, thr = throttle(log)
+    now, table, share = after_break(log, xdf, ratio, good, first, hi)
+    match = abs(now - table) <= TABLE_MATCH * table
+    back = peak(mp, first, min(bisect.bisect_right(t, t[first] + 1.0), hi + 1) - 1) >= 0.95 * mp[good]
+    switched = leaves is not None or not (abs(share - 1) <= FOLLOWS and (back or finite(table) and not match))
+    where = f"{rpm[good]:.0f} rpm" + (f", {thr_key} {thr[good]:.0f}" if thr else "")
+    text = (f"load no longer follows MAP x VE: {(leaves - 1) * 100:+.0f}% from here on, at {mp[first]:.1f} kPa, {where}"
+            if leaves is not None else
+            f"MAP {mp[good]:.1f} -> {mp[first]:.1f} kPa in {t[first] - t[good]:.2f} s with the throttle open, {where}; "
+            f"highest before {peak(mp, bisect.bisect_left(t, t[good] - 0.5), good):.1f}, c_map_max_diag {limit:.1f}")
+    if finite(now):
+        text += f"; {log.label(key)!r} {log.col(key)[good]:.0f} -> {now:.0f} mg/stk"
+        if finite(table):
+            text += f", {THROTTLE_TABLE} gives {table:.0f} there" + ("" if match or not switched else " (no match: look for "
+                                                                     "another cause too)")
+    if not switched:
+        text += (". The load still follows MAP" + (" x VE" if ratio else "") + (" and MAP comes back" if back else "") +
+                 ", so this is no switch to the throttle table: MAP itself fell. Look for a boost leak, a wastegate or "
+                 "diverter valve that opens, or the sensor signal [assumed]")
+    return switched, text
+
+
+def fault_limit(xdf: Optional[Xdf]) -> Optional[float]:
+    """c_map_max_diag in kPa where the MAP sensor is the load input, else None."""
+    return constant_kpa(xdf, "c_map_max_diag") if xdf and xdf.constant("c_conf_load") in (0, None) else None
+
+
+def load_faults(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[Fault], List[str]]:
+    """What concerns the load sensor diagnosis of MS43X001 with load from MAP: probable switches to the throttle table (one
+    at most between two starts of the engine), other steps of MAP near the limit, and MAP over the limit without one."""
+    if xdf is None:
+        return [], ["switch to the throttle table after a MAP sensor fault not checked: give --xdf and --bin"] \
+            if log.has("vetable") else []
+    limit = fault_limit(xdf)
+    if limit is None or not (log.has("map") and log.has("rpm")):
+        return [], []
+    rpm, mp, t, n = log.col("rpm"), log.col("map"), log.time, log.n
+    run, (cut, _) = running(log, args.min_rpm), fuel_cut(log, args.min_rpm)
+    if xdf.constant("c_abc_inc_load") == 0:
+        high = peak(mp, 0, n - 1)
+        return [], [f"MAP reaches {high:.1f} kPa, above c_map_max_diag {limit:.1f}, but c_abc_inc_load is 0: the ECU sees no "
+                    "sensor fault and does not switch"] if high > limit else []
+    vet = [args.ve_table] * n if getattr(args, "ve_table", None) else log.col("vetable")
+    ratio, found, notes = ve_ratio(log, xdf, vet), [], []
+    if ratio is None:
+        notes.append("whether the load follows MAP x VE is not checked, " + (
+            "the VE table in use is not logged" if vet is None else "no load or no VE tables to read") +
+            ": a load sensor fault shows only as a step of MAP")
+    stops = [b + 1 for a, b in runs([finite(v) and v < 50 for v in rpm]) if t[b] - t[a] >= 1.0 and b + 1 < n]
+    usable = [r and not c and finite(m) for r, c, m in zip(run, cut, mp)]
+    for lo, end in zip([0] + stops, stops + [n]):
+        hi, falls, step, begin = end - 1, [], None, lo
+        while step is None:
+            step = map_step(log, begin, hi, limit)
+            if step is None:
+                break
+            switched, text = fault_text(log, xdf, ratio, step, None, limit, hi)
+            if not switched:
+                falls.append(Fault(*step, step[1], False, text))
+                step, begin = None, step[1]
+        leaves = load_leaves_map(log, ratio, lo, step[0] if step else hi, usable) if ratio else None
+        if leaves:
+            step = leaves[:2]
+            _, text = fault_text(log, xdf, ratio, step, leaves[2], limit, hi)
+        found += [f for f in falls if step is None or f.good < step[0]]
+        if step is None:
+            continue
+        until = "the end of the log" if end == n else f"the restart at {t[end]:.1f} s"
+        text += f". Probably a load sensor fault: the ECU runs on the throttle table until {until} [assumed]"
+        gap = next((i for i in range(step[1] + 1, end) if t[i] - t[i - 1] >= 0.9 * JOIN_GAP), None)
+        if gap:
+            text += (f". The log has a gap or a join before {t[gap]:.2f} s: if the engine was restarted there, ve takes the rest "
+                     f"with --keep-fault-rows --from {t[gap]:.2f}")
+        found.append(Fault(*step, hi, True, text))
+    after = rows_on_table(found, n)
+    for a, b in runs([r and not d and m > limit for m, r, d in zip(mp, run, after)]):
+        if b - a >= 2 and not any(f.switched and 0 <= t[f.good] - t[b] <= 0.5 for f in found):
+            found.append(Fault(a, b, b, False, f"MAP up to {peak(mp, a, b):.1f} kPa, above c_map_max_diag {limit:.1f}: the ECU "
+                               "takes that as a load sensor fault; no switch to the throttle table seen here"))
+    late = [f"{name} {v:.1f}" for name in ("c_ob_thr_ron98", "c_ob_thr_e85")
+            for v in [constant_kpa(xdf, name)] if v is not None and v > limit]
+    if found and late:
+        notes.append(f"{' and '.join(late)} kPa above c_map_max_diag {limit:.1f}: the sensor fault comes before the "
+                     "overboost protection")
+    return sorted(found), notes + ([FAULT_BASIS] if any(f.switched for f in found) else [])
+
+
+def rows_on_table(faults: Sequence[Fault], n: int) -> List[bool]:
+    """The rows after a probable switch to the throttle table."""
+    out = [False] * n
+    for f in faults:
+        if f.switched:
+            out[f.good + 1:f.last + 1] = [True] * (f.last - f.good)
+    return out
+
+
+def model_ceilings(log: Log, xdf: Optional[Xdf], wb: Dict[int, List[float]], late: Sequence[int],
+                   target: Optional[List[float]], usable: Sequence[bool]) -> List[dict]:
+    """430069 and MS42: stretches with calculated MAP at the last value of the VO tables' MAP axis while the injection
+    load falls behind the measured load, with both and lambda by rpm. late: row of the lambda that belongs to a row."""
+    if xdf is None or not xdf.has(VO_TABLE) or xdf.has("c_conf_load") or \
+            not all(log.has(k) for k in ("rpm", "map", "load", "load_ti")):
+        return []
+    t = xdf.axes(VO_TABLE)
+    axis, unit, name = (t.x, t.xunit, t.xname) if axis_kind(t.xunit, t.x, t.xname) == "map" else (t.y, t.yunit, t.yname)
+    top = axis[-1] * PRESSURE.get(known_unit(unit), 0.1)
+    rpm, mp, load, load_ti, duty = (log.col(k) for k in ("rpm", "map", "load", "load_ti", "duty"))
+    if top <= 0 or not peak(mp, 0, log.n - 1) >= top * 0.999:
+        return []
+    asked, _ = enrichment_lambda(log, xdf)
+    lam = [average(v) if v else NAN for v in ([w[i] for w in wb.values() if finite(w[i])] for i in range(log.n))]
+    out = []
+    for a, b in runs([u and m >= top * 0.999 for u, m in zip(usable, mp)]):
+        if log.time[b] - log.time[a] < 0.5:
+            continue
+        begin = a  # the part of the same pull before the ceiling, for comparison
+        while begin > 0 and usable[begin - 1] and log.time[a] - log.time[begin - 1] <= 2.0 and \
+                still_open(log, begin - 1, a) and still_open(log, a, begin - 1):
+            begin -= 1
+        bins: Dict[int, List[int]] = {}
+        for i in range(begin, b + 1):
+            if finite(load[i]) and finite(load_ti[i]) and load_ti[i] > 0:
+                bins.setdefault(int(rpm[i] / 250 + 0.5) * 250, []).append(i)
+
+        table = []
+        for speed, idx in sorted(bins.items()):
+            if len(idx) < 3:
+                continue
+            read = [(lam[late[i]], i) for i in idx if late[i] < log.n]
+            table.append({"rpm": speed, "map_kpa": median(mp[i] for i in idx), "load": median(load[i] for i in idx),
+                          "load_ti": median(load_ti[i] for i in idx), "load/load_ti": median(load[i] / load_ti[i] for i in idx),
+                          "lambda/table": median(v / asked[i] for v, i in read) if asked else NAN,
+                          "lambda/target": median(v / target[i] for v, i in read if target[i]) if target else NAN,
+                          "duty": peak(duty, idx[0], idx[-1]) if duty else NAN,
+                          "at_top": sum(i >= a for i in idx) > len(idx) / 2})
+        there = [r for r in table if r["at_top"]]
+        gap = max((r["load/load_ti"] for r in there), default=0.0)
+        if gap < 1.03:
+            continue
+        worst = max(there, key=lambda r: r["load/load_ti"])
+        text = (f"calculated MAP stays at {top * 10:.0f} hPa, the last value of {name or 'the MAP axis of ' + VO_TABLE}, "
+                f"{rpm[a]:.0f} -> {rpm[b]:.0f} rpm: injection load falls behind measured load, "
+                f"{(gap - 1) * 100:.0f}% short at {worst['rpm']} rpm")
+        key = next((k for k in ("lambda/table", "lambda/target") if any(finite(r[k]) for r in there)), "")
+        if key:
+            rest = [r[key] / r["load/load_ti"] - 1 for r in there if finite(r[key])]
+            off = max(rest, key=abs)
+            text += (f"; the lean matches the load gap (within {abs(off) * 100:.1f}%), so the VO tables and their MAP axis are "
+                     "short, not the full load table or the injectors" if abs(off) <= 0.03 else
+                     f"; lambda and load gap differ by up to {off * 100:+.0f}%: a second cause, or a target that is not "
+                     "the one the ECU used")
+        else:
+            text += "; no lambda and target at full load to compare it with"
+        out.append({"a": a, "b": b, "text": text, "by_rpm": table})
+    return out
+
+
 # ============================================================================ events
 
-EVENT_KINDS = ("overrun", "limiter", "tip-in", "knock", "lambda", "trim", "load-axis", "clipped", "sensor", "state", "gap")
+EVENT_KINDS = ("overrun", "limiter", "tip-in", "knock", "lambda", "trim", "load-axis", "load-fault", "model-top", "clipped",
+               "sensor", "state", "gap")
 
 
 def event_kinds(text: str) -> List[str]:
@@ -1496,9 +1918,9 @@ class Events:
     def __init__(self, log: Log):
         self.log, self.list = log, []
 
-    def add(self, kind: str, a: int, b: int, text: str, problem: bool = False):
+    def add(self, kind: str, a: int, b: int, text: str, problem: bool = False, **more):
         self.list.append({"kind": kind, "t0": self.log.time[a], "t1": self.log.time[b], "text": text,
-                          "problem": problem})
+                          "problem": problem, **more})
 
     def where(self, kind: str, mask: Sequence[bool], text: Callable[[int, int], str], min_s: float = 0.0,
               problem: bool = False):
@@ -1524,7 +1946,7 @@ def load_limits(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[Tuple[str, flo
     """(channel key, last axis value, where from) for the load and MAP axes to check."""
     out, notes = [], []
     if args.load_max:
-        out.append(("load_ti" if log.has("load_ti") else "load", args.load_max, "--load-max"))
+        out.append((injection_load(log), args.load_max, "--load-max"))
     if xdf is None:
         if not out:
             notes.append("load beyond the last axis value not checked: give --xdf and --bin, or --load-max")
@@ -1573,6 +1995,30 @@ def find_events(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[dict], List[st
         target, target_source = target_lambda(log, args, xdf)
     except LogError as error:  # the other checks still run
         notes.append(str(error))
+    late = [bisect.bisect_left(t, x + args.delay) for x in t]  # the row where a row's lambda is read
+    stated = target
+    if target is None:
+        target, target_source = enrichment_lambda(log, xdf)
+        lowest = min(filter(finite, target or ()), default=NAN)
+        if lowest < SUSPECT:
+            notes.append(f"WARNING: ip_ti_fl__n of this file asks for lambda {lowest:.2f} at full load, factor "
+                         f"{1 / lowest - 1:.2f}: the target itself is suspect. {STOCK_FACTOR}")
+        elif target is None and target_source:
+            notes.append(target_source)
+    faults, more = load_faults(log, args, xdf)
+    notes += more
+    after = rows_on_table(faults, n)
+
+    def fallback(a: int, b: int) -> str:
+        """The tag of what is measured in rows a to b, when the ECU was probably on the throttle table."""
+        f = next((f for f in faults if f.switched and f.good < b and a <= f.last), None) if any(after[a:b + 1]) else None
+        return f"fallback, after the load fault at {t[f.good]:.2f} s: " if f else ""
+
+    def asked(a: int) -> str:
+        if stated is not None:
+            return f"target {target[a]:.3f}"
+        return f"target {target[a]:.3f} from this file's ip_ti_fl__n" + \
+            (" (far above stock: the target itself is suspect)" if target[a] < SUSPECT else "")
 
     ev.where("overrun", cut, lambda a, b: f"fuel cut from {rpm[a]:.0f} to {rpm[b]:.0f} rpm", 0.3)
 
@@ -1610,17 +2056,18 @@ def find_events(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[dict], List[st
 
     if wb and target is not None:
         notes.append(f"lambda target from {target_source}")
-        k = [bisect.bisect_left(t, x + args.delay) for x in t]
         last_cut, fired = -1e18, []  # the exhaust holds air for a moment after a fuel cut
         for x, c in zip(t, cut):
             last_cut = x if c else last_cut
             fired.append(x - last_cut > AFTER_CUT)
         for bank, lam in sorted(wb.items()):
             bad = [run[i] and not cut[i] and j < n and fired[j] and t[j] - t[i] <= args.delay + 0.5
-                   and target[i] > 0 and abs(lam[j] / target[i] - 1) * 100 > args.lambda_tol for i, j in enumerate(k)]
+                   and target[i] > 0 and abs(lam[j] / target[i] - 1) * 100 > args.lambda_tol for i, j in enumerate(late)]
             ev.where("lambda", bad, lambda a, b, lam=lam, bank=bank:
-                     f"bank {bank} lambda {peak(lam, k[a], k[b], min):.3f}..{peak(lam, k[a], k[b]):.3f} "
-                     f"against target {target[a]:.3f} at {rpm[a]:.0f} rpm", args.lambda_time, problem=True)
+                     fallback(late[a], late[b]) +
+                     f"bank {bank} lambda {peak(lam, late[a], late[b], min):.3f}..{peak(lam, late[a], late[b]):.3f} "
+                     f"against {asked(a)} at {rpm[a]:.0f} rpm" + (f", {thr_key} {thr[a]:.0f}" if thr else ""),
+                     args.lambda_time, problem=True)
     else:
         notes.append("lambda against target not checked: " +
                      ("no wideband column (--map wb1=..., --wb-volts)" if not wb else
@@ -1629,7 +2076,7 @@ def find_events(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[dict], List[st
         total, _ = trim_total(log, bank, xdf)
         if total is not None:
             ev.where("trim", [r and not c and abs(v) > args.trim_tol for v, r, c in zip(total, run, cut)],
-                     lambda a, b, total=total, bank=bank: f"bank {bank} trim "
+                     lambda a, b, total=total, bank=bank: fallback(a, b) + f"bank {bank} trim "
                      f"{peak(total, a, b, lambda x: max(x, key=abs)):+.1f}% at {rpm[a]:.0f} rpm", 1.0, problem=True)
 
     limits, more = load_limits(log, args, xdf)
@@ -1642,8 +2089,17 @@ def find_events(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[dict], List[st
                  lambda a, b, c=c, key=key, last=last, where=where: f"{key} up to {peak(c, a, b):.0f}, above "
                  f"{last:.0f} ({where}): the table's end row is used", 0.0, problem=True)
 
+    for f in faults:
+        ev.add("load-fault", f.good, f.first, f.text, True)
+
+    ceilings = model_ceilings(log, xdf, wb, late, stated, [r and not c for r, c in zip(run, cut)])
+    for c in ceilings:
+        ev.add("model-top", c["a"], c["b"], c["text"], True, by_rpm=c["by_rpm"])
+
     for key in ("load", "load_ti", "load_ign", "maf", "map"):
         for a, b in flat_top(log, key):
+            if key == "map" and any(c["a"] <= b and a <= c["b"] for c in ceilings):
+                continue
             ev.add("clipped", a, b, f"{log.label(key)!r} stays at {fmt(peak(log.col(key), a, b), 1)}, its highest value, "
                    f"while rpm goes {rpm[a]:.0f} -> {rpm[b]:.0f}: sensor or limit reached?", True)
 
@@ -1708,6 +2164,10 @@ def cmd_events(log: Log, args) -> int:
         for e in shown:
             span = f"{e['t0']:8.2f}" + (f"-{e['t1']:.2f}" if e["t1"] - e["t0"] > 0.001 else "")
             print(f"{span:18s} {e['kind']:10s} {'! ' if e['problem'] else '  '}{e['text']}")
+            if e.get("by_rpm"):
+                heads = [k for k in e["by_rpm"][0] if k != "at_top" and any(finite(r[k]) for r in e["by_rpm"])]
+                lines = [["*" * r["at_top"]] + [fmt(r[k], 2 if "/" in k else 0) for k in heads] for r in e["by_rpm"]]
+                print("    " + table_text(lines, ["*=at top"] + heads).replace("\n", "\n    "))
         if len(shown) < len(events):
             print(f"... {len(events) - len(shown)} more (--all, --kind, --per-kind)")
         footer(log, log.notes + notes)
@@ -1766,6 +2226,9 @@ def average(vals: Sequence[float]) -> float:
     return sum(vals) / len(vals)
 
 
+PEGGED = 0.05  # share of a cell's rows at the controller limit that spoils its mean [assumed]
+
+
 def cmd_trims(log: Log, args) -> int:
     xdf = open_xdf(log, args)
     grid = Grid(log, args, xdf)
@@ -1778,7 +2241,10 @@ def cmd_trims(log: Log, args) -> int:
     why = Counter(r for r, m in zip(reasons, mask) if r and m)
     ctl = closed_loop(log, args.bank)
     rpm, load = log.col("rpm"), log.col(grid.load_key)
-    rows = []
+    pegged, limit = at_limit(log, args.bank, xdf)
+    faults, _ = load_faults(log, args, xdf)
+    after, spoiled = rows_on_table(faults, log.n), 0
+    rows, ends = [], Counter()
     for i in range(log.n):
         if not (ok[i] and mask[i]):
             continue
@@ -1789,24 +2255,41 @@ def cmd_trims(log: Log, args) -> int:
             why["lambda control off"] += 1
             continue
         rows.append((rpm[i], load[i], total[i]))
+        spoiled += after[i]
+        ends[nearest(grid.load_axis, load[i]), nearest(grid.rpm_axis, rpm[i])] += pegged[i]
     if not rows:
         raise LogError("no usable rows: " + (", ".join(f"{k} {v}" for k, v in why.items()) or "check --where"))
     if ctl is None:
         notes.append("lambda control state not logged: open-loop rows are averaged in")
     cells = grid.cells(rows)
     data = cell_records(grid, cells, args.min_samples, "trim", average)
+    for c in data:
+        c["at_limit"] = ends[c["row"], c["col"]] >= PEGGED * c["n"]
+    marked = sum(c["at_limit"] for c in data)
+    verdict = (f"{marked} of {len(data)} cells hold a trim at the controller limit of {limit:.3g}%: the table is "
+               "NOT A CORRECTION for the fuel tables. The controller could add or take no more, the true error is larger and "
+               "unknown; find the cause first") if marked else ""
+    if why["lambda control off"] > len(rows):
+        notes.append(f"{why['lambda control off']} rows had lambda control off, as at full load: trims say nothing about them")
+    if spoiled:
+        start = log.time[next(f.good for f in faults if f.switched)]
+        notes.append(f"WARNING: {spoiled} of the rows used come after a probable load sensor fault at {start:.2f} s: their trims "
+                     f"belong to the throttle table (events shows it; --to {start:.2f} leaves them out)")
     notes = log.notes + grid.notes + notes
     if args.json:
+        notes += [verdict] if verdict else []
         emit({"axes": grid.source, "load_channel": grid.load_key, "rpm_axis": grid.rpm_axis,
               "load_axis": grid.load_axis, "rows_used": len(rows), "rejected": why, "cells": data, "notes": notes,
               "mapping": log.mapping()})
         return 0
-    mean = sum(v for *_, v in rows) / len(rows)
+    mean = average([v for *_, v in rows])
     print(f"fuel trim (short + long term, %; + = the ECU adds fuel), bank {args.bank}; {len(rows)} rows, "
           f"mean {mean:+.1f}%")
     print(f"axes: {grid.source}; rows counted in the nearest breakpoint; cell = mean/rows")
-    print_grid(grid, [[f"{average(c):+.1f}/{len(c)}" if len(c) >= args.min_samples else "." for c in line]
-                      for line in cells])
+    print_grid(grid, [[f"{average(c):+.1f}{'!' * (ends[y, x] >= PEGGED * len(c))}/{len(c)}" if len(c) >= args.min_samples
+                       else "." for x, c in enumerate(line)] for y, line in enumerate(cells)])
+    if verdict:
+        print("! " + verdict)
     print("rejected: " + (", ".join(f"{k} {v}" for k, v in sorted(why.items())) or "none"))
     footer(log, notes)
     return 0
@@ -1841,6 +2324,9 @@ def cmd_histogram(log: Log, args) -> int:
 # ============================================================================ ve
 
 NEAR = 0.2  # least share of a row's interpolation, per axis, for a cell to be corrected by it [assumed]
+RAMP = ("MAP moving", "throttle moving", "settling", "no steady lambda after the delay")  # why a ramp gives no rows
+SWEEP = 100  # rpm/s from which rpm runs through the cells and is not held [assumed]
+GROUPS = ("warm rows with fuel", "full load rows")  # counted to tell a ramp from steady holds
 LIMIT_MARGIN = 64  # rpm under the rev limit that count as limiting [assumed]
 VE_NAMES = [f"ip_map_ve_{k}__map__n" for k in range(1, 9)]
 
@@ -1850,16 +2336,15 @@ def ve_tables(xdf: Xdf) -> Tuple[List[Table], List[float], List[float], bool]:
     missing = [n for n in VE_NAMES if not xdf.has(n)]
     if missing:
         raise LogError(f"the XDF has no {missing[0]}: ve works on the MS43X001 VE tables only")
-    tables = [xdf.table(n) for n in VE_NAMES]
+    tables = [lookup_table(xdf, n) for n in VE_NAMES]
     t = tables[0]
+    if any((tbl.x, tbl.y) != (t.x, t.y) for tbl in tables):
+        raise LogError("the eight VE tables do not share their axes; does the XDF belong to this bin?")
     kx, ky = axis_kind(t.xunit, t.x, t.xname), axis_kind(t.yunit, t.y, t.yname)
     if {kx, ky} != {"rpm", "map"}:
         raise LogError(f"{t.name}: axes are {kx} and {ky}, expected rpm and MAP")
     flip = kx == "map"
     rpm_axis, map_axis = (t.y, t.x) if flip else (t.x, t.y)
-    for axis in (rpm_axis, map_axis):
-        if any(b <= a for a, b in zip(axis, axis[1:])):
-            raise LogError("a VE axis is not increasing; does the XDF belong to this bin?")
     return tables, rpm_axis, map_axis, flip
 
 
@@ -1936,18 +2421,52 @@ def ve_changes(args, tables: Sequence[Table], flip: bool, acc_w: List, acc_f: Li
                     new = min(new, max(tbl.high, old))
                 if tbl.scale:
                     new = round(new / tbl.scale) * tbl.scale
+                if abs(factor - 1) * 100 < args.min_change:
+                    new = old
+                near = [(r, c) for r, c in ((row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1))
+                        if 0 <= r < len(tbl_w) and 0 <= c < len(line) and tbl_w[r][c] < args.min_samples]
                 report.append({"table": tbl.name, "row": row, "col": col, "rpm": tbl.y[row] if flip else tbl.x[col],
                                "map_kpa": tbl.x[col] if flip else tbl.y[row], "factor": factor, "samples": w,
-                               "old": old, "new": new})
-                if abs(factor - 1) * 100 >= args.min_change and new != old:
+                               "old": old, "new": new, "written": new / old if old else 1.0,
+                               "unmeasured_neighbours": [{"row": r, "col": c} for r, c in near]})
+                if new != old:
                     cells.append({"row": row, "col": col, "value": round(new, 5)})
         if cells:
             changes.append({"name": tbl.name, "cells": cells, "reason": reason})
     return changes, report, capped
 
 
+def border_note(report: List[dict], tables: Sequence[Table], flip: bool) -> List[str]:
+    """A warning when changed cells lie next to cells that keep their old value for want of samples."""
+    changed = [c for c in report if c["new"] != c["old"]]
+    edge = [c for c in changed if c["unmeasured_neighbours"]]
+    if not edge:
+        return []
+    worst = max(edge, key=lambda c: abs(c["written"] - 1))
+    tbl = next(t for t in tables if t.name == worst["table"])
+    points = [(tbl.y[c["row"]], tbl.x[c["col"]])[::-1 if flip else 1] for c in worst["unmeasured_neighbours"]]
+    return [f"WARNING: {len(edge)} of {len(changed)} changed cells border cells of the same table without enough samples, which "
+            f"keep their old value, so the table gets a step there: {worst['table']} {worst['map_kpa']:.0f} kPa "
+            f"{worst['rpm']:.0f} rpm {(worst['written'] - 1) * 100:+.1f}% next to " +
+            ", ".join(f"{m:.0f} kPa {r:.0f} rpm" for m, r in points) + ". Log those points, or blend the edge by hand"]
+
+
+def ramp_note(args, tried: Counter, lost: Counter) -> str:
+    """Says why most rows gave nothing: a ramp, or holds that were too short; '' when most gave something."""
+    for what in reversed(GROUPS):
+        moving, sweep, short = (lost[what, why] for why in ("moving", "sweep", "short"))
+        if tried[what] < 20 or moving + sweep + short <= tried[what] / 2:
+            continue
+        return (f"WARNING: {moving + sweep + short} of {tried[what]} {what} gave nothing: MAP or throttle moving {moving}, rpm "
+                f"running through the cells {sweep}, held but in cells with under {args.min_samples:g} samples {short}. " +
+                ("That is a ramp, and VE needs steady holds: each rpm and MAP point for 2 s or more under dyno or brake load"
+                 if moving + sweep > short else
+                 "The holds are steady but too short: hold each point longer or log it again (--min-samples takes fewer)"))
+    return ""
+
+
 def print_ve(tables: Sequence[Table], flip: bool, report: List[dict]) -> None:
-    """The corrected part of each table, with samples."""
+    """The corrected part of each table: measured and written change, with samples."""
     for tbl in tables:
         mine = {(c["row"], c["col"]): c for c in report if c["table"] == tbl.name}
         if not mine:
@@ -1955,8 +2474,9 @@ def print_ve(tables: Sequence[Table], flip: bool, report: List[dict]) -> None:
         rows_used = sorted({r for r, _ in mine})
         cols_used = sorted({c for _, c in mine})
         head = ["rpm\\kPa" if flip else "kPa\\rpm"] + [fmt(tbl.x[c], 0) for c in cols_used]
-        body = [[fmt(tbl.y[r], 0)] + [f"{(mine[r, c]['factor'] - 1) * 100:+.1f}%/{mine[r, c]['samples']:.0f}"
-                                      if (r, c) in mine else "." for c in cols_used] for r in rows_used]
+        body = [[fmt(tbl.y[r], 0)] + [f"{(mine[r, c]['factor'] - 1) * 100:+.1f}>{(mine[r, c]['written'] - 1) * 100:+.1f}"
+                                      f"/{mine[r, c]['samples']:.0f}/{mine[r, c]['rows']}" if (r, c) in mine else "."
+                                      for c in cols_used] for r in rows_used]
         print(f"-- {tbl.name}\n" + table_text(body, head))
 
 
@@ -1994,9 +2514,22 @@ def cmd_ve(log: Log, args) -> int:
                        f"{fmt(max(seen, default=NAN))}; expected 1 to 8 (check the column and the ADX)")
     ok, reasons, more = steady(log, args)
     notes += more
-    mask = select(log, args)
-    why = Counter(r for r, m in zip(reasons, mask) if r and m)
+    mask, why = select(log, args), Counter()
     t, n = log.time, log.n
+    faults, more = load_faults(log, args, xdf)
+    after, urgent = rows_on_table(faults, n), []  # urgent: notes that come first
+    for f in faults:
+        gone = sum(mask[f.good + 1:f.last + 1])
+        if gone and f.switched:
+            urgent.append(f"WARNING: at {t[f.good]:.2f} s: {f.text}. {gone} rows from there on " +
+                          ("are used all the same (--keep-fault-rows)" if args.keep_fault_rows else
+                           "are left out: their load does not come from VE (--keep-fault-rows uses them)"))
+        elif gone:
+            notes.append(f"at {t[f.good]:.2f} s: {f.text}. No rows are left out for it")
+    if any(sum(mask[f.good + 1:f.last + 1]) for f in faults) or not faults:
+        notes += more
+    if args.keep_fault_rows:
+        after = [False] * n
 
     by_trims = args.source == "trims"
     if by_trims and args.no_trims:
@@ -2031,6 +2564,8 @@ def cmd_ve(log: Log, args) -> int:
     short = bank_mean(log, "stft", parts[0]) if by_trims else None
     limits = soft_limits(xdf)
     clipped = {i for a, b in flat_top(log, "map") for i in range(a, b + 1)}
+    pegged = at_limit(log, parts[0], xdf)[0] if by_trims else []
+    full = full_load(log, xdf)[0] or [False] * n
 
     def reject(i: int, j: int) -> str:
         """Why row i, with the lambda of row j, says nothing about VE; '' when it does."""
@@ -2044,7 +2579,11 @@ def cmd_ve(log: Log, args) -> int:
             return "MAP flat at its highest value"
         if any(col is not None and not finite(col[i]) for col in trims.values()):
             return "trim missing"
+        if args.target_lambda and not finite(target[i]):
+            return "--target-lambda does not apply (full load or not)"
         if by_trims:
+            if pegged[i]:
+                return "trim at the controller limit"
             if target is not None and not abs(target[i] - 1) <= 0.02:
                 return "target is not lambda 1, so no closed loop"
             if closed is not None and not closed[i] or closed is None and (short is None or not short[i]):
@@ -2058,15 +2597,20 @@ def cmd_ve(log: Log, args) -> int:
 
     acc_w = [[[0.0] * len(row) for row in tbl.data] for tbl in tables]
     acc_f = [[[0.0] * len(row) for row in tbl.data] for tbl in tables]
-    used = 0
+    raw = Counter()  # rows behind each cell, not weighted
+    used, tried, lost = 0, Counter(), Counter()
+    homes: List[Tuple[int, Tuple[float, int, int, int]]] = []  # (row, its heaviest cell) of the rows used
+    speed = rate(log, rpm)
     for i in range(n):
         if not mask[i]:
             why["--where/--from/--to"] += 1
             continue
-        if not ok[i]:
-            continue
         j = i if by_trims else bisect.bisect_left(t, t[i] + args.delay)
-        reason = reject(i, j)
+        reason = "after the load sensor fault" if after[i] or j < n and after[j] else reasons[i] or reject(i, j)
+        if reason in RAMP or not reason:
+            for what in GROUPS[:2 if full[i] and not by_trims else 1]:  # trims never cover full load
+                tried[what] += 1
+                lost[what, "moving"] += bool(reason)
         if reason:
             why[reason] += 1
             continue
@@ -2074,6 +2618,7 @@ def cmd_ve(log: Log, args) -> int:
         factor = sum((1.0 if by_trims else wb[part][j] / target[i]) * (1 + (col[i] if col else 0.0) / 100.0)
                      for part, col in trims.items()) / len(trims)
         used += 1
+        home = (0.0, 0, 0, 0)
         for k, tw in table_weights(vet[i]):
             for m, mw in weights(map_axis, mp[i]):
                 for r, rw in weights(rpm_axis, rpm[i]):
@@ -2081,16 +2626,28 @@ def cmd_ve(log: Log, args) -> int:
                         row, col = (r, m) if flip else (m, r)
                         acc_w[k][row][col] += tw * mw * rw
                         acc_f[k][row][col] += tw * mw * rw * factor
+                        raw[tables[k].name, row, col] += 1
+                        home = max(home, (tw * mw * rw, k, row, col))
+        homes.append((i, home))
+    for i, (_, k, row, col) in homes:
+        if acc_w[k][row][col] < args.min_samples:
+            for what in GROUPS[:2 if full[i] and not by_trims else 1]:
+                lost[what, "sweep" if abs(speed[i]) > SWEEP else "short"] += 1
+    ramp = ramp_note(args, tried, lost)
     if not used:
-        raise LogError("no usable rows: " + ", ".join(f"{k} {v}" for k, v in why.items()))
+        raise LogError("no usable rows: " + ", ".join(f"{k} {v}" for k, v in why.items()) + (f". {ramp}" if ramp else ""))
 
     source = "fuel trims" if by_trims else "measured/target lambda" + ("" if args.no_trims else " and fuel trims")
     reason = (f"{source} from {Path(log.path).name}, at least {args.min_samples:g} weighted samples per cell, "
               f"change capped at {args.max_change:g}%")
     changes, report, capped = ve_changes(args, tables, flip, acc_w, acc_f, reason)
+    for c in report:
+        c["rows"] = raw[c["table"], c["row"], c["col"]]
+    urgent += [ramp] if ramp else []
     if capped:
-        notes.insert(0, f"WARNING: {capped} cell(s) hit the {args.max_change:g}% cap (--max-change): flash, log again, "
+        urgent.append(f"WARNING: {capped} cell(s) hit the {args.max_change:g}% cap (--max-change): flash, log again, "
                         "and look for a cause other than VE (injector scalars, fuel pressure, air leak, sensor)")
+    notes = urgent + border_note(report, tables, flip) + notes
     notes.append(f"assumed (options): lambda delay {args.delay:g} s, settle {args.settle:g} s, throttle under "
                  f"{args.max_tps_rate:g}/s, MAP under {args.max_map_rate:g} kPa/s, coolant >= {args.min_clt:g}, "
                  f">= {args.min_samples:g} samples per cell, cap {args.max_change:g}%")
@@ -2104,7 +2661,8 @@ def cmd_ve(log: Log, args) -> int:
     print_ve(tables, flip, report)
     if not report:
         print(f"no cell has {args.min_samples:g} samples; log longer or hold the operating points")
-    print("cell = measured correction before the cap / weighted samples; + = more VE, more fuel")
+    print("cell = measured > written change in % / weighted samples / log rows; + = more VE, more fuel. Written is after the "
+          f"{args.max_change:g}% cap and rounding; +0.0 = left alone, . = too few samples")
     footer(log, notes)
     return 0
 
@@ -2137,6 +2695,14 @@ def ve_number(text: str) -> float:
     return v
 
 
+class NotHere(argparse.Action):
+    """--xdf and --bin on a command that has no use for them: say which commands do."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        parser.error(f"{option_string} is not used here: this command shows the log only. info, events, trims, histogram and "
+                     "ve take --xdf and --bin")
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="ms43_log.py", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -2147,7 +2713,7 @@ def build_parser() -> argparse.ArgumentParser:
         p = sub.add_parser(name, help=helptext, description=helptext)
         p.set_defaults(fn=fn)
         p.add_argument("log", help="CSV log, or TunerPro .xdl with --adx")
-        p.add_argument("--adx", help="the ADX that recorded an .xdl")
+        p.add_argument("--adx", help="the ADX that recorded the log: decodes an .xdl, gives the columns of a CSV their units")
         p.add_argument("--map", action="append", default=[], metavar='KEY="COLUMN"',
                        help="use this column for a channel key (repeatable)")
         p.add_argument("--rate", type=above_zero, default=25.0, help="Hz when there is no time column (default 25) [assumed]")
@@ -2171,7 +2737,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--wb-unit", choices=["auto", "lambda", "afr"], default="auto", help="wideband unit")
         p.add_argument("--wb-volts", metavar="A,B", help="wideband logged as volts: value = A + B x volts")
         p.add_argument("--wb-stoich", type=above_zero, default=14.7, help="AFR scale of the wideband (default 14.7)")
-        p.add_argument("--target-lambda", type=above_zero, help="constant target when none is logged")
+        p.add_argument("--target-lambda", type=above_zero, help="constant target; under 0.97 it is compared at full load only, else outside it")
         p.add_argument("--stoich", type=above_zero, help="stoich AFR of the logged AFR target (default: from --bin)")
         p.add_argument("--delay", type=from_zero, default=0.2, help="s from injection to reading (default 0.2) [assumed]")
 
@@ -2188,17 +2754,25 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--rpm-bins", help="without --xdf: rpm breakpoints a,b,c")
         p.add_argument("--load-bins", help="without --xdf: load breakpoints a,b,c")
 
-    base("info", cmd_info, "duration, rate, gaps, channel mapping", rows=False).add_argument(
-        "--gap", type=from_zero, default=0.5, help="s without rows (default 0.5, at least 3 steps) [assumed]")
-    base("channels", cmd_channels, "every column with key, unit, range and flags")
+    def no_definition(p):
+        for name in ("--xdf", "--xdf-is", "--bin"):
+            p.add_argument(name, action=NotHere, help=argparse.SUPPRESS)
+
+    p = base("info", cmd_info, "duration, rate, gaps, channel mapping", rows=False)
+    definition(p, None)
+    p.add_argument("--gap", type=from_zero, default=0.5, help="s without rows (default 0.5, at least 3 steps) [assumed]")
+    no_definition(base("channels", cmd_channels, "every column with key, unit, range and flags"))
     p = base("stats", cmd_stats, "statistics of channels where the filter holds")
+    no_definition(p)
     p.add_argument("--channels", "-c", help="comma-separated keys or column names")
     p = base("show", cmd_show, "channels as a downsampled table")
+    no_definition(p)
     p.add_argument("--channels", "-c", help="comma-separated keys or column names")
     p.add_argument("--max-rows", type=option(1, kind=int), default=60)
     p.add_argument("--every", type=above_zero, help="at most one row per this many s")
 
-    p = base("events", cmd_events, "overrun, limiter, tip-in, knock, lambda, load axis, sensors, states, gaps")
+    p = base("events", cmd_events, "overrun, limiter, tip-in, knock, lambda, load axis, MAP sensor fault, sensors, states, "
+             "gaps. Exit code 1: at least one event is a problem (marked !); 0: none; 2: bad input")
     definition(p, "check the load axis of this table only")
     lambda_args(p)
     p.add_argument("--kind", type=event_kinds, help="comma-separated: " + ", ".join(EVENT_KINDS))
@@ -2242,6 +2816,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-change", type=above_zero, default=5, help="cap per cell per step, %% (default 5) [assumed]")
     p.add_argument("--min-change", type=from_zero, default=0.5, help="leave smaller errors alone, %% (default 0.5) [assumed]")
     p.add_argument("--over-axis", type=from_zero, default=5, help="kPa above the last MAP breakpoint still used [assumed]")
+    p.add_argument("--keep-fault-rows", action="store_true",
+                   help="use the rows after a probable load sensor fault too (default: left out)")
     p.add_argument("--allow-maf", action="store_true", help="run although c_conf_load is 1 (MAF)")
     p.add_argument("--out", help="write the changes JSON for ms43_bin.py apply")
     p.add_argument("--force", action="store_true", help="replace an existing --out (never an input)")

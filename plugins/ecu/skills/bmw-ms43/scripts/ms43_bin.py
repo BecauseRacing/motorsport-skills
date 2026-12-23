@@ -134,6 +134,13 @@ def place(d: Defs, item: Item) -> str:
 # --------------------------------------------------------------------------- printing
 
 
+def shown_axis(d: Defs, item: Item, key: str, data: bytes) -> Optional[md.AxisView]:
+    """The axis for printing. None for one without an item and unit: its labels 1.00, 2.00 ... only count the cells
+    and read like values. The volt labels of the sensor curves have a unit and stay."""
+    a = d.axis(item, key, data)
+    return a if a and (a.unit or a.note or d.axis_source(item.x if key == "x" else item.y)) else None
+
+
 def grid_lines(d: Defs, item: Item, data: bytes, raw: bool) -> List[str]:
     """A table as text: 2-D as a grid, 1-D as axis / value pairs."""
     if raw:
@@ -141,7 +148,7 @@ def grid_lines(d: Defs, item: Item, data: bytes, raw: bool) -> List[str]:
     else:
         dec = d.decimals(item, data)
         cells = [fmt(v, dec) for v in d.values(item, data)]
-    x, y = d.axis(item, "x", data), d.axis(item, "y", data)
+    x, y = (shown_axis(d, item, key, data) for key in "xy")
     out = []
     for key, a, n in (("x", x, item.cols), ("y", y, item.rows)):
         if a and n > 1:
@@ -154,7 +161,8 @@ def grid_lines(d: Defs, item: Item, data: bytes, raw: bool) -> List[str]:
         w = max(map(len, cells + heads + tops)) + 1
         side = max(map(len, sides))
         out.append("  " + " " * side + " |" + "".join(t.rjust(w) for t in heads))
-        out.append("  " + " " * side + " |" + "".join(t.rjust(w) for t in tops))
+        if x:
+            out.append("  " + " " * side + " |" + "".join(t.rjust(w) for t in tops))
         for r in range(item.rows):
             out.append("  " + sides[r].ljust(side) + " |"
                        + "".join(t.rjust(w) for t in cells[r * item.cols:(r + 1) * item.cols]))
@@ -165,7 +173,7 @@ def grid_lines(d: Defs, item: Item, data: bytes, raw: bool) -> List[str]:
     w = max(map(len, cells + heads + tops)) + 1
     per = max(1, (WIDTH - 9) // w)
     for i in range(0, item.cells, per):
-        for name, texts in (("", heads), ("axis", tops), ("value", cells)):
+        for name, texts in (("", heads), ("axis", tops), ("value", cells)) if axis else (("", heads), ("value", cells)):
             out.append(f"  {name:<6}|" + "".join(t.rjust(w) for t in texts[i:i + per]))
     return out
 
@@ -229,8 +237,8 @@ def cmd_info(args) -> int:
             print(f"program software: {img.program_software}" + ("" if img.program_software == img.software else
                   "  MISMATCH: this calibration belongs to other software, its addresses do not match the program"))
     if img.software == "430069":
-        print("note: an extended load file is also a 430069 but needs the ExtendedLoad definition; with --xdf the load "
-              "values are compared with those of stock files [assumed: such a file carries the ID 43006901; none was read]")
+        if not args.xdf:
+            print("load scale: not checked; the extended load version shares this ID [assumed: none was read], --xdf X tells")
     print("checksums (boot CRC at 0x3C24 not calculated):" if img.full else "checksums:")
     bad = False
     for c in md.checksums(img):
@@ -251,8 +259,15 @@ def cmd_info(args) -> int:
         d = md.load_xdf(path)
         ok, why = d.fit(img)
         print(f"{path}: {'fits' if ok else 'does not fit' if ok is False else 'cannot tell'} ({why})")
-        if ok is not False and d.load_scale(img):
+        ratios = d.load_ratios(img) if ok is not False else []
+        if ratios and d.load_scale(img):
             print(f"  WARNING: {d.load_scale(img)}")
+        elif ratios:
+            n = sum(abs(r - 1) < 0.03 for r in ratios)
+            print(f"  load scale: {n} of {len(ratios)} reference thresholds have the stock {img.software} value"
+                  + (", so file and definition agree" if n > len(ratios) / 2 else ": not conclusive"))
+        elif ok is not False and img.software in ("430069", "43X001"):
+            print("  load scale: not checked, the definition lacks the reference thresholds")
     return 0
 
 
@@ -271,7 +286,7 @@ def item_json(d: Defs, item: Item, data: bytes) -> dict:
         out.update(value=nice[0], raw=raws[0])
         return out
     for key in ("x", "y"):
-        a = d.axis(item, key, data)
+        a = shown_axis(d, item, key, data)
         if a and (item.cols if key == "x" else item.rows) > 1:
             out[key] = {"name": a.name, "unit": a.unit, "values": a.values if any(
                 v is not None for v in a.values) else a.texts}
@@ -387,10 +402,16 @@ def explain_lines(d: Defs, item: Item, data: Optional[bytes]) -> List[str]:
         add("  shares bytes with: " + ", ".join(f"{d.label(u)} ({u.equation.text})" for u in same))
     if misplaced_text(d, item):
         add(f"  WARNING: {misplaced_text(d, item)}")
-    if data:
-        add("  in this file: " + (value_text(d, item, data) if item.cells == 1 else
-                                  "{} .. {} {}".format(*(fmt(v, d.decimals(item, data)) for v in extent(
-                                      d.values(item, data))), unit).rstrip()))
+    if item.name.lower() == "ip_ti_add_dly__vb" and not d.software.startswith("0110"):
+        add("  the scale is disputed: for the same stored counts the 430069 definition has 0.042667 ms, the MS43X001 one 0.032. "
+            "Compare counts (show --raw); see references/injectors.md, 'Dead time: which scale is right' "
+            "[xdf43: ip_ti_add_dly__vb; xdf43x: ip_ti_add_dly__vb]")
+    if data and item.cells == 1:
+        add(f"  in this file: {value_text(d, item, data)}")
+    elif data:
+        low, high = (fmt(v, d.decimals(item, data)) for v in extent(d.values(item, data)))
+        add(f"  in this file: {low} .. {high} {unit}".rstrip())
+        out.extend(grid_lines(d, item, data, False))
     return out
 
 
@@ -519,6 +540,132 @@ def changed_cells(d: Defs, item: Item, a: bytes, b: bytes) -> List[int]:
     return [i for i, (p, q) in enumerate(zip(d.raws(item, a), d.raws(item, b))) if (p ^ q) & bits]
 
 
+def same_along(item: Item, raws: Sequence[int], key: str) -> bool:
+    """True when the table has the same value all along this axis: then its points do not matter."""
+    rows = [tuple(raws[r * item.cols:(r + 1) * item.cols]) for r in range(item.rows)]
+    return len(set(rows if key == "y" else zip(*rows))) == 1
+
+
+def moved_axes(d: Defs, item: Item, a: bytes, b: bytes) -> List[str]:
+    """Names of the axes whose points differ between two files, if the table varies along them."""
+    out = []
+    for key, axis, n in (("x", item.x, item.cols), ("y", item.y, item.rows)):
+        source = d.axis_source(axis) if n > 1 else None
+        if source and source.end <= len(a) and changed_cells(d, source, a, b) \
+                and not all(same_along(item, d.raws(item, data), key) for data in (a, b)):
+            out.append(source.name or f"own {key} axis")
+    return out
+
+
+def resampled(d: Defs, item: Item, a: bytes, b: bytes) -> List[float]:
+    """Table b read where the cells of a lie. ValueError with the reason when that cannot be done."""
+    vb = d.values(item, b)
+    points = []
+    for key, n in (("x", item.cols), ("y", item.rows)):
+        old, new = ((v.values if v and None not in v.values else list(range(n))) for v in (
+            d.axis(item, key, data) for data in (a, b)))
+        if any(q < p for p, q in zip(new, new[1:])):
+            raise ValueError("an axis does not rise")
+        points.append((old, new))
+    if None in d.values(item, a) or None in vb:
+        raise ValueError("cells without a value")
+    (xa, xb), (ya, yb) = points
+    return [grid(xb, yb, vb, x, y) for y in ya for x in xa]
+
+
+def at_old_points(d: Defs, item: Item, a: bytes, b: bytes) -> str:
+    """'at the old points -0.4 .. +5.2 °CRK': table b read where the cells of a lie, minus those cells."""
+    try:
+        off = [q - p for p, q in zip(d.values(item, a), resampled(d, item, a, b))]
+    except ValueError as e:
+        return f"not compared: {e}"
+    dec, unit = d.decimals(item, b), item.unit()
+    if max(map(abs, off)) <= (d.step(item, b) or 0.0) * 1.001:
+        return "the same within one count at the old points"
+    return "at the old points {} .. {} {}".format(*(("+" if v > 0 else "") + fmt(v, dec) for v in (min(off), max(off))),
+                                                  unit).rstrip()
+
+
+# Injection times in ms that follow the injector flow [references/injectors.md, group A]
+INJECTOR_TIMES = ("ip_ti_tco_1_is_ivvt__n__maf", "ip_ti_tco_2_is_ivvt__n__maf", "ip_ti_tco_1_pl_ivvt_1__n__maf",
+                  "ip_ti_tco_1_pl_ivvt_2__n__maf", "ip_ti_tco_2_pl_ivvt_1__n__maf", "ip_ti_tco_2_pl_ivvt_2__n__maf",
+                  "ip_tib__n__maf", "ip_tipr_cst__tco", "ip_ti_cst__n__tco", "ip_ti_cst_ron98__n__tco", "ip_ti_cst_e85__n__tco",
+                  "ip_ti_slow_wf_thd_min__tco", "ip_ti_fast_wf_thd_min__tco", "ip_ti_pvs__pvs__n", "ip_ti_lgrd_ast__tco",
+                  "id_ti_inc_wf__n", "id_ti_dec_wf__n", "c_ti_add_wf_tra", "c_ti_ad_add_max", "c_ti_ad_add_min",
+                  "c_ti_ad_add_mmv_dif")
+
+
+@dataclass
+class Scaled:
+    """One injection time in two files: (old, new) of the cells that were not 0, and the step of the storage."""
+    name: str
+    step: float
+    pairs: List[Tuple[float, float]]
+    changed: bool
+
+    @property
+    def ratio(self) -> float:
+        return statistics.median(q / p for p, q in self.pairs)
+
+    def evenly(self, scale: float) -> bool:
+        """A table whose cells moved by this scale within 2 % or one count, a few excepted."""
+        near = sum(abs(q - p * scale) <= max(1.001 * self.step, 0.02 * abs(p * scale)) for p, q in self.pairs)
+        return self.changed and len(self.pairs) > 1 and near >= 0.75 * len(self.pairs)
+
+    def follows(self, scale: float) -> bool:
+        """Moved by this scale: tuned further by a few percent, or rounded to whole counts."""
+        off = [abs(q - p * scale) / self.step for p, q in self.pairs]
+        if not self.changed:
+            return max(off) <= 0.501
+        return abs(self.ratio / scale - 1) <= 0.06 or sum(o <= 1.001 for o in off) >= 0.75 * len(off)
+
+
+def common_scale(rows: Sequence[Scaled]) -> Optional[float]:
+    """The ratio, 10 % or more, by which more than half of the injection times moved, or None. At least 5 tables must have
+    moved evenly: between any two stock value lists of the same software it is at most 2, so another engine is no rescale."""
+    moved = [r for r in rows if r.changed and r.ratio > 0]
+    best: List[Scaled] = []
+    for row in moved:
+        best = max(best, [r for r in moved if r.evenly(row.ratio)] if abs(row.ratio - 1) >= 0.1 else [], key=len)
+    if len(best) < 5:
+        return None
+    scale = statistics.median(r.ratio for r in best)
+    return scale if 2 * sum(r.follows(scale) for r in moved) > len(rows) else None
+
+
+def rescale_lines(d: Defs, a: bytes, b: bytes) -> List[str]:
+    """Injection times left behind when the others were scaled for another injector. Uses only the two files."""
+    def only(name: str) -> Optional[Item]:
+        hits = d.find(name)
+        return hits[0] if len(hits) == 1 and not hits[0].problem and hits[0].end <= len(a) else None
+
+    rows = []
+    for item in filter(None, map(only, INJECTOR_TIMES)):
+        try:
+            new = resampled(d, item, a, b) if moved_axes(d, item, a, b) else d.values(item, b)
+        except ValueError:
+            continue
+        pairs = [(p, q) for p, q in zip(d.values(item, a), new) if p and q is not None]
+        step = d.step(item, a)
+        if pairs and step:
+            rows.append(Scaled(d.label(item), step, pairs, bool(changed_cells(d, item, a, b))))
+    scale = common_scale(rows)
+    if scale is None:
+        return []
+    left = [r for r in rows if not r.follows(scale)]
+    dead = only("ip_ti_add_dly__vb")
+    same = dead is not None and not changed_cells(d, dead, a, b)
+    if not left and not same:
+        return []
+    out = [f"INJECTION TIMES SCALED: {len(rows) - len(left)} of {len(rows)} moved by about x{scale:.3f}, as for another "
+           f"injector or fuel" + ("; these did not:" if left else "")]
+    for r in left:
+        out.append(f"  {r.name}: " + (f"x{r.ratio:.3f}" if r.changed else "unchanged"))
+    if same:
+        out.append(f"  dead time {dead.name}: unchanged, which is right only if the injectors stayed the same")
+    return out + ["  Which items belong together: references/injectors.md, 'Full item list for a rescale'"]
+
+
 def cmd_diff(args) -> int:
     if args.cells < 0:
         die(f"--cells {args.cells}: give 0 or more")
@@ -535,22 +682,35 @@ def cmd_diff(args) -> int:
         return 0
     groups: Dict[str, List[str]] = {}
     count = 0
+    left: List[str] = []
     sums = md.checksums(a)
     for item in d.items:
-        if item.problem or item.end > len(a.data) or is_checksum(item, sums) or a.data[item.address:item.end] == \
-                b.data[item.address:item.end]:
+        if item.problem or item.end > len(a.data) or is_checksum(item, sums):
             continue
+        moved = moved_axes(d, item, a.data, b.data)
         changed = changed_cells(d, item, a.data, b.data)
         if not changed:
+            if moved:
+                left.append(f"{d.label(item)}: {', '.join(moved)}; {at_old_points(d, item, a.data, b.data)}")
             continue
         va, vb = d.values(item, a.data), d.values(item, b.data)
         count += 1
-        groups.setdefault(item.category, []).extend(change_summary(d, item, va, vb, changed, a.data, b.data, args.cells))
+        lines = change_summary(d, item, va, vb, changed, a.data, b.data, args.cells)
+        if moved:
+            lines.insert(1, f"  on a moved axis ({', '.join(moved)}); {at_old_points(d, item, a.data, b.data)}")
+        groups.setdefault(item.category, []).extend(lines)
     print(f"{count} item{'s' * (count != 1)} changed")
     for name in sorted(groups):
         print(f"{name}")
         for line in groups[name]:
             print(f"  {line}")
+    if left:
+        print(f"AXIS MOVED, CELLS NOT RESAMPLED: {len(left)}. The cells kept their numbers but now apply at other points; 'at "
+              f"the old points' is how far the table is off where the old points were")
+        for line in left:
+            print(f"  {line}")
+    for line in rescale_lines(d, a.data, b.data):
+        print(line)
     linked = [i for i in d.items if i.links and not i.problem and d.raws(i, a.data) == d.raws(i, b.data)
               and d.values(i, a.data) != d.values(i, b.data)]
     if linked:
@@ -565,7 +725,7 @@ def cmd_diff(args) -> int:
         if a.data[c.at:c.at + c.size] != b.data[c.at:c.at + c.size]:
             moved.append(c.name)
     if moved:
-        print(f"stored checksums that differ: {', '.join(moved)}")
+        print(f"stored checksums that differ: {', '.join(moved)} (normal after an edit; check says if they are right)")
     outside = outside_ranges(a, a.data, b.data, cover)
     if not outside:
         print("no changed bytes outside the items of the definition")
@@ -604,6 +764,22 @@ class Side:
             return self.d.physical(self.item, raw, self.data) * self.factor
         except md.EquationError:
             return None
+
+
+def interp(xs: Sequence[float], ys: Sequence[float], x: float) -> float:
+    """Linear between points, the end value outside."""
+    if x <= xs[0]:
+        return ys[0]
+    if x >= xs[-1]:
+        return ys[-1]
+    i = bisect.bisect_right(xs, x) - 1
+    return ys[i] + (ys[i + 1] - ys[i]) * (x - xs[i]) / ((xs[i + 1] - xs[i]) or 1.0)
+
+
+def grid(xs: Sequence[float], ys: Sequence[float], cells: Sequence[float], x: float, y: float) -> float:
+    """A table read at x, y; rows follow each other in cells."""
+    n = len(xs)
+    return interp(ys, [interp(xs, cells[r * n:(r + 1) * n], x) for r in range(len(ys))], y)
 
 
 PRESSURE = {"hpa": 1.0, "kpa": 10.0}
@@ -687,7 +863,8 @@ def diff_versions(args) -> int:
     changed: Dict[str, List[str]] = {}
     rescaled: Dict[str, List[str]] = {}
     axes_only: List[str] = []
-    same = values = 0
+    twins: List[str] = []       # tables with the same stored numbers that mean something else
+    same = values = same_raw = flat_raw = 0
     sums = (md.checksums(a, areas=("calibration",)), md.checksums(b, areas=("calibration",)))
     for name in names:
         ha, hb = da.by_name[name], db.by_name[name]
@@ -713,6 +890,14 @@ def diff_versions(args) -> int:
         if unit_note:
             units.append(f"{ia.name}: {unit_note}")
         off = axes_differ(sa, sb) if ia.shape == ib.shape else []
+        if ia.cells > 1 and sa.raws == sb.raws:
+            if len(set(sa.raws)) == 1:
+                flat_raw += 1
+            else:
+                same_raw += 1
+                why = ["scale"] * (not scale_equal) + ["axis"] * bool(off)
+                if why:
+                    twins.append(f"{ia.name} ({', '.join(why)})")
         tail = f" ({'; '.join(off)}: the cells are not at the same points)" if off else ""
         tol = max(sa.step, sb.step) * 1.001 + 1e-9      # one count of the coarser side
         moved = [i for i, (p, q) in enumerate(zip(sa.values, sb.values))
@@ -748,6 +933,13 @@ def diff_versions(args) -> int:
                 print(f"  {line}")
 
     print(f"{len(names)} names in both definitions; {same} equal")
+    print(f"tables with the same stored numbers: {same_raw} (and {flat_raw} flat ones). Not a proof of copying: the versions share "
+          f"many stock tables")
+    if twins:
+        print(f"  of these, {len(twins)} have another scale or other axis points in B, so the same numbers mean something else. "
+              f"Candidates for a raw copy; an untouched file can have some too, so compare with the car's first read:")
+        for line in wrapped(twins):
+            print(line)
     block("RAW EQUAL, PHYSICAL DIFFERS (same stored numbers, different equation: the two definitions disagree about the "
           "scale, or the firmware reads them differently)", raw_equal)
     if rescaled:
@@ -831,22 +1023,9 @@ class Checker:
 
     # -- lookups
 
-    @staticmethod
-    def interp(xs: Sequence[float], ys: Sequence[float], x: float) -> float:
-        """Linear between points, the end value outside."""
-        if x <= xs[0]:
-            return ys[0]
-        if x >= xs[-1]:
-            return ys[-1]
-        i = bisect.bisect_right(xs, x) - 1
-        return ys[i] + (ys[i + 1] - ys[i]) * (x - xs[i]) / ((xs[i + 1] - xs[i]) or 1.0)
-
     def lookup(self, item: Item, x: float, y: float) -> Optional[float]:
         a, b, v = self.axis(item, "x"), self.axis(item, "y"), self.values(item)
-        if not a or not b or not v:
-            return None
-        rows = [self.interp(a.values, v[r * item.cols:(r + 1) * item.cols], x) for r in range(item.rows)]
-        return self.interp(b.values, rows, y)
+        return grid(a.values, b.values, v, x, y) if a and b and v else None
 
     # -- rules
 
@@ -1033,6 +1212,84 @@ class Checker:
                              f"(c_cam_ini_{side} {fmt(ini, 2)}, c_cam_adj_rng_max_{side} {fmt(span, 2)}; 2° tolerance, "
                              f"stock passes it by up to 1.5°) [{WIKI}Camshaft Calibration]")
 
+    def flat_curves(self) -> None:
+        """A sensor curve with one value everywhere: the sensor says nothing. None is flat in the stock images."""
+        load = {0: ("id_maf",), 1: ("id_map",), 2: ("id_maf", "id_map")}.get(self.one("c_conf_load"), ())
+        unused = ("id_saf", "ip_teg", "ip_toil", "ip_ff", *load)
+        seen = set()
+        for item in self.d.items:
+            if item.category != "Sensor Definitions" or item.cells < 8 or item.problem or item.end > len(self.data) \
+                    or item.address in seen or self.d.misplaced(item):
+                continue
+            if len(set(self.d.raws(item, self.data))) > 1:
+                continue
+            seen.add(item.address)
+            v = self.d.values(item, self.data)[0]
+            text = f"sensor curve {self.d.label(item)}: all {item.cells} cells are {fmt(v, 2)} {item.unit()}".rstrip() + \
+                ", so the ECU gets the same reading at every voltage"
+            wrong = [u for u in self.d.overlaps(item) if self.d.misplaced(u)]
+            if wrong:
+                text += (f". Likely cause: {wrong[0].name} was edited; the definition gives it the address of this table by "
+                         f"mistake, the table it means is {self.d.misplaced(wrong[0]).name}")
+            if item.name.startswith(unused):
+                self.note(f"{text}; right only when this sensor is not used")
+            else:
+                self.bad(f"{text}. Restore the curve from an earlier read of this car [xdf43: id_maf_tab__v_maf; "
+                         f"xdf43x: id_map_tab__v_saf; xdf42: id_maf_tab]")
+
+    def torque_twins(self) -> None:
+        """The monitor computes with its own copies: in all stock images they are at or above the main value."""
+        for name, twins in (("ip_tq_max__n__pvs_cor_rpl", ("ip_tq_max_mon", "ip_tq_max_mon2")), ("c_tq_stnd", ("c_tqi_stnd_mon",))):
+            item = self.item(name)
+            v = self.values(item)
+            x, y = (self.axis(item, k) if item and item.cells > 1 else None for k in "xy")
+            low = []
+            for twin in map(self.item, twins if v else ()):
+                w = self.values(twin)
+                if not w or (item.cells > 1 and not (x and y)):
+                    continue
+                pairs = [(p, w[0] if twin.cells == 1 else self.lookup(twin, x.values[i % item.cols], y.values[i // item.cols]))
+                         for i, p in enumerate(v)]
+                over = [(p - q, p, q) for p, q in pairs if q is not None and p - q > (self.d.step(twin, self.data) or 0.0)]
+                if over:
+                    low.append(f"{twin.name} (largest gap {max(over)[1]:.0f} against {max(over)[2]:.0f} Nm, {len(over)} of "
+                               f"{item.cells} cells)")
+            if low:
+                self.bad(f"{name} is above its monitor cop{'ies' if len(low) > 1 else 'y'} {' and '.join(low)}: stock files hold "
+                         f"the same limit in all, rounded up to even Nm. Raise them together (the copies end at 510 Nm) "
+                         f"[xdf43: ip_tq_max__n__pvs_cor_rpl, ip_tq_max_mon, ip_tq_max_mon2, c_tq_stnd, c_tqi_stnd_mon]")
+
+    def catalyst(self) -> None:
+        """Catalyst protection is off only when every table is. Highest stock cells: 904 mg/stk and 839 °C."""
+        pairs = ((("ip_maf_min_cop__n__iga_dif", "ip_maf_min_cop_ron__n__iga_dif"), 1200, "load"),
+                 (("ip_temp_sub_cat_min_cop__iga_dif", "ip_temp_sub_cat_min_cop_ron__iga"), 950, "temperature"))
+        off, on = [], []
+        for names, least, _ in pairs:
+            for name in names:
+                v = self.values(self.item(name))
+                if v:
+                    (off if min(v) >= least else on).append(name)
+        if not off or not on:
+            return
+        text = (f"catalyst protection is switched off in {', '.join(off)} but still active in {', '.join(on)}")
+        if any(len({n in off for n in names if n in off + on}) > 1 for names, *_ in pairs):
+            self.bad(f"{text}. The _ron tables are for poor fuel: it can still add fuel there "
+                     f"[{WIKI}Catalyst Overheating Prevention]")
+        else:
+            self.note(f"{text}: it may still add fuel from the modelled temperature or load [assumed: whether one kind can act "
+                      f"alone is not in the sources]")
+
+    def full_load_raw(self) -> None:
+        if self.img.family != "MS42":
+            return
+        v = self.values(self.item("ip_ti_fl__n"))
+        if v and max(v) > 0.4:
+            raw = -0.05 < min(v) - 0.5 and max(v) - 0.5 < 0.4
+            self.bad(f"ip_ti_fl__n {fmt(min(v), 2)} .. {fmt(max(v), 2)}: full load asks for up to {100 * max(v):.0f} % more "
+                     f"fuel, stock MS42 files hold 0 to 0.15" + (f". Read with the MS43 equation, which subtracts 0.5, the same numbers are "
+                     f"{fmt(min(v) - 0.5, 2)} .. {fmt(max(v) - 0.5, 2)}: looks like a raw copy from an MS43 file. Check the other "
+                     f"tables too (diff --xdf-b with that file)" if raw else "") + " [xdf42: ip_ti_fl__n; xdf43: ip_ti_fl__n]")
+
     def airflow_diag(self) -> None:
         low, high = self.one("c_maf_min_diag"), self.one("c_maf_max_diag")
         curve = self.values(self.item("id_maf_tab__v_maf", "id_maf_tab"))
@@ -1040,6 +1297,8 @@ class Checker:
             self.skipped.append("airflow diagnosis thresholds: items not found")
             return
         top = max(curve)
+        if min(curve) == top:
+            return              # flat_curves reports it
         if low >= high:
             self.bad(f"c_maf_min_diag {fmt(low, 2)} is not below c_maf_max_diag {fmt(high, 2)} kg/h: every reading is a fault "
                      f"[{WIKI}Input Monitoring]")
@@ -1102,6 +1361,15 @@ class Checker:
             a, b = self.one(lo), self.one(hi)
             if a is not None and b is not None and a >= b:
                 self.bad(f"{lo} {fmt(a, 2)} is not below {hi} {fmt(b, 2)}")
+        # the limit acts only while the MAP sensor is the load input and its faults are counted
+        limit = self.one("c_map_max_diag") if self.one("c_conf_load") == 0 and self.one("c_abc_inc_load") != 0 else None
+        above = [(n, v) for n in ("c_ob_thr_ron98", "c_ob_thr_e85") for v in [self.one(n)]
+                 if None not in (v, limit) and v >= limit]
+        if above:
+            self.bad(f"overboost cut {', '.join(f'{n} {v:.0f}' for n, v in above)} kPa is not below c_map_max_diag "
+                     f"{limit:.0f} kPa: under rising boost the load sensor fault comes first and the ECU runs on Alpha-N instead of cutting "
+                     f"[{src}Sensor Diagnostics; {src}Overboost Protection]")
+        self.copied_rows()
         soft = self.values(self.item("id_n_max_mt__gear"))
         lc, launch = self.one("c_conf_lc"), self.one("c_lc_n_max")
         if lc and soft and launch is not None and launch >= min(soft):
@@ -1115,7 +1383,7 @@ class Checker:
         axis = self.axis(ve, "y") if ve else None
         if axis:
             last = axis.values[-1]
-        sensor = self.values(self.item("id_map_tab__v_map"))
+        sensor = self.values(self.item("id_map_tab__v_saf", "id_map_tab__v_map_1__v_map_2"))
         for fuel in ("ron98", "e85"):
             cut = self.one(f"c_ob_thr_{fuel}")
             req = self.values(self.item(f"ip_bc_map_req_{fuel}__gear__n"))
@@ -1129,17 +1397,38 @@ class Checker:
             if want is not None and sensor and want >= max(sensor):
                 self.bad(f"boost request {fuel} up to {want:.0f} kPa, the MAP sensor curve ends at {max(sensor):.0f} kPa: the "
                          f"controller cannot see its target [{src}Sensor Definitions]")
-            limit = self.one("c_map_max_diag")
-            if want is not None and limit is not None and self.one("c_conf_load") == 0 and want >= limit:
+            if want is not None and limit is not None and want >= limit:
                 self.bad(f"boost request {fuel} up to {want:.0f} kPa, c_map_max_diag at {limit:.0f} kPa: a load sensor fault "
                          f"sets and the ECU falls back to Alpha-N [{src}Sensor Diagnostics]")
+
+    def copied_rows(self) -> None:
+        """Top rows of VE tables that repeat the row below; no published image has one."""
+        found: Dict[str, List[str]] = {}
+        for item in filter(None, (self.item(f"ip_map_ve_{k}__map__n") for k in range(1, 9))):
+            raws, axis = self.d.raws(item, self.data), self.axis(item, "y")
+            rows = [raws[r * item.cols:(r + 1) * item.cols] for r in range(item.rows)]
+            first = next(r for r in range(item.rows) if all(row == rows[r] for row in rows[r:]))
+            if not axis or first == item.rows - 1:
+                continue
+            kpa = [f"{v:.0f}" for v in axis.values]
+            text = (f"every row is the same from {kpa[0]} to {kpa[-1]} kPa, so the VE does not depend on MAP" if not first else
+                    f"{kpa[first + 1]} to {kpa[-1]} kPa (rows {first + 1} to {item.rows - 1}) repeat {kpa[first]} kPa (row "
+                    f"{first}): the rows were added but never tuned, so the VE there is a guess")
+            found.setdefault(text, []).append(item.name)
+        maf = self.one("c_conf_load") == 1      # the calculated MAP hides part of the error there
+        for text, names in found.items():
+            (self.note if maf else self.bad)(
+                f"{', '.join(names)}: {text}" + (". A note because the MAF is the load input (c_conf_load 1); tune them "
+                "before a change to the MAP sensor" if maf else "")
+                + " [wiki: MS43X Custom Firmware#Volumetric Efficiency]")
 
     def run(self, with_sums: bool) -> None:
         self.ids()
         if with_sums:
             self.sums()
         for rule in (self.axes, self.limiters, self.rpm_axis, self.load_axis, self.duty, self.fuel_family,
-                     self.cylinder_factors, self.vanos, self.airflow_diag, self.full_load, self.map_reduction, self.storage,
+                     self.cylinder_factors, self.vanos, self.flat_curves, self.airflow_diag,
+                     self.torque_twins, self.catalyst, self.full_load_raw, self.full_load, self.map_reduction, self.storage,
                      self.custom_firmware):
             rule()
         if not with_sums:
@@ -1514,8 +1803,9 @@ def build_parser() -> argparse.ArgumentParser:
     s = command("diff", cmd_diff, "what changed between two files",
                 "examples:\n  ms43_bin.py diff stock.bin tuned.bin --xdf X.xdf\n"
                 "  ms43_bin.py diff 430069.bin 43X001.bin --xdf X69.xdf --xdf-b X43X.xdf\n"
-                "Same software: every changed item by category, then changed bytes no item covers, split into\n"
-                "calibration, program and boot area.\n"
+                "Same software: every changed item by category, then tables whose axis moved while their cells did not,\n"
+                "then changed bytes no item covers, split into calibration, program and boot area. A table on a moved\n"
+                "axis is also compared at the old axis points.\n"
                 "With --xdf-b: items matched by name and compared in physical units. Reported apart: stored\n"
                 "numbers equal but another equation (RAW EQUAL, PHYSICAL DIFFERS); value equal but another\n"
                 "scale (PHYSICAL EQUAL, SCALE DIFFERS); values that differ; other shapes; ambiguous names.")
@@ -1530,8 +1820,10 @@ def build_parser() -> argparse.ArgumentParser:
                 "example: ms43_bin.py check car.bin --xdf X.xdf\n"
                 "Rules: IDs, checksums, axis direction, limiter order, speed and load against the last axis\n"
                 "point, injection time against 90 % of the cycle, injector scale across the base maps, VANOS\n"
-                "range, airflow fault thresholds, full load pedal threshold, map reduction, clipped cells, and on\n"
-                "MS43X001 boost, launch and sensor limits. Exit 1 when a contradiction is found.")
+                "range, flat sensor curves, airflow fault thresholds, torque limits against the monitor copies,\n"
+                "catalyst protection half off, full load pedal threshold, map reduction, clipped cells, on MS42 full load\n"
+                "fuel pasted from MS43, and on MS43X001 boost, launch, overboost and sensor limits and copied VE\n"
+                "rows. Exit 1 when a contradiction is found.")
     s.add_argument("bin", metavar="BIN")
     s.add_argument("--no-checksums", action="store_true", help="leave the checksum rule out")
     s = command("apply", cmd_apply, "write a NEW file from a JSON list of changes",

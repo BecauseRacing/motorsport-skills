@@ -178,9 +178,9 @@ python3 scripts/ms43_log.py ve log.xdl --adx ECU.adx --xdf ECU.xdf --bin car.bin
 - `--wb-volts A,B` with `--wb-unit` when the wideband is logged as volts: value = A + B x volts. 0 V and 5 V count as no reading.
 - Each wideband is corrected with the trims of its own bank. One sensor where both banks mix: `--bank avg`. Two widebands more than 5 % apart are refused until `--bank 1` or `--bank 2` is given.
 - `ve` is for MS43X001. It refuses a bin with `c_conf_load` = 1 (MAF) unless `--allow-maf` is given, because the VE tables then steer only the manifold model. See [ms43x.md](ms43x.md). [xdf43x: c_conf_load]
-- `ve` prints `measured > written / samples` per cell. One step changes a cell by 5 % at most, so the written value can be the smaller one. It warns when changed cells border cells without samples, which leaves a step in the table, and when a pull was a ramp: hold each rpm and MAP point for 2 s or more.
+- `ve` prints `measured > written / weighted samples / log rows` per cell. One step changes a cell by 5 % at most, so the written value can be the smaller one. It warns when changed cells border cells without samples, which leaves a step in the table, and when most rows gave nothing: because the pull was a ramp (hold each rpm and MAP point for 2 s or more), or because the holds were too short.
 - `ve` writes a changes file for `ms43_bin.py apply`. Read it before applying. Logged long-term trims are moved into VE, so clear adaptations after flashing or they are applied twice. [assumed: arithmetic of the correction / STFT plus LTFT near 0 in the next log]
-- `--target-lambda` is one value for one state. Under 0.97 it is compared at full load only, else outside it; a note names the sign used: the full load flag, pedal above `id_pvs_fl__n`, or throttle at 80 % of its highest value [assumed]. Without it and without a logged target, `events` takes 1/(1+x) of `ip_ti_fl__n`. [xdf43: id_pvs_fl__n, ip_ti_fl__n]
+- `--target-lambda` is one value for one state. Under 0.97 it is compared at full load only, else outside it; a note names the sign used: the full load flag, pedal above `id_pvs_fl__n`, or throttle at 80 % of its highest value [assumed]. Without it and without a logged target, `events` takes 1/(1+x) of the file's own `ip_ti_fl__n`, says so in each event, and calls the target suspect under lambda 0.71. [xdf43: id_pvs_fl__n, ip_ti_fl__n]
 - `trims` marks cells at the controller limit with `!`. That table is not a correction: the true error is larger than shown. `ve --source trims` leaves such rows out.
 - `--delay` (0.2 s) stands for injection-to-sensor time. It is longer at idle and shorter at high flow. [assumed: transport delay / step the fuel at two rpm points and read the lag]
 
@@ -188,7 +188,10 @@ python3 scripts/ms43_log.py ve log.xdl --adx ECU.adx --xdf ECU.xdf --bin car.bin
 
 `events` reports a probable switch to `ip_maf_1_diag__n__tps_av` when MAP falls by 15 % or more in one or two rows from within 5 % of `c_map_max_diag` or above it, with the throttle still open, or when load / (MAP x VE) changes by more than 25 % for 1 s. It prints the time, MAP and load before and after, and the load the throttle table gives there. It needs `c_conf_load` = 0. [xdf43x: c_map_max_diag, ip_maf_1_diag__n__tps_av, c_conf_load] [assumed: the thresholds / compare with a log that has DTC 8 stored]
 
-- `ve` leaves out all rows from there to the end of the log or to a restart (0 rpm for 1 s) and says how many. `--keep-fault-rows` uses them. `trims` only warns.
+- `ve` leaves out all rows from there to the end of the log or to a restart (0 rpm for 1 s) and says how many. `--keep-fault-rows` uses them. `trims` only warns, when such rows are in its cells. Lambda and trim events after it start with "fallback".
+- A step of MAP after which the load still follows MAP, and either does not match the throttle table or MAP is back within 1 s, is reported as MAP that really fell (boost leak, valve, sensor signal), and `ve` keeps its rows.
+- A gap or a join in the log may hide a restart. The event names it: `ve --keep-fault-rows --from T` then takes the rest.
+- Without the active VE table in the log only the step of MAP is checked; `ve --ve-table N` checks both.
 - Not measured: how many samples the ECU waits, what the MAP channel shows during the fallback, and whether it ends before the ignition is switched off. [assumed: a value calculated back from load, until the restart / log MAP and load past the limit, then read the codes]
 - What to do about it: [log-diagnosis.md](log-diagnosis.md#fallback-to-alpha-n-on-ms43x001).
 

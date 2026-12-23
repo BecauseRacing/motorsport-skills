@@ -422,16 +422,20 @@ class Defs:
             return False, f"made for {self.software}, the calibration ID says {image.software}"
         return True, f"{self.software}, {image.size_text}"
 
-    def load_scale(self, image: "Image") -> str:
-        """Why the load values look read with the wrong factor, or "". Normal and extended load 430069 share
-        ID, item names and addresses, so only the values can tell them apart."""
-        if image.software not in ("430069", "43X001"):
-            return ""
+    def load_ratios(self, image: "Image") -> List[float]:
+        """Load thresholds of the file divided by the value they have in every stock file; [] when the
+        software or the definition has none to compare."""
         ratios = []
-        for name, usual in LOAD_MARKS.items():
+        for name, usual in LOAD_MARKS.items() if image.software in ("430069", "43X001") else ():
             hits = self.find(name)
             if len(hits) == 1 and not hits[0].problem and hits[0].end <= len(image.data):
                 ratios.append((self.values(hits[0], image.data)[0] or 0.0) / usual)
+        return ratios
+
+    def load_scale(self, image: "Image") -> str:
+        """Why the load values look read with the wrong factor, or "". Normal and extended load 430069 share
+        ID, item names and addresses, so only the values can tell them apart."""
+        ratios = self.load_ratios(image)
         for factor, word, why in (
                 (2.0, "twice", "the definition is for the extended load 430069 and this file is not, or the load values were "
                                "copied as bytes from software with the normal load scale"),
@@ -492,12 +496,16 @@ class Defs:
     def axis_item(self, axis: Optional[Axis]) -> Optional[Item]:
         return self.linked(axis.link, axis.count) if axis and axis.linked else None
 
+    def axis_source(self, axis: Optional[Axis]) -> Optional[Item]:
+        """What holds the points of an axis: the linked item or the axis' own bytes. None: only labels."""
+        return None if axis is None else self.axis_item(axis) if axis.linked else axis.own
+
     def axis_users(self, item: Item, shared: bool = True) -> List[Item]:
         """Maps whose x or y axis is this item; with shared also those whose axis lies on its bytes under
         another name."""
         if self._axes is None:
             self._axes = [(i, s) for i in self.items for a in (i.x, i.y) if a
-                          for s in [self.axis_item(a) if a.linked else a.own] if s]
+                          for s in [self.axis_source(a)] if s]
         start, end = item.address, item.end
         users = [i for i, s in self._axes if s is item or (shared and s.address < end and start < s.end)]
         return list(dict.fromkeys(users))
@@ -671,7 +679,7 @@ class Defs:
         if a is None:
             return None
         unit = clean_unit(a.units)
-        source = self.axis_item(a) if a.linked else a.own
+        source = self.axis_source(a)
         if source is not None:
             try:
                 values = self.values(source, data)

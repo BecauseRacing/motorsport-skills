@@ -40,7 +40,8 @@ proposal so it can be checked.
    | other | older MS43 or MS42 | [software.md](references/software.md), [flashing.md](references/flashing.md): update or use that version's own XDF |
 
    MS45 (some US E46 from 03/2003, E83, E60) and MS41 are not covered. An extended load 430069
-   has the same ID as a normal one: see [software.md](references/software.md).
+   has the same ID as a normal one. When loads read half or double, the file and the XDF do not match, or it
+   is MS43X001: [software.md](references/software.md#loads-read-half-or-double). Do not rescale axes.
 2. **Ask for the XDF of exactly that software and file size.** Item names repeat between versions
    while addresses move, so a wrong XDF opens without complaint and edits the wrong bytes. The
    scripts refuse most wrong pairs. Without an XDF you cannot read or change items.
@@ -77,6 +78,7 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 | To know what one item does | `explain`, with the axes and what shares them; a keyword search with `search` and [naming.md](references/naming.md) |
 | A log explained, or a fault found | `ms43_log.py info`, `events`, then [log-diagnosis.md](references/log-diagnosis.md). No start, stalls or unstable idle: [log-diagnosis-start.md](references/log-diagnosis-start.md) |
 | Fuel or VE corrected from a log | 430069 and MS42: `trims`, then [fuel.md](references/fuel.md#correcting-the-base-tables) and [lambda.md](references/lambda.md#correcting-fuel-tables-from-trims). MS43X001: `ve` with the image that ran |
+| An MS42 that runs badly after tables were copied from an MS43 file: full throttle seems fine, idle and cruise are lean with trims at the limit | [ms42.md](references/ms42.md#never-copy-raw-values), `diff --xdf-b` against the donor file |
 | New injectors | [injectors.md](references/injectors.md): every table that scales, and those that must not |
 | A bigger MAF or a MAP sensor | [sensors.md](references/sensors.md), then [load.md](references/load.md) for what clips |
 | Boost | [forced-induction.md](references/forced-induction.md): choose the route first, because 430069 runs out of load range |
@@ -126,7 +128,13 @@ y axis:
 
 - `apply` stores the nearest value the bytes can hold and prints it. It corrects the calibration
   checksums. It cannot apply a program patch: that is done in TunerPro.
-- `check` finds contradictions, not a bad tune. A clean result does not mean the tune is right.
+- `check` finds contradictions, not a bad tune. A clean result does not mean the tune is right. It cannot tell
+  that a cranking map or the dead time was forgotten when injectors changed: go through the list in
+  [injectors.md](references/injectors.md).
+- `diff` lists maps left behind on a moved axis. Without a stock image follow
+  [tuning-workflow.md](references/tuning-workflow.md).
+- Always give `events` the bin and XDF. It then reports a load sensor fault (`load-fault`) and fuel load stuck at the
+  top of the pressure model (`model-top`), the two causes of a lean top end that no fuel table repairs.
 - The log reader was tested on made-up logs only. On the first real log compare its `info` with the file.
 
 ## 5. Where this DME surprises tuners

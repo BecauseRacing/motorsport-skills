@@ -318,6 +318,7 @@ One changed without the others is a fault in the file. Holds for 430069; MS43X00
 | `ip_n_min_puc__tco` | `ip_n_min_accin_puc__tco` | overrun cut depends on the A/C [wiki: Siemens MS43#Exhaust Pop Modifications] |
 | Overrun cut removed | `c_mis_max_nr_off_iv` 0 | a cylinder shut off once stays off |
 | Catalyst protection off: `ip_maf_min_cop__n__iga_dif` 1389 (MS43X001 2778) | `ip_maf_min_cop_ron__n__iga_dif` the same, `ip_temp_sub_cat_min_cop__iga_dif` and `ip_temp_sub_cat_min_cop_ron__iga` 987 [assumed: see [limits.md](limits.md#catalyst-protection-and-catalyst-heating)], and the fuel put into the full-load table | rich steps in a low-RON state, or lean without them |
+| No catalysts fitted | the two rows for catalyst protection and rear sensors in this table, then full load fuel set on purpose in `ip_ti_fl__n` | protection still adds fuel in a full pull, and hides what the full load table does |
 | Rear sensors removed, M54 or M52TU (two pre-cat sensors) | `c_conf_cat` 1 (MS43X001 6), `c_abc_inc_vls_down` and `c_abc_inc_vls_down_t` 0, unplug both, clear variants | dead rear trim keeps acting |
 | Checksum bypass | program part and calibration part in one write | permanent checksum fault [wiki: TunerPro MS43 Community Patchlist#Checksum Bypass] |
 
@@ -346,7 +347,7 @@ Red flags in an image someone else tuned. "See" is the item for `ms43_bin.py sho
 | Knock control disabled | `ip_fac_knk_0__n__maf` to `ip_fac_knk_5__n__maf` raised, `ip_maf_min_knk__n__tco` above any real load, `c_iga_knk_ad_max` toward 0 | B30 factors (cylinder 0) 1.41 to 2.31; threshold 131 to 436 mg/stk; -12 degrees |
 | RON91 equal to RON98 | both maps side by side | stock maps differ; the octane fallback is dead |
 | Fuel hidden in the trims | `c_ti_ad_fac_max`, `c_ti_ad_fac_min`, `c_lam_max` widened | +12, -8, 28 % |
-| Dead time hidden in the trims | `c_ti_ad_add_max`, `c_ti_ad_add_min` wider than stock, `ip_ti_add_dly__vb` still stock with other injectors | +0.5, -0.504 ms as shown; right is stock x scale, [injectors.md](injectors.md#full-item-list-for-a-rescale) |
+| Dead time hidden in the trims | `c_ti_ad_add_max`, `c_ti_ad_add_min` wider than stock, `ip_ti_add_dly__vb` still stock with other injectors | stock limits +0.5, -0.504 ms as shown. The limits belong at stock x scale; dead time is never scaled, it needs the table of the new injector: [injectors.md](injectors.md#full-item-list-for-a-rescale) |
 | Learning frozen | `c_tco_ti_ad_min` 140 or so | 72 C, B22 78 |
 | Enrichment on a wrong base | `ip_ti_fl__n` far from stock while base maps are stock | 0.08 to 0.22 on B30 |
 | Fault counters at 0 for load, pedal, throttle, cams | `c_abc_inc_*` in the diff | `c_abc_inc_maf` 2. The function behind it stays in limp mode |

@@ -97,6 +97,39 @@ def build_definition(folder, title="MS43X001", ident=b"43X00101", conf_load=0, v
     return str(xdf), str(image_path)
 
 
+def fault_definition(folder, limit=110, inc=2):
+    """build_definition with the MAP sensor limit, the overboost limit above it and a throttle table of 200 mg/stk."""
+    names = {"c_map_max_diag": limit, "c_ob_thr_ron98": limit + 10, "c_abc_inc_load": inc}
+    extra = "".join(xdf_item(name, 0x4000 + k, 1, 1, constant=True, width=8) for k, name in enumerate(names))
+    extra += xdf_item("ldp_tps_av__maf_1_diag", 0x4010, 3, 1) + xdf_item(
+        "ip_maf_1_diag__n__tps_av", 0x4020, 3, 3, x=(3, 0x4010, "deg"), y=(3, 0x140, "rpm"))
+    xdf, image = build_definition(folder, extra=extra)
+    data = bytearray(Path(image).read_bytes())
+    data[0x4000:0x4003] = bytes(names.values())
+    struct.pack_into("<3H", data, 0x4010, 0, 20, 80)
+    struct.pack_into("<9H", data, 0x4020, *[200] * 9)
+    Path(image).write_bytes(data)
+    return xdf, image
+
+
+def stock_definition(folder, factor=25):
+    """A 64 KiB partial of 430069: a VO table that ends at 1200 hPa, full load table of 0.25, full load above 60 deg."""
+    image = bytearray(0x10000)
+    image[8:16] = b"43006901"
+    for addr, values in ((0x100, [2000, 7000]), (0x110, [300, 900, 1200]), (0x120, [400] * 6), (0x140, [factor] * 2),
+                         (0x150, [60, 60])):
+        struct.pack_into(f"<{len(values)}H", image, addr, *values)
+    rpm = (2, 0x100, "rpm")
+    items = [xdf_item("ldpm_n_x", 0x100, 2, 1, unit="rpm"), xdf_item("ldpm_map_1", 0x110, 3, 1, unit="hPa"),
+             xdf_item("ip_maf_vo_1__map__n", 0x120, 3, 2, x=rpm, y=(3, 0x110, "hPa")),
+             xdf_item("ip_ti_fl__n", 0x140, 1, 2, "0.01*X", x=rpm), xdf_item("id_pvs_fl__n", 0x150, 1, 2, x=rpm)]
+    xdf, path = folder / "stock.xdf", folder / "stock.bin"
+    xdf.write_text('<XDFFORMAT version="1.60"><XDFHEADER><deftitle>MS430069</deftitle><BASEOFFSET offset="0" subtract="0"/>'
+                   '<DEFAULTS lsbfirst="1" signed="0"/></XDFHEADER>' + "".join(items) + "</XDFFORMAT>", encoding="utf-8")
+    path.write_bytes(image)
+    return str(xdf), str(path)
+
+
 # ---------------------------------------------------------------------------- synthetic logs
 
 # MS43X001 definition ids, as a CSV export named after them
@@ -126,6 +159,32 @@ def chain(*points):
         out += block
         start = block[-1]["Time"] + 1 / HZ
     return out
+
+
+def fault_log(shown=60.0, **after):
+    """Load 5 x MAP; MAP climbs to 108 kPa with the throttle open, then the load is 200 mg/stk while MAP reads shown."""
+    data = chain({"seconds": 6, "MAP": 50.0, "MAFTI": 250.0}, {"seconds": 6, "MAP": 80.0, "MAFTI": 400.0, "PVS": 90.0},
+                 {"seconds": 1, "PVS": 90.0}, {"seconds": 8, "PVS": 90.0, "MAP": shown, "MAFTI": 200.0, **after})
+    for k, r in enumerate(data[300:325]):
+        r.update(MAP=80 + 28 * (k + 1) / 25, MAFTI=5 * (80 + 28 * (k + 1) / 25))
+    return [dict(r, TPS=80.0 if r["PVS"] > 50 else 20.0) for r in data]
+
+
+STOCK_HEAD = {"N": "RPM", "MAP": "MAPCALCULATED", "MAFTI": "ENGINELOADTI"}
+
+
+def blown_pull(short=0.0, extra=0.0):
+    """A pull from 4000 to 6500 rpm whose calculated MAP ends at 1200 hPa from 5000 rpm. short: share by which the
+    injection load is behind at the end, and the mixture lean with it; extra: lean on top."""
+    def row(i):
+        rpm = 4000 + 10 * i
+        gap = 1 + short * max(rpm - 5000, 0) / 1500
+        return {"N": rpm, "MAP": min(1000 + 2.0 * i, 1200.0), "LOADMG/STK": 600.0, "MAFTI": 600.0 / gap,
+                "Wideband": 0.8 * gap * (1 + extra)}
+    data = rows(10, PVS=80.0)
+    data = [dict(r, **row(i)) for i, r in enumerate(data)]
+    data = rows(2, MAP=400.0) + [dict(r, Time=r["Time"] + 2) for r in data]
+    return [{k: v for k, v in dict({"LOADMG/STK": 250.0}, **r).items() if k not in ("ACTIVEVE", "AFTARGET")} for r in data]
 
 
 def write_csv(path, data, sep=",", decimal=".", head=None, units=None, title=None):
@@ -564,7 +623,277 @@ class Events(Base):
         self.assertIn("trim", out["counts"])
 
 
+class LoadFault(Base):
+    def events(self, data, *extra, limit=110, inc=2):
+        xdf, image = fault_definition(self.dir, limit, inc)
+        out = self.json_cli("events", write_csv(self.dir / "f.csv", data), "--xdf", xdf, "--bin", image, *extra, codes=(0, 1))
+        return [e for e in out["events"] if e["kind"] == "load-fault"], out["notes"]
+
+    def ve(self, data, *extra):
+        xdf, image = fault_definition(self.dir)
+        return self.json_cli("ve", write_csv(self.dir / "f.csv", data), "--xdf", xdf, "--bin", image, *extra)
+
+    def test_map_drops_from_the_limit_with_the_throttle_open(self):
+        (event,), notes = self.events(fault_log())
+        self.assertEqual((event["problem"], round(event["t0"], 2), round(event["t1"], 2)), (True, 12.96, 13.0))
+        for text in ("MAP 108.0 -> 60.0 kPa", "c_map_max_diag 110.0", "540 -> 200 mg/stk", "gives 200 there",
+                     "until the end of the log [assumed]"):
+            self.assertIn(text, event["text"])
+        self.assertTrue(any("c_ob_thr_ron98 120.0 kPa above c_map_max_diag" in n for n in notes))
+        self.assertTrue(any("[assumed]" in n and "DTC 8" in n for n in notes))
+
+    def test_rows_without_rpm_or_throttle_after_the_drop(self):
+        data = fault_log()
+        for r, name in zip(data[335:341], ("N", "TPS") * 3):
+            r[name] = ""
+        self.assertIn("gives 200 there", self.events(data)[0][0]["text"])
+
+    def test_drop_over_two_rows(self):
+        data = fault_log()
+        data[325]["MAP"] = 95.0
+        (event,), _ = self.events(data)
+        self.assertEqual((round(event["t0"], 2), round(event["t1"], 2)), (12.96, 13.04))
+
+    def test_a_lift_a_glitch_and_a_pull_far_from_the_limit_are_no_fault(self):
+        lift = [dict(r, PVS=0.0, TPS=1.0) if r["Time"] >= 13 else r for r in fault_log(MAFTI=300.0)]
+        closed = [dict(r, TPS=10.0) if r["Time"] >= 13 else r for r in fault_log(MAFTI=300.0)]  # torque intervention
+        glitch = fault_log(shown=100.0, MAFTI=500.0)
+        glitch[327]["MAP"] = 40.0
+        for data in (lift, closed, glitch):
+            self.assertEqual(self.events(data)[0], [])
+        self.assertEqual(self.events(fault_log(MAFTI=300.0), limit=200)[0], [])
+
+    def test_load_that_leaves_map_x_ve(self):
+        # the sensor goes on reading in the log; only the load tells
+        (event,), _ = self.events(fault_log(shown=80.0), limit=200)
+        self.assertIn("load no longer follows MAP x VE: -50%", event["text"])
+        self.assertAlmostEqual(event["t1"], 13.0, delta=0.3)
+
+    def test_load_that_never_follows_map_is_no_fault(self):
+        data = fault_log(shown=80.0)
+        for i, r in enumerate(data):
+            r["MAFTI"] = 200.0 + 3 * (i * 37 % 100)
+        self.assertEqual(self.events(data, limit=200)[0], [])
+
+    def test_map_over_the_limit_without_a_switch(self):
+        data = fault_log(shown=100.0, MAFTI=500.0)
+        (event,), _ = self.events(data, limit=105)
+        self.assertIn("no switch to the throttle table seen", event["text"])
+        found, notes = self.events(data, limit=105, inc=0)
+        self.assertEqual(found, [])
+        self.assertTrue(any("c_abc_inc_load is 0" in n for n in notes))
+
+    def test_not_checked_without_the_image(self):
+        out = self.json_cli("events", write_csv(self.dir / "f.csv", fault_log()), codes=(0, 1))
+        self.assertTrue(any("MAP sensor fault not checked" in n for n in out["notes"]))
+
+    def test_ve_leaves_out_everything_after_it(self):
+        out = self.ve(fault_log(Wideband=jitter(1.3)))
+        self.assertTrue(all(abs(c["factor"] - 1) < 0.01 for c in out["cells"]), out["cells"])
+        self.assertGreaterEqual(out["rejected"]["after the load sensor fault"], 200)
+        self.assertTrue(out["notes"][0].startswith("WARNING: at 12.96 s") and "200 rows from there on are left out" in
+                        out["notes"][0])
+        kept = self.ve(fault_log(Wideband=jitter(1.3)), "--keep-fault-rows")
+        self.assertTrue(any(c["factor"] > 1.1 for c in kept["cells"]))
+        self.assertIn("used all the same", kept["notes"][0])
+
+    def test_map_that_really_falls_is_no_switch(self):
+        dip = fault_log(shown=108.0, MAFTI=540.0, Wideband=1.04)
+        for r in dip[325:335]:
+            r.update(MAP=85.0, MAFTI=425.0)
+        for data, last in ((fault_log(shown=75.0, MAFTI=375.0, Wideband=1.04), "boost leak"), (dip, "MAP comes back")):
+            (event,), notes = self.events(data)
+            self.assertIn("The load still follows MAP x VE", event["text"])
+            self.assertIn(last, event["text"])
+            self.assertIn("no switch to the throttle table", event["text"])
+            self.assertNotIn("Probably a load sensor fault", event["text"])
+            self.assertFalse(any("DTC 8" in n for n in notes))
+            out = self.ve(data)
+            self.assertNotIn("after the load sensor fault", out["rejected"])
+            self.assertTrue(any("No rows are left out for it" in n for n in out["notes"]))
+        self.assertTrue(any(c["map_kpa"] == 70 and c["factor"] > 1.02 for c in
+                            self.ve(fault_log(shown=75.0, MAFTI=375.0, Wideband=1.04))["cells"]))
+
+    def test_a_fault_after_a_dip_is_still_found(self):
+        data = fault_log()
+        for r in data[318:321]:
+            r["MAP"], r["MAFTI"] = 80.0, 400.0
+        data = data[:325] + [dict(r, Time=round(r["Time"] + 1, 4)) for r in data[300:]]
+        for r in data[343:346]:
+            r["MAP"], r["MAFTI"] = 102.0, 510.0
+        found, _ = self.events(data)
+        self.assertIn("Probably a load sensor fault", found[-1]["text"])
+
+    def test_the_fault_is_seen_with_the_table_given_as_an_option(self):
+        data = [{k: v for k, v in r.items() if k != "ACTIVEVE"} for r in fault_log(shown=100.0, Wideband=jitter(1.3))]
+        out = self.ve(data, "--ve-table", "4")
+        self.assertGreaterEqual(out["rejected"]["after the load sensor fault"], 190)
+        self.assertTrue(all(abs(c["factor"] - 1) < 0.01 for c in out["cells"]), out["cells"])
+        found, notes = self.events(data)
+        self.assertEqual(found, [])
+        self.assertTrue(any("follows MAP x VE is not checked, the VE table in use is not logged" in n for n in notes))
+        self.assertFalse(any("is not checked" in n for n in self.events(fault_log())[1]))
+
+    def test_a_gap_after_the_fault_is_named_with_the_way_out(self):
+        data = fault_log(Wideband=jitter(1.3))
+        data += rows(5, start=40.0, N=5000, MAP=70.0, MAFTI=350.0, TPS=20.0, Wideband=1.03)
+        way_out = "--keep-fault-rows --from 40.00"
+        self.assertIn(f"a gap or a join before 40.00 s: if the engine was restarted there, ve takes the rest with {way_out}",
+                      self.events(data)[0][0]["text"])
+        out = self.ve(data)
+        self.assertIn(way_out, out["notes"][0])
+        self.assertFalse(any(c["rpm"] == 5000 for c in out["cells"]))
+        (cell,) = self.ve(data, *way_out.split())["cells"][:1]
+        self.assertAlmostEqual(cell["factor"], 1.03, places=2)
+        joined = fault_log() + rows(5, MAP=70.0, MAFTI=350.0, TPS=20.0)  # the clock starts again
+        self.assertIn("--from 22.96", self.events(joined)[0][0]["text"])
+        self.assertNotIn("a gap or a join", self.events(fault_log())[0][0]["text"])
+
+    def test_events_after_the_fault_are_tagged(self):
+        xdf, image = fault_definition(self.dir)
+        data = fault_log(Wideband=1.3, LAM1=-15.0)
+        for r in data[:25]:
+            r["Wideband"] = 1.2
+        out = self.json_cli("events", write_csv(self.dir / "f.csv", data), "--xdf", xdf, "--bin", image, codes=(1,))
+        texts = {k: [e["text"] for e in out["events"] if e["kind"] == k] for k in ("lambda", "trim")}
+        self.assertEqual([x.startswith("fallback, after the load fault at 12.96 s: bank 1") for x in texts["lambda"]],
+                         [False, True])
+        self.assertTrue(texts["trim"][0].startswith("fallback"))
+
+    def test_a_restart_ends_it(self):
+        data = fault_log(Wideband=jitter(1.3))
+        data += rows(2, start=21.0, N=0, MAP=100.0, MAFTI=0.0, TPS=0.0, PVS=0.0)
+        data += rows(5, start=23.0, N=5000, MAP=70.0, MAFTI=350.0, TPS=20.0, Wideband=1.03)
+        (event,), _ = self.events(data)
+        self.assertIn("until the restart at 23.0 s", event["text"])
+        cell = next(c for c in self.ve(data)["cells"] if c["map_kpa"] == 70 and c["rpm"] == 5000)
+        self.assertAlmostEqual(cell["factor"], 1.03, places=2)
+
+    def test_trims_say_that_the_fault_is_in_them(self):
+        xdf, image = fault_definition(self.dir)
+        out = self.json_cli("trims", write_csv(self.dir / "f.csv", fault_log()), "--xdf", xdf, "--bin", image)
+        self.assertTrue(any("load sensor fault at 12.96 s" in n and "--to 12.96" in n for n in out["notes"]))
+        out = self.json_cli("trims", self.dir / "f.csv", "--xdf", xdf, "--bin", image, "--to", "12.96")
+        self.assertFalse(any("load sensor fault" in n for n in out["notes"]))
+
+
+class ModelTop(Base):
+    def events(self, data, *extra, factor=25):
+        xdf, image = stock_definition(self.dir, factor)
+        path = write_csv(self.dir / "m.csv", data, head=STOCK_HEAD)
+        return self.json_cli("events", path, "--xdf", xdf, "--bin", image, *extra, codes=(0, 1))
+
+    def test_load_gap_next_to_lambda(self):
+        out = self.events(blown_pull(short=0.15))
+        event = next(e for e in out["events"] if e["kind"] == "model-top")
+        self.assertIn("1200 hPa, the last value of ldpm_map_1", event["text"])
+        self.assertIn("the lean matches the load gap", event["text"])
+        last = event["by_rpm"][-1]
+        self.assertAlmostEqual(last["load/load_ti"], 1.145, delta=0.01)
+        self.assertAlmostEqual(last["lambda/table"], 1.145, delta=0.01)
+        self.assertNotIn("clipped", {e["kind"] for e in out["events"] if "MAP" in e["text"]})
+        code, text, _ = self.run_cli("events", self.dir / "m.csv", "--xdf", self.dir / "stock.xdf", "--bin",
+                                     self.dir / "stock.bin", "--target-lambda", "0.8")
+        self.assertRegex(text, r"rpm +map_kpa +load +load_ti +load/load_ti +lambda/table +lambda/target")
+
+    def test_a_second_cause_is_said(self):
+        out = self.events(blown_pull(short=0.15, extra=0.08))
+        self.assertIn("a second cause", next(e for e in out["events"] if e["kind"] == "model-top")["text"])
+
+    def test_top_value_without_a_load_gap(self):
+        self.assertNotIn("model-top", {e["kind"] for e in self.events(blown_pull())["events"]})
+
+    def test_the_full_load_table_is_the_target_when_none_is_given(self):
+        out = self.events(blown_pull(extra=0.1))
+        event = next(e for e in out["events"] if e["kind"] == "lambda")
+        self.assertIn("target 0.800 from this file's ip_ti_fl__n at", event["text"])
+        self.assertGreaterEqual(event["t0"], 1.9)  # not the part throttle before the pull
+        self.assertTrue(any("ip_ti_fl__n" in n and "pedal above id_pvs_fl__n" in n for n in out["notes"]))
+
+
+    def test_a_full_load_table_far_above_stock_is_a_suspect_target(self):
+        out = self.events(blown_pull(), factor=65)
+        event = next(e for e in out["events"] if e["kind"] == "lambda")
+        self.assertIn("from this file's ip_ti_fl__n (far above stock: the target itself is suspect)", event["text"])
+        self.assertTrue(any(n.startswith("WARNING: ip_ti_fl__n") and "factor 0.65" in n for n in out["notes"]))
+        self.assertFalse(any("suspect" in e["text"] for e in
+                             self.events(blown_pull(extra=0.1), "--target-lambda", "0.8", factor=65)["events"]))
+
+    def test_a_definition_with_raw_factors_gives_no_target(self):
+        out = self.events(blown_pull(), factor=150)
+        self.assertNotIn("lambda", {e["kind"] for e in out["events"]})
+        self.assertTrue(any("raw numbers" in n for n in out["notes"]))
+
+
+class ConstantTarget(Base):
+    def lambdas(self, data, *extra):
+        out = self.json_cli("events", write_csv(self.dir / "c.csv", data), *extra, codes=(0, 1))
+        return [e for e in out["events"] if e["kind"] == "lambda"], out["notes"]
+
+    def test_rich_target_only_at_full_load(self):
+        data = chain({"seconds": 4}, {"seconds": 4, "PVS": 80.0, "Wideband": 0.95})
+        found, notes = self.lambdas(data, "--target-lambda", "0.85")
+        self.assertEqual(len(found), 1)
+        self.assertAlmostEqual(found[0]["t0"], 4.0, delta=0.25)
+        self.assertIn("pedal 80", found[0]["text"])
+        self.assertTrue(any("only at full load (pedal at 80%" in n for n in notes))
+
+    def test_flag_comes_before_the_pedal(self):
+        data = [dict(r, FLSTATE=int(r["Time"] >= 6)) for r in chain({"seconds": 4}, {"seconds": 4, "PVS": 80.0})]
+        found, notes = self.lambdas(data, "--target-lambda", "0.85")
+        self.assertAlmostEqual(found[0]["t0"], 6.0, delta=0.25)
+        self.assertTrue(any("flag 'FLSTATE'" in n for n in notes))
+
+    def test_lambda_1_is_compared_outside_full_load(self):
+        data = chain({"seconds": 4}, {"seconds": 4, "PVS": 80.0, "Wideband": 0.85})
+        self.assertEqual(self.lambdas(data, "--target-lambda", "1")[0], [])
+
+    def test_said_when_full_load_cannot_be_seen(self):
+        found, notes = self.lambdas(rows(4), "--target-lambda", "0.85")
+        self.assertEqual(len(found), 1)
+        self.assertTrue(any("compared with every row" in n for n in notes))
+
+    def test_ve_does_not_book_closed_loop_rows_to_it(self):
+        xdf, image = build_definition(self.dir)
+        data = chain({"seconds": 4}, {"seconds": 4, "PVS": 80.0, "MAP": 100.0, "Wideband": 0.85})
+        out = self.json_cli("ve", write_csv(self.dir / "c.csv", data), "--xdf", xdf, "--bin", image, "--target-lambda", "0.85")
+        self.assertEqual({(c["map_kpa"], round(c["factor"], 3)) for c in out["cells"]}, {(100, 1.0)})
+        self.assertTrue(any("--target-lambda does not apply" in k for k in out["rejected"]))
+
+
 class CommandLine(Base):
+    def test_definition_on_a_command_that_has_no_use_for_it(self):
+        path = write_csv(self.dir / "s.csv", rows(1))
+        for command in ("channels", "stats", "show"):
+            for name in ("--xdf", "--bin"):
+                err = io.StringIO()
+                with self.assertRaises(SystemExit) as stop, contextlib.redirect_stderr(err):
+                    ml.main([command, path, name, "x"])
+                self.assertEqual(stop.exception.code, 2)
+                self.assertIn("info, events, trims, histogram and ve take --xdf and --bin", err.getvalue())
+
+    def test_info_with_the_image(self):
+        xdf, image = build_definition(self.dir)
+        path = write_csv(self.dir / "i.csv", rows(1))
+        out = self.json_cli("info", path, "--xdf", xdf, "--bin", image)
+        self.assertEqual(out["image"]["software"], "43X001")
+        self.assertIn("MAP sensor (c_conf_load = 0)", out["image"]["load_source"])
+        self.assertFalse(any("do not belong together" in n for n in out["notes"]))
+        xdf, image = stock_definition(self.dir)
+        out = self.json_cli("info", path, "--xdf", xdf, "--bin", image)
+        self.assertTrue(any("do not belong together" in n for n in out["notes"]))
+        self.assertEqual(self.run_cli("info", path, "--xdf", xdf)[0], 2)
+
+    def test_units_from_the_adx(self):
+        adx = self.dir / "a.adx"
+        adx.write_text(ADX.replace('id="TIBANK1"', 'id="TIBANK1" title="Injection Time Bank 1"'), encoding="utf-8")
+        data = [{"Time": i / 25, "N": 3000 + i, "Injection Time Bank 1": 5.0, "PUCSTATE": 0, "Wideband": 1.0} for i in range(30)]
+        out = self.json_cli("channels", write_csv(self.dir / "u.csv", data), "--adx", adx)
+        self.assertEqual([c["unit"] for c in out["channels"]], ["", "rpm", "ms", "", ""])
+        out = self.json_cli("channels", write_csv(self.dir / "w.csv", rows(1)), "--adx", adx)
+        self.assertEqual({c["unit"] for c in out["channels"] if c["key"] == "rpm"}, {""})
+        self.assertTrue(any("not the ADX of this log" in n for n in out["notes"]))
+
     def test_show_json_holds_numbers(self):
         data = rows(1, N=lambda i: 1234.5678 if i else "")
         out = self.json_cli("show", write_csv(self.dir / "s.csv", data), "-c", "rpm,map")
@@ -638,6 +967,21 @@ class Trims(Base):
         out = self.bins(rows(2, LAM1=28.0, LAM2=28.0, MAFTI=600.0))
         self.assertTrue(any("at its limit" in n for n in out["notes"]))
         self.assertTrue(any("above the last breakpoint 250" in n for n in out["notes"]))
+
+    def test_cells_at_the_limit_are_marked_and_no_correction(self):
+        data = chain({"LAM1": 28.0, "LAM2": 5.0, "MAFTI": 100.0}, {"LAM1": 4.0, "LAM2": 4.0})
+        out = self.bins(data)
+        self.assertEqual([(c["load"], c["at_limit"]) for c in out["cells"]], [(100, True), (250, False)])
+        self.assertTrue(any("1 of 2 cells" in n and "NOT A CORRECTION" in n for n in out["notes"]))
+        text = self.run_cli("trims", self.dir / "t.csv", "--rpm-bins", "1000,3000", "--load-bins", "100,250")[1]
+        self.assertIn("+16.5!/100", text)
+        self.assertIn("+4.0/100", text)
+        self.assertEqual(text.count("NOT A CORRECTION"), 1)
+        self.assertFalse(any("NOT A CORRECTION" in n for n in self.bins(rows(4, LAM1=5.0))["notes"]))
+
+    def test_open_loop_pull_says_nothing_to_trims(self):
+        data = [dict(r, LAMCTRL1=int(r["Time"] < 1), LAMCTRL2=int(r["Time"] < 1)) for r in rows(4)]
+        self.assertTrue(any("75 rows had lambda control off" in n for n in self.bins(data)["notes"]))
 
     def test_load_channel_follows_the_table(self):
         log = ml.read_log(write_csv(self.dir / "l.csv", [dict(r, MAFIGA=200.0, MAFIVVT=210.0) for r in rows(1)]))
@@ -765,6 +1109,56 @@ class Ve(Base):
         return data
 
     VOLTS = ("--wb-volts", "10,2", "--wb-unit", "afr")
+
+    def test_measured_and_written_change_side_by_side(self):
+        data = chain({"Wideband": 1.08}, {"Wideband": 1.002, "MAP": 70.0})
+        cells = {c["map_kpa"]: c for c in self.ve(data)["cells"]}
+        self.assertAlmostEqual(cells[50]["factor"], 1.08, places=3)
+        self.assertAlmostEqual(cells[50]["written"], 1.05, places=3)
+        self.assertEqual((cells[70]["written"], cells[70]["new"]), (1.0, 1.0))
+        text = self.run_cli("ve", self.dir / "v.csv", "--xdf", self.dir / "def.xdf", "--bin", self.dir / "car.bin")[1]
+        self.assertIn("+8.0>+5.0/", text)
+        self.assertIn("+0.2>+0.0/", text)
+
+    def test_changed_cell_next_to_unmeasured_ones(self):
+        out = self.ve(chain({"Wideband": 1.04}, {"Wideband": jitter(1.04), "MAP": 70.0}))
+        note = next(n for n in out["notes"] if "border cells" in n)
+        self.assertIn("2 of 2 changed cells", note)
+        self.assertRegex(note, r"ip_map_ve_4__map__n (50|70) kPa 3000 rpm \+4\.0% next to (30|100) kPa 3000 rpm")
+        near = next(c for c in out["cells"] if c["map_kpa"] == 50)["unmeasured_neighbours"]
+        self.assertEqual({(c["row"], c["col"]) for c in near}, {(0, 1), (1, 0), (1, 2)})
+        self.assertFalse(any("border" in n for n in self.ve(rows(4))["notes"]))
+
+    def test_ramp_is_named(self):
+        ramp = rows(3, start=4.0, PVS=80.0, Wideband=jitter(1.0), MAP=lambda i: 40 + 0.8 * i, N=lambda i: 2000 + 60 * i)
+        out = self.ve(rows(4) + ramp)
+        self.assertTrue(any("full load rows gave nothing" in n and "steady holds" in n for n in out["notes"]))
+        self.assertFalse(any("steady holds" in n for n in self.ve(rows(4))["notes"]))
+        self.assertFalse(any("too short" in n for n in out["notes"]))
+        self.assertIn("steady holds", self.ve_error(rows(3, Wideband=jitter(1.0), MAP=lambda i: 30 + 3 * (i % 25))))
+
+    def test_holds_that_are_too_short_are_no_ramp(self):
+        points = [{"seconds": 1.2, "N": n, "MAP": p, "Wideband": jitter(1.0)} for p in (50.0, 70.0) for n in (3000, 5000)]
+        notes = self.ve(chain(*points), "--min-samples", "30")["notes"]
+        note = next(n for n in notes if "gave nothing" in n)
+        self.assertIn("too short: hold each point longer", note)
+        self.assertNotIn("ramp", note)
+        self.assertRegex(note, r"moving \d+, rpm running through the cells \d+, held but in cells with under 30 samples \d+")
+
+    def test_log_rows_behind_a_cell(self):
+        # halfway between two breakpoints: every row counts half in each cell
+        out = self.ve(rows(4, N=4000, Wideband=1.04))
+        (a, b) = out["cells"]
+        self.assertEqual(a["rows"], b["rows"])
+        self.assertAlmostEqual(a["samples"], a["rows"] / 2)
+        text = self.run_cli("ve", self.dir / "v.csv", "--xdf", self.dir / "def.xdf", "--bin", self.dir / "car.bin")[1]
+        self.assertIn(f"/{a['samples']:.0f}/{a['rows']}", text)
+
+    def test_trims_source_leaves_out_rows_at_the_limit(self):
+        data = chain({"LAM1": 28.0, "LAM2": 28.0}, {"LAM1": 3.0, "LAM2": 3.0})
+        out = self.ve(data, "--source", "trims")
+        self.assertAlmostEqual(out["cells"][0]["factor"], 1.03, places=3)
+        self.assertEqual(out["rejected"]["trim at the controller limit"], 100)
 
     def test_direction_of_every_part(self):
         for lam, short, learned, factor in ((1.02, 0.0, 0.0, 1.02), (0.98, 0.0, 0.0, 0.98), (1.0, 3.0, 0.0, 1.03),

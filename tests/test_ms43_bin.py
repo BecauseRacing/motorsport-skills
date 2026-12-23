@@ -85,6 +85,13 @@ class InfoTest(ToolCase):
         self.assertRegex(out, r"calibration CRC-16 .*stored 0x\w{4}, calculated 0x\w{4}: MISMATCH")
         self.assertEqual(out.count("MISMATCH"), 1)
 
+    def test_load_scale_is_stated(self):
+        marks, put = load_marks(0.0212, 0.0212)
+        out = self.ok("info", self.file("m.bin", image(put=put)), "--xdf", self.file("m.xdf", xdf(marks)))
+        self.assertIn("load scale: 8 of 8 reference thresholds have the stock 430069 value, so file and definition agree", out)
+        self.assertIn("load scale: not checked", self.ok("info", self.bin))
+        self.assertIn("load scale: not checked, the definition lacks", self.ok("info", self.bin, "--xdf", self.xdf))
+
     def test_partials_and_other_program(self):
         out = self.ok("info", self.file("p.bin", image()[0x70000:]), "--xdf", self.xdf)
         self.assertIn("64K partial", out)
@@ -117,6 +124,13 @@ class ShowTest(ToolCase):
         self.assertIn("... 1 more items match", self.show("ip_i*", "ip_t*", "--limit", "1"))
         self.assertIn("80", self.show("ip_iga__n", "--raw"))
         self.assertIn("6.375", self.show("ip_iga__n"))
+
+    def test_labels_that_only_count_are_not_shown_as_axis_values(self):
+        out = self.show("ldpm_n_1")
+        self.assertRegex(out, r"r0\s+r1\s+r2\n  value \|\s+800\s+3200\s+6400")
+        self.assertNotIn("axis", out)
+        self.assertNotIn("y", json.loads(self.show("ldpm_n_1", "--json"))["items"][0])
+        self.assertIn("ldpm_n_1 [rpm]", self.show("ip_iga__n"))
 
     def test_json(self):
         got = json.loads(self.show("ip_ti__n__maf", "ip_af", "--json"))
@@ -190,6 +204,17 @@ class ExplainSearchTest(ToolCase):
     def test_explain_linked_equation_with_a_file(self):
         self.assertIn("14.7", self.ok("explain", "--xdf", self.xdf, "ip_af", "--bin", self.bin))
 
+    def test_explain_prints_the_values_of_a_table(self):
+        out = self.ok("explain", "--xdf", self.xdf, "ip_ti__n__maf", "--bin", self.bin)
+        self.assertIn("in this file: 1 .. 6 ms", out)
+        self.assertRegex(out, r"r1\s+3200 \|\s+3\s+4\b")
+
+    def test_explain_dead_time_names_the_open_scale(self):
+        dead = [entry("ip_ti_add_dly__vb", 0x100, 8, eq="0.032*X")]
+        self.assertIn("references/injectors.md", self.ok("explain", "--xdf", self.file("d.xdf", xdf(dead)), "ip_ti_add_dly__vb"))
+        old = self.file("d42.xdf", xdf(dead, title="0110C6", base=0x48000))
+        self.assertNotIn("disputed", self.ok("explain", "--xdf", old, "ip_ti_add_dly__vb"))
+
     def test_search(self):
         out = self.ok("search", "--xdf", self.xdf, "ENGINE", "limit")
         self.assertIn("c_n_max", out)
@@ -213,9 +238,89 @@ class DiffTest(ToolCase):
                       "--xdf", self.xdf)
         for part in ("4 items changed", "c_n_max: 6400 -> 6816 rpm", "ldpm_n_1: 1 of 3 cells, +32 rpm",
                      "an axis: re-scales ip_ti__n__maf, ip_iga__n", "ip_ti__n__maf: 1 of 6 cells, +0.1 ms (+5.0 .. +5.0 %)",
-                     "r0 c1 (800 rpm, 200 mg/stk): 2 -> 2.1", "c_conf: off (bit mask 0x4 of 0x81) -> on (bit mask 0x4 of 0x85)", "stored checksums that differ: calibration CRC-16",
+                     "r0 c1 (800 rpm, 200 mg/stk): 2 -> 2.1", "c_conf: off (bit mask 0x4 of 0x81) -> on (bit mask 0x4 of 0x85)", "stored checksums that differ: calibration CRC-16 (normal after an edit",
                      "no changed bytes outside the items"):
             self.assertIn(part, out)
+
+    def test_maps_on_a_moved_axis(self):
+        """Speed points 800 3200 6400 become 800 4800 6400: a map that kept its cells is off in between."""
+        items = [*ITEMS, entry("ip_flat__n", 0x160, 3, y=(1, "rpm"))]
+        d = self.file("m.xdf", xdf(items))
+        out = self.ok("diff", self.bin, self.other((0x70101, b"\x96"), (0x70122, b"\xD2")), "--xdf", d)
+        self.assertIn("AXIS MOVED, CELLS NOT RESAMPLED: 1.", out)
+        self.assertRegex(out, r"\n  ip_iga__n: ldpm_n_1; at the old points -1\.5 \.\. 0 °CRK\n")       # 6.375 at 3200 rpm is now 4.875
+        self.assertIn("ip_ti__n__maf: 1 of 6 cells", out)
+        self.assertIn("on a moved axis (ldpm_n_1); at the old points -0.8 .. +0.1 ms", out)
+        self.assertNotIn("ip_flat__n: ldpm", out)
+
+    def test_a_resampled_map_is_the_same_at_the_old_points(self):
+        out = self.ok("diff", self.bin, self.other((0x70101, b"\x96"), (0x70131, bytes([85]))), "--xdf", self.xdf)
+        self.assertIn("on a moved axis (ldpm_n_1); the same within one count at the old points", out)
+        same = [entry("ldp_x", 0x100, 3, uid=1), entry("ip_line", 0x110, 3, y=(1, ""))]
+        a, b = (self.file(n, image(put=[(0x70100, x), (0x70110, y)])) for n, x, y in (
+            ("l1.bin", b"\x00\x0A\x14", b"\x00\x0A\x14"), ("l2.bin", b"\x00\x10\x14", b"\x00\x10\x14")))
+        self.assertIn("the same within one count at the old points", self.ok("diff", a, b, "--xdf", self.file("l.xdf", xdf(same))))
+
+    def test_a_map_that_is_flat_along_the_moved_axis_only(self):
+        """The rows of ip_ti are equal, so the speed points do not matter; its columns differ."""
+        rows = (0x70120, struct.pack("<6H", *[100, 200] * 3))
+        a = self.other(rows, name="a.bin")
+        out = self.ok("diff", a, self.other(rows, (0x70101, b"\x96")), "--xdf", self.xdf)
+        self.assertIn("NOT RESAMPLED: 1.", out)
+        self.assertNotIn("ip_ti__n__maf: ldpm", out)
+        self.assertIn("ip_ti__n__maf: ldp_maf__ip_ti", self.ok("diff", a, self.other(rows, (0x70111, b"\x60")), "--xdf", self.xdf))
+
+    NAMES = ("ip_ti_tco_2_pl_ivvt_1__n__maf", "ip_ti_tco_2_pl_ivvt_2__n__maf", "ip_tib__n__maf", "ip_ti_cst__n__tco",
+             "ip_tipr_cst__tco", "ip_ti_pvs__pvs__n", "id_ti_inc_wf__n", "c_ti_ad_add_max")
+
+    def scaled(self, *factors, dead=(100, 50, 25, 12), base=None) -> str:
+        """diff of two files; one factor per name in NAMES, a list gives one per cell."""
+        cells = {n: [400, 800, 1600, 3200] for n in self.NAMES}
+        cells.update(id_ti_inc_wf__n=[5, 3, 2, 1], c_ti_ad_add_max=[94], **(base or {}))
+        items = [entry(n, 0x400 + 16 * k, len(cells[n]), bits=16, eq="0.005*X", unit="ms") for k, n in enumerate(self.NAMES)]
+        items.append(entry("ip_ti_add_dly__vb", 0x500, 4, eq="0.04*X", unit="ms"))
+        files = []
+        for name, fs, dly in (("a.bin", [1] * 8, (100, 50, 25, 12)), ("b.bin", factors, dead)):
+            put = [(0x70500, bytes(dly))]
+            for k, (n, f) in enumerate(zip(self.NAMES, fs)):
+                f = f if isinstance(f, list) else [f] * len(cells[n])
+                put.append((0x70400 + 16 * k, struct.pack(f"<{len(f)}H", *(max(1, round(v * g)) for v, g in zip(cells[n], f)))))
+            files.append(self.file(name, image(put=put)))
+        return self.ok("diff", *files, "--xdf", self.file("r.xdf", xdf(items)))
+
+    def test_injector_rescale_that_left_items_behind(self):
+        s = 0.584
+        out = self.scaled(s, s, s, 1, s, s, s, 2.4)
+        self.assertIn("INJECTION TIMES SCALED: 6 of 8 moved by about x0.584", out)
+        for part in ("\n  ip_ti_cst__n__tco: unchanged\n", "\n  c_ti_ad_add_max: x2.404\n", "dead time ip_ti_add_dly__vb: unchanged"):
+            self.assertIn(part, out)
+        self.assertNotIn("id_ti_inc_wf__n: x", out)         # 5 3 2 1 -> 3 2 1 1 is the scale in whole counts
+        self.assertNotIn("dead time", self.scaled(s, s, s, 1, s, s, s, s, dead=(90, 45, 20, 10)))
+        self.assertNotIn("INJECTION TIMES", self.scaled(*[s] * 8, dead=(90, 45, 20, 10)))
+        # tuned by a few percent after the rescale: still scaled
+        out = self.scaled([s * 1.08, s, s * 1.05, s * 0.96], s, s, 1, s, s, s, s)
+        self.assertIn("7 of 8 moved", out)
+
+    def test_other_fuel_changes_are_no_rescale(self):
+        for factors in ([1.3, 1.3, 1.3, 1, 1, 1, 1, 1],                   # base maps only
+                        [1.05] * 8,                                       # a few percent on everything
+                        [[0.6, 0.8, 0.9, 1.1]] * 6 + [1, 1],              # other tables, no common ratio
+                        [0.5, 0.7, 0.9, 1.2, 1.4, 0.8, 1, 0.6]):
+            with self.subTest(factors):
+                self.assertNotIn("INJECTION TIMES", self.scaled(*factors))
+
+    def test_injector_rescale_with_a_moved_axis(self):
+        """A map that was scaled and resampled to other load points still counts as scaled."""
+        names = self.NAMES[:6]
+        items = [entry("ldp_x", 0x300, 4, uid=5)] + [
+            entry(n, 0x400 + 16 * k, 4, bits=16, eq="0.005*X", y=(5, "")) for k, n in enumerate(names)]
+        d = self.file("r.xdf", xdf(items))
+        files = [self.file(n, image(put=[(0x70300, bytes(x)), *((0x70400 + 16 * k, struct.pack("<4H", *(
+            round(v * 10 * (s if k else 1)) for v in x))) for k in range(6))]))
+            for n, x, s in (("a.bin", (20, 40, 80, 160), 1), ("b.bin", (20, 60, 100, 160), 0.5))]
+        out = self.ok("diff", *files, "--xdf", d)
+        self.assertIn("INJECTION TIMES SCALED: 5 of 6 moved by about x0.500", out)
+        self.assertIn(f"\n  {names[0]}: x1.000\n", out)
 
     def test_other_bits_of_a_flag_byte_are_not_the_flag(self):
         out = self.ok("diff", self.bin, self.other((0x70141, b"\x80")), "--xdf", self.xdf)
@@ -278,6 +383,17 @@ class VersionDiffTest(ToolCase):
                       "3.328 in B ms", out)
         self.assertNotIn("VALUES DIFFER", out)
         self.assertNotIn("PHYSICAL EQUAL", out)
+
+    def test_same_stored_numbers_are_counted_and_the_other_meanings_listed(self):
+        ax = [entry("ldp_n", 0x110, 2, uid=1, eq="32*X", unit="rpm")]
+
+        def items(scale):
+            return ax + [entry("ip_scale", 0x100, 2, eq=scale), entry("ip_axis", 0x104, 2, y=(1, "rpm")), entry("ip_same", 0x108, 2),
+                         entry("ip_flat", 0x10C, 2)]
+        put = [(0x100, b"\x50\x60"), (0x104, b"\1\2"), (0x108, b"\3\4"), (0x110, b"\x10\x20")]
+        out = self.diff(items("5*X"), items("7*X"), put, [*put[:3], (0x110, b"\x10\x30")])
+        self.assertIn("tables with the same stored numbers: 3 (and 1 flat ones). Not a proof of copying", out)
+        self.assertRegex(out, r"of these, 2 have another scale or other axis points.*\n\s+ip_scale \(scale\), ip_axis \(axis\)\n")
 
     def test_physical_equal_scale_differs(self):
         out = self.diff([entry("ldp_maf", 0x100, 2, eq="5*X")], [entry("ldp_maf", 0x100, 2, eq="10*X")], [(0x100, b"\x0A\x0B")],
@@ -775,6 +891,118 @@ class CheckTest(ToolCase):
         _, out = self.run_tool("check", self.file("k.bin", bytes(data)), "--xdf", self.file("k.xdf", xdf(stock().items)))
         self.assertRegex(out, r"program CRC-16 at 0x6FDE0: .*apply does not touch the program area")
 
+    # -- rules from the blind tests
+
+    @staticmethod
+    def with_items(*items) -> Car:
+        car = stock()
+        for name, values, *kw in items:
+            car.add(name, values, **(kw[0] if kw else {}))
+        return car
+
+    def found(self, car: Car, level: str, *parts, title="") -> str:
+        code, out = self.check(car, "--no-checksums", title=title)
+        self.assertEqual(code, int(level == "CONTRADICTION"), out)
+        self.assertEqual(out.count(f"{level}:"), 1, out)
+        for p in parts:
+            self.assertIn(p, out)
+        return out
+
+    def flat(self, name, values, *more) -> Car:
+        car = self.with_items((name, values), *more)
+        i = list(car.scale).index(name)
+        car.items[i] = car.items[i].replace('category="1"', 'category="4"')
+        return car
+
+    def test_flat_sensor_curve(self):
+        """categories: 4 is 'Sensor Definitions' here."""
+        def run(car, level, *parts):
+            d = self.file("s.xdf", xdf(car.items, title="MS" + car.software,
+                                       categories=("Limits", "Axis", "Fuel", "Sensor Definitions")))
+            code, out = self.run_tool("check", self.file("s.bin", car.data()), "--xdf", d, "--no-checksums")
+            self.assertEqual((code, out.count("CONTRADICTION:"), out.count("note:")), {"": (0, 0, 0), "bad": (1, 1, 0),
+                             "note": (0, 0, 1)}[level], out)
+            for p in parts:
+                self.assertIn(p, out)
+        run(self.flat("ip_tco_raw__v", [20] * 7 + [21]), "")
+        run(self.flat("ip_tco_raw__v", [20] * 8), "bad", "sensor curve ip_tco_raw__v: all 8 cells are 20")
+        run(self.flat("ip_teg__v", [0] * 8), "note", "right only when this sensor is not used")
+        run(self.flat("id_map_tab__v", [0] * 8), "bad")
+        for name, notes in (("id_map_tab__v", (1, 2)), ("id_maf_tab__v", (0, 2))):       # 2 is alpha-N: neither sensor
+            for load in range(3):
+                run(self.flat(name, [0] * 8, ("c_conf_load", [load])), "note" if load in notes else "bad")
+        # the secondary air item on the address of the main table is named as the likely cause, once
+        car = self.flat("id_maf_x__v", [0] * 8)
+        at = car.scale["id_maf_x__v"][0]
+        for name, where in (("id_maf_x__v_1", at), ("id_saf_x__v", at), ("id_saf_x__v_1", 0x900)):
+            car.items.append(entry(name, where, 8, bits=16, category=4, uid=0x2000 + len(car.items)))
+        data = image(put=[*[(0x70000 + a, struct.pack(f"<{len(car.values[n])}H", *(round(x / f) for x in car.values[n])))
+                            for n, (a, f, _) in car.scale.items()], (0x70900, bytes(range(16)))])
+        car.data = lambda: data
+        run(car, "bad", "Likely cause: id_saf_x__v was edited", "the table it means is id_saf_x__v_1")
+
+    def test_torque_limit_above_its_monitor_copies(self):
+        def car(main, mon, mon2):
+            return self.with_items(("ldp_a", [0, 10]), ("ldp_b", [1000, 4000]), *(
+                (n, v, {"factor": f, "cols": 2, "x": "ldp_a", "y": "ldp_b", "unit": "Nm"}) for n, v, f in (
+                    ("ip_tq_max__n__pvs_cor_rpl", main, 1), ("ip_tq_max_mon", mon, 2), ("ip_tq_max_mon2", mon2, 2))))
+        same = [226, 400, 60, 400]
+        self.assertEqual(self.check(car([225, 400, 59, 400], same, same))[0], 0)
+        self.found(car([510] * 4, same, [510] * 4), "CONTRADICTION", "above its monitor copy ip_tq_max_mon (largest gap 510 "
+                   "against 60 Nm, 4 of 4 cells)")
+        self.found(self.with_items(("c_tq_stnd", [450]), ("c_tqi_stnd_mon", [400], {"factor": 2})), "CONTRADICTION",
+                   "c_tq_stnd is above its monitor copy c_tqi_stnd_mon")
+
+    def test_catalyst_protection_half_off(self):
+        def car(load, load_ron, temp, temp_ron):
+            return self.with_items(*((n, [v] * 4) for n, v in (
+                ("ip_maf_min_cop__n__iga_dif", load), ("ip_maf_min_cop_ron__n__iga_dif", load_ron),
+                ("ip_temp_sub_cat_min_cop__iga_dif", temp), ("ip_temp_sub_cat_min_cop_ron__iga", temp_ron))))
+        for values in ((900, 900, 839, 839), (1389, 1389, 987, 987), (2778, 2778, 987, 987)):
+            self.assertIn("0 contradictions, 0 notes", self.check(car(*values), "--no-checksums")[1])
+        self.found(car(1389, 900, 839, 839), "CONTRADICTION", "switched off in ip_maf_min_cop__n__iga_dif but still active in "
+                   "ip_maf_min_cop_ron__n__iga_dif, ip_temp_sub_cat_min_cop__iga_dif")
+        self.found(car(1389, 1389, 839, 839), "note", "[assumed: whether one kind")
+
+    def test_full_load_fuel_pasted_from_ms43(self):
+        def run(values):
+            raw = bytes(round(v / 0.0039) for v in values)
+            b = self.file("42.bin", image("0110C601", put=[(0x48140, raw)]))
+            d = self.file("42.xdf", xdf([entry("ip_ti_fl__n", 0x140, 1, 4, eq="0.0039*X")], title="0110C6", base=0x48000))
+            return self.run_tool("check", b, "--xdf", d, "--no-checksums")
+        self.assertEqual(run([0, 0.05, 0.1, 0.3])[0], 0)
+        code, out = run([0.59, 0.6, 0.65, 0.73])
+        self.assertEqual(code, 1)
+        self.assertIn("ip_ti_fl__n 0.59 .. 0.73: full load asks for up to 73 % more fuel", out)
+        self.assertIn("the same numbers are 0.09 .. 0.23: looks like a raw copy from an MS43 file", out)
+        self.assertNotIn("raw copy", run([0.1, 0.2, 0.3, 0.5])[1])
+
+    def test_overboost_and_copied_ve_rows(self):
+        def car(cut, load, rows, count=5):
+            c = Car("43X001")
+            for name, v in (("c_map_max_diag", 220), ("c_ob_thr_ron98", cut), ("c_conf_load", load), ("c_conf_bc", 0),
+                            ("c_abc_inc_load", count)):
+                c.add(name, [v])
+            c.add("ldp_map", [50, 100, 150, 200])
+            c.add("ldp_n", [1000, 6000])
+            c.add("ip_map_ve_1__map__n", rows, cols=2, x="ldp_n", y="ldp_map")
+            return c
+        good = [70, 80, 75, 85, 80, 90, 81, 90]
+        self.assertEqual(self.check(car(200, 0, good))[0], 0)
+        self.assertEqual(self.check(car(235, 1, good))[0], 0)      # MAF mode: the MAP limit is not the active one
+        self.found(car(235, 0, good), "CONTRADICTION", "c_ob_thr_ron98 235 kPa is not below c_map_max_diag 220 kPa")
+        self.found(car(200, 0, [70, 80] + [75, 85] * 3), "CONTRADICTION",
+                   "ip_map_ve_1__map__n: 150 to 200 kPa (rows 2 to 3) repeat 100 kPa (row 1)")
+        # without fault counting the ECU never leaves the sensor: only that is reported, not "the fault comes first"
+        self.assertNotIn("overboost cut", self.found(car(235, 0, good, 0), "CONTRADICTION", "c_abc_inc_load = 0"))
+        # in MAF mode a note, in alpha-N load still comes from the VE tables
+        copied = [70, 80] + [75, 85] * 3
+        self.found(car(200, 1, copied), "note", "repeat 100 kPa", "the MAF is the load input")
+        self.found(car(200, 2, copied), "CONTRADICTION", "repeat 100 kPa")
+        for rows in ([80] * 8, [70, 80] * 4):
+            self.assertNotIn("never tuned", self.found(car(200, 0, rows), "CONTRADICTION", "every row is the same from 50 to "
+                             "200 kPa, so the VE does not depend on MAP"))
+
     def test_other_program(self):
         code, out = self.run_tool("check", self.file("m.bin", image(prog="430056", put=PUT)), "--xdf", self.xdf)
         self.assertEqual(code, 1)
@@ -786,7 +1014,7 @@ class CheckTest(ToolCase):
         self.assertIn("not checked: limiter order, manual: items not found", out)
 
     def test_custom_firmware(self):
-        def car(**values):
+        def car(curve="id_map_tab__v_saf", top=250, **values):
             c = Car("43X001")
             base = {"c_abc_inc_load": 5, "c_conf_lc": 1, "c_lc_n_max": 4000, "c_conf_bc": 2, "c_ob_thr_ron98": 200,
                     "c_map_min_diag": 10, "c_map_max_diag": 240, "c_conf_load": 0}
@@ -795,7 +1023,7 @@ class CheckTest(ToolCase):
             c.add("id_n_max_mt__gear", [6500] * 6)
             c.add("ldp_map", [50, 250])
             c.add("ip_map_ve_1__map__n", [80, 90], y="ldp_map")
-            c.add("id_map_tab__v_map", [20, 250])
+            c.add(curve, [20, top])
             c.add("ip_bc_map_req_ron98__gear__n", [150, 180])
             return c
         self.assertEqual(self.check(car())[0], 0)
@@ -805,8 +1033,13 @@ class CheckTest(ToolCase):
                              ("c_map_min_diag 240 is not below", {"c_map_min_diag": 240})):
             with self.subTest(part):
                 code, out = self.check(car(**values))
-                self.assertEqual((code, out.count("CONTRADICTION:")), (1, 1), out)
+                # a sensor limit of 175 kPa is below the request and below the overboost cut
+                self.assertEqual((code, out.count("CONTRADICTION:")), (1, 1 + ("175" in part)), out)
                 self.assertIn(part, out)
+        # the two names of the curve in the MS43X001 definition
+        for curve in ("id_map_tab__v_saf", "id_map_tab__v_map_1__v_map_2"):
+            self.found(car(curve, 170), "CONTRADICTION", "boost request ron98 up to 180 kPa, the MAP sensor curve ends at 170 kPa")
+        self.assertNotIn("sensor fault", self.found(car(c_map_max_diag=175, c_abc_inc_load=0), "CONTRADICTION", "c_abc_inc_load"))
 
 
 class CommandLineTest(ToolCase):
