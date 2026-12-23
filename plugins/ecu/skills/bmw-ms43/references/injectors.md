@@ -110,31 +110,31 @@ Caption: grid test and comparison with [bin: MS43_MS430069_E46_M54B30_EU4_LHD, M
 7. Leave group D alone.
 8. Reset lambda adaptations. Old additive trims are absolute ms.
 
-For a first start you can use the application multipliers `t_ti_as_0` to `t_ti_as_5` instead of steps 3 and 5: factor per cylinder, highest 1.99 [xdf43: t_ti_as_*]. The index is firing order: 0 to 5 are cylinders 1, 5, 3, 6, 2, 4. The wiki numbers them 1 to 6, which are not names in the definition. They do not show in the logged pulse, so set them back to 1.0 when the maps are scaled [wiki: Siemens MS43#Aftermarket Injector Scaling]. If they stay active and the maps are scaled too, the engine gets the factor squared.
+For a first start you can use the application multipliers `t_ti_as_0` to `t_ti_as_5` instead of steps 3 and 5: factor per cylinder, highest 1.99 [xdf43: t_ti_as_*]. The index is firing order: 0 to 5 are cylinders 1, 5, 3, 6, 2, 4. The wiki numbers them 1 to 6, which are not names in the definition. A small factor on one cylinder moves the lambda of its bank by a third of it, so only a probe or temperature sensor in that runner can confirm it. They do not show in the logged pulse, so set them back to 1.0 when the maps are scaled [wiki: Siemens MS43#Aftermarket Injector Scaling]. If they stay active and the maps are scaled too, the engine gets the factor squared.
 
 ## Full item list for a rescale
 
-**A. Multiply by the scale** (pulse widths in ms)
+**A. Multiply by the scale** (pulse widths in ms). Every row, also the ones the wiki list leaves out.
 
-| Item | On the wiki list |
+| Item, all x scale | Named in the wiki list |
 | --- | --- |
 | `ip_ti_tco_1_is_ivvt__n__maf`, `ip_ti_tco_2_is_ivvt__n__maf` | yes |
 | `ip_ti_tco_1_pl_ivvt_1__n__maf`, `ip_ti_tco_1_pl_ivvt_2__n__maf`, `ip_ti_tco_2_pl_ivvt_1__n__maf`, `ip_ti_tco_2_pl_ivvt_2__n__maf` | yes |
 | `ip_tib__n__maf` | yes |
 | `ip_tipr_cst__tco`, `ip_ti_cst__n__tco` | yes |
 | `ip_ti_slow_wf_thd_min__tco`, `ip_ti_fast_wf_thd_min__tco` | yes |
-| `ip_ti_pvs__pvs__n` | **no** |
-| `ip_ti_lgrd_ast__tco` | **no** |
-| `id_ti_inc_wf__n`, `id_ti_dec_wf__n`, `c_ti_add_wf_tra` (never let a cell become 0) | **no** |
-| `c_ti_ad_add_max`, `c_ti_ad_add_min`, `c_ti_ad_add_mmv_dif` | **no** |
+| `ip_ti_pvs__pvs__n` | missing there, **scale it too** |
+| `ip_ti_lgrd_ast__tco` | missing there, **scale it too** |
+| `id_ti_inc_wf__n`, `id_ti_dec_wf__n`, `c_ti_add_wf_tra` (never let a cell become 0) | missing there, **scale it too** |
+| `c_ti_ad_add_max`, `c_ti_ad_add_min`, `c_ti_ad_add_mmv_dif` | missing there, **scale it too** |
 
-Caption: [wiki: Siemens MS43#Aftermarket Injector Scaling; xdf43: ip_ti_pvs__pvs__n, ip_ti_lgrd_ast__tco, id_ti_inc_wf__n, id_ti_dec_wf__n, c_ti_add_wf_tra, c_ti_ad_add_*]. The "no" rows are in ms in the definition, so they depend on injector size [assumed: from the unit / tip-in and restart lambda after the change]. The list is complete: it holds every item of the 430069 definition in ms of injection time that is not in group B or C.
+Caption: [wiki: Siemens MS43#Aftermarket Injector Scaling; xdf43: ip_ti_pvs__pvs__n, ip_ti_lgrd_ast__tco, id_ti_inc_wf__n, id_ti_dec_wf__n, c_ti_add_wf_tra, c_ti_ad_add_*]. The rows missing on the wiki are in ms in the definition, so they shrink with a bigger injector like the rest [assumed: from the unit / tip-in and restart lambda after the change]. The list is complete: it holds every item of the 430069 definition in ms of injection time that is not in group B or C.
 
 Two items are coarse. `id_ti_inc_wf__n` is 1 to 5 counts in stock and `id_ti_dec_wf__n` 1 to 3 in the B30, so a scale of 0.4 rounds most cells to 0. A step of 0 may stop the wall film from following. Keep at least 1 count. `ip_ti_pvs__pvs__n` has one byte with 0.1285 ms per count, stock 7 to 112 counts, so its small cells also round [xdf43: id_ti_inc_wf__n, id_ti_dec_wf__n, ip_ti_pvs__pvs__n; bin: MS43_MS430069_E46_M54B30_EU4_LHD]. That factor is the same on MS42, where it is 32 counts of 0.004 ms. On MS43 it may really be 0.171 [assumed: same pattern as dead time / logged pulse on a pedal step]. Scaling by a ratio is right in either case.
 
 `ip_ti_pvs__pvs__n` is the one that hurts. Left at stock with injectors twice the size, pedal enrichment is twice as big: rich stumble on every tip-in and, because the same table removes fuel on a closing pedal, a lean spike on lift [assumed: sign from the wiki's description / lambda on tip-in and lift]. The usual wrong repair is to cut the wall film factors.
 
-The additive trim limits: leaving them at +-0.5 ms is not dangerous, but with small pulses it lets a trim move idle fuel by 30% or more.
+The additive trim limits: +-0.5 ms as shown times the scale, so +-0.29 at 0.584. Left at stock they let a trim move the small idle pulse by 30% or more. **Wider than stock is a sign**: with a dead time table that still holds the stock counts, somebody let the trim cover the missing dead time. Good trims prove nothing in such a file. The unit of this trim is unsettled, see [lambda.md](lambda.md#learned-trims), the ratio is right either way.
 
 **B. Replace** with new injector data: `ip_ti_add_dly__vb`, `c_ti_min_iv`.
 
@@ -153,11 +153,11 @@ The timing maps give the start of injection. Longer pulses start earlier. For sh
 
 ## Worked example
 
-B30 with Bosch 0280158123, 660 cc/min at 3.5 bar [wiki: Fuel Injector Deadtimes#Bosch 0280158123 627cc]:
+B30 with Bosch 0280158123, 660 cc/min at 3.5 bar [wiki: Fuel Injector Deadtimes#Bosch 0280158123 627cc]. The 627cc in that heading is only the name of the entry. Its own list gives 610 at 3.0 bar and 660 at 3.5, and the rail is at 3.5:
 
-- Scale = 254 / 660 = 0.385. The wiki does not name the test fluid of the 660. If it is n-heptane the scale is 272 / 660 = 0.412, 7% richer. Load the engine only after the trims have shown which one fits.
+- Scale = 254 / 660 = 0.385. The wiki names a test fluid for the BMW and Alpina injectors only, not for the 660 or any other aftermarket entry. If it is n-heptane the scale is 272 / 660 = 0.412, 7% richer. Load the engine only after the trims have shown which one fits.
 - Warm map at 4100 rpm and 500 mg/stk: 10.89 becomes 4.19 ms.
-- Dead time at 14 V from 0.512 to 0.496 ms. Counts for 6, 8, 10, 12, 14, 16 V in the 0.042667 scale: 54, 39, 25, 17, 12, 10. The stock curve is 104, 44, 27, 18, 12, 8, so the difference shows only while cranking.
+- Dead time at 14 V from 0.512 to 0.496 ms. Counts for 6, 8, 10, 12, 14, 16 V in the 0.042667 scale: 54, 39, 25, 17, 12, 10. The stock curve is 104, 44, 27, 18, 12, 8, so the difference shows only while cranking. The MS43X001 definition shows the same 12 counts at 14 V as 0.384 ms: that is this value, not a wrong one.
 - `c_ti_min_iv` 0.448 ms.
 - Low end check: the 1000 rpm, 75 mg/stk cell goes from 1.536 to 0.591 ms, still above the minimum. The 35 mg/stk cell goes from 0.661 to 0.255, below it, so the ECU holds 0.448 and light decel is rich. An overrun cut that starts sooner (shorter `ip_t_puc_deacc_1__n__maf_mmv` and the other gears) and holds to a lower rpm (`ip_n_min_puc__tco`) helps more than map work.
 - Top end check at 6500 rpm, 700 mg/stk, full load factor 0.172: 16.40 x 0.385 x 1.172 + 0.50 = 7.9 ms of 18.46, 43% duty.
@@ -211,26 +211,27 @@ The wiki target is integrators within about +-5% [wiki: Siemens MS43#Aftermarket
 
 All at 3.5 bar unless noted. The wiki states the coil only for 0280158123, 0280158124 (12 ohm) and FI114991 (high impedance). Measure others before you connect them. Times in ms as printed on the wiki. The column "x" is the multiplier to true ms from the scale section.
 
-| Injector | cc/min | Min time | 10 V | 12 V | 14 V | 16 V | x |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| M52TU, A2C59511971, BMW 1427240 | 237 | 0.624 / 0.640 | 1.23 | 0.81 | 0.55 | 0.39 | 1 |
-| M54B30, A2C59514053, BMW 1439800 | 254 | 0.725 | 0.864 | 0.576 | 0.384 | 0.256 | 1.333 |
-| Alpina B3S, 0280156370 | 249 | 0.352 | 0.928 | 0.640 | 0.416 | 0.256 | 1.333 |
-| Bosch 0280158124 | 410 | 0.203 | 0.951 | 0.650 | 0.490 | 0.338 | 1 |
-| Bosch 0280158227, Ford BR3E-E5A | 435 | 0.460 | 1.62 | 1.19 | 0.94 | 0.85 | 1 |
-| Lucas 01D030B | 445 | 0.410 | 1.12 | 0.77 | 0.58 | 0.51 | ? |
-| Bosch 0280155968, official | 475 | 0.468 | 1.376 | 0.960 | 0.704 | 0.480 | 1 |
-| Bosch 0280155968, community | 475 | 0.468 | 0.896 | 0.608 | 0.352 | 0.224 | ? |
-| DEKA 6900371 | 475 | 0.501 | stock copy | 0.94 | 0.85 | 0.77 | 1 |
-| DEKA FI114961, 2.7 bar | 630 | 0.981 | 0.94 | 0.64 | 0.43 | 0.26 | 1 |
-| Bosch 0280158123 | 660 | 0.448 | 1.073 | 0.733 | 0.496 | 0.406 | 1 |
-| DEKA FI114991, 3.0 bar | 875 | 0.600 | 1.288 | 1.017 | 0.801 | 0.639 | 1 |
-| Bosch 0280158040 | 950 | 0.460 | 1.518 | 1.142 | 0.896 | 0.771 | 1 |
-| ID1050X | 1235 | 0.200 | 1.475 | 1.160 | 0.955 | 0.825 | 1 |
+| Injector | cc/min | Min time | 6 V | 8 V | 10 V | 12 V | 14 V | 16 V | 25 V | x |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| M52TU, A2C59511971, BMW 1427240 | 237 | 0.624 / 0.640 | 3.65 | 1.84 | 1.23 | 0.81 | 0.55 | 0.39 | 0.06 | 1 |
+| M54B30, A2C59514053, BMW 1439800 | 254 | 0.725 | 3.328 | 1.408 | 0.864 | 0.576 | 0.384 | 0.256 | 0.032 | 1.333 |
+| Alpina B3S, 0280156370 | 249 | 0.352 | 2.688 | 1.408 | 0.928 | 0.640 | 0.416 | 0.256 | 0.064 | 1.333 |
+| Bosch 0280158124 | 410 | 0.203 | 2.082 | 1.514 | 0.951 | 0.650 | 0.490 | 0.338 | 0.338 | 1 |
+| Bosch 0280158227, Ford BR3E-E5A | 435 | 0.460 | 4.91 | 2.35 | 1.62 | 1.19 | 0.94 | 0.85 | 0.85 | 1 |
+| Lucas 01D030B | 445 | 0.410 | 4.35 | 1.82 | 1.12 | 0.77 | 0.58 | 0.51 | 0.10 | ? |
+| Bosch 0280155968, official | 475 | 0.468 | 5.216 | 2.208 | 1.376 | 0.960 | 0.704 | 0.480 | 0.480 | 1 |
+| Bosch 0280155968, community | 475 | 0.468 | 3.552 | 1.472 | 0.896 | 0.608 | 0.352 | 0.224 | 0.032 | ? |
+| DEKA 6900371 | 475 | 0.501 | stock copy | stock copy | stock copy | 0.94 | 0.85 | 0.77 | stock copy | 1 |
+| DEKA FI114961, 2.7 bar | 630 | 0.981 | 2.60 | 1.45 | 0.94 | 0.64 | 0.43 | 0.26 | 0.26 | 1 |
+| Bosch 0280158123 | 660 | 0.448 | 2.307 | 1.669 | 1.073 | 0.733 | 0.496 | 0.406 | 0.406 | 1 |
+| DEKA FI114991, 3.0 bar | 875 | 0.600 | 2.811 | 1.777 | 1.288 | 1.017 | 0.801 | 0.639 | 0.639 | 1 |
+| Bosch 0280158040 | 950 | 0.460 | 2.404 | 2.268 | 1.518 | 1.142 | 0.896 | 0.771 | 0.771 | 1 |
+| ID1050X | 1235 | 0.200 | 2.025 | 2.025 | 1.475 | 1.160 | 0.955 | 0.825 | 0.825 | 1 |
 
-Caption: [wiki: Fuel Injector Deadtimes].
+Caption: [wiki: Fuel Injector Deadtimes]. The 0 V point of the item equals the 6 V point. The cc in the wiki headings (375 for the 0280158227, 440 for the 0280155968, 627 for the 0280158123) are names; use the flow line under them.
 
-- The two 0280155968 rows differ by a factor of two at 14 V. The wiki authors got better results with the community values. With x 1.333 those become 0.47 ms at 14 V, still a third below the official 0.704 (which is also the higher of the two at every voltage). Expect to trim this injector on the car.
+- **Which of the two 0280155968 tables is right is not settled.** The "x" column only says how to read each one. The wiki advises the community values first and the official ones if they do not work. Decide on the car with the idle and voltage tests in [Fine tuning](#fine-tuning-after-the-change).
+- The two rows differ by a factor of two at 14 V. The wiki authors got better results with the community values. With x 1.333 those become 0.47 ms at 14 V, still a third below the official 0.704 (which is also the higher of the two at every voltage). Expect to trim this injector on the car.
 - The Alpina flow entry shows 150 g/min next to 249 cc/min. That is 0.60 g/cc and cannot be. Use the cc figure.
 - The Bosch 0280158123, 0280158124 and 0280158040 entries on the wiki have dead times for 2.5 to 6 bar. Use the column of the real pressure across the injector.
 - Stock harness plugs are EV1. EV6, EV14 and USCAR injectors need adapters [wiki: Fuel Injector Deadtimes]. The 0280158040 needs 14 mm top hats and an extension harness on the M54 manifold and is not recommended there for pump gasoline, because its idle pulse is too small [wiki: Fuel Injector Deadtimes#Bosch 0280158040 980cc].
@@ -258,6 +259,7 @@ Channels: [adx43: FUELPULSE1, FUELPULSE2, LAMBDA1%, LAMBDA2%].
 ## Flaws to look for
 
 - Dead time table still stock counts (104, 44, 27, 18, 12, 8, 1) with other injectors in the car.
+- `c_ti_ad_add_max` and `c_ti_ad_add_min` wider than stock: look at the dead time table next.
 - Dead time multiplied by the injector scale.
 - `ip_tib__n__maf`, cold maps or cranking not scaled with the warm maps.
 - `t_ti_as_0` to `t_ti_as_5` not 1.0 in a finished file.

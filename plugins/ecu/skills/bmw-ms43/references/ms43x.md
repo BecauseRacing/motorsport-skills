@@ -128,7 +128,7 @@ The old cold and warm table pairs became RON98 and E85 pairs. The warm set lives
 
 [bin: MS43_MS43X001_*; xdf43x: c_map_min_diag, c_map_max_diag, c_maf_min_diag, c_maf_max_diag, c_abc_inc_load, c_abc_max_load]
 
-Outside the window the ECU sets DTC 8 and falls back to alpha-N. With `c_abc_inc_load` at 0 it cannot see the fault and does not fall back. [wiki: MS43X Custom Firmware#Load Acquisition] At 2.3 bar absolute the default 220.9 kPa turns a healthy sensor into a fault, at full boost. Load then comes from a naturally aspirated throttle table.
+Outside the window the ECU sets DTC 8 and falls back to alpha-N. With `c_abc_inc_load` at 0 it cannot see the fault and does not fall back. [wiki: MS43X Custom Firmware#Load Acquisition] Above 220.9 kPa a healthy sensor becomes a fault, at full boost. Order of limits, margins, log pattern: [forced-induction.md](forced-induction.md#what-clips-and-at-what-boost).
 
 ### MAP sensor table
 
@@ -196,7 +196,7 @@ Check with the B30 defaults: 400 mg/stk, 14.7, 0.72, 272 gives 8.34 ms. Stock `i
 
 - Start and wall film: `ip_ti_cst_ron98__n__tco`, `ip_ti_cst_e85__n__tco`, `ip_tipr_cst__tco`, `ip_ti_slow_wf_thd_min__tco`, `ip_ti_fast_wf_thd_min__tco`, `id_ti_inc_wf__n`, `id_ti_dec_wf__n`, `c_ti_add_wf_tra`, `ip_ti_lgrd_ast__tco`.
 - **Pedal enrichment `ip_ti_pvs__pvs__n`.** The wiki list leaves it out. Forgotten, it gives a rich spike at each tip-in.
-- Additive trim limits `c_ti_ad_add_max`, `c_ti_ad_add_min`, `c_ti_ad_add_mmv_dif`.
+- Additive trim: `c_ti_ad_add_max`, `c_ti_ad_add_min`, `c_ti_ad_add_mmv_dif`.
 
 Leave the injection timing axes `ldpm_ti_tot_1`, `ldpm_ti_tot_2`, `ldp_ti__soi_st` for the first start [assumed: they hold real pulse length / idle quality and trims both ways].
 
@@ -350,7 +350,7 @@ Expected load in mg/stk: VE x k x MAP. If MAFTI is off by a constant factor, loo
 
 - ID text `43X00101` but the file was edited with the 430069 definition: loads look plausible at half their real value.
 - Highest load axis value about 1400 mg/stk where the stock car has 700: raw axes copied from 430069.
-- `c_conf_load` = 0 with `c_map_max_diag` below peak boost plus overshoot.
+- `c_conf_load` = 0 with `c_map_max_diag` below `c_ob_thr_ron98` or below peak boost plus overshoot.
 - `ldpm_ve_map` ends at 125 kPa on a boosted car.
 - `ldpm_maf_iga_2` ends at 700 mg/stk (B30) on a boosted car: the ignition of the 700 row is used for all higher loads.
 - `ip_ti_fac_map__map` still 1.0 with an atmosphere-referenced regulator, or filled while `c_inj_flow` is still 272.

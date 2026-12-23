@@ -104,7 +104,7 @@ The pedal factor seems to act on absolute pressure: at 40 degrees a 150 kPa targ
 - One step is 2.12 kPa.
 - Is the hysteresis an absolute pressure or a distance? The texts allow both, and the default does not tell: 199.5 - 99.8 gives 99.8 as well. The wiki words fit an absolute pressure. [assumed: read OBPROTSTATE and MAP at the moment fuel returns, with the threshold set low]
 - Until that is known choose values where both readings are safe, for example 180 and 90 kPa.
-- Set the threshold 15 to 20 kPa above the highest target, and `c_map_max_diag` above the threshold. In the other order the sensor fault comes first and the ECU leaves MAP mode under boost.
+- Order: target < threshold < `c_map_max_diag` < end of the sensor curve. Threshold 15 to 20 kPa above the highest target, `c_map_max_diag` about 30 kPa above the threshold, for example 200, 218.6, 250, 300 kPa. In the other order the sensor fault comes first: the ECU leaves MAP mode under boost and runs lean instead of cutting. Log pattern: [forced-induction.md](forced-induction.md#what-clips-and-at-what-boost). [assumed: the size of the margins / overshoot in the log]
 - With a 250 kPa sensor the threshold must stay well below 250.
 
 ## Flex fuel

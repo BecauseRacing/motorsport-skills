@@ -29,7 +29,7 @@ follows after a slash. MS42 v1.7 uses nearly the same ids as v2.9, but its injec
 
 ## Judge the log first
 
-1. `ms43_log.py info LOG`: rate, gaps, mapped channels. Then `events`, then `show` or `stats` around each event with `--from`, `--to`, `--where`.
+1. `ms43_log.py info LOG`: rate, gaps, mapped channels. Then `events LOG --xdf X --bin B` (without the bin it cannot check the load axes, the model ceiling or the load sensor fault), then `show` or `stats` around each event with `--from`, `--to`, `--where`.
 2. Which image ran, and does the ADX fit it? A v2.9 ADX on MS43X001 waits for another reply header, so expect no data. On extended load it shows half the load. [adx43: LOADMG/STK; adx43x: MAFMES] [assumed: headers compared in the files] See [logging.md](logging.md#logging-command-and-patch).
 3. Warm? `COOLANTTEMP` / `TCO` above 80 C for fuel and spark work. Cold maps, warm-up and catalyst heating act before.
 4. Faults stored? Read them before any theory. A MAF, throttle, VANOS or speed fault replaces values and maps.
@@ -104,7 +104,7 @@ adaptations. [xdf43: c_n_max_cyl_lam, c_t_dly_i_max, c_t_dly_i_min]
 | Trim steps at one voltage | bad cell: the table is not interpolated [wiki: Siemens MS43#Mass Air Flow Sensor] | smooth that cell |
 | `MAF` rises, falls and rises again in a steady pull | turbulence, reversion or a wrong element angle | housing, screen. No map |
 | `MAF` flat at 1024 kg/h (B30) or 778 (B25, B22) | end of the curve | range patch |
-| Load jumps to a smooth value that follows `TPS` | MAF fault, substitute table in use, codes P0102, P0103 | `c_maf_max_diag` (B30 890, others 750 kg/h) if airflow is real |
+| Load jumps to a smooth value that follows `TPS` | MAF fault, substitute table in use, codes P0102, P0103 | `c_maf_max_diag` (stock B30 890, others 750 kg/h; read the file) if airflow is real |
 
 [adx43: MAF, TPS, LOADMG/STK; bin: MS43_MS430069_E46_*M54*]
 
@@ -117,7 +117,7 @@ Compare four channels on one pull: `LOADMG/STK` (meter), `ENGINELOADTI` (fuel), 
 
 | Meter | Fuel load | Pulse | Ceiling | Item |
 | --- | --- | --- | --- | --- |
-| rises | flat | flat | top of the VO tables; spark load still follows the meter | `ldpm_map_1` and all eight VO tables. Not on X001: that axis is unused there, never edit it |
+| rises | flat or falling | flat | top of the VO tables, `MAPCALCULATED` stands at the last `ldpm_map_1` value (stock B30 1250 hPa); spark load still follows the meter | `ldpm_map_1` and all eight VO tables. Not on X001: that axis is unused there, never edit it |
 | rises | rises | flat | injection axis end, B30 700 mg/stk | `ldpm_maf_8` and its maps |
 | flat, falls with rpm | same | same | MAF table end, constant kg/h | range patch |
 | flat at 1389 | flat | flat | load variable | X001 or extended load |
@@ -125,6 +125,7 @@ Compare four channels on one pull: `LOADMG/STK` (meter), `ENGINELOADTI` (fuel), 
 
 [bin: MS43_MS430069_E46_M54B30_EU4_LHD; wiki: Siemens MS43#Ignition Load; patch43: MAF Sensor Hack 2048kg/h]
 
+- Proof that a VO ceiling makes it lean: `LOADMG/STK` / `ENGINELOADTI` equals measured lambda / table lambda, 1 / (1 + `ip_ti_fl__n`), row by row. Then the full load table is right: extend the VO axis and all eight tables, do not add fuel by rpm. [assumed: from the load path; shift the wideband for its delay first]
 - mg/stk = kg/h x 5555.6 / rpm. Check that both logged values agree before blaming a map.
 - Spark at the last column (B30 700 mg/stk) is constant over load at one rpm. The VANOS axis ends at 600 (B25 440). [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B25_EU4_LHD]
 - `ms43_log.py events LOG --kind load-axis --xdf X --bin B` lists samples past the last axis value.
@@ -327,10 +328,12 @@ Boost present but no power: go through "Missing power". Typical is spark on the 
 Trigger: the active load sensor leaves its window, stock limits 8 and 220.9 kPa for MAP. The ECU sets DTC 8 (read out as P0102 or P0103) and runs on `ip_maf_1_diag__n__tps_av`.
 [wiki: MS43X Custom Firmware#Sensor Diagnostics; bin: MS43_MS43X001_E46_M54B30_EU4_LHD]
 
-- Pattern: `MAFTI` jumps, then depends on `TPS` and rpm only and never passes 550 mg/stk (B30 table maximum). Under boost the wideband goes lean at once. [adx43x: MAFTI, TPS]
+- Pattern: `MAFTI` jumps in one step at steady throttle, then depends on `TPS` and rpm only: it equals the `ip_maf_1_diag__n__tps_av` cell. The ceiling is that table's highest cell, 550 mg/stk in the stock B30 file. **Read the car's file**, a tuned table can hold 1000 or more. Under boost the wideband goes lean at once if the table is lower than the real load. [adx43x: MAFTI, TPS; xdf43x: ip_maf_1_diag__n__tps_av; bin: MS43_MS43X001_E46_M54B30_EU4_LHD]
+- `MAP` can step at the same moment and then no longer fit the boost gauge: treat it as a substitute value. [assumed: no source says what `MAP` shows in the fallback / compare with a separate gauge]
+- It can last after the pull. Sign at cruise: trims far from those at the same rpm and pedal before the step. The sources do not say when the fault clears, see [dtc.md](dtc.md#how-a-fault-becomes-a-code). Treat every row from the step to the next ignition off as alpha-N, unless load is seen to follow `MAP` again. Cut the log there (`--to`) before any VE correction.
 - Jump at the same pressure each time: `c_map_max_diag` or the sensor range. At random: plug, 5 V, ground.
 - Jump at idle or on overrun: MAP under 8 kPa, sensor signal lost.
-- Overboost must act first: overboost threshold under `c_map_max_diag`. Shipped values are 199.5 and 220.9.
+- Overboost must act first: target, then overboost threshold (`c_ob_thr_ron98`, `c_ob_thr_e85`), then `c_map_max_diag`, then the sensor range, each with room for overshoot. Shipped values are 199.5 and 220.9. [xdf43x: c_ob_thr_ron98, c_ob_thr_e85, c_map_max_diag]
 - Lean or rich in cruise with DTC 8 stored: the substitute table was never filled for this engine.
 - The same symptom without DTC 8: `c_conf_load` = 2, or a very smooth VE error. Read the item.
 - `c_abc_inc_load` 0 hides DTC 8 **and** removes the fallback: load then follows a dead sensor.

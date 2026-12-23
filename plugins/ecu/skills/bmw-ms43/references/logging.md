@@ -135,11 +135,11 @@ Always: rpm, load, coolant and intake temperature, ambient pressure, battery vol
 | --- | --- | --- |
 | MAF curve | `MAF`, both trims, wideband | steady points idle to mid load, warm, then WOT pulls |
 | Part-load fuel, stock | `ENGINELOADTI`, `FUELPULSE1`, `FUELPULSE2`, `LAMBDA1%`, `LAMBDA2%` | warm, 10 s or more per point; long-term adaptation off and cleared |
-| Full-load fuel | wideband, `ENGINELOADTI`, `FUELPULSEAVG`, `DUTYCYCLE%` | 3rd or 4th gear, 2000 rpm to limiter |
+| Full-load fuel | wideband, `ENGINELOADTI`, `LOADMG/STK`, `MAPCALCULATED`, `FUELPULSEAVG`, `DUTYCYCLE%`, `FD42.2` | 3rd or 4th gear, 2000 rpm to limiter |
 | Ignition and knock, stock | `IGNITION1` to `IGNITION6`, `ENGINELOADIGA`, `KNOCK1VOLT`, `KNOCK2VOLT` (noise of cylinders 3 and 4 only), `RONADFACTOR`, IAT | full-load pulls, same road, same fuel |
 | Ignition and knock, MS43X001 | `IGA1` to `IGA6`, `IGAKNK1` to `IGAKNK6`, `MAFIGA`, `RONADFAC` | same |
 | VANOS | `VANOSINTAKE`, `VANOSEXHAUST`, `ENGINELOADIVVT`, `ACTIVEVALVEOVE`, oil temperature | cam sweeps at held rpm and load |
-| VE, MS43X001 | `MAP`, `ACTIVEVE`, `MAFTI`, `AFTARGET`, `LAM1`, `LAM2`, `TIADFAC1`, `TIADFAC2`, `TIADADD1`, `TIADADD2`, wideband | warm, long steady and slow ramps through the MAP range |
+| VE, MS43X001 | `MAP`, `ACTIVEVE`, `MAFTI`, `TPS`, `AFTARGET`, `LAM1`, `LAM2`, `TIADFAC1`, `TIADFAC2`, `TIADADD1`, `TIADADD2`, wideband | warm, long steady and slow ramps through the MAP range |
 | Boost, MS43X001 | `MAP`, `MAPREQ`, `BCDC`, `AMP`, wideband | full-load pulls in one gear |
 | Tip-in and overrun | pedal, `TPS`, load, `FUELPULSE1`, wideband, fuel cut bit | quick and slow pedal steps, lift from 4000 rpm |
 | Idle | `IDLEDUTY%`, ignition, `MAF`, trims | cold start to warm, loads switched one at a time |
@@ -159,7 +159,8 @@ Always: rpm, load, coolant and intake temperature, ambient pressure, battery vol
 `scripts/ms43_log.py` reads TunerPro CSV, RomRaider CSV, MS43 Tuner CSV and `.xdl` with `--adx`. It has been run on synthetic logs only, not on a log from a car. Start with `info` and read the mapping it prints.
 
 ```
-python3 scripts/ms43_log.py info log.csv
+python3 scripts/ms43_log.py info log.csv --xdf ECU.xdf --bin car.bin
+python3 scripts/ms43_log.py channels log.csv --adx ECU.adx
 python3 scripts/ms43_log.py events log.csv --xdf ECU.xdf --bin car.bin
 python3 scripts/ms43_log.py stats log.csv --where "rpm > 5000 and pedal > 80"
 python3 scripts/ms43_log.py trims log.csv --xdf ECU.xdf --bin car.bin
@@ -167,6 +168,9 @@ python3 scripts/ms43_log.py histogram log.csv iga --table ip_iga_ron_98_pl_ivvt_
 python3 scripts/ms43_log.py ve log.xdl --adx ECU.adx --xdf ECU.xdf --bin car.bin --wb-volts 10,2 --wb-unit afr --out ve.json
 ```
 
+- `info`, `events`, `trims`, `histogram` and `ve` take `--xdf` and `--bin`; `channels`, `stats` and `show` do not. `info` then names the software and load source of the image and warns when the channels belong to another ECU.
+- `--adx` on a CSV gives its columns their units. An ADX that does not name the columns of the log is not used.
+- `events` ends with exit code 1 when it lists a problem (marked `!`), 0 when not, 2 on bad input.
 - Read the notes under the result. Every guess is stated there: unit taken from the size of the numbers, target read as AFR or lambda, fuel cut taken from a closed pedal.
 - `--map rpm="Engine RPM"` when a column is not recognised. An unrecognised column is listed, not guessed. A column whose unit contradicts the channel (load in %, gauge pressure) is left out with a note.
 - `--xdf` must be made for the version and the size of `--bin`: a 64K partial needs the 64K definition. A title without a version gives a note, and `ve` then wants `--xdf-is 43X001`. Load thresholds at twice or half their usual value give a WARNING (normal and extended load mixed up), and `ve` refuses the pair.
@@ -174,8 +178,26 @@ python3 scripts/ms43_log.py ve log.xdl --adx ECU.adx --xdf ECU.xdf --bin car.bin
 - `--wb-volts A,B` with `--wb-unit` when the wideband is logged as volts: value = A + B x volts. 0 V and 5 V count as no reading.
 - Each wideband is corrected with the trims of its own bank. One sensor where both banks mix: `--bank avg`. Two widebands more than 5 % apart are refused until `--bank 1` or `--bank 2` is given.
 - `ve` is for MS43X001. It refuses a bin with `c_conf_load` = 1 (MAF) unless `--allow-maf` is given, because the VE tables then steer only the manifold model. See [ms43x.md](ms43x.md). [xdf43x: c_conf_load]
-- `ve` writes a changes file for `ms43_bin.py apply`. Read it before applying: weighted sample counts, clamps and skipped cells. One step changes a cell by 5 % at most. Logged long-term trims are moved into VE, so clear adaptations after flashing or they are applied twice. [assumed: arithmetic of the correction / STFT plus LTFT near 0 in the next log]
+- `ve` prints `measured > written / samples` per cell. One step changes a cell by 5 % at most, so the written value can be the smaller one. It warns when changed cells border cells without samples, which leaves a step in the table, and when a pull was a ramp: hold each rpm and MAP point for 2 s or more.
+- `ve` writes a changes file for `ms43_bin.py apply`. Read it before applying. Logged long-term trims are moved into VE, so clear adaptations after flashing or they are applied twice. [assumed: arithmetic of the correction / STFT plus LTFT near 0 in the next log]
+- `--target-lambda` is one value for one state. Under 0.97 it is compared at full load only, else outside it; a note names the sign used: the full load flag, pedal above `id_pvs_fl__n`, or throttle at 80 % of its highest value [assumed]. Without it and without a logged target, `events` takes 1/(1+x) of `ip_ti_fl__n`. [xdf43: id_pvs_fl__n, ip_ti_fl__n]
+- `trims` marks cells at the controller limit with `!`. That table is not a correction: the true error is larger than shown. `ve --source trims` leaves such rows out.
 - `--delay` (0.2 s) stands for injection-to-sensor time. It is longer at idle and shorter at high flow. [assumed: transport delay / step the fuel at two rpm points and read the lag]
+
+### MAP sensor fault on MS43X001 (load-fault)
+
+`events` reports a probable switch to `ip_maf_1_diag__n__tps_av` when MAP falls by 15 % or more in one or two rows from within 5 % of `c_map_max_diag` or above it, with the throttle still open, or when load / (MAP x VE) changes by more than 25 % for 1 s. It prints the time, MAP and load before and after, and the load the throttle table gives there. It needs `c_conf_load` = 0. [xdf43x: c_map_max_diag, ip_maf_1_diag__n__tps_av, c_conf_load] [assumed: the thresholds / compare with a log that has DTC 8 stored]
+
+- `ve` leaves out all rows from there to the end of the log or to a restart (0 rpm for 1 s) and says how many. `--keep-fault-rows` uses them. `trims` only warns.
+- Not measured: how many samples the ECU waits, what the MAP channel shows during the fallback, and whether it ends before the ignition is switched off. [assumed: a value calculated back from load, until the restart / log MAP and load past the limit, then read the codes]
+- What to do about it: [log-diagnosis.md](log-diagnosis.md#fallback-to-alpha-n-on-ms43x001).
+
+### Calculated MAP at the top of the VO tables (model-top)
+
+On 430069 and MS42, `events` looks for calculated MAP resting at the last value of the VO tables' MAP axis (`ldpm_map_1`, 1250 hPa stock) while `ENGINELOADTI` falls behind `LOADMG/STK`. It lists per 250 rpm: both loads, their ratio, lambda over 1/(1+x) of `ip_ti_fl__n`, lambda over the target, and duty. [xdf43: ldpm_map_1, ip_maf_vo_1__map__n, ip_ti_fl__n; adx43: ENGINELOADTI, LOADMG/STK, MAPCALCULATED]
+
+- Lambda ratio equals load ratio: the missing fuel is the load gap. Extend the axis and all eight VO tables, not `ip_ti_fl__n`. [assumed: injected fuel follows the injection load / log again after the change, the ratio must be 1]
+- The two differ: there is a second cause, or the base map is not lambda 1 there.
 
 ## What a log shows
 

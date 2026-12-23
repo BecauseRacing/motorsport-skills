@@ -22,7 +22,7 @@ Each monitored fault has a debounce counter. A fault must be detected a set numb
 
 - c_abc_inc_<name> is added to the counter at each detection.
 - c_abc_max_<name> is the limit. The fault is active when the counter reaches it [wiki: Siemens MS43#Suppressing Diagnostic Trouble Codes].
-- The sources do not say how the counter goes down or resets. [assumed: no decrement is documented.]
+- The sources do not say how the counter goes down or resets, nor whether an active fault clears while the engine runs or only at ignition off. That includes the MS43X001 load input fault (DTC 8, `c_abc_inc_load` 2, `c_abc_max_load` 10) and its alpha-N fallback. [bin: MS43_MS43X001_E46_M54B30_EU4_LHD] [assumed: test by reading the fault memory before and after an ignition cycle.] In a log see [log-diagnosis.md](log-diagnosis.md#fallback-to-alpha-n-on-ms43x001).
 
 Stock values in 430069 E46 M54B30 EU4 LHD: `c_abc_inc_iv` = 2 and `c_abc_max_iv` = 10, so five detections in a row make the injector fault active if the counter starts at zero [bin: MS43_MS430069_E46_M54B30_EU4_LHD]. `c_abc_inc_knk` = 3 with `c_abc_max_knk` = 9, and `c_abc_max_lsh_up` = 20 [bin: MS43_MS430069_E46_M54B30_EU4_LHD].
 

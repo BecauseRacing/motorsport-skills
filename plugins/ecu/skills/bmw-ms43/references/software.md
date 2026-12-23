@@ -5,6 +5,7 @@ Contents (read only the section you need):
 - File types
 - Programs
 - Pick the definition
+- Loads read half or double
 - Definition traps
 - Software versions 430037 to 430069
 - Flaws to look for
@@ -63,6 +64,36 @@ v3". Look at the extension you were given. Ask for a CSV export if unsure.
 Check the pick: open a fuel map such as `ip_tib__n__maf`. Smooth values and rising axes
 mean the version fits; jumps and ragged axes mean it does not.
 [wiki: First steps and requirements]
+
+## Loads read half or double
+
+First suspect the pair of file and definition, not the tune. Change no axis until the pair is right.
+
+1. Read the ID text at 0x70008 (partial: 0x08). `43X00101` is MS43X001: open it with the MS43X001
+   XDF and stop here. [bin: MS43_MS43X001_*]
+2. `43006901` is normal **or** extended load 430069: the text does not separate them.
+   [bin: MS43_MS430069_*] [assumed for extended load: no such image was in the sources]
+3. Then compare the last point of the spark axis `ldpm_maf_iga_2` and the last cell of
+   `id_maf_tab__v_maf`. B30 values, not modified:
+
+| File | 430069 XDF | ExtendedLoad XDF | MS43X001 XDF |
+| --- | --- | --- | --- |
+| normal 430069 | **700 / 1024** | 1400 / 1024 | 1400 / 4096 |
+| extended load | 350 / 512 | **700 / 512**, true flow 1024 | 700 / 2048 |
+| MS43X001 | 350 / 256 | 700 / 256 | **700 / 1024** |
+
+Axis end in mg/stk / MAF end in kg/h, bold = the right definition. [xdf43: ldpm_maf_iga_2, id_maf_tab__v_maf; xdf43ext: ldpm_maf_iga_2, id_maf_tab__v_maf; xdf43x: ldpm_maf_iga_2, id_maf_tab__v_maf; bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS43X001_E46_M54B30_EU4_LHD]
+[assumed: wrong pairs calculated from the factors, extended load row for a file that keeps the B30 curve / open one]
+
+- Other engines, right pair: B25 600 / 778, B22 550 / 778. The published MS43X001 B22 image reads
+  3112 because the image is wrong. [bin: MS43_MS430069_E46_M54B2*, MS43_MS43X001_E46_M54B22_EU4_LHD]
+- A tuned axis or a MAF hack moves these numbers. A load factor of 2 **with** a MAF factor of 4
+  points to MS43X001, with a MAF factor of 2 to extended load.
+- Full file with ID `43006901`: byte 0x3B4E3 is FE in normal 430069 and 3E (4096 hack: 2E) in
+  extended load. [bin: MS43_MS430069_E46_M54B30_EU4_LHD; patch43: MAF Sensor Hack 4096kg/h]
+  [assumed: 3E is the base byte in the load-extend patchlist / read it in such an image]
+- The byte shows the program only. A normal calibration on the extended load program looks right in
+  the normal XDF and runs at double load in the car. [wiki: Siemens MS43 Extended Load Limit]
 
 ## Definition traps
 

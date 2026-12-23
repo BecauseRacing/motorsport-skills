@@ -181,10 +181,14 @@ Wire from the DME side with [pinouts-ms43.md](pinouts-ms43.md).
 
 [wiki: Siemens MS43#Differential Vehicle Speed Sensor Mod For E30/E34, Siemens MS42#Differential Vehicle Speed Sensor Mod For E30/E34, TunerPro MS43 Community Patchlist#E3x Differential Vehicle Speed Sensor Accuracy Improvement; patch43: E3x Vehicle Speed Sensor Accuracy Improvement; bin: MS43_MS430069_*, MS42_0110C6_*]
 
-- The stock MS43 code divides the signal, which makes the reading coarse with a
-  differential sensor. The patch skips that. The patchlist XDF text says to set about
-  1096 with the patch; the wiki says 4384. Set 4384 and check against GPS. [assumed: 1096
-  is the divided figure; the logged speed settles it]
+- Without the patch there is one figure, 1096 to 1100. The stock MS43 code divides the
+  signal, which makes the reading coarse with a differential sensor.
+- With the patch, which skips the division, the sources disagree: the wiki says 4384, the
+  text inside the patchlist XDF about 1096. 4384 is 4 x 1096 and is also the MS42 figure, so
+  1096 looks like the unpatched number left in the text. Start with 4384. [assumed: from the
+  ratio / the GPS test in the next line]
+- A smaller number reads faster. Logged speed a quarter of GPS: the car needs 1096. Four
+  times GPS: it needs 4384. Then trim for the tyre: new = old x logged speed / GPS speed.
 - This changes only what the DME sees, not the dash.
 - With no valid speed the limiter is `c_n_max_vs_diag`: 5248 rpm (6560 on MS43 M54B22
   and MS42 B20 to B25).
@@ -293,7 +297,8 @@ Holds for any swap. [assumed: ordered so that each step's logs are valid for the
 - VO tables moved without `ldp_vo__nr_ip_maf`.
 - `c_vs_fac` left at an ABS value with a differential sensor: speed reads far low,
   limiter and speed based functions wrong.
-- Patched E3x sensor with 1096, or unpatched with 4384: speed wrong by 4 times.
+- Unpatched E3x sensor with 4384: speed reads a quarter. Patched with 1096: four times too
+  fast, if the wiki figure is right.
 - MS43 in an M52TU car with the four M52TU throttle wires still in the DME plug.
 - Learned variants not cleared after the gearbox or coil change.
 - A ported or MS4X-built image treated as a factory reference.

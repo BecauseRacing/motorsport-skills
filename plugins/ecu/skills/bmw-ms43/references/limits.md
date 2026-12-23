@@ -96,11 +96,10 @@ rpm for gear 0 to 5 [bin: MS43_MS430069_E46_*M54*, MS43_MS430069_E53_*]:
 - Symptom: a clean cut near 5250 rpm in every gear with vehicle speed at 0 in the log.
 - Raise it to the hard limiter or supply speed. Without speed the gear is unknown too, so limiter by gear,
   idle entry and overrun tables run on wrong inputs [assumed: gear is derived from speed on a manual / log GEAR].
-- Old differential sensor (E30, E34, E36): `c_vs_fac` about 1096-1100 pulses per km
-  [wiki: Siemens MS43#Differential Vehicle Speed Sensor Mod For E30/E34]. With the patch
-  `[patch43: E3x Vehicle Speed Sensor Accuracy Improvement]` the sources disagree: the patch text says about 1096, the wiki
-  about 4384 [wiki: TunerPro MS43 Community Patchlist#E3x Differential Vehicle Speed Sensor Accuracy Improvement]. Set
-  4384 and check against GPS, a wrong choice reads 4 times off. Reasoning: [engine-swaps.md](engine-swaps.md).
+- Old differential sensor (E30, E34, E36): `c_vs_fac` 1096 to 1100 **without** the patch
+  `[patch43: E3x Vehicle Speed Sensor Accuracy Improvement]`, start with 4384 **with** it. Sources, and the GPS test
+  that settles the patched value: [engine-swaps.md](engine-swaps.md#older-chassis).
+  [wiki: Siemens MS43#Differential Vehicle Speed Sensor Mod For E30/E34, TunerPro MS43 Community Patchlist#E3x Differential Vehicle Speed Sensor Accuracy Improvement]
 - Stock `c_vs_fac`: E46 B30 6248, B25 6274, B22 6270, E53 5325 [bin: MS43_MS430069_E46_*M54*, MS43_MS430069_E53_*].
   A smaller number reads faster. Correct it for tyre and final drive changes. Wiring: [can.md](can.md).
 

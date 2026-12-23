@@ -109,6 +109,13 @@ Expected distance between unmodified images, in changed items out of 3745:
   data. They are a comparison, not a factory reference. [repo: ms4x-net/ms43/firmware/README.MD]
 - MS43X001: compare with the MS43X001 image of the same engine, then check that image for its own
   [published errors](ms43x.md#errors-in-the-published-images). Against stock 430069 use `--xdf-b`.
+- **No stock image at hand:** ask for the first read of this car, then for a published image of the same software, engine and market [wiki: Flash Files MS43].
+  Until one is there:
+  - `info`, `check` and the log need no stock file. Neither does anything that must agree inside the file: axis and maps, bank 1 and 2, main item and `_mon`
+    copy, one scale across the injection items, dead time counts against the injector.
+  - Diff against any older file of this car. That shows what the last tuner changed.
+  - The stock numbers in these references belong to the image named beside them. A different value means "changed, or another image", not a fault.
+    Never write "back to stock" from them for whole tables. Say in the answer what could not be compared.
 - `diff` lists changed bytes outside all items. In the program area those are patches: identify them with [patchlist.md](patchlist.md).
 
 ## Job file
@@ -263,11 +270,13 @@ Proof: `MAFMES` and `MAFTI` agree in steady state, `LAM1` and `LAM2` near 0 with
 
 1. Steps 1 and 2 above. With a MAF fitted, finish them in MAF mode. B22 image: VE table 1 is a copy of table 8 and gives almost no fuel at idle.
    Convert the stock VO tables first: [ms43x.md](ms43x.md#convert-vo-tables-to-ve).
-2. MAP curve, `c_map_max_diag` above overboost and below the sensor range, then `c_conf_load` = 0. Only now is `MAP` the sensor; in MAF mode it is
+2. MAP curve, then the limits in this order: target < overboost threshold < `c_map_max_diag` < end of the sensor curve
+   ([margins](forced-induction.md#what-clips-and-at-what-boost)), then `c_conf_load` = 0. Only now is `MAP` the sensor; in MAF mode it is
    calculated. Key on, engine off: `MAP` equals `AMP` within 3 kPa (`AMP` moves in steps of 2.12). Do not start before it does. [adx43x: MAP, AMP]
 3. Before the first start in this mode fill `ip_maf_1_diag__n__tps_av`. A MAP fault drops the ECU into alpha-N on that table. Leave `c_abc_inc_load` at 2: with 0 the fallback is lost.
    [wiki: MS43X Custom Firmware#Sensor Diagnostics; bin: MS43_MS43X001_E46_M54B30_EU4_LHD]
-4. VE at idle and cruise, then upward: `ms43_log.py ve LOG --xdf X --bin B --out ve.json`, read it, then `apply`. It needs a wideband column and
+4. VE at idle and cruise, then upward: `ms43_log.py ve LOG --xdf X --bin B --out ve.json`, read it, then `apply`. Log steady holds: the script
+   drops rows while MAP moves fast, so a pull fills few cells. End the range before any [fallback](forced-induction.md#what-clips-and-at-what-boost) with `--to`. It needs a wideband column and
    `AFTARGET`. With narrowbands only, add `--source trims`: closed-loop cells, nothing at full load. Clear adaptations after each flash.
    Correct VE when the error moves with MAP or overlap, `c_inj_flow` when it is the same factor everywhere.
 5. Before boost: extend `ldpm_ve_map` (ends at 125 kPa on the B30 image), `ldpm_maf_8` (742 mg/stk) and `ldpm_maf_iga_2` (700). Set the overboost threshold.
@@ -309,7 +318,7 @@ One changed without the others is a fault in the file. Holds for 430069; MS43X00
 | `ip_n_min_puc__tco` | `ip_n_min_accin_puc__tco` | overrun cut depends on the A/C [wiki: Siemens MS43#Exhaust Pop Modifications] |
 | Overrun cut removed | `c_mis_max_nr_off_iv` 0 | a cylinder shut off once stays off |
 | Catalyst protection off: `ip_maf_min_cop__n__iga_dif` 1389 (MS43X001 2778) | `ip_maf_min_cop_ron__n__iga_dif` the same, `ip_temp_sub_cat_min_cop__iga_dif` and `ip_temp_sub_cat_min_cop_ron__iga` 987 [assumed: see [limits.md](limits.md#catalyst-protection-and-catalyst-heating)], and the fuel put into the full-load table | rich steps in a low-RON state, or lean without them |
-| Rear sensors removed | `c_conf_cat` 1 (MS43X001 6), `c_abc_inc_vls_down` and `c_abc_inc_vls_down_t` 0, unplug both, clear variants | dead rear trim keeps acting |
+| Rear sensors removed, M54 or M52TU (two pre-cat sensors) | `c_conf_cat` 1 (MS43X001 6), `c_abc_inc_vls_down` and `c_abc_inc_vls_down_t` 0, unplug both, clear variants | dead rear trim keeps acting |
 | Checksum bypass | program part and calibration part in one write | permanent checksum fault [wiki: TunerPro MS43 Community Patchlist#Checksum Bypass] |
 
 ## Stop and look for a mechanical fault
@@ -321,7 +330,7 @@ Stop calibrating when one of these holds. A map can hide each of them for one se
 | Integrators differ by more than 5 % between banks in the same cell | exhaust or intake leak on one side, sensor, injectors |
 | Learned trim at its limit, +12 or -8 % (B22 +15, -12) [bin: MS43_MS430069_E46_*M54*] | leak, pressure, MAF. The true error is larger |
 | A second pass moves the same cells the same way again | the correction is chasing a drift: pressure, temperature, purge valve |
-| Lambda right at 4000 rpm and lean above it with duty under 80 % | fuel pump or filter; log rail pressure |
+| Lambda right at 4000 rpm and lean above it with duty under 80 %, `ENGINELOADTI` still on `LOADMG/STK` | fuel pump or filter; log rail pressure. If the two loads part, it is the [VO ceiling](load.md#what-a-log-shows), not a mechanical fault |
 | One cylinder pulls timing on every pull, others clean | plug, injector, oil, hot spot |
 | Knock retard at light load and low rpm | flywheel or chain noise. Light knock events are known with single mass flywheels [wiki: TunerPro MS43 Community Patchlist#MIL Knock Indicator] |
 | Cam does not reach a target that lies inside its travel | VANOS seals, solenoid, oil pressure |
@@ -337,11 +346,12 @@ Red flags in an image someone else tuned. "See" is the item for `ms43_bin.py sho
 | Knock control disabled | `ip_fac_knk_0__n__maf` to `ip_fac_knk_5__n__maf` raised, `ip_maf_min_knk__n__tco` above any real load, `c_iga_knk_ad_max` toward 0 | B30 factors (cylinder 0) 1.41 to 2.31; threshold 131 to 436 mg/stk; -12 degrees |
 | RON91 equal to RON98 | both maps side by side | stock maps differ; the octane fallback is dead |
 | Fuel hidden in the trims | `c_ti_ad_fac_max`, `c_ti_ad_fac_min`, `c_lam_max` widened | +12, -8, 28 % |
+| Dead time hidden in the trims | `c_ti_ad_add_max`, `c_ti_ad_add_min` wider than stock, `ip_ti_add_dly__vb` still stock with other injectors | +0.5, -0.504 ms as shown; right is stock x scale, [injectors.md](injectors.md#full-item-list-for-a-rescale) |
 | Learning frozen | `c_tco_ti_ad_min` 140 or so | 72 C, B22 78 |
 | Enrichment on a wrong base | `ip_ti_fl__n` far from stock while base maps are stock | 0.08 to 0.22 on B30 |
 | Fault counters at 0 for load, pedal, throttle, cams | `c_abc_inc_*` in the diff | `c_abc_inc_maf` 2. The function behind it stays in limp mode |
 | Load ceiling left in place | `ldpm_map_1`, `ldpm_maf_8`, `ldpm_maf_iga_2` stock on a boosted car | B30 1250 hPa, 700, 700 mg/stk |
-| Axis moved, map bytes untouched | axis in the diff, its maps not | |
+| Axis moved, map bytes untouched | axis in the diff, one of its maps not | each map on the axis must be in the diff too. Compare old and new at equal load, not cell by cell |
 | Torque limit opened alone | `ip_tq_max__n__pvs_cor_rpl` changed, `_mon` twins not | |
 | Soft limiter above hard (right only with the ignition cut patch) | `id_n_max_mt__gear`, `id_n_max_max_mt__gear` | B30 6464 to 6592 / 6592 to 6688 rpm |
 | Cylinder multipliers left in | `t_ti_as_0` to `t_ti_as_5`, `t_iga_as_0` to `t_iga_as_5` | 1.0 and 0 |

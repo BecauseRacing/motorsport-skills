@@ -192,6 +192,8 @@ v1.7 uses the same ids as v2.9.
 | Torque intervention | `STATE_TQ_INTV`, `tqi_etcu_can` | `TQINTVASR`, `TQINTVMSR`, `TQINTVLIMIT`, `TQINTVGEAR`, `TQINTVAMT` |
 | Flex fuel limp, overboost | - | `FFERRSTATE`, `OBPROTSTATE` |
 
+`ms43_log.py` takes the full load bit as the sign of full load enrichment. Without it, it falls back on the pedal or throttle: keep the bit in a CSV export.
+
 [adx43: FD2C.5, FD2C.9, FD42.2, CHECKFORATATDR, FD96.5, LAMBDACONTROL1, VANOSACTIVE, FDC8.5, DISA, STATE_TQ_INTV; adx43x: STSTATE, PUCSTATE, DRISTATE, WUPSTATE, MISSTATE, VANOSLIMPHOME, VIMSTATE, TQINTVASR, OBPROTSTATE; adx42: FD2C.5, FD2C.9, DISA]
 
 Stock files also carry heater bits for four O2 sensors (`UP_1` to `DOWN_2`), secondary air, evaporation and tank leak outputs, steering wheel buttons (`MSWBIT0` to `MSWBIT7`), CAN status and segment adaptation (`lv_seg_ad_stat`). [adx43: UP_1, DOWN_2, MSWBIT0, MSWBIT7, lv_seg_ad_stat]

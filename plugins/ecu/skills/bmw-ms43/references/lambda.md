@@ -95,14 +95,21 @@ General conditions, all needed [wiki: Siemens MS43#Lambda Adaptation]:
 [wiki: Siemens MS43#Lambda Adaptation; bin: MS43_MS430069_E46_*M54*, MS43_MS430069_E53_*]
 
 - `c_maf_ti_ad_fac_min` is 234 mg/stk on B30, 207 on B25 and 1302 on B22. How it combines with the window is not in the sources.
-- The ms unit of the additive limits is doubtful. The definition scales them with 0.004 ms per count, the MS42 step, but the
-  axis `ldp_ti_ad_add_mmv` and `c_ti_ad_add_mmv_dif` with 0.00533 [xdf43: c_ti_ad_add_max, c_ti_ad_add_min, c_ti_ad_add_mmv_dif, ldp_ti_ad_add_mmv].
-  A shown 0.5 ms is then really 0.667 ms, and so is the logged additive trim of MS43X001, which uses the same 0.004 [adx43x: TIADADD1]
-  [assumed: one ECU uses one time step / compare the logged trim with the change in pulse length].
+- **The unit of the additive trim is unsettled.** All values here are ms as the definition shows them. It scales the limits with 0.004 ms per
+  count, the MS42 step, but the axis `ldp_ti_ad_add_mmv` and `c_ti_ad_add_mmv_dif` with 0.005333 [xdf43: c_ti_ad_add_max, c_ti_ad_add_min, c_ti_ad_add_mmv_dif, ldp_ti_ad_add_mmv].
+  For 0.005333: all other pulse items use it, and a shown 0.5 would then be 0.667 ms, also in the MS43X001 log [adx43x: TIADADD1]. For 0.004:
+  0.5 and 0.4 are round only in that step, and the MS42 definition mixes the same two steps [xdf42: c_ti_ad_add_max, ldp_ti__ti_ad_add]
+  [assumed: neither is proven / compare the logged trim with the change in pulse length]. Restoring stock or multiplying by an injector scale is
+  right in both cases.
+- Additive limits wider than stock after an injector change, with a dead time table that is still stock: the trim does the work of the dead
+  time. Idle trims in % then look good, and clearing the adaptations brings the error back. Enter the dead time of the injector and set the limits to
+  stock x scale (scale 0.584: +-0.29) [assumed: from what the additive trim corrects / idle integrator right after clearing].
 - With a cold engine the learned values are weighted down by `ip_ti_ad_fac_fac__tco__ti_ad_fac` and `ip_ti_ad_add_fac__tco__ti_ad_add`: 1.0 at 90 °C,
   0.35-0.85 at -20 °C on B30 [wiki: Siemens MS43#Lambda Adaptation; bin: MS43_MS430069_E46_M54B30_EU4_LHD]. A car that is right warm and lean
   cold can simply have a large positive trim that counts only half when cold.
-- Limits at +12 and -8 %: a trim sitting exactly there is saturated. The true error is larger.
+- A learned trim exactly at +12 or -8 %, or an integrator at +-28 %, is saturated. The true error is larger, so do not correct a map from it. With a wideband:
+  true factor = (1 + trim / 100) x measured lambda. An integrator at +28 % and lambda 1.10 is a factor of 1.41. An error that big on both banks is a
+  wrong scale, dead time or a pasted table, not a map to be trimmed [assumed: arithmetic of the pulse / steady cell, no misfire].
 
 ## Why trims act at full load
 
@@ -143,13 +150,16 @@ The values of `c_conf_cat` [wiki: Siemens MS43#Switches; xdf43: c_conf_cat].
 | Value | Layout |
 | --- | --- |
 | 0 | learn: single bank with one pre-cat sensor, or no sensors (CATV) |
-| 1 | learn: two banks with two pre-cat sensors, or CATV |
+| 1 | learn: two banks with two pre-cat sensors, or CATV. **M54 or M52TU without rear sensors** |
 | 2 | single bank, one pre-cat and one post-cat |
 | 3 | two banks, two pre-cat and two post-cat |
 | 4 | learn: two banks, with or without post-cat, or CATV |
 | 5, 6 | MS43X001 only: forced single or twin bank, pre-cat only [xdf43x: c_conf_cat] |
 
 Stock: 4 in European images, 3 in US images [bin: MS43_MS430069_E46_*M54*, MS43_MS430069_E53_*].
+
+"Bank" means cylinders per pre-cat sensor, not the shape of the engine. The M54 and M52TU are straight sixes with two pre-cat sensors, so two banks:
+rear sensors removed = 1, on MS43X001 6. The values 0, 2 and 5 are only for an exhaust rebuilt to a single pre-cat sensor.
 
 - After a change unplug the sensors that are no longer used and clear the learned variants, else the old layout stays
   [wiki: Siemens MS43#Switches].

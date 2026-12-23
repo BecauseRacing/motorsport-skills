@@ -82,6 +82,8 @@ Caption: [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B25_EU4_LH
 
 A reading above `c_maf_max_diag` sets a MAF fault and switches to the failsafe table [wiki: Siemens MS43#Input Monitoring]. On a B30 that is 890 kg/h: a boosted engine loses its MAF signal there, before the 1024 limit. Raise it above the highest flow you expect. The wiki uses 1800 with the RS4 meter [wiki: Audi RS4 MAF Sensor Conversion].
 
+A reading below `c_maf_min_diag` does the same: MAF fault (short to ground) and load from `ip_maf_1_diag__n__tps_av` [wiki: Siemens MS43#Input Monitoring]. The usual reasons are a dead signal wire or a zeroed curve. `c_n_min_maf_diag` and `c_thr_min_maf_diag` set the least rpm and throttle for the check [xdf43: c_n_min_maf_diag, c_thr_min_maf_diag]. Below them, so at idle, expect no fault and the low reading used as it is: almost no load and almost no fuel [assumed: from the two descriptions; whether they gate both ends is not sourced / unplug the MAF and log LOADMG/STK]. A curve at 0 kg/h everywhere is often the [secondary air view](sensors.md#secondary-air-table-that-points-at-the-maf-table) edited by mistake.
+
 ## The four load signals
 
 | Signal | Wiki name | Used for | Log channel |
@@ -155,14 +157,14 @@ Five ceilings, in the order a boosted stock B30 file usually meets them:
 | Ceiling | B30 value | Sign in a log |
 | --- | --- | --- |
 | End of map axes | injection 700 mg/stk, knock 539, VANOS 600 | load rises, pulse width does not |
-| Last VO row | 712 to 773 mg/stk at 6016 rpm, 902 at most | ENGINELOADTI flat, LOADMG/STK still rising |
+| Last VO row | 712 to 773 mg/stk at 6016 rpm, 902 at most | ENGINELOADTI flat or falling, LOADMG/STK still rising, MAPCALCULATED flat at 1250 hPa |
 | MAF diagnosis | 890 kg/h | MAF fault, load jumps to the failsafe table |
 | MAF table | 1024 kg/h | MAF flat at 1024 |
 | Load variable | 1389 mg/stk | LOADMG/STK flat at 1389 |
 
 Caption: [bin: MS43_MS430069_E46_M54B30_EU4_LHD]. Map lookups hold the last column past the end of an axis [assumed: normal table behaviour / log pulse width above 700 mg/stk].
 
-The second row is the "lean wall" of MAF-based boost builds [wiki: Siemens MS43#Engine Load]. The highest cells of the eight tables are 612 to 667 mg/stk in a B25 and 520 to 554 in a B22, so their files need the VO rework earlier.
+The second row is the "lean wall" of MAF-based boost builds [wiki: Siemens MS43#Engine Load]. In the stock B30 the last row falls toward high rpm (table 1: 812 mg/stk at 4992 rpm, 740 at 6016), so on the wall injection load drops while rpm rises. The highest cells of the eight tables are 612 to 667 mg/stk in a B25 and 520 to 554 in a B22, so their files need the VO rework earlier.
 
 ## MAF range hacks
 
@@ -244,7 +246,8 @@ More in [forced-induction.md](forced-induction.md).
 
 | Pattern | Reading |
 | --- | --- |
-| ENGINELOADTI flat, LOADMG/STK rising, pulse width flat | top of the VO tables |
+| ENGINELOADTI flat or falling, LOADMG/STK rising, pulse width flat, MAPCALCULATED constant at the last `ldpm_map_1` value | top of the VO tables |
+| All loads about half the usual value, tables end at half the usual load | extended load image read with the normal definition or ADX. Change the definition, not the file: [software.md](software.md#loads-read-half-or-double) |
 | MAF flat at 1024 or 777.9 kg/h | meter range or last table cell reached |
 | Load jumps to a smooth value that follows the throttle | MAF fault, failsafe table active |
 | MAPCALCULATED above ambient at full throttle on an NA engine | VO tables too low for the engine, or MAF reads high |
@@ -252,6 +255,8 @@ More in [forced-induction.md](forced-induction.md).
 | ENGINELOADIGA above ENGINELOADTI by 30 or more in steady state | maf_ti is clipped or the manifold model is wrong |
 
 Caption: channels [adx43: MAPCALCULATED, ENGINELOADTI, ENGINELOADIGA, LOADMG/STK, MAF]; readings are [assumed: from the load path above / confirm with a MAP sensor and wideband].
+
+Proof for the VO ceiling: compare two ratios at several rpm of the pull, LOADMG/STK / ENGINELOADTI and measured lambda / commanded lambda, 1 / (1 + `ip_ti_fl__n`). If both leave 1.00 at the same rpm and grow alike, the engine gets the right fuel for the wrong load. Then the repair is `ldpm_map_1` with all eight VO tables. Injectors and pump are not the cause, and more `ip_ti_fl__n` fits only this one boost level because it knows rpm only. If the loads agree and lambda alone drifts, look at duty and fuel pressure [assumed: from the fuel path / both ratios back at 1.00 after the change].
 
 ## Flaws to look for
 

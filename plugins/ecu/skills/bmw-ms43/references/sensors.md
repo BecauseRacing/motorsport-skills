@@ -173,7 +173,7 @@ Do not paste the page's 16x16 block for 13628637897: it is identical to the 250 
 
 Holds for MS43 and MS42 (X60002 pins 16 and 18); MS43X001 as analog channels.
 
-The post-cat inputs take any 0-5 V signal. Free them with `c_conf_cat` = 0 (single bank exhaust) or 1 (twin), on MS43X001 better 5 or 6 (forced, see [lambda.md](lambda.md#sensor-layout-switch)), `c_abc_inc_vls_down` = 0, `c_abc_inc_vls_down_t` = 0, then clear variant adaptations. [wiki: Additional Analog Inputs For Logging With MS43#Additional Inputs Available With Software Modification; xdf43: c_conf_cat, c_abc_inc_vls_down, c_abc_inc_vls_down_t]
+The post-cat inputs take any 0-5 V signal. Free them with `c_conf_cat` = 1, on MS43X001 better 6 (forced). That is right for every M54 and M52TU with its two pre-cat sensors. Use 0, or 5, only if the exhaust was rebuilt to one pre-cat sensor, see [lambda.md](lambda.md#sensor-layout-switch). Also set `c_abc_inc_vls_down` = 0, `c_abc_inc_vls_down_t` = 0, then clear variant adaptations. [wiki: Additional Analog Inputs For Logging With MS43#Additional Inputs Available With Software Modification; xdf43: c_conf_cat, c_abc_inc_vls_down, c_abc_inc_vls_down_t]
 
 - Signal X60002.16 / .18, sensor ground .22 / .24. Never ground on the heater pins .7 / .19. [wiki: Use Rear O2 Inputs For Analog Sensors]
 - Stock `c_conf_cat` is 4 on M54 (learns post-cat presence) and 3 on M52TUB28 MS42. [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS42_0110C6_E46_M52TUB28_EU3_LHD]

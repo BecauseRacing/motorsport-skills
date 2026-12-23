@@ -63,6 +63,8 @@ Hot charge air lowers these by about 3 % for each 10 C.
 
 [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B25_EU4_LHD, MS43_MS430069_E46_M54B22_EU4_LHD, MS42_0110C6_E46_M52TUB28_EU3_LHD; xdf43: ldpm_map_1, ldpm_maf_8, ldpm_maf_iga_2, ldpm_maf_ivvt_2, c_maf_max_diag, id_maf_tab__v_maf; xdf42: ldpm_map_21_7, ldpm_maf_4_7, ldpm_maf__iga_ron_91_pl_ivvt, ldpm_maf_ivvt__cam_sp_tco_1_ex_pl]
 
+- The numbers are stock. Read them from the file on the car, a tuned one can hold others.
+- Small blower on a stock B30 file, 0.3 bar: the VO tables end first (1250 hPa, 0.25 bar), the injection and ignition axes at about the same boost (700 mg/stk, 130 kPa). At 6500 rpm the MAF diagnosis follows near 140 kPa and the MAF table near 160. The 1.3 bar of route 2 holds only after VO tables and axes are extended and the MAF patch is in.
 - 1389 mg/stk is reached near 257 kPa on a B30, 274 on a TU28, 307 on a B25, all at VE 0.95. A cold day or better cams bring it down.
 - So the load variable is rarely the first problem. **The axes and the VO tables are**, and they are free to change.
 - Do not halve the MAF table to hide from the limit. All load maps would have to follow. See [load.md](load.md).
@@ -72,8 +74,8 @@ Hot charge air lowers these by about 3 % for each 10 C.
 | Item | Ships at | Set to |
 | --- | --- | --- |
 | `ldpm_ve_map` | 125 kPa | Peak boost + 20 to 30 kPa |
-| `c_map_max_diag` | 220.9 kPa | Above overboost, below the sensor range |
 | `c_ob_thr_ron98`, `c_ob_thr_e85` | 199.5 kPa | Target + 15 to 20 kPa |
+| `c_map_max_diag` | 220.9 kPa | Overboost threshold + 30 kPa, below the end of the sensor curve |
 | `ldpm_maf_8` (AFR target) | 742 mg/stk | Peak load |
 | `ldpm_maf_iga_2` (ignition) | 700 | Peak load |
 | `ldp_map__ti_fac_map` | 150 kPa | Peak boost, if not all 1.0 |
@@ -81,7 +83,23 @@ Hot charge air lowers these by about 3 % for each 10 C.
 
 [xdf43x: ldpm_ve_map, c_map_max_diag, c_ob_thr_ron98, c_ob_thr_e85, ldpm_maf_8, ldpm_maf_iga_2, ldp_map__ti_fac_map, ldp_bc_map_req; bin: MS43_MS43X001_E46_M54B30_EU4_LHD]
 
-**The MAP fault trap.** Boost above 220.9 kPa (about 1.2 bar gauge) sets the load sensor fault. The ECU then uses the throttle-based table. That table holds about 550 mg/stk at most, the engine breathes 1100: half the fuel at full boost. [xdf43x: c_map_max_diag, ip_maf_1_diag__n__tps_av; bin: MS43_MS43X001_E46_M54B30_EU4_LHD; wiki: MS43X Custom Firmware#Sensor Diagnostics]
+**The MAP fault trap.** Boost above 220.9 kPa (about 1.2 bar gauge) sets the load sensor fault. The ECU then takes load from the throttle-based table `ip_maf_1_diag__n__tps_av`, which does not see boost. With the shipped B30 table that is 550 mg/stk at most while the engine breathes 1100: half the fuel at full boost. 550 is the content of the stock table, not a limit. A tuned table can hold more, so read it from the file. [xdf43x: c_map_max_diag, ip_maf_1_diag__n__tps_av; bin: MS43_MS43X001_E46_M54B30_EU4_LHD; wiki: MS43X Custom Firmware#Sensor Diagnostics]
+
+Keep this order: **target < overboost threshold < `c_map_max_diag` < end of the sensor curve.** The margin must hold the overshoot, not only the target. [assumed: size of the steps / peak MAP in the log of a pull]
+
+| Target, absolute | `c_ob_thr_ron98` (steps of 2.12) | `c_map_max_diag` | Sensor curve ends |
+| --- | --- | --- | --- |
+| 200 kPa | 218.6 | 250 | 300 |
+| 220 kPa | 237.8 | 270 | 300 |
+
+With the threshold above `c_map_max_diag` the overboost cut comes too late: the fault acts first and the engine runs lean under boost instead of being cut.
+
+The fallback in a log [assumed: from the load path in alpha-N, where MAP is calculated / DTC 8 read after the drive]:
+
+- `MAFTI` drops in one step at the same throttle and rpm, to the value of the table at that `TPS` and rpm. Pulse width drops with it and the wideband goes lean.
+- `MAP` drops in the same step to a lower, smooth value. It is now a calculated pressure, not the sensor. **The boost did not fall.**
+- The rows after the step are not VE data. In cruise the table is still the load, so trims that were small before are now large on the same throttle and rpm: negative where the table holds more than the engine breathes, positive where it holds less.
+- End the evaluation just before the step. `ms43_log.py ve` leaves out what follows when it recognises the step; check the time it prints, and use `--to` if it did not. Never answer the lean peak with more fuel: raise `c_map_max_diag` and repeat the pull. When the ECU goes back to MAP is not in the sources, so switch the ignition off and clear the fault first.
 
 ## Order of work
 
@@ -199,11 +217,11 @@ On 430069 and MS42 nothing cuts fuel at overboost. Use a pressure switch or an e
 
 | Pattern | Cause |
 | --- | --- |
-| AFR goes lean at one pressure, all rpm, load for injection flat, measured load rising | Top of VO tables (430069, MS42) |
+| AFR goes lean at one pressure, load for injection flat or falling, measured load rising, calculated MAP flat at the last `ldpm_map_1` value | Top of VO tables (430069, MS42). See [load.md](load.md#what-a-log-shows) |
 | AFR goes lean above one load, pulse flat | End of the injection axis |
 | AFR leaner with rpm, duty above 90 % | Injectors or pump |
 | AFR leaner with boost, fuel pressure minus MAP falling | Regulator without manifold reference, or pump |
-| Load jumps down at full boost, fault stored | `c_map_max_diag` or `c_maf_max_diag` |
+| Load jumps down at full boost, fault stored; on MS43X001 MAP jumps down with it | `c_map_max_diag` or `c_maf_max_diag` |
 | All injectors off for a moment, MS43X001 | Overboost. See `OBPROTSTATE` |
 | Lambda trims active and 14.7 under part-pedal boost | Full load detection by pedal |
 | Throttle closes while the pedal is held | Torque limit or monitoring |
@@ -220,6 +238,7 @@ On 430069 and MS42 nothing cuts fuel at overboost. Use a pressure switch or an e
 - RON98 ignition extended, RON91 not.
 - `ip_tq_max__n__pvs_cor_rpl` = 65535 with stock monitoring copies.
 - MS43X001 with `c_map_max_diag` 220.9 and a target above 200 kPa.
-- `c_ob_thr_ron98` above the MAP sensor range.
+- `c_ob_thr_ron98` above `c_map_max_diag` or above the MAP sensor range.
+- Upper VE rows all equal: a start value that nobody has tuned yet.
 - `c_vs_max_fl` below 250 on a 430069 turbo car: the full load mixture ends after a timer.
 - Dead time copied from a wiki table without a look at the scale factor.

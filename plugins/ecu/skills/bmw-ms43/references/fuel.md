@@ -195,7 +195,7 @@ Used without closed-loop control, for example when no lambda sensors are detecte
 | `c_ti_ad_max_cyl_lam`, `c_ti_ad_min_cyl_lam` per cylinder | +10, -10% | same |
 
 - The multiplicative trim corrects flow errors, the additive one dead time and air leaks. A big additive trim after an injector change means dead time is wrong.
-- The unit of the additive limits is doubtful. They use 0.004 ms per count, the MS42 step, while the axis `ldp_ti_ad_add_mmv` and all other pulse items use 0.005333 [xdf43: c_ti_ad_add_max, ldp_ti_ad_add_mmv]. If the ECU uses its own step, 0.5 is really 0.667 ms [assumed: same pattern as the dead time item in injectors.md / log the additive trim at its limit]. Against it: 0.5 and 0.4 are round only in the 0.004 step, and the MS42 definition mixes the same two steps [xdf42: c_ti_ad_add_max, ldp_ti__ti_ad_add].
+- **The unit of the additive trim is unsettled.** Values are ms as the definition shows them, see [lambda.md](lambda.md#learned-trims).
 - Turn learning off or reset it before a base map session. See [lambda.md](lambda.md).
 
 ## Duty cycle
@@ -244,14 +244,14 @@ The extended load patchlist adds a physical model with injector flow, fuel densi
 
 ## MS42 and MS43X001
 
-- MS42 0110C6: pulse items count 0.004 ms, not 0.005333 [xdf42: ip_tib__n__maf]. Copy times as ms. A raw paste from MS42 to MS43 is 33% rich. Unsettled: the scale of MS42 logged injection time. If the XDF is right, logged time and duty read a third too high, see [log-channels.md](log-channels.md#fuel-and-lambda) [adx42: FUELPULSE1, DUTYCYCLE%]. See [ms42.md](ms42.md).
+- MS42 0110C6: pulse items count 0.004 ms, not 0.005333 [xdf42: ip_tib__n__maf]. Copy times as ms. A raw paste from MS42 to MS43 is 33% rich, one from MS43 to MS42 25% lean. In the second case full throttle can look healthy, because the short pulse and an `ip_ti_fl__n` that reads 0.5 too high nearly cancel, while idle and cruise sit at the trim limit. Numbers and repair: [ms42.md](ms42.md#never-copy-raw-values) [xdf42: ip_ti_fl__n; xdf43: ip_ti_fl__n; bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS42_0110C6_E46_M52TUB28_EU3_LHD]. Unsettled: the scale of MS42 logged injection time. If the XDF is right, logged time and duty read a third too high, see [log-channels.md](log-channels.md#fuel-and-lambda) [adx42: FUELPULSE1, DUTYCYCLE%]. See [ms42.md](ms42.md).
 - MS43X001 has none of the base maps above. Fuel comes from load, injector flow, stoichiometric ratio and a target table [xdf43x: c_inj_flow, ip_af_target_ron98__maf__n, ip_af_target_e85__maf__n]. Do not carry this file's procedures over. See [ms43x.md](ms43x.md).
 
 ## What a log shows
 
 | Pattern | Reading |
 | --- | --- |
-| Lean only above a load, pulse flat | axis end or VO ceiling, see [load.md](load.md) |
+| Lean only above a load, pulse flat, duty well under 90% | axis end or VO ceiling, not the injectors: compare the two loads first, see [load.md](load.md#what-a-log-shows) |
 | Lean growing with rpm, duty over 90% | injector or fuel pressure limit |
 | Lean at full pedal, trims big and positive before the pull | base map lean, learned trim hides it |
 | Lambda 1.00 under boost at part pedal | full load threshold not reached |

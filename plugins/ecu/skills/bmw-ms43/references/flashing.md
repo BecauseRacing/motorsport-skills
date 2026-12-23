@@ -135,7 +135,9 @@ original back in boot mode before flashing 430069. If this was not done and, aft
 from the modified 430056 file by Daniel_F, the engine does not start (the sources say both
 "won't crank" and "non starting"), there are two ways out: an unmodified 430069 in boot mode,
 or the patchlist entry `Daniel_F. 430056 Update Fix`. Use the patch only on a DME that held that file and only
-when it does not start.
+when it does not start. In boot mode a public 430069 also replaces VIN and ISN: take
+0x00000-0x0FFFF from the car's own original read, or use the patch if that read does not exist.
+[assumed: from the memory layout, see [Recovery](#recovery-after-a-failed-write)]
 [wiki: TunerPro MS43 Community Patchlist#Daniel_F 430056 Update Fix; patch43: Daniel_F. 430056 Update Fix]
 
 Public stock files hold no valid VIN. That matters only for a boot mode write.
@@ -208,14 +210,35 @@ and desyncs the car. [wiki: How to connect#Up- / Downgrading Software Version; w
 | State | Action |
 | --- | --- |
 | OBD write failed or interrupted | power cycle the DME, write again over OBD |
-| no OBD answer | boot mode, write a known good full file |
+| no OBD answer, also after a power cycle and a new try | boot mode: read first, then write the car's **own boot mode backup**. None made: see below. Never a public file or an OBD read as it is |
 | boot mode write failed (laptop died, tool hung) | power down, enter boot mode again, write again |
 | does not start, checksums suspect | correct the file with MS4x Flasher, write again |
 
 [wiki: How to connect#OBD Programming, How to connect#Boot Mode Programming, How to connect#How to connect; wiki: MS4x Flasher#Checksum Correction]
 
-For a boot mode write, use the car's own boot mode backup. A public file or an OBD read
-brings the wrong or no immobiliser data. [wiki: How to connect#Boot Mode Programming]
+A boot mode write replaces the whole flash. A public file has no valid VIN and not this car's
+ISN. An OBD read lacks the area with the DME's keys, and writing it in boot mode deletes them
+for good. [wiki: How to connect#Boot Mode Programming, How to connect#Up- / Downgrading Software Version; wiki: Firmware Files]
+
+**No boot mode backup exists.** A failed OBD write does not touch the boot section, so the
+keys are still in the DME. [wiki: How to connect#OBD Programming]
+
+1. Read the DME in boot mode before any write. Check that bytes 0x00, 0x04, 0x08 and 0x0C are
+   0xFA, else read again. Keep this file untouched: it is now the only copy of the keys.
+   [wiki: How to connect#How to connect]
+2. Build the file to write: 0x00000-0x0FFFF from this read, 0x10000-0x7FFFF (program and
+   calibration) from a good full file of one software version. An OBD read of this car or a
+   public file will do for that part: the blocked area and the VIN lie in the boot section.
+   The same split holds for MS42. [wiki: Siemens MS43#Memory Layout; wiki: Siemens MS42#Memory Layout]
+   [assumed: from the memory layout, no source describes the merge / compare the first 64 KiB with the read]
+3. Correct the checksums of the merged file with MS4x Flasher, the boot mode tool does not.
+   Then write it. [wiki: MS4x Flasher#Checksum Correction]
+4. A tool that writes only from 0x10000 up needs no merge, but keep the read of step 1.
+   JMGarage handles 512 KiB only. [wiki: Flashing Tools]
+
+If an OBD read or another DME's file was already written in boot mode, the keys are gone.
+Only an older boot mode backup brings them back; without one the DME must be paired with the
+EWS again. [wiki: How to connect#Boot Mode Programming, How to connect#Up- / Downgrading Software Version]
 
 JMGarage may show "not responding" while it is still working. Wait.
 [wiki: How to connect#How to connect]
@@ -271,6 +294,8 @@ data is still there. [wiki: How to connect#OBD Programming] [assumed: not tested
 
 ## Flaws to look for
 
+- A file for a boot mode write whose first 64 KiB do not come from a boot mode read of this DME.
+  [wiki: How to connect#Boot Mode Programming]
 - A calibration or partial from another software version than the program.
   Check the ID at 0x70008 and 0x70042. [bin: MS43_MS430069_*]
 - A 64 KiB file opened or flashed as a full one, or an MS42 32 KiB partial on MS43.

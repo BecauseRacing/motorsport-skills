@@ -36,7 +36,7 @@ Contents (read only the section you need):
 | DS2 Baudrate Switch Engine Stopped Bypass | Fast logging can be started with the engine running | |
 | DS2 Logging Feature Enhancement | Adds log command 0B B0: load per subsystem, calculated MAP, six ignition angles, spare inputs | Its ADX |
 | DS2 Speed Increase | The ECU handles serial requests more often | |
-| Remove Deprecated Launch Control | Restores stock code where the launch control of list v2.5 and older sat | Before the new one |
+| Remove Deprecated Launch Control | Restores stock code where the launch control of list v2.5 and older sat | Only for a file that has the old one, before the new one: [below](#ms43-conflicts) |
 | M Cluster LED Support | Warm-up and shift lights in an M3 or M5 cluster | M3 Cluster Default Values |
 | MAF Sensor Hack 2048kg/h, 4096kg/h | Range of the MAF table x2 or x4. Load stays at 1389 mg/stk | Rescaled MAF table |
 | Boost Control | Open loop boost duty over rpm and load on the canister purge output, 10 Hz | Purge function is lost |
@@ -45,7 +45,7 @@ Contents (read only the section you need):
 | Alpha/N | Load from `ip_maf_1_diag__n__tps_av`, MAF ignored, no DTC | That table tuned first |
 | MIL Knock Indicator | Knock events light the MIL | Its data |
 | Daniel_F. 430056 Update Fix | Only when, after an update from the modified 430056 file by Daniel_F, the engine does not start (the sources say both "won't crank" and "non starting"). Other way out: [flashing.md](flashing.md#updating-old-software) | |
-| E3x Vehicle Speed Sensor Accuracy Improvement | Speed input for a differential sensor (E30, E34 swaps). Set `c_vs_fac` to 4384 (wiki). The patch text says about 1096. Check against GPS, a wrong choice reads 4 times off. See [engine-swaps.md](engine-swaps.md) | |
+| E3x Vehicle Speed Sensor Accuracy Improvement | Speed input for a differential sensor (E30, E34 swaps). `c_vs_fac` without the patch: 1096 to 1100. With the patch the sources disagree: the patch text says about 1096, the wiki about 4384. Set 4384 and check against GPS, a wrong choice reads 4 times off. See [engine-swaps.md](engine-swaps.md) | |
 | Fuel Cut Table Switch Over Cruise Control | Overrun maps chosen by the cruise light instead of the AC relay | |
 | Launch Control & Rolling Anti Lag | Limiter with clutch down below a speed; anti lag on the cruise "-" button | LC & RAL Default Values |
 | MAF Based Full Load Enrichment | Full load by load instead of pedal, enrichment table over rpm and load | Its data (M54B30 values) |
@@ -53,7 +53,7 @@ Contents (read only the section you need):
 
 [patch43: *; wiki: TunerPro MS43 Community Patchlist; xdf43: c_abc_inc_tout_imob, ip_maf_1_diag__n__tps_av, c_vs_fac]
 
-- Stock `c_vs_fac` is 6248. [bin: MS43_MS430069_E46_M54B30_EU4_LHD]
+- Stock `c_vs_fac` is 6248 on the E46 B30, for the ABS signal. The 1096 to 1100 is from [wiki: Siemens MS43#Differential Vehicle Speed Sensor Mod For E30/E34]. [bin: MS43_MS430069_E46_M54B30_EU4_LHD]
 - **There is no "no lift shift" in the MS43 list.** The names contain "nls" and the wiki has the title, but the XDF marks the category as not implemented. It exists only in MS43X001. [patch43: c_pvs_min_lc_nls]
 - The Boost Control patch uses load, not pressure, and has no overboost cut. Its load axis `ldpm_maf_1` ends at 539 mg/stk in the B30 file. All higher loads use the last column. [xdf43: ldpm_maf_1; bin: MS43_MS430069_E46_M54B30_EU4_LHD]
 - `ldpm_maf_1` and `ldpm_n_32_7` are shared axes. Moving them for boost also moves the other maps on them. Look at the list in the item description first. [xdf43: ldpm_maf_1, ldpm_n_32_7]
@@ -130,6 +130,13 @@ Computed from the address ranges of all entries in v2.9.2. No other pair overlap
 | Remove Deprecated Launch Control and new Launch Control | 0x58C14 to 0x58C83, 112 bytes | "Remove" writes the stock bytes back over this part of the new version. Remove first, then the new one |
 | Their two data patches | 0x71316 to 0x7131A, 5 bytes | Same order |
 | MAF 2048 and MAF 4096 | both bytes | One or the other. Undo the first before the second |
+
+**Remove Deprecated Launch Control on a car that never had the old launch control: do not apply it.**
+
+- What it writes *is* the stock code, and FF where stock has FF. On such a file it gains nothing, and with the logging patch or the new launch control present it destroys part of them. Test first: old launch control is there only when 0x58C14 is patched and 0x2C75A is stock. [patch43: Remove Deprecated Launch Control; bin: MS43_MS430069_E46_M54B30_EU4_LHD]
+- TunerPro may show it as already applied on a clean file, because the bytes match its patched state. Do not "un-apply" it: its base bytes are the **old launch control code**, so that would install it. [patch43: Remove Deprecated Launch Control] [assumed: TunerPro compares the bytes / look at the patch state on a stock file]
+- It ran over the logging patch: the first 498 bytes of the patch code (from 0x4A8D8) still stand, 0x4AACA to 0x4AAF5 are FF, and the changed bytes at 0x25CC0 and 0x26A10 still call it. Send no 0B B0 request to a DME in this state. [patch43: DS2 Logging Feature Enhancement] [assumed: the code then runs into FF bytes]
+- Repair, best first: go back to the file from before the removal. Or apply the logging patch again. If TunerPro refuses the mixed state, apply the patch to an untouched 430069 full file and copy 0x4AACA to 0x4AAF5 from there. The same way for the new launch control with 0x58C14 to 0x58C83. Then compare the ranges, correct the checksums, write the **full** file over OBD. [assumed: the patch bytes are the same in every 430069 file / the patch shows as applied afterwards]
 
 Conflicts that no address overlap shows:
 
@@ -209,7 +216,7 @@ The E3x speed sensor, overrun switch and OLM gauge patches have no named switch 
 
 ## What a log shows
 
-- Logger connects but the 0B B0 packet fails: logging patch missing, or its end overwritten by "Remove Deprecated Launch Control".
+- Baud rate switches, then no data: ADX does not match the software, logging patch missing, or its end overwritten by "Remove Deprecated Launch Control".
 - Logged MAF is half or a quarter of what the wideband and injectors suggest: MAF patch applied, table not rescaled, or the reverse. See [load.md](load.md).
 - MAF signal moves but logged load does not: Alpha/N patch active.
 

@@ -55,7 +55,7 @@ Narrow it down:
 - Logger connects but shows no values: ADX does not fit the software, or the logging patch is missing. [patch43: DS2 Logging Feature Enhancement]
 - Reading refused, writing possible: the DME is read-locked. Read it in boot mode. [wiki: MS4x Flasher#Read From ECU]
 - Other modules answer, the DME does not: supply or DME. None answers: cable or OBD socket.
-- No answer after a broken write: power cycle first, then try OBD again. Only then boot mode. [wiki: How to connect#OBD Programming]
+- No answer after a broken write: power cycle first, then try OBD again. Only then boot mode: read first, and write only the car's own boot mode backup or a file merged into that read, see [flashing.md](flashing.md#recovery-after-a-failed-write). [wiki: How to connect#OBD Programming]
 
 ## Checksum or failed flash
 
@@ -203,7 +203,7 @@ Order of repair: leak, throttle and pedal adaptation, mixture, base duty, integr
 | Floods at idle, very rich everywhere, B22 image in MAF mode | image error: MAF table reads four times too much air. See [ms43x.md](ms43x.md#errors-in-the-published-images) |
 | Fires and dies, almost no pulse at idle, B22 image in MAP mode | image error: VE table 1 is a copy of table 8. Convert the stock VO tables: [ms43x.md](ms43x.md#convert-vo-tables-to-ve) |
 | Rich at idle, lean at full throttle with the stock regulator, B30 about +10 and -8 % | `ip_ti_fac_map__map` 1.0 and `c_inj_flow` 272 as shipped. Change both: factor 0.887 at 5 kPa, 0.935 at 50, 1.0 at 100, and flow 254. The wiki table starts at 0.789 and is too lean: [ms43x.md](ms43x.md#fuel-pressure-reference) |
-| All loads half or double | file edited with the 430069 definition |
+| All loads half or double | file edited with the 430069 definition: [software.md](software.md#loads-read-half-or-double) |
 | Injection 0 with a healthy engine | `OBPROTSTATE` on: overboost threshold too low or the MAP curve wrong |
 | Wrong start fuel, flex fuel off | substitute blend is not 0 (shipped 0): `c_ff_fac_ti_diag_sub`. The wiki prints the name without `_fac` |
 
