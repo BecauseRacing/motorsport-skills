@@ -126,8 +126,11 @@ def cam_ex(n, m):
     return -105 + m * 0.02
 
 
-def definition(folder, family="4560BO00", title="Siemens MS45.0 456BO02S Partial"):
+def definition(folder, family="4560BO00", title="Siemens MS45.0 456BO02S Partial", cylinders=None):
+    """cylinders: the names and values of the injection time factor of the cylinders, as {name: values}."""
     d = Definition(family, title)
+    for name, values in (cylinders or {}).items():
+        d.table(name, values, 1, 0.0078125, 0, 1, d.axis("x", None, 1, 8, 1, "") + d.axis("y", None, 1, 8, 1, ""))
     d.map("ip_iga_bas_ron_98__n__maf", ron98)
     d.map("ip_iga_bas_ron_91__n__maf", lambda n, m: ron98(n, m) - (6 if m >= 300 else 0))
     d.map("ip_mff_cor_1", lambda n, m: 1.1, 0.0009765625, 0, 2, turned=True)
@@ -508,6 +511,13 @@ class Sensors(Base):
         self.assertNotIn("sensor fault", out)
         self.one(self.events(rows)[0], "sensor", "frozen, not a trim")
 
+    def test_open_loop_or_fuel_cut_does_not_hide_a_later_frozen_signal(self):
+        rows = change(drive(), 60, stft1=12.5)  # the trims stand at 0 in the pull and the overrun before
+        self.assertLess(abs(float(self.trims(rows)[1].split(" rows, mean ")[1].split("%")[0])), 1.5)
+        self.one(self.events(rows)[0], "sensor", "frozen, not a trim")
+        self.one(self.events(change(drive(), 60, ti=6.0))[0], "sensor", "stands at 6 while rpm moves")
+        self.assertNotIn("sensor", {e["kind"] for e in self.events(drive())[1]})
+
     def test_trim_that_stands_at_the_controller_limit_is_not_frozen(self):
         for value, ecu in ((29.6875, True), (-28.125, True), (28.125, False), (-25.0, False)):
             with self.subTest(value=value, ecu=ecu):
@@ -526,7 +536,7 @@ class Sensors(Base):
         rows = change(drive(), 44, 49, pedal=100, tps=84.0, rpm=lambda r: first + (last - first) * (r["t"] - 44) / 5, maf=1023.984375,
                       mafv=volts)
         change(rows, 44, 49, load=lambda r: r["maf"] * 5555.6 / r["rpm"], ti=lambda r: 36000 / r["rpm"])
-        return change(rows, 60, stft1=lambda r: 15 + r["stft1"], stft2=lambda r: 15 + r["stft2"])
+        return change(rows, 60, stft1=lambda r: r["stft1"] and 15 + r["stft1"], stft2=lambda r: r["stft2"] and 15 + r["stft2"])  # 0: open loop
 
     def test_air_mass_that_stands_at_the_end_of_the_curve_is_not_dead(self):
         for volts in (4.8, 4.98, lambda r: 4.8 + 0.036 * (r["t"] - 44)):
@@ -954,6 +964,14 @@ class BlindTests(Base):
         self.assertIn("one learned trim alone does not explain it", text)
         bad, every, notes = self.events(change(drive(), ti=lambda r: r["ti"] * 1.2), family="ms45.1")
         self.assertNotIn("times what the file gives", notes + " ".join(e["text"] for e in every))
+
+    def test_injection_time_with_a_factor_of_the_cylinders(self):
+        """Six constants in the XDF, one table of six in RomRaider."""
+        log = self.log(change(drive(), ti=lambda r: r["ti"] and (r["ti"] - 0.6) * 1.203125 + 0.6))
+        for cylinders in ({f"c_ti_as_cyl[{k}]": [1.203125] for k in range(6)}, {"c_ti_as_cyl": [1.203125] * 6}):
+            out = self.json_cli("events", log, "--all", *definition(self.dir, cylinders=cylinders))
+            self.assertNotIn("fuel-time", {e["kind"] for e in out["events"]})
+            self.assertRegex(" ".join(out["notes"]), r"injection time at full throttle is (0\.9[89]|1\.0\d)( to 1\.0\d)? times")
 
     def test_pulls_with_cams(self):
         rows = change(drive(), 60, gear=4)

@@ -902,6 +902,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
     end, rpm, run = log.n - 1, log.col("rpm"), running(log, min_rpm)
     cut = fuel_cut(log, min_rpm)[0]
     clip, never = clipped(log, ecu, cut), [False] * log.n
+    sound = {"maf": clip, "mafv": clip, "ti": [v <= 0.05 for v in log.col("ti") or []]}  # ti at 0 is fuel cut
 
     def whole(text: str, fuel: str = "12") -> None:
         out.append(Fault(0, end, text, fuel))
@@ -916,11 +917,9 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
         if log.has(key) and not any(map(finite, log.col(key))):
             whole(f"{log.label(key)!r} holds no numbers", "12" if key in ("rpm", "load", "maf", "mafv") else "")
     for key in ("load", "maf", "mafv", "ti", "iga"):
-        stop = frozen(log, key, clip if key in ("maf", "mafv") else never) if log.has(key) else None
+        stop = frozen(log, key, sound.get(key, never)) if log.has(key) else None
         if stop:  # what follows is not trusted either
             what = f"{log.label(key)!r} stands at {fmt(log.col(key)[stop[0]])} while rpm moves"
-            if key == "ti" and log.col(key)[stop[0]] <= 0.05:
-                continue  # fuel cut
             out.append(Fault(stop[0], end if key != "iga" else stop[1], what + ": dead signal or substitute value",
                              "12" if key != "iga" else ""))
 
@@ -995,8 +994,9 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
             continue
         for a, b in spells(log, [finite(v) and (v <= -99.9 or v >= 99.0) for v in col], 0.0)[:1]:
             out.append(Fault(a, end, f"{label!r} is at an end of its range: no trim", key[-1]))
-        stop = frozen(log, key, [at_limit(v, limits) for v in col])  # at its limit a working trim stands still
-        if stop and abs(col[stop[0]]) > 0.8:
+        # at its limit, and near 0 in open loop, a working trim stands still
+        stop = frozen(log, key, [at_limit(v, limits) or abs(v) <= 0.8 for v in col])
+        if stop:
             out.append(Fault(stop[0], end, f"{label!r} stands at {col[stop[0]]:+.1f}% while rpm moves: frozen, not a trim", key[-1]))
 
     # what the scaling of the ADX can get wrong
@@ -1779,7 +1779,7 @@ def full_load_time(log: Log, ecu: Optional[Ecu], rows: Sequence[int]) -> Optiona
     if None in (ti, vb, clt, trim, lam, cor, dead, stoich, constant):
         return None
     fixed = stoich / 524288 * constant  # 0.000002 in the definition is 1/524288
-    for name in ("c_ti_as", "c_ti_as_cyl[0]"):
+    for name in ("c_ti_as", "c_ti_as_cyl[0]", "c_ti_as_cyl"):  # cylinder 1: a constant in the XDF, first cell of a table in RomRaider
         fixed *= ecu.constant(name) or 1.0
     use = {}
     for i in rows:
