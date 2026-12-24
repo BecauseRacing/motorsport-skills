@@ -729,6 +729,21 @@ def software_of_title(title: str) -> str:
     return f"0110{m.group(1)}" if m else ""
 
 
+def drop_declaration(text: str) -> str:
+    """Text without its <?xml ...?> declaration and the comments before it, which the XML parser would refuse there.
+    A scan and not a regex: a pattern for repeated comments takes exponential time on a file without a declaration."""
+    rest = text.lstrip()
+    pos = 0
+    space = re.compile(r"\s*")
+    while rest.startswith("<!--", pos):
+        end = rest.find("-->", pos + 4)
+        if end < 0:
+            return text
+        pos = space.match(rest, end + 3).end()
+    end = rest.find("?>", pos) if rest.startswith("<?xml", pos) else -1
+    return rest[end + 2:] if end >= 0 else text
+
+
 def parse_xml(raw: bytes, label: str) -> ET.Element:
     if raw.startswith(b"\xef\xbb\xbf"):
         raw = raw[3:]
@@ -745,7 +760,7 @@ def parse_xml(raw: bytes, label: str) -> ET.Element:
         raise DefsError(f"{label}: DTDs are not accepted")
     if not text.lstrip().startswith("<"):
         raise DefsError(f"{label}: not XML (a binary or encrypted definition cannot be read)")
-    text = re.sub(r"^\s*(?:<!--.*?-->\s*)*<\?xml.*?\?>", "", text, count=1, flags=re.DOTALL)
+    text = drop_declaration(text)
     try:
         return ET.fromstring(text.strip())
     except ET.ParseError as e:

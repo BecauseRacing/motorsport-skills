@@ -1118,6 +1118,10 @@ class Checker:
                                 "c_inj_flow)" if self.img.software.startswith("43X") else
                                 "injection time against the time available: items not found")
             return
+        if max(enrich) >= 1:    # MS42 can hold 0.996 and MS43 0.496
+            self.skipped.append("injection time against the time available: this XDF shows ip_ti_fl__n as raw numbers, "
+                                "not as a factor")
+            return
         top = self.top_rpm() or 1e9
         hits = []
         for i, n in enumerate(rpm.values):

@@ -292,6 +292,20 @@ class LoadTest(unittest.TestCase):
         for raw in (b"\xef\xbb\xbf" + text.encode(), text.encode("cp1252"), text.encode("utf-16")):
             self.assertEqual(md.defs_from_bytes(raw, "f").items[0].unit(), "°CRK")
 
+    def test_comments_and_declaration(self):
+        body = '<X a="1"/>'
+        declared = '<?xml version="1.0" encoding="utf-8"?>\n' + body
+        for text in (body, declared, "\n <!-- a -->\n<!-- b --> " + declared, "<!-- a --><!-- b -->" + body,
+                     "<!-- <?xml ?> -->" + body):
+            with self.subTest(text):
+                self.assertEqual(md.parse_xml(text.encode(), "f").get("a"), "1")
+
+    def test_many_comments_without_declaration(self):
+        """Repeated comments took exponential time: 40 of them never finished."""
+        many = "<!--a-->\n" * 40
+        for text in (many + "<X/>", "<!--a--><X>" + many + "</X>"):
+            self.assertEqual(md.parse_xml(text.encode(), "f").tag, "X")
+
     def test_patches_are_named(self):
         self.assertIn("1 patches", defs([entry("a", 0)], extra="<XDFPATCH />").notes[0])
 

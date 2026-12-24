@@ -865,6 +865,17 @@ class CheckTest(ToolCase):
     def test_injection_time(self):
         self.finds("6500 rpm", "of 18.5 ms", "more than 90 % of the cycle", ip_ti_fl__n=[0.1, 0.1, 0.1, 0.7])
 
+    def test_injection_time_with_an_unscaled_enrichment(self):
+        """Some definitions give ip_ti_fl__n no equation: 0.1 then reads as a raw count."""
+        car = stock()
+        i = next(k for k, item in enumerate(car.items) if "ip_ti_fl__n" in item)
+        car.items[i] = car.items[i].replace("0.01*X", "X")
+        car.values["ip_ti_fl__n"] = [1.5] * 4       # stored as 150
+        code, out = self.check(car)
+        self.assertEqual(code, 0, out)
+        self.assertIn("0 contradictions", out)
+        self.assertIn("this XDF shows ip_ti_fl__n as raw numbers, not as a factor", out)
+
     def test_injector_scale(self):
         self.finds("ip_tib__n__maf (VANOS fault) is 0.75 times ip_ti_tco_2_pl_ivvt_1__n__maf",
                    ip_tib__n__maf=[m * 0.015 for _ in range(4) for m in (100, 200, 400, 600)])
