@@ -625,7 +625,8 @@ def convert_units(log: Log) -> None:
     k = log.keys.get("gear")
     if k is not None:  # MS43X001 logs byte / 32: the gear plus the top bits of engine speed as a fraction
         log.cols[k] = [math.floor(v) if math.isfinite(v) else v for v in log.cols[k]]
-    trims = [log.keys[k] for k in ("stft1", "stft2", "ltft1", "ltft2") if k in log.keys]
+    # --map can give one column to both banks: convert it once
+    trims = list(dict.fromkeys(log.keys[k] for k in ("stft1", "stft2", "ltft1", "ltft2") if k in log.keys))
     vals = [v for k in trims for v in log.cols[k] if math.isfinite(v)]
     named = ", ".join(log.names[k] for k in trims)
     if vals and not any(known_unit(log.units[k]) or norm(log.names[k]) in ("lam1", "lam2", "tiadfac1", "tiadfac2")
@@ -1332,6 +1333,35 @@ _TOK = re.compile(r"""\s*(?:(?P<num>\d+\.\d*|\.\d+|\d+)|(?P<str>"[^"]*"|'[^']*')
     (?P<op><=|>=|==|!=|[<>()+\-*/])|(?P<name>[A-Za-z_][A-Za-z0-9_]*))""", re.X)
 
 
+def truth(v: float) -> bool:
+    """A filter value as a condition: an empty (NaN) cell is false, never true."""
+    return finite(v) and bool(v)
+
+
+def not_(v: float) -> float:
+    """Filter 'not': an empty (NaN) cell stays empty, so neither 'x' nor 'not x' selects it."""
+    return v if v != v else (0.0 if v else 1.0)
+
+
+def cmp_(f, a: float, b: float) -> float:
+    """Filter comparison: empty (NaN) if either side is empty, so 'not' cannot turn it true."""
+    return NAN if (a != a or b != b) else float(f(a, b))
+
+
+def and_(a: float, b: float) -> float:
+    """Filter 'and': false if either side is false; else empty if either side is empty."""
+    if a == 0 or b == 0:
+        return 0.0
+    return NAN if (a != a or b != b) else 1.0
+
+
+def or_(a: float, b: float) -> float:
+    """Filter 'or': true if either side is true; else empty if either side is empty."""
+    if truth(a) or truth(b):
+        return 1.0
+    return NAN if (a != a or b != b) else 0.0
+
+
 class Expr:
     """Compile a filter to row -> float. Names are channel keys; quoted text is a column name. No eval."""
 
@@ -1373,19 +1403,19 @@ class Expr:
         return a
 
     def _or(self):
-        return self._chain(self._and, ("or",), lambda o, a, b: lambda i: float(bool(a(i)) or bool(b(i))))
+        return self._chain(self._and, ("or",), lambda o, a, b: lambda i: or_(a(i), b(i)))
 
     def _and(self):
-        return self._chain(self._not, ("and",), lambda o, a, b: lambda i: float(bool(a(i)) and bool(b(i))))
+        return self._chain(self._not, ("and",), lambda o, a, b: lambda i: and_(a(i), b(i)))
 
     def _not(self):
         if self._peek() == ("op", "not"):
             self._take()
             a = self._not()
-            return lambda i: 0.0 if a(i) else 1.0
+            return lambda i: not_(a(i))
         cmp = {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge,
                "==": lambda x, y: abs(x - y) < 1e-9, "!=": lambda x, y: abs(x - y) >= 1e-9}
-        return self._chain(self._sum, tuple(cmp), lambda o, a, b: lambda i: float(cmp[o](a(i), b(i))))
+        return self._chain(self._sum, tuple(cmp), lambda o, a, b: lambda i: cmp_(cmp[o], a(i), b(i)))
 
     def _sum(self):
         return self._chain(self._prod, ("+", "-"),
@@ -1425,8 +1455,7 @@ class Expr:
     def mask(self) -> List[bool]:
         out = []
         for i in range(self.log.n):
-            v = self.fn(i)
-            out.append(finite(v) and bool(v))
+            out.append(truth(self.fn(i)))
         return out
 
 

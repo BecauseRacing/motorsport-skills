@@ -517,6 +517,13 @@ class Units(Base):
         self.assertFalse(any(map(ml.finite, log.col("stft2"))))
         self.assertTrue(any("end of its raw range" in n for n in log.notes))
 
+    def test_one_factor_trim_column_mapped_to_both_banks_is_converted_once(self):
+        path = self.dir / "t.csv"
+        path.write_text("Time (s),RPM,Trim\n" + "".join(f"{i / 10},3000,1.012\n" for i in range(20)), encoding="utf-8")
+        log = ml.read_log(path, overrides=["stft1=Trim", "stft2=Trim"])
+        self.assertAlmostEqual(log.col("stft1")[0], 1.2)
+        self.assertAlmostEqual(log.col("stft2")[0], 1.2)
+
     def test_gear_without_the_rpm_bits(self):
         data = [dict(r, GEAR=3.22) for r in rows(1)]
         self.assertEqual(ml.read_log(write_csv(self.dir / "g.csv", data)).col("gear")[0], 3)
@@ -532,6 +539,19 @@ class Filters(Base):
         out = self.json_cli("stats", path, "-c", "rpm", "--where", 'rpm > 5000 and "PVS" > 50')
         self.assertEqual(out["rows"], HZ)
         self.assertGreater(self.json_cli("stats", path, "-c", "rpm", "--where", "d(pedal) > 40")["rows"], 0)
+
+    def test_where_never_selects_an_empty_cell(self):
+        path = self.dir / "gaps.csv"
+        cells = ["1"] * 4 + ["0"] * 8 + [""] * 8
+        path.write_text("Time (s),RPM,Flag\n" + "".join(f"{i / 10},3000,{c}\n" for i, c in enumerate(cells)),
+                        encoding="utf-8")
+        expected = {"Flag": 4, "Flag and rpm > 0": 4, "rpm > 0 and Flag": 4, "Flag or rpm < 0": 4, "not Flag": 8,
+                    "not not Flag": 4, "not Flag > 0.5": 8, "not (Flag and rpm > 0)": 8,
+                    # a known side decides
+                    "Flag or rpm > 0": 20, "not (Flag and rpm < 0)": 20}
+        for where, count in expected.items():
+            with self.subTest(where=where):
+                self.assertEqual(self.json_cli("stats", path, "-c", "rpm", "--where", where)["rows"], count)
 
     def test_time_is_seconds_from_the_start(self):
         for head, scale in (("Time (msec)", 1000), ("Time (s)", 1)):
