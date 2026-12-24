@@ -93,7 +93,7 @@ The wiki says to set both sets to the same value. [wiki: Siemens MS45#Engine Spe
    - automatic: `id_n_max_at`, `id_n_max_h_at`. ZHP: gears 5 to 8 of the basic table are the 5380 limit. Decide on them separately.
    - SMG: `id_n_max_amt`, `id_n_max_h_amt`
    - All nine cells, gear 0 too. The items have no monitor twin, so only the normal CRC changes.
-2. `c_n_lim_min` is 7200. The highest cell of both tables + `c_add_n_max_fcut` (40 to 140) + overshoot must stay below it, or raise it. A limit of 7000 with 140 already leaves only 60 rpm. See [Overspeed detection](#overspeed-detection).
+2. `c_n_lim_min` is 7200. At any limit keep it about 300 rpm above the fuel cut, which is the highest cell of both tables + `c_add_n_max_fcut` (40 to 140). With 140 the stock 7200 is enough up to a limit of 6760; a limit of 7000 leaves only 60 rpm. [assumed: 300 is practice; the tightest stock file, the ZHP automatic with 6900 + 100, leaves 200] See [Overspeed detection](#overspeed-detection).
 3. `c_n_max_mis_mt` and `c_n_max_mis_at` end misfire detection at 6200 or 6400 rpm (45.1: always 6400), `c_n_max_er` engine roughness at 6432, `c_n_max_load_tps_plaus` the load against throttle check at 6500. [xdf450: c_n_max_mis_mt, c_n_max_mis_at, c_n_max_er, c_n_max_load_tps_plaus; bin: 4560BO00S0*, 4570LO00S0*] Leave them.
 4. Rpm axes end near 6500, see the table below. Above that the last row holds. ZHP runs 300 rpm on that row in stock. For more than 6800, move the last breakpoint and refit the last row. A shared axis moves other tables with it, see [torque-throttle.md](torque-throttle.md#one-change-many-effects).
 5. At 6500 rpm the friction table is already at -70 to -79 Nm. Extrapolate it if you move its last row. [xdf450: ip_tqfr; bin: 4560BO00S0LA2B]
@@ -107,7 +107,7 @@ Last rpm breakpoint:
 
 | Tables | 3.0 | 2.5 | M56 |
 | --- | --- | --- | --- |
-| base spark RON 95, 98, 91 and the overlap offsets | 6500 | 6500 | 6400 |
+| base spark RON98, RON91, VANOS fault, and the overlap offsets | 6500 | 6500 | 6400 |
 | `ip_iga_min_n_maf`, `ip_iga_min_n_maf_ext`, `ip_iga_min_n_maf_pu` | 6528 | 5792 | 6400 |
 | VANOS part and full load maps, pedal maps | 6500 | 6500 | 6500 |
 | `ip_lamb_fl__n` | 6496 | 6496 | 6496 |
@@ -144,7 +144,7 @@ M54B30: the wiki warns of crankshaft harmonics above 7000 rpm and asks for a bet
 
 - The wiki says: above it the throttle closes, and the ECU stores duration, highest rpm and the number of events. [wiki: Siemens MS45#Engine Speed Limiter] The definition only says "threshold for overrevving event". [xdf450: c_n_lim_min]
 - A missed downshift crosses it with the fuel already cut. Then only the record matters.
-- Limiter at 7100 or more: raise it to at least 300 rpm above the fuel cut.
+- Raise it with the limiter, see [Raising the rev limit](#raising-the-rev-limit), step 2.
 - The stored events are the first thing to read when an engine arrives with bent valves.
 
 ## Without a speed signal
@@ -297,7 +297,7 @@ Near substitutes in the stock program:
 ## Flaws to look for
 
 - Basic limit raised, increased limit stock, or only the table of the other gearbox raised.
-- Limit + `c_add_n_max_fcut` above `c_n_lim_min`.
+- Limit + `c_add_n_max_fcut` above `c_n_lim_min`, or less than about 300 rpm below it.
 - `lc_inh_fcut_n_max` = 1: the hard stage is off, only the torque controller is left.
 - Limiter raised over 6800, all rpm axes still end at 6500.
 - `id_t_n_max_h_*` set for the increased limit, `c_t_max_n_max_h_*` still 0.

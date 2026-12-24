@@ -25,13 +25,13 @@ Spark that moves by 5 to 10 deg at a steady idle is the normal torque reserve at
 | fast swing under 1 s with spark | `ip_p_d_is` too strong, light flywheel | started with the flywheel or the map |
 | swing follows the trim | mixture: leak, dead time, purge | purge hose clamped, smoke test. MS45.0: front sensors unplugged, trims stand still |
 | rpm saws between about 900 and 1500 | fuel cut and refire: idle too high, too much air | injection time drops to 0 each cycle |
-| rich, trim at the negative end, short time | `c_ti_min` above the needed time, large injectors | injection time stands on one value |
+| rich, trim at the negative end, short time | `c_ti_min` or `c_ti_min_thd` above the needed time, large injectors | injection time stands on one value |
 | target correct, rpm 200 high, spark very late, pedal 0 | air leak or stuck idle valve | leak: trims positive. Valve: trims normal. Clamp the valve hose |
 | 1100 rpm steady (1000 in drive) | limp home target `ip_n_sp_is_lih` | codes |
 | rough, one bank trims positive | misfire: unburnt oxygen reads as lean. Or an exhaust leak before that sensor | P030x; pressure test of the exhaust |
 | rough after a cam or VANOS job, load higher than before | cam stuck with overlap | cams against the idle maps, [vanos.md](vanos.md#setpoint-maps) |
 
-[xdf450: ip_tq_i_is, ip_p_d_is, c_ti_min, ip_n_sp_is_lih]
+[xdf450: ip_tq_i_is, ip_p_d_is, c_ti_min, c_ti_min_thd, ip_n_sp_is_lih]
 
 **Smallest change:** repair leaks and fuel first, reset the adaptation and idle for some minutes over 85 C coolant, so that the DME can learn its torque. Only then lower the gain. Light flywheel: the +20 to +80 rows of `ip_p_d_is` by 20 to 30 %. [idle.md](idle.md#big-cams-and-light-flywheels), [idle.md](idle.md#learned-torque)
 
@@ -95,7 +95,7 @@ Connect before cranking and log at least 5 s of it. Useful in this state: rpm, b
 
 - Idle gains changed while a leak or a wrong dead time is still there.
 - Moving spark at steady rpm treated as a fault. It is the torque reserve.
-- Idle target raised to hide a stall: above `ip_n_sp_is_mon_max_mon` the monitor caps it. [idle.md](idle.md#the-monitor-cap)
+- Idle target raised to hide a stall: above `ip_n_sp_is_mon_max_mon` the effect is unknown, clipped or a torque fault. [idle.md](idle.md#the-monitor-cap)
 - Idle judged below 72 to 85 C coolant, before the torque adaptation may learn.
 - Logged injection time or timing taken as proof of fuel or spark at the cylinder.
 - Start fuel changed before codes, pressure and crank signal were checked.

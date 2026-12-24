@@ -61,7 +61,7 @@ Check these before you believe any symptom:
 
 | Check | Good | Bad means |
 | --- | --- | --- |
-| load against `MASSAIRFLOW` x 5555.6 / rpm | within 5 % | factor 2 or 0.5: 2048 mg patch and ADX do not match |
+| load against `MASSAIRFLOW` x 5555.6 / rpm | within 5 % | factor 2 or 0.5: 2048 kg/h patch and ADX do not match |
 | `THROTTLEPOSITI` at full pedal | 80 to 90 deg (setpoint ends at 81) | 320 to 360: divide by 3.98 |
 | `AMP`, engine off | fits the altitude, up to 21 hPa low by the step | wrong conversion |
 | coolant, intake, oil after a night | equal within a few degrees | sensor or conversion |
@@ -71,8 +71,8 @@ Check these before you believe any symptom:
 [adx: LOAD(MG/STK), MASSAIRFLOW, THROTTLEPOSITI, AMP, AFR-BANK1; bin: 4560BO00S0LA2B, 4570LO00S0OI2N]
 
 - **All channels stand still for several rows:** the logger repeats packets.
-- **Load twice too high in the log, car runs well:** wrong ADX. **Load right in the log, car runs badly after the 2048 patch:** a load table was left unconverted. [forced-induction.md](forced-induction.md)
-- **Definition of the wrong variant:** open the bin with the XDF and look at a known map, for example the idle target (600 to 700 rpm warm). Noise there means the XDF does not fit. Smallest change: load the right XDF. Never "repair" the values.
+- **Load twice too high in the log, car runs well:** wrong ADX. **Load doubled and rich after the 2048 kg/h patch:** raw `id_maf_tab` not halved. [flashing.md](flashing.md)
+- **Definition of the wrong variant:** open the bin with the XDF and look at a known map, for example the idle target (600 to 700 rpm warm). Noise there means the wrong XDF: load the right one, never "repair" values.
 - **XDF load axes near 0 to 3 mg/stk:** a display error of the one-byte axes, factor 257. The bin is fine. [load.md](load.md#the-load-axis-scaling-error-in-the-xdfs)
 
 ## Missing power: order of checks
@@ -93,7 +93,7 @@ Go from 2000 rpm up, stop at the first "no".
 
 All nine "yes" and still slow: compression, catalyst back pressure, clutch slip (rpm rises faster than speed), wheel speed. No table fixes those.
 
-DISA has no channel. Stock M54 opens the flap at about 4050 rpm (`c_n_vim_h`). Load low only above that speed: flap stuck closed. Low only below it: stuck open or broken. The air model then uses the wrong table pair, but the MAF still doses the fuel. Test the flap. [xdf450: c_n_vim_h; bin: 4560BO00S0LA2B] [devices.md](devices.md#disa-intake-valve)
+DISA has no channel. Stock M54 opens the flap at about 4050 rpm (`c_n_vim_h`), never in the five images with all duties 0. Load low only above that speed: flap stuck closed. Low only below it: stuck open or broken. The air model then uses the wrong table pair, but the MAF still doses the fuel. Test the flap. [xdf450: c_n_vim_h; bin: 4560BO00S0LA2B] [devices.md](devices.md#disa-intake-valve)
 
 ## Lean at full load
 
@@ -128,7 +128,7 @@ Limits: `c_lam_max` in MS45.0 +28 to +30 %. [xdf450: c_lam_max] MS45.1: [lambda.
 
 **Supply test.** Raise injected mass by 5 % for one pull. MS45.0: lambda on the wideband must move by 5 %. MS45.1: the trim must fall by about 5, or lambda moves if the trim stood at its end. If nothing moves, the fuel does not arrive and no table helps. [injectors.md](injectors.md#global-correction-factor)
 
-**Smallest change:** the one table the pattern names, only in the cells that were driven, by measured / target. Lambda measured 0.93 and target 0.88 needs 0.93 / 0.88 = 1.057. On MS45.1 multiply with the trim too: 1.057 x 1.10 = 1.16 when the trim stood at +10 %. The learned value is hidden in both: read it, or reset it before the pull. Otherwise the correction is wrong after the next reset. Do not hide a supply fault by a richer `ip_lamb_fl__n`: the pump still cannot deliver.
+**Smallest change:** the one table the pattern names, only in the cells that were driven, by measured / target. Lambda measured 0.93 and target 0.88 needs 0.93 / 0.88 = 1.057. On MS45.1 multiply with the trim too: 1.057 x 1.10 = 1.16 when the trim stood at +10 %. The learned value is hidden in both: read it, or reset it and drive the learning areas before the pull. Do not hide a supply fault by a richer `ip_lamb_fl__n`: the pump still cannot deliver.
 
 ## Rich at full load
 
@@ -136,7 +136,7 @@ Limits: `c_lam_max` in MS45.0 +28 to +30 %. [xdf450: c_lam_max] MS45.1: [lambda.
 | --- | --- | --- |
 | rich against 0.88, but equal to the table of this image | no fault | read `ip_lamb_fl__n` in the bin first |
 | gets richer second by second at the same rpm | catalyst protection, `ip_lamb_cop` above `ip_teg_cop_sp` | [fuel.md](fuel.md#catalyst-protection-enrichment) |
-| MS45.0, constant % rich | positive learned part load trim is applied open loop (leak, exhaust leak, misfire, MAF) | bring cruise to +-2 %, reset, repeat |
+| MS45.0, constant % rich | positive learned part load trim is applied open loop (leak, exhaust leak, misfire, MAF) | bring cruise to +-2 %, reset, drive the learning areas, repeat |
 | MS45.1, trim at the negative end | constant or MAF curve too high | constant, then `id_maf_tab` |
 | only the first second after a lift | rich phase after fuel cut, `ip_delta_lamb_sp_puc` | normal |
 | rich stumble at tip-in after an injector change | `ip_ti_cor_maf_sp_wf` is a time table and was not scaled | [injectors.md](injectors.md#what-depends-on-the-injector-and-what-does-not) |
@@ -178,7 +178,7 @@ Collect steady rows: pedal still for 2 s, coolant over 80 C, no overrun. Sort `S
 
 **Lean cruise with trims near zero:** the setpoint maps `ip_lamb_bas_1` and `ip_lamb_bas_2` are about 1.0 in stock. Compare the bin before you look for a leak.
 
-**Code first:** P0171, P0174 (lean) and P0172, P0175 (rich) mean the correction stood past a threshold for about a minute: MS45.1 +18 % (M56 +20) and -20 %, MS45.0 +20 %. Most MS45.0 images have -100 % on the rich side, so there a missing P0172 proves nothing. [lambda.md](lambda.md#diagnosis-that-reacts-to-rich-targets) [xdf450: c_lam_max_fsd, c_lam_min_fsd; xdf451: c_lam_max_fsd, c_lam_min_fsd; bin: 4560BO00*, 4570LO00*]
+**Code first:** P0171, P0174 (lean) and P0172, P0175 (rich) mean the correction stood past a threshold for about a minute: MS45.1 +18 % (M56 +20) and -20 %, MS45.0 +20 %. 30 of 39 MS45.0 images have -100 % on the rich side: a missing P0172 proves nothing there. [lambda.md](lambda.md#diagnosis-that-reacts-to-rich-targets) [xdf450: c_lam_max_fsd, c_lam_min_fsd; xdf451: c_lam_max_fsd, c_lam_min_fsd; bin: 4560BO00*, 4570LO00*]
 
 **Smallest change:** repair the leak, then the MAF cells that were driven, by the mean total trim. [load.md](load.md#correcting-a-maf-curve)
 
@@ -197,10 +197,10 @@ Calculate load = air mass x 5555.6 / rpm for each row and compare with `LOAD(MG/
 [xdf450: id_maf_tab, ip_maf_1_diag__n__tps_av; bin: 4560BO00S0LA2B, 4560BO00S0BA2O, 4560BO00S0KA2B, 4570LO00S0OI2N; adx: MAFVOLTAGE, MASSAIRFLOW, LOAD(MG/STK)]
 
 - **Substitute load has no flag in the log.** The sign: load follows throttle and rpm only and ignores `MAFVOLTAGE`. The codes settle it: P0102, P0103 for the sensor, P0101 for the comparison. [load.md](load.md#substitute-load-and-maf-diagnosis)
-- **B30 over 890 kg/h, B25 and M56 over 750 kg/h:** `c_maf_max_diag` sets the sensor fault while the sensor is healthy. [xdf450: c_maf_max_diag; bin: 4560BO00S0LA2B, 4560BO00S0BA2O, 4570LO00S0OI2N] The log then changes from measured to substitute load in one row, near the same air mass each time.
+- **B30 over 890 kg/h, B25 and M56 over 750 kg/h:** `c_maf_max_diag` sets the sensor fault while the sensor is healthy. [xdf450: c_maf_max_diag; bin: 4560BO00S0LA2B, 4560BO00S0BA2O, 4570LO00S0OI2N] The log then jumps to substitute load, near the same air mass each time.
 - **Flat table, load still climbing:** the maps end before the load does. Spark stays on the last column (700 mg/stk on B30, 600 or 550 on 2.5), knock maps at 523 (2.5: 398 or 441), cams at 600 (B25 480, M56 440). [load.md](load.md#ceilings-of-every-load-and-airflow-item)
 - **Leak after the MAF on a boosted car:** air is lost in boost, so measured load is too high and lambda rich or the trim negative. A leak behind the throttle also draws air in vacuum: lean at idle, rich in boost. Pressure test.
-- **Smallest change:** raise the one item that ends first, then its monitoring partner. More airflow than the table holds needs a larger housing and a rescaled `id_maf_tab`, or the 2048 mg route. [forced-induction.md](forced-induction.md#where-the-numbers-end)
+- **Smallest change:** raise the one item that ends first, then its monitoring partner. More airflow than the table holds needs a larger housing and a rescaled `id_maf_tab`, or the 2048 kg/h patch (`4570LO02S` only). [forced-induction.md](forced-induction.md#where-the-numbers-end)
 
 ## Injector out of duty
 
@@ -239,7 +239,7 @@ The throttle angle answers a torque request. Look at spark, rpm, speed and load 
 
 - **Tell the model from a limit:** read the codes, then repeat with DSC off and in another gear. A limit follows gear, speed or time. A model fault follows rpm and is there in every pull.
 - **Extra measurement:** real manifold pressure on an external sensor; torque and intervention status are not logged.
-- **Smallest change:** one factor per rpm for the slopes of the model, the cells of `ip_maf_sp` and the load axis of `ip_tqi_ref__n__maf`, then the monitoring copies. [forced-induction.md](forced-induction.md#the-torque-model-for-boost) Opening the monitoring limits alone does not open the throttle.
+- **Smallest change:** one factor per rpm for the slopes of the model, the cells of `ip_maf_sp` and the load axis of `ip_tqi_ref__n__maf`, refit `ip_iga_ref__n__maf` on that axis, then the monitoring copies. [forced-induction.md](forced-induction.md#the-torque-model-for-boost) Opening the monitoring limits alone does not open the throttle.
 
 **Full throttle at half pedal** without boost: the model has too little air in it, or `ip_maf_sp` is too high.
 
@@ -259,11 +259,11 @@ The throttle angle answers a torque request. Look at spark, rpm, speed and load 
 **Limp home forms:** rpm held near 1312 (`c_n_max_mtc_lih`): throttle fault. Pedal capped at 43 % at low rpm and 31 % from 1600: pedal fault. Throttle never above 20 deg: position sensor. [torque-throttle.md](torque-throttle.md#limp-home)
 
 - **Sensor or tables?** The same thing on the stock file: hardware (pedal, throttle, MAF). Only on the tuned file: a main table without its monitoring copy. The pairs: [torque-throttle.md](torque-throttle.md#which-edits-need-a-monitor-copy).
-- **Smallest change:** copy the edited `ip_tqi_ref__n__maf`, `ip_iga_ref__n__maf` or pedal map into `ip_tqi_ref_mon`, `ip_iga_ref_mon`, `ip_fac_tq_req_driv_mon` and their `_mon2` twins, interpolated on their own axes. Correct the monitoring sum, then the CRC. Raise the margins `ip_tqi_dif_max_mon` and `ip_tqi_dif_max_mon2` only when the two calculations agree and it is still short.
+- **Smallest change:** carry the change of `ip_tqi_ref__n__maf`, `ip_iga_ref__n__maf` or the pedal map as a factor or difference into `ip_tqi_ref_mon`, `ip_iga_ref_mon`, `ip_fac_tq_req_driv_mon` and their `_mon2` twins, interpolated on their own axes. Correct the monitoring sum, then the CRC. Raise the margins `ip_tqi_dif_max_mon` and `ip_tqi_dif_max_mon2` only when the two calculations agree and it is still short.
 
 ## Limiter too early
 
-**The log shows:** rpm stops or saws, injection time drops to 0 or the throttle closes first, lambda jumps lean. Read the rpm and compare with the image. The channel steps by 32 rpm.
+**The log shows:** rpm stops or saws, injection time drops to 0 or the throttle closes first, lambda jumps lean. Read the rpm and compare with the image. Steps are 32 rpm.
 
 | Rpm | What it is |
 | --- | --- |
@@ -281,7 +281,7 @@ The throttle angle answers a torque request. Look at spark, rpm, speed and load 
 - **Limit right in some gears only:** the gear or speed signal. `GEAR` 0 while driving uses the first cell. After a swap without wheel speeds see [limits.md](limits.md#without-a-speed-signal).
 - **Soft in first and second gear:** `id_t_n_max_pred_mt__gear` looks ahead. Normal.
 - **Injection time present, power gone, spark breaks up:** not a limiter. Coil, plug gap or crank signal. An oscilloscope decides.
-- **Smallest change:** the one cell of the gear and gearbox concerned.
+- **Smallest change:** the cell of the gear in the basic and the `_h_` table, below `c_n_lim_min`. [limits.md](limits.md#raising-the-rev-limit)
 
 ## Flat torque, timing pulled
 

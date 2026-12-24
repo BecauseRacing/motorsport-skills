@@ -30,7 +30,7 @@ Item names hold for MS45.0 (4560BO) and MS45.1 (4570LO) unless a line says other
 | --- | --- | --- |
 | 45.0 B30 L/N | `4560BO00S0L*`, `S0N*` | 3.0 [assumed: injector constant / engine code of the car] |
 | 45.0 B30 C | `4560BO00S0C*` | 3.0 [assumed: same] |
-| 45.0 B25 | `4560BO00S0A*`, `S0B*`, `S0K*` | 2.5 [assumed: same] |
+| 45.0 B25 | `4560BO00S0A*`, `S0B*`, `S0K*` | 2.5; `S0A*` probably 2.2 with the same constant [assumed: same, see [software.md](software.md#ms450-4560bo-code-letters)] |
 | 45.1 B30 | `4570LO00S01*`, `S02*`, `S0H*` | 3.0 |
 | 45.1 ZHP | `4570LO00S03*`, `S04*`, `S0S*` | Performance Package 3.0 |
 | 45.1 B25 | `4570LO00S05*`, `S06*`, `S0G*` | 2.5 |
@@ -111,7 +111,7 @@ Method of the wiki for more air than stock [wiki: Siemens MS45#Torque Maps]:
 
 1. Leave the Nm axis of `ip_maf_sp` and raise its mg/stk cells.
 2. Raise the load axis of `ip_tqi_ref__n__maf` to match.
-3. Do the same to the load axis of `ip_tqi_ref_mon`.
+3. Do the same to the load axis of `ip_tqi_ref_mon`. The wiki stops here, but `ip_tqi_ref_mon2` needs it too, see [forced-induction.md](forced-induction.md#the-torque-model-for-boost).
 
 The trap in step 2: `ip_tqi_ref__n__maf` shares its load axis with `ip_iga_ref__n__maf`, and its rpm axis also with `ip_maf_sp`. [xdf450: ip_tqi_ref__n__maf, ip_iga_ref__n__maf, ip_maf_sp; xdf451: ip_tqi_ref__n__maf, ip_iga_ref__n__maf] Stretch the axis and the reference spark stretches with it, so spark efficiency is wrong at every load. Interpolate `ip_iga_ref__n__maf` back onto the new axis. `ip_iga_ref_mon` and `ip_iga_ref_mon2` have load axes of their own that do not move, so after this they still fit. [xdf450: ip_iga_ref_mon, ip_iga_ref_mon2] Edit them only if the reference spark at a real load has changed.
 

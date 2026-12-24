@@ -125,7 +125,7 @@ Full load, warm, intake / exhaust:
 - `c_cam_sp_as_in` and `c_cam_sp_as_ex` move the whole intake or exhaust setpoint for a quick test. [assumed: description "additive share" / log the cam angle with +5] Return them to 0 and write the maps.
 - Parking function at shutdown (`c_cam_sp_park_in`, `c_cam_sp_park_ex`, `lc_ena_ivvt_park`) is on in the M56 images only: `lc_ena_ivvt_park` 1, intake to 112. [xdf450: lc_ena_ivvt_park; bin: 4570LO00S0OI2N, 4560BO00S0LA2B, 4570LO00S01J2R]
 - Catalyst heating by the cams runs for `ip_t_ch_ivvt`, 21 to 60 s in most images, and pauses above `c_vs_max_ch_ivvt` 3 km/h. So the first minute after a cold start does not show the idle maps. [xdf450: ip_t_ch_ivvt, c_vs_max_ch_ivvt; bin: 4560BO00S0LA2B, 4570LO00S01J2R]
-- `c_fac_cam_sp_pl_wout_cat` weakens the part load spread in the variant without catalyst: 0.65 to 0.85 in 4560BO and the 45.1 E83 group, displayed 0.996 (off) in the other 4570LO images. [bin: 4560BO00S0LA2B, 4560BO00S0BA2O, 4570LO00S01J2R] Coding a car as "no catalyst" with `c_conf_cat` can therefore change cam timing on an E83. [assumed: from the description / log cam angles before and after]
+- `c_fac_cam_sp_pl_wout_cat` weakens the part load spread in the variant without catalyst: 0.65 to 0.85 in 4560BO and the 45.1 E83 group, displayed 0.996 (off) in the other 4570LO images. [bin: 4560BO00S0LA2B, 4560BO00S0BA2O, 4570LO00S01J2R] Coding a car as "no catalyst" with `c_conf_cat` can therefore change cam timing on any MS45.0 and on an MS45.1 E83. [assumed: from the description / log cam angles before and after]
 
 ## Overlap and the other models
 

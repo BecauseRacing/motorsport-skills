@@ -24,6 +24,7 @@ MS45.0 and MS45.1.
 - 16-bit load: 0.021195 mg/stk per count, end 1389 mg/stk. 8-bit load: 5.447 mg/stk per count, end 1389 as well. [xdf450: ip_maf_sp, ip_tqi_ref_mon; xdf451: ip_maf_sp, ip_tqi_ref_mon]
 - MAF curve: 0.015625 kg/h per count, end 1024 kg/h. Other airflow items use 0.03125, end 2048. [xdf450: id_maf_tab, c_maf_max_diag; xdf451: id_maf_tab, c_maf_max_diag]
 - Relative load (%) divides by `c_maf_ref`: 600 mg/stk in B30, M56 and the 4560BO AA group, 500 in the other B25 images. A relative load of 100 % is not the same air mass in every image. [bin: 4560BO00S0LA2B, 4560BO00S0AA2O, 4560BO00S0KA2B, 4570LO00S04J2R, 4570LO00S05J2R]
+- Engine names of 4560BO images (LA2B, CA2R = B30; KA2B, AA2O = B25) follow the injector constant and are [assumed]. The `0A*` images are probably M54B22, which has the same constant. See [software.md](software.md#ms450-4560bo-code-letters).
 
 Convert the boost target to mg/stk at each rpm before you touch a table. All axes that end too early are found by that number, not by kg/h.
 
@@ -72,7 +73,7 @@ So a neutral `ip_mff_cor_1` or `ip_eff_vol_slop_amp` cell reads **1.016** on scr
 
 MS45.0 and MS45.1.
 
-1. The MAF voltage is read in 8 bits. One count is about 19.5 mV. [adx: MAFVOLTAGE]
+1. The MAF voltage is read in 8 bits. One count is about 19.5 mV: 5 V / 256 in the log channel, 5 V / 255 in the voltage axes of the XDF. The two differ by 0.4 %. [adx: MAFVOLTAGE; xdf450: ip_tia__v_tia]
 2. `id_maf_tab` turns the count into kg/h. It has 256 cells shown as 16 x 16; cell number = row label + column label. [xdf450: id_maf_tab; xdf451: id_maf_tab]
 3. `ip_fac_maf_kgh_cor` multiplies the result. It has 16 points over airflow, up to 550 kg/h, in the `0C*` images of 4560BO up to 660. [xdf450: ip_fac_maf_kgh_cor; xdf451: ip_fac_maf_kgh_cor]
 4. Airflow and rpm give load.
@@ -95,7 +96,7 @@ The B30 curve hits the 16-bit end at cell 245, M56 at cell 247. The KA2B curve e
 
 The wiki notes that MS45 uses a different MAF sensor from MS42 and MS43. Do not paste the M54B30 curve of an MS43 page. [wiki: Aftermarket Upgrade Sensor Data#BMW M54B30 MAF Sensor]
 
-The RomRaider definition has a second view of the curve, "MAF Sensor Scaling (2048 kg/hr)", with `x/32`. That view belongs to a patched program. On a stock program one count is 1/64 kg/h, so use the 1024 view. Code patches that double the range are published for MS42 and MS43; the page lists no MS45 address. [rr: 4570LO00/MAF Sensor Scaling (2048 kg/hr); wiki: 2048kg h MAF Sensor Switch]
+The RomRaider definition has a second view of the curve, "MAF Sensor Scaling (2048 kg/hr)", with `x/32`. That view belongs to a patched program. On a stock program one count is 1/64 kg/h, so use the 1024 view. The wiki's patch page covers MS42 and MS43 only. RomRaider has a patch for the MPC file of program `4570LO02S`; none is published for 456BO02S (MS45.0). See [flashing.md](flashing.md#the-2048-kgh-patch-in-the-mpc-file). [rr: 4570LO00/MAF Sensor Scaling (2048 kg/hr); wiki: 2048kg h MAF Sensor Switch; repo: pazi88/Siemens_ms45_RR-definitions/RR-definitions/MS45 ECU Definitions.xml]
 
 ## The intake manifold model
 

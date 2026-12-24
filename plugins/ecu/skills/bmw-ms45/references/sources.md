@@ -90,7 +90,7 @@ Read to decode values and compare calibrations. Never shipped, never quoted as w
 
 | Family | Images | Where |
 | --- | --- | --- |
-| 4560BO00, MS45.0 E83 | 39 | `pazi88/Siemens_ms45_RR-definitions` `Stock ROMs/` |
+| 4560BO00, MS45.0 E83 and probably E85 [assumed: see [software.md](software.md#ms450-4560bo-code-letters)] | 39 | `pazi88/Siemens_ms45_RR-definitions` `Stock ROMs/` |
 | 4570LO00, MS45.1 E46 and E83 | 33 | the same; 25 of them also as 116K files in `aybGhzz/BMW_ECUs` `MS45_data/`, in the wiki archive https://www.ms4x.net/wiki/File:Siemens_MS451_457LO02S_Partials.zip (2020-04-14) and as 1024K files in the `_Full.zip` next to it (2020-04-15) |
 | 4570LN00, MS45.1 E60 family | 7 | `Stock ROMs/` |
 | 4560BN00, MS45.0 E60 | 5 | `Stock ROMs/`; one of them (`4560BN00S0EA0F`) also in `aybGhzz/BMW_ECUs` `MS45_data/`, as 116K, 1024K and MPC file |
@@ -129,8 +129,12 @@ None yet: no web page was read for this skill. Add rows in this form, with the U
 | `c_vs_fac` | shows 0 in the wiki's XDF, because its factor is written with too few digits | read the raw value |
 | Throttle step in a log | ADX 1.867 deg per count; the XDFs have 0.4686 deg in one byte, 0.007294 deg in two, whose high byte is 1.867 | see [log-channels.md](log-channels.md) |
 | AFR channels on MS45.0 | the ADX offers them for every MS45; the wiki says that MS45.0 has narrowband sensors, and the pinout has the extra wideband pins on MS45.1 only | see [log-channels.md](log-channels.md) |
+| `01R2R`, `03R2R` | the wiki lists E83 automatic; the content is E46 B30 manual, final drive 2.9295 | content, see [software.md](software.md#ms451-4570lo-codes-and-the-assembly-list) |
+| Leak test (DMTL) pins | the pinout marks them MS45.1 only; nine MS45.0 images have `c_conf_dmtl` 1; the partial MS45.0 pinout names other functions | ring out, see [pinouts.md](pinouts.md) |
+| `c_conf_cat` = 0 | the wiki once drops only the rear sensors, once the front widebands too | see [dtc.md](dtc.md) |
+| Direction of `lc_inh_*_man_deac` | descriptions and community use disagree | open, see [dtc.md](dtc.md) |
 
-[xdf450: c_vs_fac; xdf451: c_ti_min, c_ti_min_thd; adx: THROTTLEPOSITI, AFR-BANK1; wiki: Siemens MS45#Fuel Injection Maps; pdf: MS45.X_Pinout_v1.0]
+[xdf450: c_vs_fac, c_conf_dmtl, c_conf_cat, lc_inh_*_man_deac; xdf451: c_ti_min, c_ti_min_thd; adx: THROTTLEPOSITI, AFR-BANK1; wiki: Siemens MS45#Fuel Injection Maps; pdf: MS45.X_Pinout_v1.0]
 
 ## Not available
 

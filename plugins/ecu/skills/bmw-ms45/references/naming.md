@@ -48,7 +48,7 @@ A double underscore lists the axes: `ip_iga_bas_ron_98__n__maf`.
 
 - Of the 11 temperature tables, `ip_ti_tco_wup__tco__tco_st` is swapped as well: its x axis is the same bytes as the coolant axis of `ip_ti_vo_wup__tco__vo`, so x = coolant now, y = coolant at start [xdf450: ip_ti_tco_wup__tco__tco_st, ip_ti_vo_wup__tco__vo]; [xdf451: ip_ti_tco_wup__tco__tco_st, ip_ti_vo_wup__tco__vo].
 - The other ten: four `ip_fac_cam_*__tco__tco_st` (x and y hold the same numbers), `ip_fac_iga_max_knk__tco__tia`, `ip_fac_ron_ad_max__tia__tco`, `ip_iga_bas_temp_cor__tco__tia`, `ip_iga_ref_temp_fac__tia__tco`, `ip_ti_cast__tia__tco`, `ip_ctr_dly_tco_ex_plaus__tco_st__tia_st`. Read them in suffix order [assumed: axis ranges fit; no unit proves it].
-- A load axis that ends below 5 mg/stk is shown 257 times too low: one-byte axis with the two-byte factor, 36 tables in MS45.0 and 48 in MS45.1. `ip_ti_wup__n__maf` is one. See load.md.
+- A load axis that ends below 5 mg/stk is shown 257 times too low: one-byte axis with the two-byte factor, 34 tables in MS45.0 and 46 in MS45.1. (`ip_iga_ref_egr_fac__n__maf` and `ip_fac_iga_ref_egr_lamb` also end low, but on a real two-byte axis.) `ip_ti_wup__n__maf` is one. See load.md.
 - With one suffix it names the single axis.
 - Common suffixes (MS45.1): `n` 108, `maf` 61, `tco` 34, `n_32` 27 (rpm at 32 rpm resolution), `idx` 23 (index, not a physical axis), `tco_st` 16 (coolant at start), `maf_cyl` 12, then `toil`, `tia`, `gear`, `gr_at`, `gr_mt`, `vo`, `vs`, `vb`, `pq`, `v_tia`, `v_tco`.
 - Many names have no suffix though they are tables.

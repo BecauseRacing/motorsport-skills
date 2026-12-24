@@ -30,7 +30,7 @@ MS45.0 calibrations differ by market. The second letter of the id suffix (`4560B
 | B | F, G | 0 | 1 | 0 |
 | C | H, K, O | 109 | 2 | 1 |
 
-All MS45.1 images have 109, 2 and 1 [xdf451: c_obd_state_2, c_conf_cat, c_conf_dmtl]. Group C is the US set: `lc_var_gs_eobd`, "variant EOBD (=1) or US (=0)", is 0 in group C and in MS45.1, 1 in groups A and B [xdf450: lc_var_gs_eobd; xdf451: lc_var_gs_eobd; bin: 4560BO00*, 4570LO00*]. Groups A and B are useful as a pattern: they show how the factory switched off the US-only checks on the same program.
+All MS45.1 images have 109, 2 and 1 [xdf451: c_obd_state_2, c_conf_cat, c_conf_dmtl]. Group C is the US set [assumed: from the switches]: `lc_var_gs_eobd`, "variant EOBD (=1) or US (=0)", is 0 in group C and in MS45.1, 1 in groups A and B [xdf450: lc_var_gs_eobd; xdf451: lc_var_gs_eobd; bin: 4560BO00*, 4570LO00*]. Groups A and B are useful as a pattern: they show how the factory switched off the US-only checks on the same program.
 
 Every edit below needs the checksums redone, see [software.md](software.md) and [flashing.md](flashing.md). Counters whose name ends in `_mon` (0x296 to 0x2BF) also need the monitoring sum. The `_mon2` counters, all other counters and all fault records lie outside that range and need only the CRC and signature [xdf450: c_abc_inc_*_mon, c_abc_max_*_mon, c_abc_inc_*_mon2; xdf451: c_abc_inc_*_mon, c_abc_inc_*_mon2].
 
@@ -140,7 +140,7 @@ Codes are P codes of slots 0 to 4 without zeros, then the BMW code. 450 and 451 
 | MAF | maf | 0103 0102 / 2783 | `c_abc_inc_maf`, `c_abc_max_maf` |
 | MAF against throttle | load_tps_plaus | 0101 1510 2227 / 28DD | `c_abc_inc_load_tps_plaus` |
 | Torque monitor, load | maf_tps_mon_1 | 16A7 16A8 / 28A2 | `c_abc_inc_maf_mon` [assumed: name] |
-| Mixture limit | fsd_1, fsd_2 | 0171 0172, 0174 0175 / 2882, 2883 | `lc_inh_fsd_man_deac` |
+| Mixture limit | fsd_1, fsd_2 | 0171 0172, 0174 0175 / 2882, 2883 | `lc_inh_fsd_man_deac`. 30 of 39 MS45.0 images (groups A and B) have `c_lam_min_fsd` -100 %, so the controller cannot set 0172 or 0175 there |
 | Front sensors, 450 | vls_up_*, ls_up_swt_*, ls_up_frq_* | 0132 0131 0134 and 0152 0151 0154; 0133 and 0153 among others | `c_abc_inc_vls_up_max`, `lc_inh_ls_up_man_deac` |
 | Front sensors, 451 | el_lsl_*, oc_lsl_*, ls_up_dyn_vld_* | 0132 0131 3014; 2243 2251 2237 2626; 0133 | `c_abc_inc_el_lsl_1`, see [lambda.md](lambda.md) |
 | Front heaters | lsh_up_1, lsh_up_2 | 0032 0031 0030, 0052 0051 0050 | `c_det_inc_lsh_up` |
@@ -189,7 +189,7 @@ The monitor still runs in this case. In MS45.1 it commands its own lambda swings
 
 For full removal of catalyst heating, zero the four time tables `ip_t_ch_tq_add`, `ip_t_ch_tq_add_is`, `ip_t_ch_n_sp_is` and `ip_t_ch_ivvt` (ignition, first idle, idle speed and VANOS share of it) [xdf450: ip_t_ch_*; wiki: Siemens MS45#Cat Delete]. In MS45.0 also zero `ip_t_ch_tq_add_wout_cat` and `ip_t_ch_tq_add_is_wout_cat`: the "vehicle variant without catalyst" set still holds 800 and 815 s in the rows from 17 to 33 degC in every image, so the ignition part keeps running if that variant is active. In MS45.1 both are all zero [bin: 4560BO00*, 4570LO00*].
 
-`c_conf_cat` sets the exhaust and sensor layout. RomRaider names the values: 0 limited auto learning, front sensors only or no catalyst; 1 auto learning, front and rear sensors; 2 no auto learning, front and rear sensors [rr: 4570LO00/Exhaust configuration]. Stock is 1 in groups A and B, 2 in group C and MS45.1. The wiki contradicts itself on 0: once it only drops the rear sensors, once it also disables the front wideband sensors. Leave it alone when only the catalysts are gone. After any change set `lc_ad_clr_var` = 1 to relearn the variants, then back to 0 [wiki: Siemens MS45#Cat Delete] [assumed: it initializes at every start while 1].
+`c_conf_cat` sets the exhaust and sensor layout. RomRaider names the values: 0 limited auto learning, front sensors only or no catalyst; 1 auto learning, front and rear sensors; 2 no auto learning, front and rear sensors [rr: 4570LO00/Exhaust configuration]. Stock is 1 in groups A and B, 2 in group C and MS45.1. The wiki contradicts itself on 0: once it only drops the rear sensors, once it also disables the front wideband sensors. Leave it alone when only the catalysts are gone. On MS45.0 the value 0 can bring 800 s of late spark after a start: zero both `_wout_cat` tables first [assumed: 0 selects the variant without catalyst / log spark after a start at 20 C]. After any change set `lc_ad_clr_var` = 1 to relearn the variants, then back to 0 [wiki: Siemens MS45#Cat Delete] [assumed: it initializes at every start while 1].
 
 ## Recipe: rear sensors removed
 
@@ -203,7 +203,7 @@ The rear sensors also trim the lambda control and feed the catalyst monitor, so 
 | 4. Heater driver check | `c_det_inc_lsh_down` = 0 | yes | yes |
 | 5. Signal counters, only if a code still sets | `c_abc_inc_vls_down_max` = 0 | plus `c_abc_inc_chg_ls_down` (sensors swapped check) | plus `c_abc_inc_chk_ls_down`, `c_abc_inc_vls_down_fl`, `c_abc_inc_vls_down_puc` |
 
-Not covered by any counter: the heater function check (P0141, P0161). It should fall under step 2 [assumed: the switch names the whole rear sensor diagnosis; read the fault memory to confirm]. `c_abc_inc_vls_down_min_cold` is 0 already [bin: 4560BO00*, 4570LO00*]. The description of `lc_lsh_down_1` is "enable oxygen sensor heating" [xdf450: lc_lsh_down_1]. The wiki's other route is `c_conf_cat` = 0 plus a variant reset instead of steps 2 and 3 [wiki: Siemens MS45#Cat Delete]; see its contradiction in the catalyst recipe. No on/off switch for the rear trim control was found, only its enable windows and reactivation thresholds: see [lambda.md](lambda.md) and check the trim values in a log. Bit 5 and bit 6 of `c_obd_state_2` also cover the front sensors, so leave them.
+Not covered by any counter: the heater function check (P0141, P0161). It should fall under step 2 [assumed: the switch names the whole rear sensor diagnosis; read the fault memory to confirm]. `c_abc_inc_vls_down_min_cold` is 0 already [bin: 4560BO00*, 4570LO00*]. The description of `lc_lsh_down_1` is "enable oxygen sensor heating" [xdf450: lc_lsh_down_1]. The wiki's other route is `c_conf_cat` = 0 plus a variant reset instead of steps 2 and 3 [wiki: Siemens MS45#Cat Delete]; see its contradiction and the `_wout_cat` tables in the catalyst recipe. No on/off switch for the rear trim control was found, only its enable windows and reactivation thresholds: see [lambda.md](lambda.md) and check the trim values in a log. Bit 5 and bit 6 of `c_obd_state_2` also cover the front sensors, so leave them.
 
 ## Recipe: secondary air removed
 
@@ -213,7 +213,7 @@ Whether the DME expects a pump is a learned variant: `lc_sap_det_di` disables th
 | --- | --- | --- | --- |
 | 1. Flow diagnosis never starts | `c_tco_max_diag_sa` = -48 (raw 0) | A, B: already -48. C: 69.75, set -48 | 69.75, set -48 |
 | 2. Never run the pump | `ip_t_sa_off_0` and `ip_t_sa_off_1` all 0 | yes | yes |
-| 3. No extended run for an incomplete diagnosis | `ip_t_sa_off_dyn_diag` all 0 | stock peaks at 95 to 105 s: **set 0** | already 0 |
+| 3. No extended run for an incomplete diagnosis | `ip_t_sa_off_dyn_diag` all 0 | stock holds up to 95, 100 or 105 s: **set 0** | already 0 |
 | 4. Use the model, not the meter | `lc_sa_swi_acq` = 0 | stock | stock 1, set 0 |
 | 5. Relay output check, if the relay is gone | `c_det_inc_sap` = 0 | yes | yes |
 | 6. Valve output check | `c_det_inc_sav` | already 0 | 0 on M54, 1 on M56: set 0 |
@@ -279,7 +279,7 @@ MS45.0 and MS45.1.
 - `.dtc[0]` zeroed instead of the counter: the reaction to the fault is still there, now with no code.
 - One of the four misplaced `.dtc[0]` items (`rly_accout`, `ecf_el`, `tecu`, `ecu_ram`) written through the XDF: the next record is damaged too.
 - `lc_inh_cat_diag_man_deac` or `lc_inh_sa_man_deac` = 1 as the only edit: the direction is not proven.
-- MS45.0 pump delete with `ip_t_sa_off_dyn_diag` left at 90 to 105 s.
+- MS45.0 pump delete with `ip_t_sa_off_dyn_diag` left at stock (up to 105 s).
 - `c_abc_max_*` lowered or zeroed instead of the increment.
 - `lc_ls_cat_diag_cdn_man_act` or `val_mo3_swi_cal_cks` changed "for readiness".
 - A `_mon` counter changed and the monitoring sum not corrected.

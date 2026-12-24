@@ -236,20 +236,22 @@ Fit a regulator with a manifold hose and flatten the table to 1.0. That is one c
 
 ## Order of work
 
-1. Note the stock constant and find the engine from it.
-2. New flow at real pressure, then the ratio.
-3. Constant for both banks.
-4. Dead time, all six columns.
-5. Minimum times, both the same.
-6. ms items from the table above.
-7. Reset the adaptations. Start, idle, then light load. The trim at idle shows dead time, the trim at cruise shows the constant.
-8. Correct the constant by the cruise trim: `new = old x (1 + trim)`.
+1. Learning off: six adaptation limits to 0, see [lambda.md](lambda.md#adaptation-the-learned-trims). Otherwise the learned trims hide the error.
+2. Note the stock constant and find the engine from it.
+3. New flow at real pressure, then the ratio.
+4. Constant for both banks.
+5. Dead time, all six columns.
+6. Minimum times, both the same.
+7. ms items from the table above.
+8. Clear the learned values. Start, idle, then light load. The trim at idle shows dead time, the trim at cruise shows the constant.
+9. Correct the constant by the cruise trim: `new = old x (1 + trim)`. On stock injectors it can grow by 21.8 % (B30), 17 % (M56) or 1.9 % (B25), then the 16 bits are full.
+10. Put the six limits back when the trims are small.
 
 [assumed: tuning method]
 
 ## E60 software
 
-4570LN00: RomRaider has the constants, dead time and minimum times. 4560BN00: RomRaider has dead time, `c_ti_as`, but no injector constant. For 4560BN00 use the global factor or find the address with a second definition. [rr: 4570LN00/Fuel mass flow to injection time - Bank 1, 4560BN00/Injector dead time correction, 4560BN00/Global injection time correction (ALL)]
+4570LN00: RomRaider has the constants, dead time and minimum times. 4560BN00: RomRaider has dead time, `c_ti_as`, but no injector constant. For 4560BN00 use the global factor. A search by content puts the constants at +0x58EE and +0x58F0 and the minimum times at +0x5D00 and +0x5D06 [assumed: proof in [e60.md](e60.md#addresses-found-by-content)]. [rr: 4570LN00/Fuel mass flow to injection time - Bank 1, 4560BN00/Injector dead time correction, 4560BN00/Global injection time correction (ALL)]
 
 ## What a log shows
 

@@ -217,7 +217,7 @@ Trouble codes for each function are in [dtc.md](dtc.md).
 
 MS45.0 and MS45.1. Two ways. Choose one.
 
-**By configuration.** `c_conf_cat` = 0, `lc_ad_clr_var` = 1 for one start, then `lc_ad_clr_var` = 0. The DME then looks for the front sensors only. [wiki: Siemens MS45#Cat Delete] [assumed: the reset to 0]
+**By configuration.** `c_conf_cat` = 0, `lc_ad_clr_var` = 1 for one start, then `lc_ad_clr_var` = 0. The DME then looks for the front sensors only. On MS45.0 the value 0 can bring 800 s of late spark after a start, so zero the two `_wout_cat` tables below as well. [wiki: Siemens MS45#Cat Delete] [assumed: the reset to 0, and that 0 selects the variant without catalyst]
 
 **By switches.** Leave `c_conf_cat` alone.
 

@@ -203,7 +203,7 @@ The air mass table ends at 1024 kg/h. The RomRaider file has a patch for the MPC
 - There is no patch address for `456BO02S`, and no MPC file of it was available. There is none for `4570LN00S` either.
 - Steps: patch the MPC file, write flash and MPC, then read the calibration and scale the air mass table with the 2048 version. The same bytes now mean twice the flow. **Halve the whole raw table at once**, or the engine gets about twice the fuel.
 - The flasher must correct the program CRC afterwards. MS45 Flasher does.
-- "O2 sensor configuration" at 0x423CC is a second patch, only for `4570LO02S`: last byte 1A to 18 for one pre-cat sensor. See [forced-induction.md](forced-induction.md).
+- "O2 sensor configuration" at 0x423CC is a second patch, only for `4570LO02S`: last byte 1A to 18 for one pre-cat sensor. See [lambda.md](lambda.md#one-wideband-for-a-turbo-manifold).
 
 ## Immobiliser
 

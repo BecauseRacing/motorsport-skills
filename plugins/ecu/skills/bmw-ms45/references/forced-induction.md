@@ -193,7 +193,7 @@ So 510 Nm indicated is a hard end for real values, because the monitoring copy c
 
 ## Monitoring copies and the monitoring sum
 
-MS45.0 and MS45.1. The process monitoring calculates torque a second time with its own tables. If the copy disagrees with the main path, the DME cuts the throttle.
+MS45.0 and MS45.1. The process monitoring calculates torque a second time with its own tables. If the copy disagrees with the main path by too much, the DME should set a torque fault and close the throttle. [assumed: from the item names and the fault counters; no source describes the reaction]
 
 | Main | Copy 1 | Copy 2 |
 |---|---|---|
@@ -219,8 +219,8 @@ MS45.0 and MS45.1.
 
 - The stock B30 curve reaches 1024 kg/h at 4.8 V. It has no free range above that. [bin: 4570LO00S04J2R]
 - A larger housing with the stock element moves the voltage down for the same airflow, but the table end stays 1024. It helps the sensor, not the format. [assumed: from the sensor principle; no MS45 source gives data for a housing]
-- The stock sensor is the wiki's "BMW N52 MAF Sensor", which it also lists for M54 with MS45. Its curve ends at 1024 as well. [wiki: Aftermarket Upgrade Sensor Data#BMW N52 MAF Sensor]
-- The wiki has curves for the Audi S4, Audi RS4 (82 mm bore, up to 1800 kg/h) and HPX sensors. They were written for MS42 and MS43. Resample to 256 steps of 5 V / 255 and check them on the car. Use of values over 1024 needs the MPC patch. [wiki: Aftermarket Upgrade Sensor Data#Audi RS4 MAF Sensor, Audi RS4 MAF Sensor Conversion] [assumed: that they fit MS45 after resampling]
+- The stock sensor is the wiki's "BMW N52 MAF Sensor", which it also lists for M54 with MS45. Its curve ends at 1024 as well, but does not match any stock image: keep the curve of the bin, see [sensors.md](sensors.md#transfer-curve). [wiki: Aftermarket Upgrade Sensor Data#BMW N52 MAF Sensor]
+- The wiki has curves for the Audi S4, Audi RS4 (82 mm bore, up to 1800 kg/h) and HPX sensors. They were written for MS42 and MS43. Resample to 256 steps (step size: [load.md](load.md#from-maf-voltage-to-load)) and check them on the car. Use of values over 1024 needs the MPC patch. [wiki: Aftermarket Upgrade Sensor Data#Audi RS4 MAF Sensor, Audi RS4 MAF Sensor Conversion] [assumed: that they fit MS45 after resampling]
 - Another MAF means another intake air sensor: the stock one is inside the MAF. [wiki: Siemens MS45#IAT Sensor Scaling]
 - **With the 2048 patch:** all bytes of `id_maf_tab` mean twice the airflow, so halve the raw table first. Steps in [flashing.md](flashing.md). Nothing else in this page changes, because loads stay real. [repo: pazi88/Siemens_ms45_RR-definitions/RR-definitions/MS45 ECU Definitions.xml] [assumed: that only the MAF curve is affected]
 - Draw-through: the sensor sees clean, cold, steady air. All corrections stay valid. A dump valve must return its air behind the MAF.

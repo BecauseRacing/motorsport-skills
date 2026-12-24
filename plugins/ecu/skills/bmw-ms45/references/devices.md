@@ -22,14 +22,14 @@ MS45.0 (4560BO) and MS45.1 (4570LO). Removal recipes and fault codes are in [dtc
 
 | Label used here | Images |
 | --- | --- |
-| MS45.0 M54B25 | suffix first letter A, B, K (`4560BO00S0A*`, `B*`, `K*`) [assumed: injector constant 0.38584] |
+| MS45.0 M54B25 | suffix first letter A, B, K (`4560BO00S0A*`, `B*`, `K*`) [assumed: injector constant 0.38584]. A is probably M54B22 with the same constant, see [software.md](software.md#ms450-4560bo-code-letters) |
 | MS45.0 M54B30 | suffix first letter C, L, N [assumed: injector constant 0.32294] |
-| MS45.1 E46 M54B30 | 01 to 04 and 0H, 0S codes, except 01R2R, 03R2R and the four below |
+| MS45.1 E46 M54B30 | 01 to 04 and 0H, 0S codes, with 01R2R and 03R2R |
 | MS45.1 E46 M54B25 | 05, 06, 0G codes |
-| MS45.1 E83 M54B30 | 0LJ, 0LQ, 0NJ, 0NQ; also 01R2R and 03R2R, whose fan, flap and air conditioning data are those of the E46 |
+| MS45.1 E83 M54B30 | 0LJ, 0LQ, 0NJ, 0NQ |
 | MS45.1 E46 M56B25 | 0OI, 0OP, 0PI, 0PP |
 
-The MS45.1 assignment follows BMW assembly numbers listed in the wiki's Firmware_Files page [wiki: Firmware Files]. 01O0R, 01R1R, 03O0R and 03R1R are not in that list; they carry the M54B30 injector constant. Neither are 0LQ3B, 0NQ3B, 0OI2N and 0PI2N, placed here by their code letters [assumed]. In the tables below "MS45.1 E83" means the 0L and 0N codes only [bin: 4570LO00S01R2R, 4570LO00S0LJ2B]. The MS45.0 labels come from the injector constant [xdf450: c_fac_mff_ti_stnd_1].
+The MS45.1 assignment follows BMW assembly numbers listed in the wiki's Firmware_Files page [wiki: Firmware Files]. Exception: the list has 01R2R and 03R2R as E83 automatic, but their content is E46 manual, see [software.md](software.md#ms451-4570lo-codes-and-the-assembly-list). 01O0R, 01R1R, 03O0R and 03R1R are not in that list; they carry the M54B30 injector constant. Neither are 0LQ3B, 0NQ3B, 0OI2N and 0PI2N, placed here by their code letters [assumed]. [bin: 4570LO00S01R2R, 4570LO00S0LJ2B] The MS45.0 labels come from the injector constant [xdf450: c_fac_mff_ti_stnd_1].
 
 ## DISA intake valve
 
@@ -165,9 +165,9 @@ Change: for a cooler running engine put the target tables at 80 to 87 degC every
 
 Purge valve: PWM items `ip_cppwm__flow_cor_cps__prs_cps`, `ip_rel_flow_max_cps__n_32__maf`, with `c_t_1_cp` (first purge phase) and `c_t_2_cp`, `c_tco_min_cp` and `c_n_max_cp` as limits [xdf450: ip_cppwm__flow_cor_cps__prs_cps, ip_rel_flow_max_cps__n_32__maf, c_t_1_cp, c_tco_min_cp, c_n_max_cp].
 
-Leak test: the DMTL module (pump, valve, heater) measures pump current at engine off. Enable window: `c_tam_dmtl_min` 1.5 to `c_tam_dmtl_max` 38.25 degC, `c_vb_dmtl_min` 10.9 to `c_vb_dmtl_max` 14.5 V, `c_amp_dmtl_max` 730 hPa, fuel level `c_ftl_dmtl_min` to `c_ftl_dmtl_max`, engine off time `c_t_es_dmtl_min` 300 min [xdf450: c_tam_dmtl_*, c_vb_dmtl_*, c_amp_dmtl_max, c_ftl_dmtl_*, c_t_es_dmtl_min]. `c_conf_dmtl` is 1 in MS45.1 and MS45.0 group C, 0 in groups A and B [bin: 4560BO00*, 4570LO00*].
+Leak test: the DMTL module (pump, valve, heater) measures pump current at engine off. Enable window: `c_tam_dmtl_min` 1.5 to `c_tam_dmtl_max` 38.25 degC, `c_vb_dmtl_min` 10.9 to `c_vb_dmtl_max` 14.5 V, `c_amp_dmtl_max` 730 hPa, fuel level `c_ftl_dmtl_min` to `c_ftl_dmtl_max`, engine off time `c_t_es_dmtl_min` 300 min [xdf450: c_tam_dmtl_*, c_vb_dmtl_*, c_amp_dmtl_max, c_ftl_dmtl_*, c_t_es_dmtl_min]. `c_conf_dmtl` is 1 in MS45.1 and in the nine US images of MS45.0 (market group C in [dtc.md](dtc.md#scope-and-image-groups)), 0 in the other 30 [bin: 4560BO00*, 4570LO00*].
 
-The pinout lists the DMTL wires for MS45.1 only [pdf: MS45.X_Pinout_v1.0], but group C MS45.0 files enable it. Check the car before assuming either.
+The pinout lists the DMTL wires for MS45.1 only [pdf: MS45.X_Pinout_v1.0], but those nine MS45.0 files enable it. Ring out the pins on a US MS45.0 car, see [pinouts.md](pinouts.md).
 
 Change: leave purge on for drivability and canister safety. Purge changes mixture in a log: see [lambda.md](lambda.md). No single on/off switch for purge was found. Removal: [dtc.md](dtc.md).
 
@@ -203,7 +203,7 @@ Stock [bin: 4560BO00*, 4570LO00*]:
 | MS45.0 0K* | 0 % everywhere | 0 % everywhere | 255, state 0 |
 | MS45.0 0A*, 0B*, 0C* | 0.4 % everywhere | 120 % to 2080 rpm, 72 % to 3200, then 9.8 % | 15, state 1 |
 | MS45.1 E46 M54B25 | same | same | 15, state 1 |
-| MS45.1 E46 M54B30, 01R2R, 03R2R | 0.4 % everywhere | 120 % to 2080 rpm, 95 % to 3200, then 9.8 % | 15, state 0 |
+| MS45.1 E46 M54B30 | 0.4 % everywhere | 120 % to 2080 rpm, 95 % to 3200, then 9.8 % | 15, state 0 |
 | MS45.0 0L*, 0N*; MS45.1 E83 | 120 % to 2496 rpm, 30 % to 3168, under 1 % from 3200 | same steps, 90 % in the middle | 13, state 1 |
 | MS45.1 M56 0OI, 0OP | 45 % to 3200 rpm, then 9.8 % | 120 % to 2080 rpm, 80 % to 3200, then 9.8 % | 1, state 1 |
 | MS45.1 M56 0PI, 0PP | 120 % to 2496 rpm, 40 % to 3168, 9.8 % at 3200, 1.6 % at 6016 | 120 %, 70 %, 9.8 %, 1.6 % | 15, state 1 |

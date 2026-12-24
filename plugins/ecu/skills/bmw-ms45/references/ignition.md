@@ -140,7 +140,7 @@ On a fast rise in load the ECU takes spark out before knock starts.
 [xdf450: ip_iga_min_n_maf, ip_iga_min_n_maf_ext, ip_iga_min_n_maf_pu]
 
 - B30 L/N, normal: -12 to -16 at 320 rpm, -5 to -16 at 1600, +13.5 to 0 at 5600 rpm from light to high load. B and K images at the same points: -21 to -24, -12 to -17, +20 to +13. [bin: 4560BO00S0LA2B, 4560BO00S0KA2B]
-- The three tables share both axes with their coolant factors `ip_fac_iga_min_tco`, `ip_fac_iga_min_tco_ext` and `ip_fac_iga_min_tco_pu`. Those show the load axis x257. [xdf450: ip_iga_min_n_maf, ip_fac_iga_min_tco, ip_fac_iga_min_tco_ext, ip_fac_iga_min_tco_pu]
+- The three tables share both axes with `ip_iga_dif_min_delta` and their coolant factors `ip_fac_iga_min_tco`, `ip_fac_iga_min_tco_ext` and `ip_fac_iga_min_tco_pu`. The factors show the load axis x257. [xdf450: ip_iga_min_n_maf, ip_fac_iga_min_tco, ip_fac_iga_min_tco_ext, ip_fac_iga_min_tco_pu]
 - A colder engine and the first cycles after start raise the minimum: `ip_iga_dif_min_tco`, `ip_iga_dif_min_cyc_mt`, `ip_iga_dif_min_cyc_at`, `ip_iga_dif_min_cyc_amp_mt`. `ip_iga_dif_min_cyc_at` alone holds 38.6 deg at -30 C and 13.5 at 90 C in the first cycles, `ip_iga_dif_min_cyc_mt` 20.3 and 8.3. Both end at 0 after 60 cycles. So there is little spark reserve in the first seconds. The definition describes `_at` as manual and `_mt` as automatic, the reverse of the names: change both. [xdf450: ip_iga_dif_min_tco, ip_iga_dif_min_cyc_mt, ip_iga_dif_min_cyc_at, ip_iga_dif_min_cyc_amp_mt; bin: 4560BO00S0LA2B]
 
 Exhaust temperature protection:

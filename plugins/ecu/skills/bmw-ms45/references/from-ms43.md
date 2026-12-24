@@ -52,7 +52,7 @@ Counted: the MS43 definition has about 3,750 items. 748 of the names also exist 
 | Rev limit | soft `id_n_max_mt__gear` + hard `id_n_max_max_mt__gear`, gears 0 to 5 | `id_n_max_mt` + offset `c_add_n_max_fcut`, cells 0 to 8 | [limits.md](limits.md#how-the-rev-limiter-works) |
 | Speed limit | `c_vs_max_mt_1` + `c_vs_max_add` for the pump, off by `c_n_min_vs_max` | `c_vs_max`, 255 = free | [limits.md](limits.md#vehicle-speed-limiter) |
 | Overrun cut | `ip_n_min_puc__tco` | by gear and gearbox: `ip_n_min_puc__tco__gr_mt` | [limits.md](limits.md#overrun-fuel-cut) |
-| DISA | tables `id_vim_fl__n_vim`, `id_vim_pl__n_vim__maf` | thresholds and six duties; on a stock M54 only `c_n_vim_h` switches | [devices.md](devices.md#disa-intake-valve) |
+| DISA | tables `id_vim_fl__n_vim`, `id_vim_pl__n_vim__maf` | thresholds and six duties; on a stock M54 only `c_n_vim_h` switches, and nothing in the five images with all duties 0 | [devices.md](devices.md#disa-intake-valve) |
 | Checksums | program and calibration | monitoring sum, CRC-32 and RSA signature | [flashing.md](flashing.md#checksums-and-signature) |
 
 [wiki: Siemens MS43#Drivers Wish Tables, Siemens MS43#Base Injection Maps, Siemens MS43#Full Load Enrichment, Siemens MS43#Ignition Timing Maps, Siemens MS43#Engine Speed Limiter, Siemens MS43#Vehicle Speed Limiter, Siemens MS45#Torque Maps, Siemens MS45#Fuel Injection Maps, Siemens MS45#Basic Timing Maps, Siemens MS45#Engine Speed Limiter, Siemens MS45#Vehicle Speed Limiter, Siemens MS45#Checksums and Signatures; xdf450: ip_fac_tq_req_driv, ip_maf_sp, ip_tps_sp_mdl_bas, ip_lamb_fl__n, ip_iga_ref__n__maf, ip_td__vb, ip_p_d_is, c_add_n_max_fcut, c_n_vim_*]
@@ -77,7 +77,7 @@ Do not search for these. The names are in neither MS45 definition. [xdf450: *; x
 [xdf450: c_tq_tol_i_is, c_tqi_n_max_inc, c_t_gear_vs_max_mt] A search of the descriptions for dashpot, cam error spark and cam reference found nothing either.
 
 - **Shared axes are invisible on MS45.** On MS43 a common axis name warns you. Here two tables point to one address and nothing says so. Check the axis address in the XDF before you change a breakpoint.
-- Community patches and the MS43X firmware are MS43 only. There is no MS45 version in the sources: no MAF based enrichment patch, no ignition cut, no extended load binary, no launch control.
+- Community patches and the MS43X firmware are MS43 only. For MS45 only two patches are published, both for the MPC file of program `4570LO02S`: [2048 kg/h](flashing.md#the-2048-kgh-patch-in-the-mpc-file) and [a single O2 sensor](lambda.md#one-wideband-for-a-turbo-manifold). There is no MAF based enrichment patch, no ignition cut, no extended load binary, no launch control.
 
 ## New on MS45
 
@@ -164,7 +164,7 @@ Same name, same scale, same idea:
 | Habit from MS43 | On MS45 |
 | --- | --- |
 | Reshape the pedal map to open the throttle earlier | everything is requested from 70 % pedal; above that the air model decides |
-| Rescale ms tables for new injectors | change `c_fac_mff_ti_stnd_1` and `c_fac_mff_ti_stnd_2`, dead time and minimum time. No fuel map |
+| Rescale ms tables for new injectors | change `c_fac_mff_ti_stnd_1` and `c_fac_mff_ti_stnd_2`, dead time and minimum time. No fuel map. The constant has a ceiling with stock injectors: B30 +21.8 %, M56 +17 %, B25 +1.9 %, see [injectors.md](injectors.md) |
 | Fix a lean spot in the fuel map first | first ask if load is right: the target is a lambda, the mass comes from air |
 | Write -x % into full load for richer | `ip_lamb_fl__n` is lambda: a **smaller** number is richer |
 | Copy the final spark into the optimum map | leave `ip_iga_ref__n__maf`: a copy removes idle reserve and falsifies torque |
@@ -174,7 +174,7 @@ Same name, same scale, same idea:
 | Speed limiter off by `c_n_min_vs_max` | `c_vs_max` = 255 |
 | Overrun pops by the overrun spark map | light load columns of both RON maps, bounded by the minimum spark table |
 | Block pops with one coolant table | four tables: manual or automatic, with or without A/C |
-| Extend the range by editing a VO table | extend `ip_maf_sp`, the reference torque axis, its monitor copies and the model |
+| Extend the range by editing a VO table | extend `ip_maf_sp`, the reference torque axis, its monitor copies and the model. That axis also serves `ip_iga_ref__n__maf`: refit its cells |
 | Set the MAF table to zero and tune Alpha/N | the substitute map exists, but the torque model still needs correct air |
 | Edit, flash, done | correct the monitoring sum and CRC. Any edit breaks the RSA signature, see [flashing.md](flashing.md#checksums-and-signature) |
 | Read hex from a neighbour project | the address belongs to one software family, see [software.md](software.md) |
@@ -188,7 +188,7 @@ What can go across for the same engine, as displayed values, interpolated to the
 1. **VANOS setpoints.** Same angles. Then calibrate the air model for them.
 2. **Spark**, as a difference to stock, not as absolute cells. MS43 warm part load maps are commanded spark. An MS45 B30 adds its overlap offsets afterwards. Subtract them, or the result is up to 9 deg off.
 3. **Lambda targets.** Convert the MS43 full load factor: lambda = 1 / (1 + factor).
-4. **Rev limit**, plus the offset for the cut.
+4. **Rev limit**: the basic and the `_h_` table, all nine cells, with `c_n_lim_min` above limit + `c_add_n_max_fcut`. See [limits.md](limits.md#raising-the-rev-limit).
 
 What cannot: injection times, pedal maps, idle valve tables, idle gains, torque tables, MAF curve of another meter, anything as hex.
 

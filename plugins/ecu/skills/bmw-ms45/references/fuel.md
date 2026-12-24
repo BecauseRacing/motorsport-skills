@@ -84,12 +84,12 @@ Stock full load lambda (`ip_lamb_fl__n`):
 |---|---|---|---|
 | 04J2R, B30 MS45.1 | 0.911 | 0.898 | 0.882 |
 | LA2B, B30 MS45.0 | 0.911 | 0.871 | 0.882 |
-| CA2R, B30 MS45.0 US | 0.890 | 0.924 | 0.891 |
+| CA2R, B30 MS45.0 Z4 | 0.890 | 0.924 | 0.891 |
 | KA2B, B25 MS45.0 | 0.943 | 0.914 | 0.871 |
-| AA2O, B25 MS45.0 | 0.970 | 0.931 | 0.875 |
+| AA2O, B25 or B22 MS45.0 | 0.970 | 0.931 | 0.875 |
 | OI3N, M56 | 0.890 | 0.915 | 0.866 |
 
-[bin: 4570LO00S04J2R, 4560BO00S0LA2B, 4560BO00S0CA2R, 4560BO00S0KA2B, 4560BO00S0AA2O, 4570LO00S0OI3N]
+[bin: 4570LO00S04J2R, 4560BO00S0LA2B, 4560BO00S0CA2R, 4560BO00S0KA2B, 4560BO00S0AA2O, 4570LO00S0OI3N] Car and engine names of the MS45.0 images are [assumed], see [software.md](software.md#ms450-4560bo-code-letters).
 
 - The full load table has no load axis. For boost you get one lambda per rpm, whether the pull is at 0.2 or 1.0 bar. Load dependent enrichment has to go into `ip_lamb_bas_1` and `ip_lamb_bas_2`, with a longer axis.
 - When not at full load the full load setpoint takes its passive value `c_lamb_fl_pas`, 22.0. The passive value of catalyst protection, `c_lamb_cop_sp_pas`, is 2.0. Such high passive values fit a rule "the lowest of all setpoints wins". [bin: 4570LO*, 4560BO*] [assumed: the minimum rule]
@@ -218,13 +218,14 @@ MS45.0 and MS45.1. The cut starts above an rpm and after a delay.
 | `ip_t_min_pu_rng_l__n__tco` | delay in low range | own table |
 | `c_t_min_pu`, `c_t_min_pu_rng_l` | delay with clutch pressed or cruise active | 0 s |
 | `c_t_min_pu_vs` | delay at standstill | 0.18 s |
+| `c_t_max_pu` | longest delay | 0.62 s |
 
 [bin: 4570LO00S04J2R; wiki: Siemens MS45#Exhaust Pop Modifications]
 
-Other images differ a lot in the delay: AA2O has 0.46 s at 600 rpm and 0.02 s at 6500 rpm when warm, CA2R 0.62 to 0.54 s, M56 0 s everywhere. [bin: 4560BO00S0AA2O, 4560BO00S0CA2R, 4570LO00S0OI3N]
+Other images differ a lot in the delay: AA2O has 0.46 s at 600 rpm and 0.02 s at 6500 rpm when warm, CA2R 0.62 to 0.54 s, M56 0 s everywhere. The 0 and 0.18 s of the last constants hold only for MS45.1 E46 M54. Clutch or cruise, then standstill: 0.01 and 0.01 s in the K, L, N and E83 images, 0 and 0.46 in A and B, 0.24 and 0.32 in C, 0 and 0 in M56. [bin: 4560BO00*, 4570LO00*]
 
 - **Always on, or on with the AC button:** raise the rpm tables above any rpm the engine reaches. The format ends at 8160 rpm. With only the AC-on tables raised, the AC button is the switch. [wiki: Siemens MS45#Toggleable exhaust pops; xdf451: ip_n_min_puc__tco__gr_mt]
-- **Timed:** raise the delays `ip_t_min_pu__n__tco` and, if used, the low range table. The cut then follows after the set time. [wiki: Siemens MS45#Timered exhaust pops]
+- **Timed:** raise the delays `ip_t_min_pu__n__tco` and, if used, the low range table, plus the three constants for clutch, cruise and standstill. A time above `c_t_max_pu` may need that raised too, see [limits.md](limits.md#overrun-fuel-cut). The cut then follows after the set time. [wiki: Siemens MS45#Timered exhaust pops]
 - Edit the table of the gearbox in the car. An automatic never reads the `_mt` tables.
 - The loudness comes from spark, at 50 to 100 mg/stk in `ip_iga_bas_ron_91__n__maf` and `ip_iga_bas_ron_98__n__maf`. See [ignition.md](ignition.md). [wiki: Siemens MS45#Exhaust Pop Modifications]
 - Pops need full cylinders of air and fuel burning late. Without cut, exhaust temperature rises over a long overrun; the timed version limits it to the first second or two.

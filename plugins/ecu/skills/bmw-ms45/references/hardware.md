@@ -63,7 +63,7 @@ MS45.1 is mainly an emissions version [wiki: Siemens MS45].
 
 - The software knows the difference. 546 items exist only in MS45.1 and 297 only in MS45.0, mostly lambda control, diagnosis and secondary air [xdf450: *]; [xdf451: *].
 - MS45.1 software on an MS45.0 board would drive chips that are not there. Do not cross-flash [assumed: board differences above / nobody describes a success].
-- The wiki pinout says the leak test pump pins (DMTL) are MS45.1 only. The US images of MS45.0 have `c_conf_dmtl` 1, so those DMEs must drive one too. See [pinouts.md](pinouts.md).
+- The wiki pinout says the leak test pump pins (DMTL) are MS45.1 only. The US images of MS45.0 have `c_conf_dmtl` 1, so those DMEs should drive one too [assumed: from the switch / ring out X60004 pins 20 and 30]. See [pinouts.md](pinouts.md).
 - Sensor details: [sensors.md](sensors.md). Lambda control: [lambda.md](lambda.md).
 
 ## Board
@@ -120,7 +120,7 @@ Both. The program is split over two memories.
 
   Read from the files [bin: 4570LO*, 4570LN*, 4560BN*, 4560BL30*].
 - The program CRC at 0x60000 covers both memories, so it proves the match better than the number. See [flashing.md](flashing.md).
-- The calibration is in the external flash only. A normal tune never touches the MPC file. The exception is the 2048 kg/h air mass patch, see [flashing.md](flashing.md).
+- The calibration is in the external flash only. A normal tune never touches the MPC file. The exceptions are the 2048 kg/h air mass patch and the single O2 sensor patch, see [flashing.md](flashing.md#the-2048-kgh-patch-in-the-mpc-file).
 
 ## Memory map of the external flash
 

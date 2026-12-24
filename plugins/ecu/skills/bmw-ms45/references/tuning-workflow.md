@@ -256,7 +256,7 @@ temporary: every item that must go back before delivery
 | Stage | What changes |
 | --- | --- |
 | 0 | `--def` takes the RomRaider XML. It knows 160 (BN) or 199 (LN) items, so most changed bytes of a diff lie outside all items. Compare those with an image of the same family as byte ranges. [rr: 4560BN00/*, 4570LN00/*] `check` skips the rules whose items are missing and says so. A clean result covers less than on BO or LO. Stock BN and LN images pass. [bin: 4560BN00*, 4570LN00*] |
-| 1, 2 | BN: no final drive, cam base or injector constants and no minimum times in the definition. Use `c_ti_as` and dead time. The ms items of the injector page are missing in BN and LN. The cranking table address in BN is one byte off: correct it first |
+| 1, 2 | BN: no final drive, cam base or injector constants and no minimum times in the definition; addresses by content are [assumed]. Use `c_ti_as` and dead time. The ms items of the injector page are missing in BN and LN. The cranking table address in BN is one byte off: correct it first |
 | 2, 3 | adaptation limits are there, `lc_ad_clr_lam` and `lc_ad_clr` are not. Clear with a diagnostic tool: `lc_ad_clr_var` is for variants |
 | 3 | same. BN needs the external wideband, LN measures |
 | 4 | BN: no reference torque and no air setpoint in the definition. Keep filling near stock |
@@ -300,7 +300,7 @@ One without the others is a fault in the file.
 | `ip_fac_tq_req_driv` | the `_rng_l` map, and both monitor copies of each |
 | `ip_iga_bas_ron_98__n__maf` | `ip_iga_bas_ron_91__n__maf`, `ip_iga_bas__n__maf` |
 | full load cam maps | top load columns of the part load maps, cold maps, air model, spark |
-| `id_n_max_mt` or `id_n_max_at` | the matching `_h_` table, `c_n_lim_min`, stages 3 and 5 for the new range |
+| `id_n_max_mt`, `id_n_max_at`, `id_n_max_amt` | the matching `_h_` table, `c_n_lim_min`, stages 3 and 5 for the new range |
 | `ip_n_sp_is` | the other three target tables, `ip_n_sp_is_mon_max_mon`, overrun return |
 | any item in +0x240 to +0x7C7 | monitoring sum, then CRC. `apply` does both |
 | new program | calibration of the same family and the matching MPC file |

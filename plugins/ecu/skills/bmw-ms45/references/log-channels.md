@@ -117,10 +117,10 @@ How to tell from the log: a fuel cut shows a measuring sensor as very lean. A se
 
 | Id | Title | Local | At | Scaling | Step | Range | Map it belongs to |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `INTAKEVANOS` | Intake Vanos | 411A | 17, 1 | 0.375 x + 60 | 0.375 deg | 60 to 155.6 | `ip_cam_sp_1_in_fl__n`, `ip_cam_sp_1_in_pl__n__maf_ivvt` |
-| `EXHAUSTVANOS` | Exhaust Vanos | 411C | 9, 1 | -0.375 x - 40 | 0.375 deg | -40 to -135.6 | `ip_cam_sp_1_ex_fl__n`, `ip_cam_sp_1_ex_pl__n__maf_ivvt` |
+| `INTAKEVANOS` | Intake Vanos | 411A | 17, 1 | 0.375 x + 60 | 0.375 deg | 60 to 155.6 | cold `ip_cam_sp_1_in_*`, warm `ip_cam_sp_2_in_*`: `_fl__n`, `_pl__n__maf_ivvt`, `_is__n__maf_ivvt` |
+| `EXHAUSTVANOS` | Exhaust Vanos | 411C | 9, 1 | -0.375 x - 40 | 0.375 deg | -40 to -135.6 | cold `ip_cam_sp_1_ex_*`, warm `ip_cam_sp_2_ex_*`: the same three |
 
-[adx: INTAKEVANOS, EXHAUSTVANOS; xdf450: ip_cam_sp_1_in_fl__n, ip_cam_sp_1_in_pl__n__maf_ivvt, ip_cam_sp_1_ex_fl__n, ip_cam_sp_1_ex_pl__n__maf_ivvt]
+[adx: INTAKEVANOS, EXHAUSTVANOS; xdf450: ip_cam_sp_1_in_*, ip_cam_sp_2_in_*, ip_cam_sp_1_ex_*, ip_cam_sp_2_ex_*]
 
 - Same scaling as the setpoint maps, so log and map compare directly. [xdf450: ip_cam_sp_1_in_fl__n, ip_cam_sp_1_ex_fl__n]
 - Rest position is `c_cam_ini_in` (126.0 B30, 120.0 B25 and M56) and `c_cam_ini_ex` (-104.9). A cam that stays there while the map asks for something else is not moving. [xdf450: c_cam_ini_in, c_cam_ini_ex; bin: 4560BO00*, 4570LO00*]
@@ -151,7 +151,7 @@ How to tell from the log: a fuel cut shows a measuring sensor as very lean. A se
 - `FUELPRESSURE` and `MANIFOLDPRESSU` use the OBD scalings for fuel pressure and manifold pressure. The pinout has no pin for either sensor. [pdf: MS45.X_Pinout_v1.0] `c_mod_1_pid_2_diag` is 159 in all images; read with the OBD numbering that leaves out both values. [xdf450: c_mod_1_pid_2_diag; bin: 4560BO00*, 4570LO00*] Expect a constant, or a modelled value. [assumed: no sensor, and bits read with the SAE J1979 numbers / log idle and full load, a manifold pressure must move from about 30 to about 100 kPa]
 - `EGTTEMP-BANK1`, `EGTTEMP-BANK2`: no exhaust temperature pin exists, so the value is modelled. Do not compare it with a probe. [xdf450: c_teg_cat_down_mdl_min_lsh_diag; pdf: MS45.X_Pinout_v1.0]
 - `SAFVOLTS`: the secondary air MAF exists only on MS45.1, input `A_SHFM`. [pdf: MS45.X_Pinout_v1.0] It is the only candidate for an external 0 to 5 V signal, see [logging.md](logging.md#wideband-and-analog-inputs).
-- `DMTLVOLTS`: the three DMTL pins (X60004 2, 20, 30) are outputs and marked MS45.1 only, so there is no input to feed. `c_conf_dmtl` is 1 in all MS45.1 images and in nine MS45.0 images. [pdf: MS45.X_Pinout_v1.0; xdf450: c_conf_dmtl; bin: 4560BO00*, 4570LO00*] [assumed: the channel is the pump current, measured inside the DME]
+- `DMTLVOLTS`: the three DMTL pins (X60004 2, 20, 30) are outputs and marked MS45.1 only, so there is no input to feed. The partial MS45.0 pinout calls pin 20 a 0 to 5 V input, see [pinouts.md](pinouts.md). `c_conf_dmtl` is 1 in all MS45.1 images and in nine MS45.0 images. [pdf: MS45.X_Pinout_v1.0; xdf450: c_conf_dmtl; bin: 4560BO00*, 4570LO00*] [assumed: the channel is the pump current, measured inside the DME]
 - On a car without the hardware both channels mean nothing.
 
 ## Where ADX and XDF disagree

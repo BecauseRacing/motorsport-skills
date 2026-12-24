@@ -163,7 +163,7 @@ The wiki lists 25 BMW assembly numbers (ZSB) with chassis, engine and dates, all
 
 "Manual" is the wiki row without the S205A automatic note.
 
-How far apart the variants are, counted over all 5,705 items [bin: 4570LO*]. "By axis only" = the cells are equal but an axis differs, so the table still acts differently. Always compare axes too:
+How far apart the variants are, counted over all 5,705 items [bin: 4570LO*]. "By axis only" = the cells are equal but an axis differs, so the table still acts differently. Always compare axes too. `ms45_bin.py diff` reports one or two items fewer, because it lists the stored monitoring sum apart:
 
 | Pair | Items that differ | What |
 | --- | --- | --- |
@@ -200,7 +200,7 @@ How far apart the variants are, counted over all 5,705 items [bin: 4570LO*]. "By
 
 [bin: 4560BN*, 4570LN*, 4560BL*, 4570LM*, 4570LG*, 4560BG*]; [repo: pazi88/Siemens_ms45_RR-definitions/Stock ROMs/*]. "Read as" is [assumed: file name and values / the car's assembly number].
 
-A file in a folder "522i" holds `0EA0F`, which is B25 data [repo: aybGhzz/BMW_ECUs/*]. So check the values, not the name.
+A file in a folder "522i" holds `0EA0F`, which is B25 data [repo: aybGhzz/BMW_ECUs/MS45_data/MS45_bins/e60_bins/522i/*]. So check the values, not the name.
 
 ## XDF: what it gives and its traps
 
@@ -218,7 +218,8 @@ Both. Files 456BO02S and 457LO02S, each as 116K and 1024K [wiki: Definition File
 | one digit left, value can be off by several percent | `c_mff_fac` (0.000002), `c_fac_mff_ti_stnd_1` and `c_fac_mff_ti_stnd_2` (0.000006), `ip_ar_red_p_rel_2__n__pq`, `c_fil_aj_inp_0` to `c_fil_aj_inp_2`; MS45.1 only: `ip_lam_d`, `ip_lam_d_ctl_gain_swi`, `ip_lamb_delta_i_lam_adj`, `ip_lamb_delta_i_lam_adj_diag` |
 
   [xdf451: c_vs_fac, c_fac_tq_is_ad_conv*, ip_fac_conv*, c_mff_fac, c_fac_mff_ti_stnd_*, ip_ar_red_p_rel_2__n__pq, ip_lam_d, ip_lamb_delta_i_lam_adj]. Change these by ratio: new raw = old raw x wanted change. The ratio is right whatever the factor is. Typing a value into an item that shows 0 cannot work.
-- **Wiki copy against pazi88 copy.** Same names, addresses and scalings, except: `c_vs_fac` has a usable factor only in the pazi88 copy; in 457LO02S `c_ti_min` and `c_ti_min_thd` are swapped. Wiki: +0x5E0A and +0x5E0E; pazi88: the reverse. Which is right is open, see [injectors.md](injectors.md). Set both items when you change one [repo: pazi88/Siemens_ms45_RR-definitions/Other files/XDF definitions/Siemens_MS451_457LO02S_1024K.xdf]; [xdf451: c_ti_min, c_ti_min_thd].
+- **Two rounded factors shift the screen value.** 0.000031 (true 1/32768) reads 1.6 % high, so a neutral 1.000 shows as 1.016. 0.000015 (true 1/65536) reads 1.7 % low. Items: [load.md](load.md#factors-with-few-digits).
+- **Wiki copy against pazi88 copy.** Same names, addresses and scalings, except: `c_vs_fac` has a usable factor only in the pazi88 copy; in 457LO02S `c_ti_min` and `c_ti_min_thd` are swapped. Wiki: +0x5E0A and +0x5E0E; pazi88: the reverse. Which is right is open, see [injectors.md](injectors.md). Set both items to the same value [repo: pazi88/Siemens_ms45_RR-definitions/Other files/XDF definitions/Siemens_MS451_457LO02S_1024K.xdf]; [xdf451: c_ti_min, c_ti_min_thd].
 - **Four fault records have a wrong address.** The `.dtc[0]` items of `rly_accout`, `ecf_el`, `tecu` and `ecu_ram` point 8 bytes too far in both XDFs. An edit there damages the next record. Right addresses: [dtc.md](dtc.md).
 - **x and y can be swapped against the name.** In 4 of 116 two-axis tables in MS45.0 and 2 of 111 in MS45.1 the order in the suffix (`__n__maf`) is not the order of the axes. Trust the units shown [xdf450: *]; [xdf451: *].
 - `c_maf_max_diag` and `c_maf_min_diag` carry each other's description [xdf450: c_maf_max_diag, c_maf_min_diag]; [xdf451: c_maf_max_diag, c_maf_min_diag].

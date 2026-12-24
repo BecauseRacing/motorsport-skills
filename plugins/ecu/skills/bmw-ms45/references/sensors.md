@@ -27,7 +27,7 @@ The two wiki connector tables number the pins differently: a 6-pin table for M54
 
 ### Transfer curve
 
-`id_maf_tab`: 16 x 16 = 256 points of kg/h, read row by row, indexed by the 8-bit MAF voltage, 0 to 5 V in steps of about 19.6 mV. Index = row x 16 + column; one row is 0.31 V. RomRaider prints rounded axis labels [xdf450: id_maf_tab]; [rr: 4570LO00/MAF Sensor Scaling]. Stored 16-bit, 0.015625 kg/h per bit, top 1024 kg/h. Partial address 0xB7E8 LO, 0xB4A8 BO [rr: 4570LO00/MAF Sensor Scaling], [rr: 4560BO00/MAF Sensor Scaling].
+`id_maf_tab`: 16 x 16 = 256 points of kg/h, read row by row, indexed by the 8-bit MAF voltage, 0 to 5 V in steps of about 19.5 mV (see [load.md](load.md#from-maf-voltage-to-load)). Index = row x 16 + column; one row is 0.31 V. RomRaider prints rounded axis labels [xdf450: id_maf_tab]; [rr: 4570LO00/MAF Sensor Scaling]. Stored 16-bit, 0.015625 kg/h per bit, top 1024 kg/h. Partial address 0xB7E8 LO, 0xB4A8 BO [rr: 4570LO00/MAF Sensor Scaling], [rr: 4560BO00/MAF Sensor Scaling].
 
 Stock curves by engine (engine from `c_fac_mff_ti_stnd_1`; BO labels [assumed]). kg/h at counts 51, 102, 153 and 204, that is 1, 2, 3 and 4 V at 5 V / 255 [bin: 4560BO*, 4570LO*]:
 
@@ -36,7 +36,7 @@ Stock curves by engine (engine from `c_fac_mff_ti_stnd_1`; BO labels [assumed]).
 | M54B30 A | 7 BO `0C*`, 16 LO | 16.9 | 71.4 | 202.7 | 502.2 | 1024 |
 | M54B30 B | 14 BO, 6 LO `LJ/LQ`, `NJ/NQ` suffixes | 16.8 | 71.5 | 200.6 | 498.7 | 1024 |
 | M56B25 | 6 LO `OI, OP, PI, PP` | 16.9 | 69.8 | 198.6 | 492.0 | 1024 |
-| M54B25 A | 11 BO, 5 LO | 14.0 | 53.8 | 154.3 | 413.5 | 993 |
+| M54B25 A | 11 BO (`0A*`, probably M54B22, and `0B*`), 5 LO | 14.0 | 53.8 | 154.3 | 413.5 | 993 |
 | M54B25 B | 7 BO `0K*` | 13.9 | 53.6 | 155.0 | 415.5 | 970 |
 
 - The B25 curve reads 17 to 25 % below the B30 curve at the same voltage: the meter housings are not interchangeable without the curve [assumed: different housing diameter / compare BMW part numbers].
@@ -54,7 +54,7 @@ Related diagnosis: `c_n_min_maf_diag` = 608 rpm; counter `c_abc_inc_maf` 2 / `c_
 
 ### 2048 kg/h mode
 
-A program (MPC file) change, then `id_maf_tab` reads at 0.03125 kg/h per bit [repo: pazi88/Siemens_ms45_RR-definitions/RR-definitions/MS45 ECU Definitions.xml]. The RomRaider file has the switch for MPC files of LO, BN and BL30, not BO; procedure given there: set it, flash full and MPC, read the partial back, then tune the "(2048 kg/hr)" table. Offsets in the MPC file: 0x2C6C8 (LO), 0x2C57C (BN), 0x2C160 (BL30). Untested by this skill; recovery from a bad MPC write needs bench access (flashing.md).
+A program (MPC file) change, then `id_maf_tab` reads at 0.03125 kg/h per bit [repo: pazi88/Siemens_ms45_RR-definitions/RR-definitions/MS45 ECU Definitions.xml]. The RomRaider file lists the switch for the MPC files of LO, BN and BL30, but its bytes fit only program `4570LO02S`. Nothing is published for 456BO02S (MS45.0) or 4570LN. Offsets, the BN and BL30 problem and the steps: [flashing.md](flashing.md#the-2048-kgh-patch-in-the-mpc-file). Untested by this skill.
 
 RomRaider shows both a normal (x/64) and a "(2048 kg/hr)" (x/32) table on the same bytes. On a stock program x/64 is right and the 2048 view reads double. Evidence:
 
@@ -143,7 +143,7 @@ With offset and slope, 100 % pedal is about 3.86 V on channel 1 and 1.92 V on ch
 - `c_maf_max_diag` left at 890 or 750 with a larger meter, or raised to hide a fault.
 - IAT still on the integrated curve after moving to a separate sensor.
 - Sensor faults silenced by zeroing `c_abc_inc_*`: the DME then uses a bad value instead of the substitute.
-- `_mon` items edited without the monitoring checksum (software.md).
+- `_mon` items edited without the monitoring sum ([flashing.md](flashing.md#checksums-and-signature)).
 
 ## What a log shows
 

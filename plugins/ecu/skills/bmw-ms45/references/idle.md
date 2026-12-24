@@ -181,7 +181,7 @@ At idle the ECU opens the air path further than it needs and holds spark back. T
 
 - `ip_n_sp_ch` and `ip_dri_n_sp_ch`: highest idle target while heating, by coolant and time. B30, neutral: 1050 at -10 C, 1050 falling to 950 at 5 to 36 C, 980 to 900 at 51, 900 to 820 at 60, 800 to 750 at 80. In drive 950 to 750. Neutral in the others: B and K 1025 to 700, A 1075 to 680, 45.1 B25 1080 to 750, M56 1050 to 700. [xdf450: ip_n_sp_ch, ip_dri_n_sp_ch; bin: 4560BO00S0LA2B, 4560BO00S0BA2O, 4560BO00S0AA2O, 4570LO00S05J2R, 4570LO00S0OI2N]
 - Spark is held back at the same time, see [ignition.md](ignition.md#start-and-catalyst-heating).
-- No catalyst: write the normal cold target into both tables. Leaner after-start fuel then has to carry a colder exhaust, so check the first minute with a lambda log.
+- No catalyst: set the time table `ip_t_ch_n_sp_is` to 0 with the other heating times, see [ignition.md](ignition.md#start-and-catalyst-heating). Or write the normal cold target into both tables. Leaner after-start fuel then has to carry a colder exhaust, so check the first minute with a lambda log.
 
 ## Drive-off
 
