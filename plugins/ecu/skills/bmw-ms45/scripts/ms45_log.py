@@ -39,7 +39,7 @@ What is never used for fuel, and is named in the output instead:
            copies the setpoint, is in another unit, or is off by one factor in warm closed loop cruise (an AFR scale for another fuel). Without a fuel cut
            or a cruise in the log the column is used with a WARNING that it is not proven.
   trims    rows at the controller limit (c_lam_min/max on MS45.0, c_lam_out_min/max on MS45.1, -25 and 28 % without an
-           image), with a bank resting at 0, or with a frozen trim. A cell with such rows shows limit! and no number.
+           image), with a bank resting at 0, or with a frozen trim. A cell with rows at the limit shows limit! and no number.
   load     rows after the air meter or load signal fails, with air mass at the end of id_maf_tab, or with a load that
            does not fit air mass / rpm. An air meter voltage that does not fit id_maf_tab means another image was running.
   overrun  rows without injection time, and rows with a released pedal above 1200 rpm.
@@ -832,6 +832,20 @@ def air_end(log: Log, ecu: Optional[Ecu]) -> Tuple[List[bool], float]:
     return [finite(v) and v >= 0.995 * end for v in maf] if maf else [False] * log.n, end
 
 
+CLIP_LOAD = 2000.0  # mg/stk; an air mass at the end of the curve that means more load than this is a failed air meter [assumed]
+
+
+def clipped(log: Log, ecu: Optional[Ecu], cut: Sequence[bool]) -> List[bool]:
+    """Rows at the end of id_maf_tab that a working air meter can reach. A shorted one also stands there, but at low rpm or in fuel cut."""
+    top, end = air_end(log, ecu)
+    rpm, out, cuts = log.col("rpm"), [False] * log.n, spells(log, cut, 0.5)
+    for a, b in runs(top):
+        slowest = min((r for r in rpm[a:b + 1] if finite(r)), default=0.0)
+        if slowest * CLIP_LOAD >= end * md.STROKE and not any(log.time[min(b, d)] - log.time[max(a, c)] >= 0.5 for c, d in cuts):
+            out[a:b + 1] = [True] * (b + 1 - a)
+    return out
+
+
 def blind_notes(log: Log) -> List[str]:
     """What cannot be checked because a channel is missing."""
     return [] if log.has("maf") else [
@@ -875,9 +889,9 @@ def stills(log: Log, key: str, skip: Optional[Sequence[bool]] = None) -> List[Tu
     return out
 
 
-def frozen(log: Log, key: str) -> Optional[Tuple[int, int]]:
-    """The first of these stretches."""
-    return next(iter(stills(log, key)), None)
+def frozen(log: Log, key: str, sound: Sequence[bool]) -> Optional[Tuple[int, int]]:
+    """The first of these stretches that is not all sound: rows in which a working channel may stand still."""
+    return next(((a, b) for a, b in stills(log, key) if not all(sound[a:b + 1])), None)
 
 
 def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
@@ -887,6 +901,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
         return out
     end, rpm, run = log.n - 1, log.col("rpm"), running(log, min_rpm)
     cut = fuel_cut(log, min_rpm)[0]
+    clip, never = clipped(log, ecu, cut), [False] * log.n
 
     def whole(text: str, fuel: str = "12") -> None:
         out.append(Fault(0, end, text, fuel))
@@ -901,7 +916,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
         if log.has(key) and not any(map(finite, log.col(key))):
             whole(f"{log.label(key)!r} holds no numbers", "12" if key in ("rpm", "load", "maf", "mafv") else "")
     for key in ("load", "maf", "mafv", "ti", "iga"):
-        stop = frozen(log, key) if log.has(key) else None
+        stop = frozen(log, key, clip if key in ("maf", "mafv") else never) if log.has(key) else None
         if stop:  # what follows is not trusted either
             what = f"{log.label(key)!r} stands at {fmt(log.col(key)[stop[0]])} while rpm moves"
             if key == "ti" and log.col(key)[stop[0]] <= 0.05:
@@ -927,7 +942,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
     for key, low, high, name in (("mafv", 0.1, 4.9, "air meter voltage"), ("maf", 0.5, math.inf, "air mass")):
         col = log.col(key)
         if col:
-            for a, b in spells(log, [r and finite(v) and not low < v < high for r, v in zip(run, col)], 0.5)[:1]:
+            for a, b in spells(log, [r and finite(v) and not low < v < high and not c for r, v, c in zip(run, col, clip)], 0.5)[:1]:
                 out.append(Fault(a, end, f"{name} reads {fmt(col[a])} with the engine running: sensor, plug or supply; load is then a "
                                  "substitute", "12"))
 
@@ -969,6 +984,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
                 out.append(Fault(a, b, f"{log.label(key)!r} stays at {value:.0f} C, the substitute value after a sensor fault", ""))
 
     # trims
+    least, most = trim_limits(ecu)
     for key in ("stft1", "stft2"):
         col, vals = log.col(key), live(key)
         if not vals:
@@ -979,7 +995,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
             continue
         for a, b in spells(log, [finite(v) and (v <= -99.9 or v >= 99.0) for v in col], 0.0)[:1]:
             out.append(Fault(a, end, f"{label!r} is at an end of its range: no trim", key[-1]))
-        stop = frozen(log, key)
+        stop = frozen(log, key, [not least + 1 < v < most - 1 for v in col])  # at its limit a working trim stands still
         if stop and abs(col[stop[0]]) > 0.8:
             out.append(Fault(stop[0], end, f"{label!r} stands at {col[stop[0]]:+.1f}% while rpm moves: frozen, not a trim", key[-1]))
 

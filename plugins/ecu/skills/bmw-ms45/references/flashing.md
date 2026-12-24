@@ -85,7 +85,7 @@ Both. Do it once per DME, before the first write.
 3. Save **both** files: `_Flash` and `_MPC`. One without the other cannot restore the DME [repo: terraphantm/MS45-Flasher/README.md].
 4. Check sizes: 1,048,576 and 458,752 bytes.
 5. Check that the number at 0x60310 of the flash file is 500 higher than the one at 0x100 of the MPC file.
-6. Run `python scripts/ms45_bin.py` on the flash file: calibration CRC, monitoring sum and signature must be right. A read with a wrong CRC is a bad read or an edited car. Read again and compare the two files byte by byte.
+6. Run `python scripts/ms45_bin.py info FILE` on the flash file: calibration CRC, monitoring sum and signature must be right. A read with a wrong CRC is a bad read or an edited car. Read again and compare the two files byte by byte.
 7. Cut out 0x40000-0x5CFFF as the 116K file for the tune.
 
 The full read holds the car's own data below 0x20000. Do not pass it on as a "stock file".

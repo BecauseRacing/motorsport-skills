@@ -36,7 +36,7 @@ Both MS45.0 and MS45.1. Size first, then the id text.
 
 A file of 131,072 bytes can hold the same calibration plus filler: MS45 Flasher accepts tune files from 0x1D000 to 0x20000 bytes [repo: terraphantm/MS45-Flasher/MS45 Flasher/MainWindow.xaml.cs].
 
-`python scripts/ms45_bin.py` in this skill reads the ids and checks the sums.
+`python scripts/ms45_bin.py info FILE` in this skill reads the ids and checks the sums.
 
 ## Anatomy of the id text
 

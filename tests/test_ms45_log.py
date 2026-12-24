@@ -464,8 +464,8 @@ class Events(Base):
 class Sensors(Base):
     """A dead sensor or a wrong unit must be named, and must not end as a fuel correction."""
 
-    def trims(self, rows, *args, **how):
-        return self.run_cli("trims", self.log(rows, **how), *definition(self.dir), *args)
+    def trims(self, rows, *args, ecu=True, **how):
+        return self.run_cli("trims", self.log(rows, **how), *(definition(self.dir) if ecu else ()), *args)
 
     def test_faults_over_the_whole_log_stop_trims(self):
         cases = {
@@ -507,6 +507,45 @@ class Sensors(Base):
         self.assertEqual(code, 0)
         self.assertNotIn("sensor fault", out)
         self.one(self.events(rows)[0], "sensor", "frozen, not a trim")
+
+    def test_trim_that_stands_at_the_controller_limit_is_not_frozen(self):
+        for value, ecu in ((29.6875, True), (-28.125, True), (28.125, False), (-25.0, False)):
+            with self.subTest(value=value, ecu=ecu):
+                rows = change(drive(), 9, 40, stft1=value)
+                code, out, err = self.trims(rows, "--bank", "1", ecu=ecu)
+                self.assertEqual(code, 0, err)
+                self.assertIn("NOT A CORRECTION", out)
+                self.assertIn("limit!", out)
+                self.assertNotIn("sensor fault", out)
+                bad = self.events(rows, ecu=ecu)[0]
+                self.one(bad, "trim", "at the limit of the controller")
+                self.assertFalse([e for e in bad if e["kind"] == "sensor"])
+
+    def clip(self, volts, first=3100, last=6500):
+        """A pull of 5 s with air mass at the end of the curve, then a cruise with trims 15 % too high."""
+        rows = change(drive(), 44, 49, pedal=100, tps=84.0, rpm=lambda r: first + (last - first) * (r["t"] - 44) / 5, maf=1023.984375,
+                      mafv=volts)
+        change(rows, 44, 49, load=lambda r: r["maf"] * 5555.6 / r["rpm"], ti=lambda r: 36000 / r["rpm"])
+        return change(rows, 60, stft1=lambda r: 15 + r["stft1"], stft2=lambda r: 15 + r["stft2"])
+
+    def test_air_mass_that_stands_at_the_end_of_the_curve_is_not_dead(self):
+        for volts in (4.8, 4.98, lambda r: 4.8 + 0.036 * (r["t"] - 44)):
+            for ecu in (True, False):
+                with self.subTest(volts=volts, ecu=ecu):
+                    rows = self.clip(volts)
+                    bad = self.events(rows, ecu=ecu)[0]
+                    self.assertFalse([e for e in bad if e["kind"] == "sensor"])
+                    self.assertTrue([e for e in bad if e["kind"] == "load-axis" and "id_maf_tab" in e["text"]])
+                    self.assertTrue([e for e in bad if e["kind"] == "trim"])
+                    self.assertNotIn("sensor fault", self.trims(rows, ecu=ecu)[1])
+
+    def test_air_meter_shorted_to_its_supply_is_still_a_fault(self):
+        rows = change(drive(), 10, maf=1023.984375, mafv=4.98)
+        bad = self.events(rows)[0]
+        self.assertTrue([e for e in bad if e["kind"] == "sensor" and "Mass Air Flow" in e["text"]])
+        self.assertTrue([e for e in bad if e["kind"] == "sensor" and "air meter voltage reads" in e["text"]])
+        dead = change(self.clip(4.8), 60, maf=300.0)  # a clip before it does not hide a dead signal
+        self.assertTrue([e for e in self.events(dead)[0] if e["kind"] == "sensor" and "stands at 300" in e["text"]])
 
     def test_substitute_temperatures(self):
         bad, _, _ = self.events(change(drive(), 10, oil=145.0, iat=60.0))
