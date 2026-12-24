@@ -13,6 +13,11 @@ security problem privately (see [SECURITY.md](SECURITY.md)), not in an issue.
   names first, including from file names and metadata.
 - **Decompiled or leaked firmware**, or facts taken from it.
 
+For factory ECUs, you may cite item names, addresses and scalings from definition files that
+a tuning community publishes openly, for example TunerPro XDF files. Never add the files
+themselves, firmware images, or vendor A2L or DAMOS files to this repository: scripts read
+the user's own copies.
+
 ## Tag every technical fact
 
 | Tag | Meaning | Also needed |
@@ -124,6 +129,14 @@ python tools/check_emublack_sources.py --black3 <V3 client folder> --black2 <V2 
 
 It also checks that the five `shared-*.md` references are identical in `emu-pro` and
 `emu-black`. Edit them in both skills or in neither.
+
+The `bmw-ms43` skill cites the MS4X wiki, the community definition files, patchlists and
+published images. If you change it, pass the folder that holds them. Its layout is in the
+script's `--help`:
+
+```shell
+python tools/check_ms43_sources.py --sources <folder>
+```
 
 ## Release
 

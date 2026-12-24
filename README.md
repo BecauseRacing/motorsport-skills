@@ -27,6 +27,7 @@ The software comes without warranty. See [LICENSE](LICENSE).
 
 | Skill | Plugin | Covers | Status | Tested firmware |
 | --- | --- | --- | --- | --- |
+| [`bmw-ms43`](plugins/ecu/skills/bmw-ms43/SKILL.md) | `ecu` | Siemens MS43 and MS42, the factory ECUs of the BMW M54 and M52TU, with stock software, community patchlists or MS43X001: tune review, log analysis, fuel and VE correction, injectors, boost, swaps, flashing, trouble codes, CAN, pinouts | Draft, written from the MS4X wiki, community definition files and published images, not tested on a car | None |
 | [`emu-black`](plugins/ecu/skills/emu-black/SKILL.md) | `ecu` | ECUMaster EMU Black (V3 and V2 software) and EMU Classic: project review, log analysis, V2 to V3 migration, base maps, triggers, motorsport functions, gear shift and DSG strategies, CAN | Draft, written from the vendor's definition files, help, manuals and base maps, not tested on hardware | None |
 | [`emu-pro`](plugins/ecu/skills/emu-pro/SKILL.md) | `ecu` | ECUMaster EMU PRO-8 and PRO-16 with GDI Driver: project review, log analysis, base maps, triggers, direct injection, motorsport functions, gear shift strategies, CAN | Draft, written from the vendor's help, manuals and definition files, not tested on hardware | None |
 | [`engine-tuning`](plugins/ecu/skills/engine-tuning/SKILL.md) | `ecu` | Any engine, any ECU: approach by aspiration, fuel and engine type, fuel, spark, knock, boost, protection, log analysis | Draft, written from published sources, not tested on an engine | Not device-specific |
@@ -108,6 +109,14 @@ CSV from Data Master and the path of your EMU PRO client folder. Then ask, for e
 - "Power drops at 7000 rpm. Which limiter or protection cut in?"
 - "Which base map fits a B58, and what do I have to change for my injectors?"
 - "Do any CAN IDs in this project clash with my switch board and H-bridge?"
+
+With the `bmw-ms43` skill, give the agent your full `.bin` read, the TunerPro `.xdf` for its
+software, and your log with the `.adx` that recorded it. Then ask, for example:
+
+- "What did the last tuner change in this 330i file, and is any of it wrong?"
+- "I am fitting bigger injectors on 430069. Which tables have to change?"
+- "It limits at 5200 rpm after the swap into my E30. Why?"
+- "Should this turbo M54 stay on 430069 or move to MS43X001?"
 
 The scripts run on your computer. They need Python 3.9 or later and nothing else,
 and they never connect to the ECU.
