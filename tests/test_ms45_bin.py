@@ -394,6 +394,19 @@ class ApplyTest(DemoCase):
             self.has(self.refused("wiped regions", "apply", source, empty, *extra, "-o", self.dir / "c2.bin"), "0x9000-0x93FF", "nothing was written")
         self.assertFalse((self.dir / "c2.bin").exists())
 
+    def test_damaged_read_is_judged_on_the_input_not_on_the_edits(self):
+        data = bytearray(self.car.fill().image())
+        data[0x9001] ^= 0x04                    # a wrong CRC, no wiped region
+        new, out = self.apply({"name": "ip_lamb_fl__n", "cells": "all", "raw": 900}, source=self.file("a.bin", bytes(data)), name="a2.bin")
+        self.has(out, "WARNING: the calibration CRC of the input was wrong", "6 values requested")
+        self.assertTrue(all(c.ok for c in md.checksums(md.image_from_bytes(new, "a"))))
+        at = self.d_item("ip_lamb_fl__n", bytes(data)).offset(0, 0)
+        data[at:at + 12] = b"\xFF" * 12         # the whole table wiped, then one cell of it edited
+        _, out = self.apply({"name": "ip_lamb_fl__n", "cells": [{"row": 0, "col": 0, "raw": 900}]}, source=self.file("b.bin", bytes(data)),
+                            code=2, name="b2.bin")
+        self.has(out, "wiped regions", "ip_lamb_fl__n: all 6 cells", "nothing was written")
+        self.assertFalse((self.dir / "b2.bin").exists())
+
     def test_checksum_that_cannot_be_corrected_gives_exit_code_1(self):
         self.car.table("ip_tqi_ref_mon", [100, 200], at=0x300)
         self.xdf = self.file("s.xdf", self.car.xdf())

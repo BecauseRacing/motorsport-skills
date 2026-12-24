@@ -1803,7 +1803,7 @@ def cmd_apply(args) -> int:
         moved += bool((e.item.read(img.data, at) ^ e.item.read(data, at)) & bits)
     before_sums = md.checksums(img)
     bad_read = any(c.name == "calibration CRC-32" and c.ok is False for c in before_sums)
-    wiped = wiped_regions(md.image_from_bytes(bytes(data), img.path), d) if bad_read else []
+    wiped = wiped_regions(img, d) if bad_read else []     # the input: an edit can hide a wiped region or look like one
     if wiped:
         die(f"{img.path}: its calibration CRC is wrong and it has wiped regions. This looks like a damaged read, not an edit; nothing was "
             f"written. Read the ECU again. Found: " + "; ".join(wiped[:3]) + (f"; and {len(wiped) - 3} more" if len(wiped) > 3 else ""))
