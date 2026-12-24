@@ -358,7 +358,7 @@ Red flags in an image someone else tuned. "See" is the item for `ms43_bin.py sho
 | Cylinder multipliers left in | `t_ti_as_0` to `t_ti_as_5`, `t_iga_as_0` to `t_iga_as_5` | 1.0 and 0 |
 | Dead time equals stock with other injectors | `ip_ti_add_dly__vb` not in the diff while fuel maps are scaled | |
 | Undeclared program patches | changed bytes in the program area | [patchlist.md](patchlist.md#ms43-patches-is-it-applied) |
-| Checksum check disabled | `lc_swi_cal_mon_cks` 165 | needs a program patch as well |
+| Checksum check disabled | `lc_swi_cal_mon_cks` 165 | turns off the monitor sum only; the CRC needs program bytes too [wiki: Siemens MS43#Disabling Calibration Checksums]: [flashing.md](flashing.md#checksums) |
 | MS43X001 edited with the stock definition | loads and axes half or double | [ms43x.md](ms43x.md#the-one-change-that-breaks-everything) |
 | MS43X001 load fault disabled | `c_abc_inc_load` 0 | 2 |
 

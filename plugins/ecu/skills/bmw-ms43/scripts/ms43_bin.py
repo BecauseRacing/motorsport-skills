@@ -230,16 +230,16 @@ def cmd_info(args) -> int:
             print("load scale: not checked; the extended load version shares this ID [assumed: none was read], --xdf X tells")
     print("checksums (boot CRC at 0x3C24 not calculated):" if img.full else "checksums:")
     bad = False
-    for c in md.checksums(img):
+    sums = md.checksums(img)
+    for c in sums:
         print(checksum_line(c))
         bad |= c.ok is False
     if bad:
         print("  a mismatch means bytes were changed without correcting the sum, or another tool wrote it; apply "
               f"corrects the calibration ones, {FLASHER}")
-    if img.family == "MS43":
-        at = 0x70E07 - img.shift
-        if img.software in md.MS43_STOCK and img.data[at] == 165:
-            print("  lc_swi_cal_mon_cks = 165: the calibration monitor sum is not checked by the ECU "
+    for c in sums:
+        if md.switched_off(img, c):
+            print(f"  {md.switched_off(img, c)}: the {c.name} is not checked by the ECU "
                   "[wiki: Siemens MS43#Disabling Calibration Checksums]")
     if not args.xdf:
         print(f"definition needed: an XDF for {img.software}, {img.size_text} (base offset "
@@ -540,7 +540,7 @@ def moved_axes(d: Defs, item: Item, a: bytes, b: bytes) -> List[str]:
     out = []
     for key, axis, n in (("x", item.x, item.cols), ("y", item.y, item.rows)):
         source = d.axis_source(axis) if n > 1 else None
-        if source and source.end <= len(a) and changed_cells(d, source, a, b) \
+        if source and not source.problem and source.end <= len(a) and changed_cells(d, source, a, b) \
                 and not all(same_along(item, d.raws(item, data), key) for data in (a, b)):
             out.append(source.name or f"own {key} axis")
     return out
@@ -1007,9 +1007,15 @@ class Checker:
 
     def sums(self) -> None:
         for c in md.checksums(self.img):
-            if c.ok is False:
-                self.bad(f"{c.name} at 0x{c.at:X}: stored 0x{c.stored:X}, calculated 0x{c.calculated:X}. The ECU will not "
-                         f"let the engine start on a wrong sum [{WIKI}Checksums]; "
+            if c.ok is not False:
+                continue
+            text = f"{c.name} at 0x{c.at:X}: stored 0x{c.stored:X}, calculated 0x{c.calculated:X}"
+            off = md.switched_off(self.img, c)
+            if off:
+                self.note(f"{text}. The ECU does not check it ({off}) [{WIKI}Disabling Calibration Checksums]; "
+                          f"apply and MS4x Flasher correct it")
+            else:
+                self.bad(f"{text}. The ECU will not let the engine start on a wrong sum [{WIKI}Checksums]; "
                          + ("apply and MS4x Flasher correct it" if c.area == "calibration" else
                             "apply does not touch the program area, MS4x Flasher corrects it"))
 
@@ -1017,6 +1023,9 @@ class Checker:
         """Stock axes rise, a few fall throughout, and unused points repeat; none changes direction."""
         for item in self.d.items:
             users = self.d.axis_users(item, shared=False)      # a wrong address in the definition is no finding
+            if users and (item.problem or item.end > len(self.data)):
+                self.skipped.append(f"axis {self.d.label(item)}: {item.problem or 'outside the file'}")
+                continue
             v = self.values(item) if users else None
             if not v or len(v) < 3:
                 continue

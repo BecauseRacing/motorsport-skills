@@ -563,6 +563,14 @@ class Filters(Base):
                 got = self.json_cli("stats", path, "-c", "rpm", "--where", "time > 5.01")["rows"]
                 self.assertEqual(got, want)
 
+    def test_chained_comparison_is_refused(self):
+        path = write_csv(self.dir / "a.csv", rows(1))
+        for text in ("2000 < rpm < 3000", "3000 > rpm > 2000", "rpm > 0 and 1 < rpm <= 9000"):
+            code, _, err = self.run_cli("stats", path, "--where", text)
+            self.assertEqual(code, 2, text)
+            self.assertIn("cannot be chained", err)
+        self.json_cli("stats", path, "-c", "rpm", "--where", "(rpm > 0) == (rpm < 9000)")
+
     def test_no_eval(self):
         path = write_csv(self.dir / "a.csv", rows(1))
         for text in ("__import__('os').system('x')", "rpm.real > 0", "nothing > 1"):

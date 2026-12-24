@@ -876,7 +876,7 @@ def defs_from_bytes(raw: bytes, path) -> Defs:
         item.categories = tuple(names[n] for n in (integer(c.get("category"), 0) - 1 for c in
                                                    node.findall("CATEGORYMEM")) if names.get(n))
         if z is None:
-            item.problem = "table without a z axis"
+            item.problem, item.equation = "table without a z axis", Equation("X")
             items.append(item)
             continue
         _data(item, z.find("EMBEDDEDDATA"), base, little, signed)
@@ -932,6 +932,8 @@ CAL_SUM_TABLE, PROG_SUM_TABLE = 0x6FDCE, 0x6FDBE
 CAL_SUM_RANGES = ((0x712C6, 0x71316), (0x7EB94, 0x7EE16))   # 430069 and MS43X001, end exclusive
 VERIFIED = ("430069", "43X001", "0110C6")                   # software whose stock images were checked
 MS43_STOCK = ("430069", "43X001")                           # the MS43 software among them
+CAL_SUM_SWITCH = 0x70E07                                    # lc_swi_cal_mon_cks, 165 = off
+CAL_CRC_BYPASS = ((0x6FFB0, b"\xA8"), (0x63595, b"\x94"), (0x73FFE, b"\xFF\xFF"))    # 430069, all three needed
 ID_RX = {"MS43": re.compile(rb"43[0X]\d{3}\d\d"), "MS42": re.compile(rb"0110[0-9A-F]{2}\d\d")}
 
 
@@ -1116,6 +1118,18 @@ def checksums(img: Image, data: Optional[bytes] = None, areas: Sequence[str] = (
             out.append(_sum(img, data, area))
         out.append(_crc(img, data, area))
     return out
+
+
+def switched_off(img: Image, c: Checksum) -> str:
+    """What in this file stops the ECU from checking this sum, "" if nothing known does."""
+    if c.area != "calibration":
+        return ""
+    if c.kind == "sum32":
+        off = img.software in MS43_STOCK and img.data[CAL_SUM_SWITCH - img.shift] == 165
+        return "lc_swi_cal_mon_cks = 165" if off else ""
+    off = img.full and img.software == img.program_software == "430069" \
+        and all(img.data[at:at + len(raw)] == raw for at, raw in CAL_CRC_BYPASS)
+    return "Checksum Bypass patch, bytes at " + ", ".join(f"0x{at:X}" for at, _ in CAL_CRC_BYPASS) if off else ""
 
 
 def trusted(img: Image, before: Checksum) -> bool:

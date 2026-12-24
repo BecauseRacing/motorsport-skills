@@ -179,6 +179,12 @@ class ShowTest(ToolCase):
         self.assertIn("c_n_max = 6400 rpm", self.ok("show", old, "--xdf", d42, "c_n_max"))
 
 
+    def test_table_without_z_axis(self):
+        x = self.file("z.xdf", xdf([*ITEMS, '<XDFTABLE uniqueid="0x77"><title>ip_noz</title></XDFTABLE>']))
+        got = json.loads(self.ok("show", self.bin, "--xdf", x, "ip_noz", "c_n_max", "--json"))["items"]
+        self.assertIn("without a z axis", next(i for i in got if i["name"] == "ip_noz")["error"])
+
+
 class ExplainSearchTest(ToolCase):
     def test_explain_map(self):
         out = self.ok("explain", "--xdf", self.xdf, "ip_ti__n__maf")
@@ -358,6 +364,16 @@ class DiffTest(ToolCase):
 
     def test_other_version_needs_its_definition(self):
         self.refused("give its definition with --xdf-b", "diff", self.bin, self.file("x.bin", image("43X00101")), "--xdf", self.xdf)
+
+
+    def test_axis_that_cannot_be_read_does_not_stop_diff_and_check(self):
+        items = [entry("ldpm_n_1", 0x100, 3, uid=1, flags=4), *ITEMS[1:]]
+        x = self.file("axis.xdf", xdf(items))
+        out = self.ok("diff", self.bin, self.other((0x70140, b"\xC9")), "--xdf", x)
+        self.assertIn("c_n_max", out)
+        code, out = self.run_tool("check", self.bin, "--xdf", x)
+        self.assertNotEqual(code, 2, out)
+        self.assertIn("axis ldpm_n_1: type flags", out)
 
 
 class VersionDiffTest(ToolCase):
@@ -906,6 +922,27 @@ class CheckTest(ToolCase):
         data[0x50080] ^= 1
         _, out = self.run_tool("check", self.file("k.bin", bytes(data)), "--xdf", self.file("k.xdf", xdf(stock().items)))
         self.assertRegex(out, r"program CRC-16 at 0x6FDE0: .*apply does not touch the program area")
+
+    def test_switched_off_checksums_are_notes(self):
+        car = stock()
+        d = self.file("k.xdf", xdf(car.items))
+        monitor = [(0x70E07, b"\xA5")]
+        crc = [(0x6FFB0, b"\xA8"), (0x63595, b"\x94"), (0x73FFE, b"\xFF\xFF")]
+        for put, notes, bad in (([], 0, 2), (monitor, 1, 1), (monitor + crc, 2, 0), (crc, 1, 1), (monitor + crc[:2], 1, 1)):
+            data = bytearray(car.data())
+            for at, raw in put:
+                data[at:at + len(raw)] = raw
+            # correct the program CRC, then break both calibration sums
+            for c in md.checksums(md.image_from_bytes(bytes(data), "f"), areas=("program",)):
+                data[c.at:c.at + c.size] = c.calculated.to_bytes(c.size, "little")
+            for c in md.checksums(md.image_from_bytes(bytes(data), "f"), areas=("calibration",)):
+                data[c.at:c.at + c.size] = (c.calculated ^ 1).to_bytes(c.size, "little")
+            with self.subTest(put=put):
+                b = self.file("k.bin", bytes(data))
+                code, out = self.run_tool("check", b, "--xdf", d)
+                self.assertEqual((code, out.count("CONTRADICTION:"), out.count("The ECU does not check it")),
+                                 (int(bad > 0), bad, notes), out)
+                self.assertEqual(self.ok("info", b).count("is not checked by the ECU"), notes)
 
     # -- rules from the blind tests
 

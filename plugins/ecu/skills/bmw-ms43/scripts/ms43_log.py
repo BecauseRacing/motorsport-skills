@@ -1415,7 +1415,14 @@ class Expr:
             return lambda i: not_(a(i))
         cmp = {"<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge,
                "==": lambda x, y: abs(x - y) < 1e-9, "!=": lambda x, y: abs(x - y) >= 1e-9}
-        return self._chain(self._sum, tuple(cmp), lambda o, a, b: lambda i: cmp_(cmp[o], a(i), b(i)))
+        a = self._sum()
+        if self._peek()[0] != "op" or self._peek()[1] not in cmp:
+            return a
+        op, b = cmp[self._take()[1]], self._sum()
+        if self._peek()[0] == "op" and self._peek()[1] in cmp:
+            raise LogError("comparisons cannot be chained in the filter: write 2000 < rpm and rpm < 3000, "
+                           "not 2000 < rpm < 3000")
+        return lambda i: cmp_(op, a(i), b(i))
 
     def _sum(self):
         return self._chain(self._prod, ("+", "-"),
