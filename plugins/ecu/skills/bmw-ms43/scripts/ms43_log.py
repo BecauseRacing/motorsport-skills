@@ -818,6 +818,12 @@ def axis_kind(unit: str, values: Sequence[float], name: str) -> str:
     return "rpm" if values and max(values) > 3000 and min(values) >= 0 else "?"
 
 
+def axis_in_log_unit(values: Sequence[float], unit: str, kind: str) -> List[float]:
+    """The breakpoints in the unit of the log channel: MAP axes to kPa, as convert_units does with the channel."""
+    factor = PRESSURE.get(known_unit(unit), 1.0) if kind == "map" else 1.0
+    return [v * factor for v in values]
+
+
 def load_key(log: Log, kind: str, axis_name: str, table: str = "") -> Tuple[str, str]:
     """(channel key, note) for the load axis of a table. The axis name says which load it is, else the table's."""
     if kind == "map":
@@ -888,6 +894,9 @@ class Grid:
             else:
                 raise LogError("no default table in this XDF; give --table or --rpm-axis and --load-axis")
             kind = axis_kind(unit, load_axis, axis_name)
+            in_file, load_axis = list(load_axis), axis_in_log_unit(load_axis, unit, kind)
+            if load_axis != in_file:
+                self.notes.append(f"{axis_name} is in {unit} in the definition; its breakpoints are shown in kPa")
         elif args.table or args.rpm_axis or args.load_axis:
             raise LogError("--table and --rpm-axis/--load-axis need --xdf and --bin")
         else:
@@ -1954,8 +1963,9 @@ def load_limits(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[Tuple[str, flo
                 except LogError as error:
                     notes.append(str(error))
                     continue
-                if not any(k == key and last == axis[-1] for k, last, _ in out):
-                    out.append((key, axis[-1], f"last breakpoint of {name}"))
+                end = axis_in_log_unit(axis, unit, kind)[-1]
+                if not any(k == key and last == end for k, last, _ in out):
+                    out.append((key, end, f"last breakpoint of {name}"))
     return out, notes
 
 

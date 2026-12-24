@@ -442,6 +442,16 @@ class VersionDiffTest(ToolCase):
         self.assertRegex(out, r"only in the definition of A: 1\n\s+c_a\n")
         self.assertRegex(out, r"only in the definition of B: 1\n\s+c_b\n")
 
+    def test_only_the_own_bits_of_a_flag_count(self):
+        a = [entry("lv_a", 0x100, mask=1), entry("lv_b", 0x100, mask=2)]
+        out = self.diff(a, a, [(0x100, b"\1")], [(0x100, b"\3")])
+        self.assertIn("VALUES DIFFER: 1", out)
+        self.assertIn("lv_b: 0 -> 1", out)
+        self.assertNotIn("lv_a:", out)
+        # another mask for the same name: equal bytes, other value
+        out = self.diff([entry("lv_a", 0x100, mask=1)], [entry("lv_a", 0x100, mask=2)], [(0x100, b"\1")], [(0x100, b"\1")])
+        self.assertIn("lv_a: 1 -> 0", out)
+
 
 class ApplyTest(ToolCase):
     def changes(self, changes, **more) -> str:

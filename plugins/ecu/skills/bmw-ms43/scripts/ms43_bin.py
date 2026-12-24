@@ -875,7 +875,8 @@ def diff_versions(args) -> int:
         tail = f" ({'; '.join(off)}: the cells are not at the same points)" if off else ""
         tol = max(sa.step, sb.step) * 1.001 + 1e-9      # one count of the coarser side
         moved = [i for i, (p, q) in enumerate(zip(sa.values, sb.values))
-                 if (sa.raws[i] != sb.raws[i] if scale_equal else
+                 if (p != q if ia.kind == ib.kind == "flag" else    # its raw value holds the neighbours' bits too
+                     sa.raws[i] != sb.raws[i] if scale_equal else
                      p is None or q is None or abs(p - q) > tol)]
         if not moved:
             if off:

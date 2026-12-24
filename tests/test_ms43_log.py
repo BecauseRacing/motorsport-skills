@@ -1011,6 +1011,31 @@ class Trims(Base):
         out = self.json_cli("histogram", path, "IAT", "--rpm-bins", "3000,5000", "--load-bins", "250", "--stat", "max")
         self.assertEqual([c["value"] for c in out["cells"]], [30.0, 50.0])
 
+    def test_hpa_axis_against_map_in_kpa(self):
+        xdf, image = stock_definition(self.dir)
+        data = [{k: v for k, v in r.items() if k not in ("ACTIVEVE", "AFTARGET")} for r in
+                rows(2, N=2000, MAP=310.0, LAM1=4.0, LAM2=4.0) + rows(2, start=2, N=7000, MAP=880.0, LAM1=-3.0, LAM2=-3.0)]
+        path = write_csv(self.dir / "p.csv", data, head=STOCK_HEAD)
+        files = ("--xdf", xdf, "--bin", image)
+        for axes in (("--table", "ip_maf_vo_1__map__n"), ("--rpm-axis", "ldpm_n_x", "--load-axis", "ldpm_map_1")):
+            with self.subTest(axes=axes[0]):
+                out = self.json_cli("trims", path, *files, *axes)
+                self.assertEqual({(round(c["load"], 6), c["rpm"]): round(c["trim"], 6) for c in out["cells"] if c["n"]},
+                                 {(30, 2000): 4.0, (90, 7000): -3.0})
+                self.assertTrue(any("ldpm_map_1 is in hPa" in n for n in out["notes"]))
+                out = self.json_cli("histogram", path, "map", *files, *axes)
+                self.assertEqual({(round(c["load"], 6), c["rpm"]) for c in out["cells"] if c["n"]}, {(30, 2000), (90, 7000)})
+
+    def test_map_above_an_hpa_axis_is_an_event(self):
+        xdf, image = stock_definition(self.dir)
+        for top, expected in ((1200.0, 0), (1400.0, 1)):
+            path = write_csv(self.dir / "e.csv", rows(2, MAP=top), head=STOCK_HEAD)
+            out = self.json_cli("events", path, "--xdf", xdf, "--bin", image, "--table", "ip_maf_vo_1__map__n",
+                                codes=(0, 1))
+            found = [e["text"] for e in out["events"] if e["kind"] == "load-axis"]
+            self.assertEqual(len(found), expected)
+        self.assertIn("map up to 140, above 120", found[0])
+
 
 class Ve(Base):
     def ve(self, data, *extra, definition=None, codes=(0,)):
