@@ -553,6 +553,18 @@ class Filters(Base):
             with self.subTest(where=where):
                 self.assertEqual(self.json_cli("stats", path, "-c", "rpm", "--where", where)["rows"], count)
 
+    def test_where_never_selects_an_unknown_rate(self):
+        path = self.dir / "ramp.csv"
+        cells = ["" if 10 <= i < 30 else f"{i * 2}" for i in range(40)]  # 20 %/s, empty for 2 s
+        path.write_text("Time (s),RPM,Pedal (%)\n" + "".join(f"{i / 10},3000,{c}\n" for i, c in enumerate(cells)),
+                        encoding="utf-8")
+        known = self.json_cli("stats", path, "-c", "rpm", "--where", "d(pedal) > 5")["rows"]
+        self.assertTrue(0 < known <= 20)
+        for where, count in {"d(pedal) < 5": 0, "abs(d(pedal)) < 5": 0, "not d(pedal) > 5": 0,
+                             "not d(pedal) < 5": known}.items():
+            with self.subTest(where=where):
+                self.assertEqual(self.json_cli("stats", path, "-c", "rpm", "--where", where)["rows"], count)
+
     def test_time_is_seconds_from_the_start(self):
         for head, scale in (("Time (msec)", 1000), ("Time (s)", 1)):
             data = [dict(r, Time=round(r["Time"] * scale, 3)) for r in rows(8, start=50.0)]

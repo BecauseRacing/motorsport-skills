@@ -1041,7 +1041,8 @@ def peak(col: Sequence[float], a: int, b: int, f=max) -> float:
 
 
 def rate(log: Log, col: Sequence[float], window: float = 0.2) -> List[float]:
-    """Change per second over about +/- window s; logged values are held between samples."""
+    """Change per second over about +/- window s; logged values are held between samples. NaN where an end of
+    the window is an empty cell: the rate is unknown there, not 0."""
     t, n = log.time, len(col)
     window = max(window, 1.01 * median_step(t))
     out, j0, j1 = [0.0] * n, 0, 0
@@ -1052,7 +1053,9 @@ def rate(log: Log, col: Sequence[float], window: float = 0.2) -> List[float]:
         while j1 + 1 < n and t[j1 + 1] - t[i] <= window:
             j1 += 1
         dt = t[j1] - t[j0]
-        if dt > 0 and finite(col[j1]) and finite(col[j0]):
+        if not (finite(col[j0]) and finite(col[j1])):
+            out[i] = NAN
+        elif dt > 0:
             out[i] = (col[j1] - col[j0]) / dt
     return out
 
@@ -1721,7 +1724,7 @@ def load_leaves_map(log: Log, ratio: Callable[[int], float], lo: int, hi: int,
     """(last good row, first bad row, share) where ve_ratio changes for 1 s or more after a time in which it was
     constant. None as well when it never is: then the image did not run this log, or the load is not from MAP."""
     t, speed = log.time, rate(log, log.col("map"))
-    seen = [(i, r) for i, r in ((i, ratio(i)) for i in range(lo, hi + 1) if usable[i] and abs(speed[i]) <= 40) if finite(r)]
+    seen = [(i, r) for i, r in ((i, ratio(i)) for i in range(lo, hi + 1) if usable[i] and not abs(speed[i]) > 40) if finite(r)]
     start = max(25, int(2 / median_step(t)))
     base = median(r for _, r in seen[:start])
     if len(seen) < 2 * start or not base > 0:
