@@ -351,7 +351,7 @@ def parse_csv(log: Log, read: Callable[[], Iterator[str]]) -> None:
     log.cols = cols = [array.array("d") for _ in range(width)]
     quoted, bad, order = [False] * width, 0, list(range(width))
     unread, doubtful, titles = [0] * width, [[] for _ in range(width)], {norm(c) for c in header}
-    for row in table:
+    while (row := next(table, None)) is not None:  # not `for`: second_header hands back a new iterator
         cells = [c.strip() for c in row]
         if not any(math.isfinite(parse_number(c, sep, mark)) for c in cells) and sum(norm(c) in titles for c in cells if c) >= 2:
             order, table, why = second_header(log, cells, table, sep, mark)

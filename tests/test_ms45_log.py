@@ -671,6 +671,14 @@ class Audit(Base):
         self.assertIn("WARNING", self.run_cli("trims", path, *definition(self.dir))[1])
         self.assertEqual(self.json_cli("info", path)["rows"], len(lines) - 1)
 
+    def test_repeated_header_without_units_row_keeps_every_row(self):
+        parts = [[f"{t},{2000 + t}" for t in range(start, start + 5)] for start in (0, 10, 20)]
+        path = self.dir / "joined.csv"
+        path.write_text("".join("\n".join(["Time (s),Engine Speed (rpm)"] + p) + "\n" for p in parts), encoding="utf-8")
+        self.assertEqual(self.json_cli("info", path)["rows"], 15)
+        path.write_text("Time,RPM\ns,rpm\n0,2000\nTime,RPM\n10,2010\nTime,RPM\nmin,rpm\n20,2020\n", encoding="utf-8")
+        self.assertIn("instead of s", " ".join(self.json_cli("info", path)["notes"]))
+
     def test_overrun_without_zero_injection_time(self):
         lifted = {k: (lambda r, k=k: 12.0 + r["t"] % 1 if r["pedal"] == 0 and r["rpm"] > 1300 else r[k]) for k in ("stft1", "stft2")}
         rows = change(drive(), ti=lambda r: max(r["ti"], 0.9), **lifted)
