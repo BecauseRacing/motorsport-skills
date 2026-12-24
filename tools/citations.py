@@ -84,6 +84,16 @@ class SourceFolder:
             self._headings[stem] = {heading_key(title) for _, title in found}
         return self._headings[stem]
 
+    def check_wiki(self, item: str) -> str | None:
+        """The error text for a `Page#Heading` item, or None."""
+        title, mark, heading = item.partition("#")
+        stem = wiki_key(title)
+        if stem not in self.pages:
+            return f"no wiki page '{title.strip()}'"
+        if mark and heading_key(heading) not in self.headings(stem):
+            return f"no heading '{heading.strip()}' on wiki page '{title.strip()}'"
+        return None
+
 
 class Result:
     def __init__(self) -> None:
@@ -164,7 +174,7 @@ def script_text(text: str) -> str:
     return "\n".join(lines)
 
 
-def check_marker(src: Sources, inner: str, where: str, res: Result) -> None:
+def check_marker(src: SourceFolder, inner: str, where: str, res: Result) -> None:
     inner = re.sub(r"\s*\n[ \t>]*", " ", inner)
     inner = re.sub(r"\\([_*|#])", r"\1", inner).replace("`", "")
     groups, errors = marker_groups(inner, src.kind_prefix, src.kinds)
@@ -191,6 +201,33 @@ def check_marker(src: Sources, inner: str, where: str, res: Result) -> None:
                     res.counts[kind] += 1
                     res.errors.append(f"{where}: [{kind}] {src.check(kind, item)}")
             index = last + 2
+
+
+def check_file_markers(src: SourceFolder, text: str, opening: re.Pattern, where: str, markdown: bool,
+                       res: Result) -> None:
+    """Every marker of one file."""
+    for offset, inner in find_markers(text, opening):
+        here = f"{where}:{text.count(chr(10), 0, offset) + 1}"
+        if inner is None:
+            res.errors.append(f"{here}: marker is not closed")
+            continue
+        before = text[text.rfind("\n", 0, offset) + 1:offset]
+        if markdown and not before.strip() and text[offset + len(inner) + 2:].startswith(":"):
+            res.errors.append(f"{here}: a line starting with a marker and a colon is hidden by markdown")
+        check_marker(src, inner, here, res)
+
+
+def check_names(src: SourceFolder, pattern: re.Pattern, text: str, where: str, res: Result, missing: str) -> None:
+    """Warn about names in backticks or code blocks that `src.known_names()` lacks."""
+    fenced = False
+    for number, line in enumerate(text.split("\n"), 1):
+        if FENCE.match(line):
+            fenced = not fenced
+            continue
+        for span in [line] if fenced else [m[2] for m in SPAN.finditer(line)]:
+            for name in pattern.findall(span.replace("\\", "")):
+                if not matches(name, src.known_names()):
+                    res.warnings.append(f"{where}:{number}: `{name}` is {missing}")
 
 
 def main(argv: list[str] | None, doc: str, skill: Path, check: Callable[[Path, Path], Result],

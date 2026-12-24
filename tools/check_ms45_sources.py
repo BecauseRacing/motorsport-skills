@@ -39,11 +39,10 @@ import re
 import tokenize
 import zipfile
 from pathlib import Path
-from xml.etree import ElementTree as ET
 
-from citations import (FENCE, Result, SPAN, SourceFolder, WEB_ROW, check_marker, find_markers, heading_key, matches,
-                       read_xml, script_text, wiki_key, main as run)
-from repo import ROOT, ConfigError, report
+from citations import (Result, SourceFolder, check_file_markers, check_names, matches, read_xml, script_text,
+                       WEB_ROW, main as run)
+from repo import ROOT, ConfigError
 
 SKILL = ROOT / "plugins/ecu/skills/bmw-ms45"
 
@@ -153,12 +152,7 @@ class Sources(SourceFolder):
     def check(self, kind: str, item: str) -> str | None:
         """The error text, or None."""
         if kind == "wiki":
-            title, mark, heading = item.partition("#")
-            stem = wiki_key(title)
-            if stem not in self.pages:
-                return f"no wiki page '{title.strip()}'"
-            if mark and heading_key(heading) not in self.headings(stem):
-                return f"no heading '{heading.strip()}' on wiki page '{title.strip()}'"
+            return self.check_wiki(item)
         elif kind in XDF:
             if not matches(item, self.titles(XDF[kind])):
                 return f"no item '{item}' in {Path(XDF[kind]).name}"
@@ -204,18 +198,6 @@ class Sources(SourceFolder):
         return None
 
 
-def check_names(src: Sources, text: str, where: str, res: Result) -> None:
-    fenced = False
-    for number, line in enumerate(text.split("\n"), 1):
-        if FENCE.match(line):
-            fenced = not fenced
-            continue
-        for span in [line] if fenced else [m[2] for m in SPAN.finditer(line)]:
-            for name in ITEM_NAME.findall(span.replace("\\", "")):
-                if not matches(name, src.known_names()):
-                    res.warnings.append(f"{where}:{number}: `{name}` is in neither XDF")
-
-
 def check(sources: Path, skill: Path = SKILL) -> Result:
     src = Sources(sources)
     if not skill.is_dir():
@@ -243,17 +225,8 @@ def check(sources: Path, skill: Path = SKILL) -> Result:
             if bare := BARE.search(re.sub(r"\[[^\[\]]*\]", "", match[1])):
                 res.errors.append(f"{where}:{text.count(chr(10), 0, match.start()) + 1}: '{bare[0]}' inside [assumed] is not "
                                   "checked: give it its own brackets")
-        for offset, inner in find_markers(text, OPENING):
-            line = text.count("\n", 0, offset) + 1
-            here = f"{where}:{line}"
-            if inner is None:
-                res.errors.append(f"{here}: marker is not closed")
-                continue
-            before = text[text.rfind("\n", 0, offset) + 1:offset]
-            if path.suffix == ".md" and not before.strip() and text[offset + len(inner) + 2:].startswith(":"):
-                res.errors.append(f"{here}: a line starting with a marker and a colon is hidden by markdown")
-            check_marker(src, inner, here, res)
-        check_names(src, text, where, res)
+        check_file_markers(src, text, OPENING, where, path.suffix == ".md", res)
+        check_names(src, ITEM_NAME, text, where, res, "in neither XDF")
     return res
 
 
