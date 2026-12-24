@@ -49,7 +49,6 @@ Exit codes: 0 ok, 1 check found contradictions or a name matched nothing or is a
 from __future__ import annotations
 
 import argparse
-import bisect
 import json
 import math
 import os
@@ -57,7 +56,7 @@ import statistics
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 sys.dont_write_bytecode = True  # no __pycache__ next to the scripts; set before ms43_defs is imported
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -78,20 +77,10 @@ def open_bin(path) -> Image:
     return img
 
 
-def open_defs(path, software: str = "") -> Defs:
-    d = md.load_xdf(path)
-    if software:
-        want = md.software_of_title(software) or die(f"--xdf-is {software}: not a version such as 430069, 43X001, 0110C6")
-        if d.software and d.software != want:
-            die(f"{path}: its title says {d.software}, --xdf-is says {want}")
-        d.software = want
-    return d
-
-
 def pair(bin_path, xdf_path, xdf_is: str, strict: bool = False) -> Tuple[Image, Defs]:
     """A file with its definition; refused when they do not belong together."""
     img = open_bin(bin_path)
-    d = open_defs(xdf_path, xdf_is)
+    d = md.load_xdf(xdf_path, xdf_is)
     ok, why = d.fit(img)
     if ok is False or (ok is None and strict):
         hint = f"; if it is for {img.software}, add --xdf-is {img.software}" if ok is None else \
@@ -125,8 +114,8 @@ def resolve(d: Defs, names: Sequence[str]) -> Tuple[List[Item], List[str]]:
 def place(d: Defs, item: Item) -> str:
     """'0x7D9E4', or for a partial '0xD9E4 (0x7D9E4 in a 512K file)'."""
     text = f"0x{item.address:X}"
-    lay = next((v for k, v in md.LAYOUTS.items() if (d.software.startswith("43")) == (k == "MS43")), None)
-    if d.software and lay and d.top <= lay.size:
+    lay = md.LAYOUTS["MS43" if d.software.startswith("43") else "MS42"]
+    if d.software and d.top <= lay.size:
         text += f" (0x{item.address + lay.start:X} in a 512K file)"
     return text
 
@@ -249,7 +238,7 @@ def cmd_info(args) -> int:
               f"corrects the calibration ones, {FLASHER}")
     if img.family == "MS43":
         at = 0x70E07 - img.shift
-        if img.software in ("430069", "43X001") and img.data[at] == 165:
+        if img.software in md.MS43_STOCK and img.data[at] == 165:
             print("  lc_swi_cal_mon_cks = 165: the calibration monitor sum is not checked by the ECU "
                   "[wiki: Siemens MS43#Disabling Calibration Checksums]")
     if not args.xdf:
@@ -266,7 +255,7 @@ def cmd_info(args) -> int:
             n = sum(abs(r - 1) < 0.03 for r in ratios)
             print(f"  load scale: {n} of {len(ratios)} reference thresholds have the stock {img.software} value"
                   + (", so file and definition agree" if n > len(ratios) / 2 else ": not conclusive"))
-        elif ok is not False and img.software in ("430069", "43X001"):
+        elif ok is not False and img.software in md.MS43_STOCK:
             print("  load scale: not checked, the definition lacks the reference thresholds")
     return 0
 
@@ -426,7 +415,7 @@ def cmd_explain(args) -> int:
         img, d = pair(args.bin, args.xdf, args.xdf_is)
         data = img.data
     else:
-        d = open_defs(args.xdf, args.xdf_is)
+        d = md.load_xdf(args.xdf, args.xdf_is)
     items, problems = resolve(d, args.names)
     print(f"definition: {d.path.name}, title {d.title!r}, software {d.software or 'not named'}")
     for item in limited(items, args.limit):
@@ -439,7 +428,7 @@ def cmd_explain(args) -> int:
 
 
 def cmd_search(args) -> int:
-    d = open_defs(args.xdf, args.xdf_is)
+    d = md.load_xdf(args.xdf, args.xdf_is)
     words = [w.lower() for w in args.words]
     hits = []
     for item in d.items:
@@ -635,12 +624,8 @@ def common_scale(rows: Sequence[Scaled]) -> Optional[float]:
 
 def rescale_lines(d: Defs, a: bytes, b: bytes) -> List[str]:
     """Injection times left behind when the others were scaled for another injector. Uses only the two files."""
-    def only(name: str) -> Optional[Item]:
-        hits = d.find(name)
-        return hits[0] if len(hits) == 1 and not hits[0].problem and hits[0].end <= len(a) else None
-
     rows = []
-    for item in filter(None, map(only, INJECTOR_TIMES)):
+    for item in filter(None, (d.only(name, len(a)) for name in INJECTOR_TIMES)):
         try:
             new = resampled(d, item, a, b) if moved_axes(d, item, a, b) else d.values(item, b)
         except ValueError:
@@ -653,7 +638,7 @@ def rescale_lines(d: Defs, a: bytes, b: bytes) -> List[str]:
     if scale is None:
         return []
     left = [r for r in rows if not r.follows(scale)]
-    dead = only("ip_ti_add_dly__vb")
+    dead = d.only("ip_ti_add_dly__vb", len(a))
     same = dead is not None and not changed_cells(d, dead, a, b)
     if not left and not same:
         return []
@@ -766,20 +751,9 @@ class Side:
             return None
 
 
-def interp(xs: Sequence[float], ys: Sequence[float], x: float) -> float:
-    """Linear between points, the end value outside."""
-    if x <= xs[0]:
-        return ys[0]
-    if x >= xs[-1]:
-        return ys[-1]
-    i = bisect.bisect_right(xs, x) - 1
-    return ys[i] + (ys[i + 1] - ys[i]) * (x - xs[i]) / ((xs[i + 1] - xs[i]) or 1.0)
-
-
 def grid(xs: Sequence[float], ys: Sequence[float], cells: Sequence[float], x: float, y: float) -> float:
     """A table read at x, y; rows follow each other in cells."""
-    n = len(xs)
-    return interp(ys, [interp(xs, cells[r * n:(r + 1) * n], x) for r in range(len(ys))], y)
+    return sum(wx * wy * cells[r * len(xs) + c] for r, wy in md.weights(ys, y) for c, wx in md.weights(xs, x))
 
 
 PRESSURE = {"hpa": 1.0, "kpa": 10.0}
@@ -997,11 +971,7 @@ class Checker:
         self.skipped: List[str] = []
 
     def item(self, *names: str) -> Optional[Item]:
-        for n in names:
-            hits = self.d.find(n)
-            if len(hits) == 1 and not hits[0].problem and hits[0].end <= len(self.data):
-                return hits[0]
-        return None
+        return next(filter(None, (self.d.only(n, len(self.data)) for n in names)), None)
 
     def values(self, item: Optional[Item]) -> Optional[List[float]]:
         v = self.d.values(item, self.data) if item else None
@@ -1642,8 +1612,11 @@ def cmd_apply(args) -> int:
     edits = plan(d, img, changes)
     data, notes = write_values(d, img, edits, args.ignore_limits)
     lines = apply_report(d, img, edits, bytes(data))
-    moved = sum(img.data[at:at + e.item.size] != data[at:at + e.item.size] for e in edits
-                for at in [e.item.offset(*divmod(e.index, e.item.cols))])
+    moved = 0
+    for e in edits:
+        at = e.item.offset(*divmod(e.index, e.item.cols))
+        bits = e.item.mask if e.item.kind == "flag" else -1     # other flags share the byte
+        moved += bool((e.item.read(img.data, at) ^ e.item.read(data, at)) & bits)
     sums = md.fix_checksums(data, img)
     write_new(out, bytes(data))
     print(f"wrote {out}" + (f": {title}" if title else ""))
@@ -1687,11 +1660,12 @@ def cmd_apply(args) -> int:
     return 0
 
 
-def overlap_lines(d: Defs, item: Item, old: bytes, new: bytes) -> List[str]:
-    """What the edit did to other items on the same bytes."""
+def overlap_lines(d: Defs, item: Item, old: bytes, new: bytes, edited: Set[int]) -> List[str]:
+    """What the edit did to other items on the same bytes. edited: ids of the items the changes file sets itself;
+    write_values lets no two of them share bits, so their change is their own."""
     views, out = [], []
     for u in d.overlaps(item):
-        if u.problem or u.end > len(new):
+        if id(u) in edited or u.problem or u.end > len(new):
             continue
         changed = changed_cells(d, u, old, new)
         if not changed:
@@ -1751,7 +1725,7 @@ def apply_report(d: Defs, img: Image, edits: Sequence[Edit], new: bytes) -> List
         if linked:
             out.append(f"  part of the equation of {', '.join(d.label(u) for u in linked)}: their bytes stay, their shown "
                        f"values change")
-        out.extend(overlap_lines(d, item, img.data, new))
+        out.extend(overlap_lines(d, item, img.data, new, changed))
     return out
 
 

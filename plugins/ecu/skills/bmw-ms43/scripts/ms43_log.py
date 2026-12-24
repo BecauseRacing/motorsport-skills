@@ -301,9 +301,9 @@ class Adx:
             return h in fns and h not in seen and all(usable(x, seen + (h,)) for x in self.values[h].links.values())
 
         keep = [h for h, v in self.values.items() if usable(h) and v.offset + v.width <= self.size]
-        cols = [[] for _ in keep]
+        cols = [array.array("d") for _ in keep]
         bits = [b for b in self.bits if b[1] < self.size]
-        bcols = [[] for _ in bits]
+        bcols = [array.array("d") for _ in bits]
         for p in packets:
             done: Dict[str, float] = {}
 
@@ -738,14 +738,7 @@ class Xdf:
     def __init__(self, xdf: str, image: str, software: str = "", strict: bool = False):
         self.img = md.open_image(image)
         md.need_family(self.img)
-        self.defs = md.load_xdf(xdf)
-        if software:
-            stated = md.software_of_title(software)
-            if not stated:
-                raise LogError(f"--xdf-is {software}: not a version such as 430069, 43X001, 0110C6")
-            if self.defs.software and self.defs.software != stated:
-                raise LogError(f"{xdf}: its title says {self.defs.software}, --xdf-is says {stated}")
-            self.defs.software = stated
+        self.defs = md.load_xdf(xdf, software)
         self.notes = list(self.defs.notes)
         need = f"needed: a definition for {self.img.software}, {self.img.size_text}"
         state = f"if it is for {self.img.software}, add --xdf-is {self.img.software}"
@@ -856,7 +849,7 @@ def lookup_table(xdf: Xdf, name: str) -> Table:
 
 
 def lookup(t: Table, x: float, y: float) -> float:
-    return sum(wx * wy * t.data[r][c] for r, wy in weights(t.y, y) for c, wx in weights(t.x, x))
+    return sum(wx * wy * t.data[r][c] for r, wy in md.weights(t.y, y) for c, wx in md.weights(t.x, x))
 
 
 def injection_load(log: Log) -> str:
@@ -968,17 +961,6 @@ def nearest(axis: Sequence[float], v: float) -> int:
     if i >= len(axis):
         return len(axis) - 1
     return i if axis[i] - v < v - axis[i - 1] else i - 1
-
-
-def weights(axis: Sequence[float], v: float) -> List[Tuple[int, float]]:
-    """Linear interpolation weights, clamped at the ends as the ECU's table lookup does."""
-    if v <= axis[0] or len(axis) == 1:
-        return [(0, 1.0)]
-    if v >= axis[-1]:
-        return [(len(axis) - 1, 1.0)]
-    i = bisect.bisect_right(axis, v)
-    f = (v - axis[i - 1]) / (axis[i] - axis[i - 1])
-    return [(k, w) for k, w in ((i - 1, 1 - f), (i, f)) if w > 0]
 
 
 # ============================================================================ helpers
@@ -1650,12 +1632,11 @@ def still_open(log: Log, a: int, b: int) -> bool:
     return bool(cols) and all(c[a] > 5 and c[b] >= 0.8 * c[a] for c in cols)
 
 
-def map_step(log: Log, lo: int, hi: int, limit: float) -> Optional[Tuple[int, int]]:
+def map_step(log: Log, lo: int, hi: int, limit: float, step: float) -> Optional[Tuple[int, int]]:
     """(last row before, first row after) MAP drops at once from near the limit with the throttle still open."""
     t, mp, cut = log.time, log.col("map"), log.col("overboost")
     if not peak(mp, lo, hi) >= NEAR_LIMIT * limit:
         return None
-    step = median_step(t)
     for b in range(lo + 1, hi + 1):
         for a in (b - 1, b - 2):
             if a < lo or not mp[b] <= STEP_LEFT * mp[a] or t[b] - t[a] > 3 * step * (b - a) or not still_open(log, a, b):
@@ -1720,8 +1701,8 @@ def after_break(log: Log, xdf: Xdf, ratio: Optional[Callable[[int], float]], goo
     tps, load, rpm, mp, t = log.col("tps"), log.col(injection_load(log)), log.col("rpm"), log.col("map"), log.time
     if load is None:
         return NAN, NAN, NAN
-    held = [i for i in range(bisect.bisect_left(t, t[first] + 0.25), last + 1)
-            if t[i] <= t[first] + 1.25 and finite(rpm[i]) and still_open(log, first, i)]
+    end = min(last + 1, bisect.bisect_right(t, t[first] + 1.25))
+    held = [i for i in range(bisect.bisect_left(t, t[first] + 0.25), end) if finite(rpm[i]) and still_open(log, first, i)]
     ratio = ratio or (lambda i: load[i] / mp[i] if mp[i] > 0 else NAN)
     before = median(ratio(i) for i in range(bisect.bisect_left(t, t[good] - 0.5), good + 1))
     share = median(ratio(i) for i in held) / before if before > 0 else NAN
@@ -1792,10 +1773,11 @@ def load_faults(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[Fault], List[s
             ": a load sensor fault shows only as a step of MAP")
     stops = [b + 1 for a, b in runs([finite(v) and v < 50 for v in rpm]) if t[b] - t[a] >= 1.0 and b + 1 < n]
     usable = [r and not c and finite(m) for r, c, m in zip(run, cut, mp)]
+    sample = median_step(t)
     for lo, end in zip([0] + stops, stops + [n]):
         hi, falls, step, begin = end - 1, [], None, lo
         while step is None:
-            step = map_step(log, begin, hi, limit)
+            step = map_step(log, begin, hi, limit, sample)
             if step is None:
                 break
             switched, text = fault_text(log, xdf, ratio, step, None, limit, hi)
@@ -2072,8 +2054,10 @@ def find_events(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[dict], List[st
         notes.append("lambda against target not checked: " +
                      ("no wideband column (--map wb1=..., --wb-volts)" if not wb else
                       "no target (--target-lambda, or log the AFR target)"))
-    for bank in "12":
-        total, _ = trim_total(log, bank, xdf)
+    totals = {bank: trim_total(log, bank, xdf)[0] for bank in "12"}
+    if not any(totals.values()):
+        notes.append("fuel trim not checked: no trim channel matched")
+    for bank, total in totals.items():
         if total is not None:
             ev.where("trim", [r and not c and abs(v) > args.trim_tol for v, r, c in zip(total, run, cut)],
                      lambda a, b, total=total, bank=bank: fallback(a, b) + f"bank {bank} trim "
@@ -2620,8 +2604,8 @@ def cmd_ve(log: Log, args) -> int:
         used += 1
         home = (0.0, 0, 0, 0)
         for k, tw in table_weights(vet[i]):
-            for m, mw in weights(map_axis, mp[i]):
-                for r, rw in weights(rpm_axis, rpm[i]):
+            for m, mw in md.weights(map_axis, mp[i]):
+                for r, rw in md.weights(rpm_axis, rpm[i]):
                     if min(tw, mw, rw) >= NEAR:
                         row, col = (r, m) if flip else (m, r)
                         acc_w[k][row][col] += tw * mw * rw

@@ -356,7 +356,7 @@ class Xdl(Base):
         self.assertEqual(data.col("rpm")[0], 3000)          # LSB first and masked
         self.assertEqual(data.col("ti1")[0], 5.0)           # MSB first
         self.assertEqual(data.col("duty")[0], 12.5)         # linked values
-        self.assertEqual(data.col("puc"), [0, 0, 1, 0, 0])
+        self.assertEqual(list(data.col("puc")), [0, 0, 1, 0, 0])
         self.assertAlmostEqual(data.time[-1], 0.16)
 
     def test_channel_past_the_packet_is_left_out_and_named(self):
@@ -476,8 +476,8 @@ class Definition(Base):
         self.assertTrue(x.has("id_maf_tab (MAF Hack)"))
 
     def test_interpolation_weights(self):
-        self.assertEqual(ml.weights(VE_MAP, 10), [(0, 1.0)])
-        self.assertEqual(ml.weights(VE_MAP, 40), [(0, 0.5), (1, 0.5)])
+        self.assertEqual(ml.md.weights(VE_MAP, 10), [(0, 1.0)])
+        self.assertEqual(ml.md.weights(VE_MAP, 40), [(0, 0.5), (1, 0.5)])
         self.assertEqual(ml.table_weights(8.0), [(7, 1.0)])
         self.assertEqual([(k, round(w, 2)) for k, w in ml.table_weights(4.3)], [(3, 0.7), (4, 0.3)])
 

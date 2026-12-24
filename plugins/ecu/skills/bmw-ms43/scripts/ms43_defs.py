@@ -426,10 +426,10 @@ class Defs:
         """Load thresholds of the file divided by the value they have in every stock file; [] when the
         software or the definition has none to compare."""
         ratios = []
-        for name, usual in LOAD_MARKS.items() if image.software in ("430069", "43X001") else ():
-            hits = self.find(name)
-            if len(hits) == 1 and not hits[0].problem and hits[0].end <= len(image.data):
-                ratios.append((self.values(hits[0], image.data)[0] or 0.0) / usual)
+        for name, usual in LOAD_MARKS.items() if image.software in MS43_STOCK else ():
+            item = self.only(name, len(image.data))
+            if item:
+                ratios.append((self.values(item, image.data)[0] or 0.0) / usual)
         return ratios
 
     def load_scale(self, image: "Image") -> str:
@@ -447,6 +447,11 @@ class Defs:
         return ""
 
     # -- lookup
+
+    def only(self, name: str, size: int) -> Optional[Item]:
+        """The item of this name, if there is exactly one and a file of this size holds it."""
+        hits = self.find(name)
+        return hits[0] if len(hits) == 1 and not hits[0].problem and hits[0].end <= size else None
 
     def find(self, name: str) -> List[Item]:
         """All items of a name (any case; the title as written works too). More than one hit means the
@@ -816,8 +821,28 @@ def _axis(node: ET.Element, base: int, little: bool, signed: bool) -> Axis:
     return axis
 
 
-def load_xdf(path) -> Defs:
-    return defs_from_bytes(read_file(path, MAX_XDF_BYTES, "an XDF definition"), path)
+def load_xdf(path, software: str = "") -> Defs:
+    """software: the version the user states (--xdf-is); it must not contradict the title."""
+    d = defs_from_bytes(read_file(path, MAX_XDF_BYTES, "an XDF definition"), path)
+    if software:
+        want = software_of_title(software)
+        if not want:
+            raise DefsError(f"--xdf-is {software}: not a version such as 430069, 43X001, 0110C6")
+        if d.software and d.software != want:
+            raise DefsError(f"{path}: its title says {d.software}, --xdf-is says {want}")
+        d.software = want
+    return d
+
+
+def weights(axis: Sequence[float], v: float) -> List[Tuple[int, float]]:
+    """Linear interpolation weights, clamped at the ends as the ECU's table lookup does."""
+    if v <= axis[0] or len(axis) == 1:
+        return [(0, 1.0)]
+    if v >= axis[-1]:
+        return [(len(axis) - 1, 1.0)]
+    i = bisect.bisect_right(axis, v)
+    f = (v - axis[i - 1]) / (axis[i] - axis[i - 1])
+    return [(k, w) for k, w in ((i - 1, 1 - f), (i, f)) if w > 0]
 
 
 def defs_from_bytes(raw: bytes, path) -> Defs:
@@ -906,6 +931,7 @@ CAL_SUM, PROG_SUM = 0x72FFC, 0x6FDAE
 CAL_SUM_TABLE, PROG_SUM_TABLE = 0x6FDCE, 0x6FDBE
 CAL_SUM_RANGES = ((0x712C6, 0x71316), (0x7EB94, 0x7EE16))   # 430069 and MS43X001, end exclusive
 VERIFIED = ("430069", "43X001", "0110C6")                   # software whose stock images were checked
+MS43_STOCK = ("430069", "43X001")                           # the MS43 software among them
 ID_RX = {"MS43": re.compile(rb"43[0X]\d{3}\d\d"), "MS42": re.compile(rb"0110[0-9A-F]{2}\d\d")}
 
 
@@ -1067,7 +1093,7 @@ def _sum(img: Image, data: bytes, area: str) -> Checksum:
         if any(a >= b or (b - a) % 2 or a < where[0] or b > where[1] for a, b in ranges):
             c.why = f"no usable range table at 0x{CAL_SUM_TABLE if cal else PROG_SUM_TABLE:X}"
             return c
-    elif img.software in ("430069", "43X001"):
+    elif img.software in MS43_STOCK:
         ranges = [(a - img.shift, b - img.shift) for a, b in CAL_SUM_RANGES]
     else:
         c.why = f"the range table is in the program area, and the ranges of {img.software} are not known"

@@ -620,6 +620,12 @@ class ApplyTest(ToolCase):
         _, new = self.apply({"name": "c_conf", "value": 1})
         self.assertEqual(new[0x70141], 0x85)
 
+    def test_two_flags_of_one_byte_are_not_each_others_side_effect(self):
+        self.xdf = self.overlapping(entry("c_flag_a", 0x220, mask=1), entry("c_flag_b", 0x220, mask=2))
+        text, _ = self.apply({"name": "c_flag_a", "value": 0}, {"name": "c_flag_b", "value": 1})
+        self.assertIn("2 values requested, 1 changed", text)
+        self.assertNotIn("WARNING", text)
+
     def test_equation_uses_the_new_linked_value(self):
         text, new = self.apply({"name": "ip_af", "cells": [{"row": 0, "col": 0, "value": 9}]}, {"name": "c_stoich", "value": 9})
         self.assertEqual(new[0x70142:0x70144], bytes((90, 100)))
