@@ -808,7 +808,7 @@ def open_xdf(log: Log, args, strict: bool = False) -> Optional[Xdf]:
 
 
 def axis_kind(unit: str, values: Sequence[float], name: str) -> str:
-    u = unit.lower()
+    u, name = unit.lower(), name.split("__")[0]  # after "__" comes the table the axis belongs to
     if u in ("rpm", "1/min", "u/min") or re.match(r"ldpm?_n(_|$)", name):
         return "rpm"
     if u in ("kpa", "hpa", "mbar") or "_map" in name:
@@ -886,7 +886,7 @@ class Grid:
                 t = xdf.axes(name)
                 name = t.name
                 kx, ky = axis_kind(t.xunit, t.x, t.xname), axis_kind(t.yunit, t.y, t.yname)
-                if sorted((kx == "rpm", ky == "rpm")) != [False, True]:
+                if (kx == "rpm") == (ky == "rpm") or not {kx, ky} & {"maf", "map"}:
                     raise LogError(f"{name} is not an rpm by load table; give --rpm-axis and --load-axis")
                 rpm_axis, load_axis = (t.x, t.y) if kx == "rpm" else (t.y, t.x)
                 unit, axis_name = (t.yunit, t.yname) if kx == "rpm" else (t.xunit, t.xname)
@@ -1431,7 +1431,9 @@ class Expr:
 
 
 def column(log: Log, key: str) -> List[float]:
-    """A channel key, else an exact column name."""
+    """A channel key, else an exact column name. time is in seconds from the start, as --from and --to are."""
+    if key.lower() == "time":
+        return log.time
     if key.lower() in log.keys:
         return log.col(key.lower())
     for i, n in enumerate(log.names):
@@ -2713,7 +2715,8 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--rate", type=above_zero, default=25.0, help="Hz when there is no time column (default 25) [assumed]")
         p.add_argument("--min-rpm", type=from_zero, default=400, help="rpm counted as running (default 400) [assumed]")
         if rows:
-            p.add_argument("--where", help="filter, e.g. \"rpm > 5000 and pedal > 60\"")
+            p.add_argument("--where", help="filter, e.g. \"rpm > 5000 and pedal > 60\"; "
+                                              "time is in seconds from the start")
             p.add_argument("--from", dest="t_from", type=any_number, help="start time s")
             p.add_argument("--to", dest="t_to", type=any_number, help="end time s")
         p.add_argument("--json", action="store_true", help="machine-readable output")

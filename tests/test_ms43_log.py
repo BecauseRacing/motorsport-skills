@@ -533,6 +533,16 @@ class Filters(Base):
         self.assertEqual(out["rows"], HZ)
         self.assertGreater(self.json_cli("stats", path, "-c", "rpm", "--where", "d(pedal) > 40")["rows"], 0)
 
+    def test_time_is_seconds_from_the_start(self):
+        for head, scale in (("Time (msec)", 1000), ("Time (s)", 1)):
+            data = [dict(r, Time=round(r["Time"] * scale, 3)) for r in rows(8, start=50.0)]
+            path = write_csv(self.dir / "a.csv", data, head={"Time": head})
+            with self.subTest(head=head):
+                want = self.json_cli("stats", path, "-c", "rpm", "--from", "5.01")["rows"]
+                self.assertTrue(0 < want < len(data))
+                got = self.json_cli("stats", path, "-c", "rpm", "--where", "time > 5.01")["rows"]
+                self.assertEqual(got, want)
+
     def test_no_eval(self):
         path = write_csv(self.dir / "a.csv", rows(1))
         for text in ("__import__('os').system('x')", "rpm.real > 0", "nothing > 1"):
@@ -1035,6 +1045,41 @@ class Trims(Base):
             found = [e["text"] for e in out["events"] if e["kind"] == "load-axis"]
             self.assertEqual(len(found), expected)
         self.assertIn("map up to 140, above 120", found[0])
+
+
+class LoadAxis(Base):
+    """Tables of rpm by something that is no load, whatever the names of the table and its axes contain."""
+
+    def setUp(self):
+        super().setUp()
+        axes = [xdf_item("ldp_tps_av__maf_1_diag", 0x4010, 3, 1, unit="deg"), xdf_item("ldp_pvs_cru", 0x4010, 3, 1)]
+        tables = [xdf_item(name, 0x4020 + 0x20 * k, 3, 3, x=(3, 0x140, "rpm"), y=(3, 0x4010, ""))
+                  for k, name in enumerate(("ip_maf_1_diag__n__tps_av", "ip_ac_neg_cru_ac__n__pvs_cru"))]
+        self.tables = ("ip_maf_1_diag__n__tps_av", "ip_ac_neg_cru_ac__n__pvs_cru")
+        self.files = {}
+        for name, axis, table in zip(self.tables, axes, tables):
+            folder = self.dir / name
+            folder.mkdir()
+            xdf, image = build_definition(folder, extra=axis + table)
+            data = bytearray(Path(image).read_bytes())
+            struct.pack_into("<3H", data, 0x4010, 0, 20, 80)
+            Path(image).write_bytes(data)
+            self.files[name] = ("--xdf", xdf, "--bin", image)
+        self.log = write_csv(self.dir / "a.csv", rows(4))
+
+    def test_histogram_and_trims_refuse(self):
+        for name in self.tables:
+            for command in (("histogram", self.log, "map"), ("trims", self.log)):
+                with self.subTest(table=name, command=command[0]):
+                    code, _, err = self.run_cli(*command, "--table", name, *self.files[name])
+                    self.assertEqual(code, 2)
+                    self.assertIn("is not an rpm by load table", err)
+
+    def test_events_do_not_compare_load_with_it(self):
+        for name in self.tables:
+            with self.subTest(table=name):
+                _, out, err = self.run_cli("events", self.log, "--table", name, *self.files[name])
+                self.assertNotIn("last breakpoint of", out + err)
 
 
 class Ve(Base):
