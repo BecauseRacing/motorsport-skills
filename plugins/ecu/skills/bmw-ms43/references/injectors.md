@@ -50,9 +50,9 @@ Caption: [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS43X001_E46_M54B30_EU4_LH
 **Conclusion: 0.042667 ms is the likely right scale for MS43, including MS43X001, and 0.032 looks inherited from MS42** [assumed: from the two points below / an oscilloscope on an injector at a known voltage, compared with the logged pulse, would settle it].
 
 - Time base. All other injection times count 0.005333 ms on MS43, also in the MS43X001 definition, and 0.004 ms on MS42 [xdf43: c_ti_min_iv; xdf43x: c_ti_min_iv; xdf42: c_ti_min_iv]. Eight counts are 0.042667 on MS43 and 0.032 on MS42.
-- Same curve, other step. The factory B25 counts are 0.75 times the MS42 M52TUB25 counts at every point, within one count. 0.75 is 0.004 / 0.005333. In ms, with each ECU's own step, the two curves agree within 0.021. `c_ti_min_iv` is 0.624 ms in both. That fits one injector type in both engines. With 0.032 on MS43 the same injector would be 25% faster there for no reason.
+- Same curve, other step. The factory B25 counts are 0.75 times the MS42 M52TUB25 counts at every point, within one count. 0.75 is 0.004 / 0.005333. In ms, with each ECU's own step, the two curves agree within 0.021. `c_ti_min_iv` is 0.624 ms in both. That fits one injector type in both engines. With 0.032 on MS43 the same injector would be 25 % faster there for no reason.
 
-What the difference does: at 14 V the stock B30 value is 0.512 or 0.384 ms, 0.13 ms apart. On a 2.5 ms idle pulse that is 5% fuel. At 11 V it is about 0.24 ms.
+What the difference does: at 14 V the stock B30 value is 0.512 or 0.384 ms, 0.13 ms apart. On a 2.5 ms idle pulse that is 5 % fuel. At 11 V it is about 0.24 ms.
 
 ## What to enter with each definition
 
@@ -132,9 +132,9 @@ Caption: [wiki: Siemens MS43#Aftermarket Injector Scaling; xdf43: ip_ti_pvs__pvs
 
 Two items are coarse. `id_ti_inc_wf__n` is 1 to 5 counts in stock and `id_ti_dec_wf__n` 1 to 3 in the B30, so a scale of 0.4 rounds most cells to 0. A step of 0 may stop the wall film from following. Keep at least 1 count. `ip_ti_pvs__pvs__n` has one byte with 0.1285 ms per count, stock 7 to 112 counts, so its small cells also round [xdf43: id_ti_inc_wf__n, id_ti_dec_wf__n, ip_ti_pvs__pvs__n; bin: MS43_MS430069_E46_M54B30_EU4_LHD]. That factor is the same on MS42, where it is 32 counts of 0.004 ms. On MS43 it may really be 0.171 [assumed: same pattern as dead time / logged pulse on a pedal step]. Scaling by a ratio is right in either case.
 
-`ip_ti_pvs__pvs__n` is the one that hurts. Left at stock with injectors twice the size, pedal enrichment is twice as big: rich stumble on every tip-in and, because the same table removes fuel on a closing pedal, a lean spike on lift [assumed: sign from the wiki's description / lambda on tip-in and lift]. The usual wrong repair is to cut the wall film factors.
+`ip_ti_pvs__pvs__n` is the one that hurts. Left at stock with injectors twice the size, it makes pedal enrichment twice as big: a rich stumble on every tip-in. The same table removes fuel on a closing pedal, so there is also a lean spike on lift [assumed: sign from the wiki's description / lambda on tip-in and lift]. The usual wrong repair is to cut the wall film factors.
 
-The additive trim limits: +-0.5 ms as shown times the scale, so +-0.29 at 0.584. Left at stock they let a trim move the small idle pulse by 30% or more. **Wider than stock is a sign**: with a dead time table that still holds the stock counts, somebody let the trim cover the missing dead time. Good trims prove nothing in such a file. The unit of this trim is unsettled, see [lambda.md](lambda.md#learned-trims), the ratio is right either way.
+The additive trim limits: +-0.5 ms as shown times the scale, so +-0.29 at 0.584. Left at stock they let a trim move the small idle pulse by 30 % or more. **Wider than stock is a sign**: with a dead time table that still holds the stock counts, somebody let the trim cover the missing dead time. Good trims prove nothing in such a file. The unit of this trim is unsettled, see [lambda.md](lambda.md#learned-trims), the ratio is right either way.
 
 **B. Replace** with new injector data: `ip_ti_add_dly__vb`, `c_ti_min_iv`.
 
@@ -147,7 +147,7 @@ The additive trim limits: +-0.5 ms as shown times the scale, so +-0.29 at 0.584.
 | `c_ti_add_wf_max_sa_diag`, `c_ti_add_wf_min_sa_diag` | diagnosis limits |
 | `c_acr_diag_iv_max`, `c_acr_diag_iv_min` | 1.504 and 0.907 ms test pulse limits, diagnosis only |
 
-The timing maps give the start of injection. Longer pulses start earlier. For short pulses the stock B30 map holds the **end** of injection nearly fixed: at 4800 and 6200 rpm, start plus pulse length is 294 to 311 deg on the map's scale from 1.25 to 4.25 ms, and about 330 at 6.25 ms [bin: MS43_MS430069_E46_M54B30_EU4_LHD]. So there are two choices. Axes left alone: the shorter pulse starts later and ends about where a stock pulse of that length ends. Axes multiplied by the scale: the same fuel mass keeps its stock start and ends earlier. The wiki does not mention these axes. Leave them for the first start [assumed: the ECU was calibrated for real pulse length / compare idle quality and trims both ways].
+The timing maps give the start of injection. Longer pulses start earlier. For short pulses the stock B30 map holds the **end** of injection nearly fixed. At 4800 and 6200 rpm, start plus pulse length is 294 to 311 deg on the map's scale for pulses of 1.25 to 4.25 ms, and about 330 at 6.25 ms [bin: MS43_MS430069_E46_M54B30_EU4_LHD]. So there are two choices. Axes left alone: the shorter pulse starts later and ends about where a stock pulse of that length ends. Axes multiplied by the scale: the same fuel mass keeps its stock start and ends earlier. The wiki does not mention these axes. Leave them for the first start [assumed: the ECU was calibrated for real pulse length / compare idle quality and trims both ways].
 
 **D. Do not touch** (factors without unit): `ip_ti_cast__tia__tco`, `ip_ti_cr_cst__cyc__tco`, `ip_ti_cr_cast__cyc__tco`, `ip_ti_wup__n__maf`, `ip_ti_fl__n`, `ip_ti_cop_nr_*`, `ip_ti_ch__n__maf`, `ip_ti_tco_pos_wf__n__tco`, `ip_ti_tco_neg_wf__n__tco`, `ip_ti_tco_pos_fast_wf__n__tco`, `ip_ti_tco_neg_fast_wf__n__tco`, `ip_ti_pvs_tco_fac__tco`. The load based wall film works from the change of the already scaled pulse [wiki: Siemens MS43#Tip-In Enrichment / Cylinder Rewetting].
 
@@ -155,16 +155,16 @@ The timing maps give the start of injection. Longer pulses start earlier. For sh
 
 B30 with Bosch 0280158123, 660 cc/min at 3.5 bar [wiki: Fuel Injector Deadtimes#Bosch 0280158123 627cc]. The 627cc in that heading is only the name of the entry. Its own list gives 610 at 3.0 bar and 660 at 3.5, and the rail is at 3.5:
 
-- Scale = 254 / 660 = 0.385. The wiki names a test fluid for the BMW and Alpina injectors only, not for the 660 or any other aftermarket entry. If it is n-heptane the scale is 272 / 660 = 0.412, 7% richer. Load the engine only after the trims have shown which one fits.
+- Scale = 254 / 660 = 0.385. The wiki names a test fluid for the BMW and Alpina injectors only, not for the 660 or any other aftermarket entry. If it is n-heptane the scale is 272 / 660 = 0.412, 7 % richer. Load the engine only after the trims have shown which one fits.
 - Warm map at 4100 rpm and 500 mg/stk: 10.89 becomes 4.19 ms.
 - Dead time at 14 V from 0.512 to 0.496 ms. Counts for 6, 8, 10, 12, 14, 16 V in the 0.042667 scale: 54, 39, 25, 17, 12, 10. The stock curve is 104, 44, 27, 18, 12, 8, so the difference shows only while cranking. The MS43X001 definition shows the same 12 counts at 14 V as 0.384 ms: that is this value, not a wrong one.
 - `c_ti_min_iv` 0.448 ms.
 - Low end check: the 1000 rpm, 75 mg/stk cell goes from 1.536 to 0.591 ms, still above the minimum. The 35 mg/stk cell goes from 0.661 to 0.255, below it, so the ECU holds 0.448 and light decel is rich. An overrun cut that starts sooner (shorter `ip_t_puc_deacc_1__n__maf_mmv` and the other gears) and holds to a lower rpm (`ip_n_min_puc__tco`) helps more than map work.
-- Top end check at 6500 rpm, 700 mg/stk, full load factor 0.172: 16.40 x 0.385 x 1.172 + 0.50 = 7.9 ms of 18.46, 43% duty.
+- Top end check at 6500 rpm, 700 mg/stk, full load factor 0.172: 16.40 x 0.385 x 1.172 + 0.50 = 7.9 ms of 18.46, 43 % duty.
 
-For a bigger one, ID1050X at 1235 cc: scale 0.206. The 75 mg/stk cell becomes 0.316 ms against a minimum of 0.200. Resolution of 0.005333 ms is then 1.7% per count at idle, coarse but usable.
+For a bigger one, ID1050X at 1235 cc: scale 0.206. The 75 mg/stk cell becomes 0.316 ms against a minimum of 0.200. Resolution of 0.005333 ms is then 1.7 % per count at idle, coarse but usable.
 
-Quick limits at 6500 rpm, full load factor 0.172, 90% duty, dead time about 0.5 ms, from the B30 map. At 6500 rpm and 700 mg/stk its 16.40 ms imply 174 g/min of gasoline at 14.7. That is a number out of the map, not the 186 g/min n-heptane rating of the injector. Capacity of the bigger injectors is in proportion to 254 cm3/min:
+Quick limits at 6500 rpm, full load factor 0.172, 90 % duty, dead time about 0.5 ms, from the B30 map. At 6500 rpm and 700 mg/stk its 16.40 ms imply 174 g/min of gasoline at 14.7. That is a number out of the map, not the 186 g/min n-heptane rating of the injector. Capacity of the bigger injectors is in proportion to 254 cm3/min:
 
 | Injector at 3.5 bar | Load reachable on gasoline | On E85 |
 | --- | --- | --- |
@@ -172,14 +172,14 @@ Quick limits at 6500 rpm, full load factor 0.172, 90% duty, dead time about 0.5 
 | 435 | about 1000 | 670 |
 | 660 | about 1520 | 1010 |
 
-Caption: calculated. Holds for a fixed rail pressure. With atmosphere-referenced regulation, 1 bar of boost takes 1 bar off the injector: flow falls by the square root, 3.5 to 2.5 bar is 15% less, so multiply the load by 0.85. Catalyst protection enrichment is not counted, see [fuel.md](fuel.md).
+Caption: calculated. Holds for a fixed rail pressure. With atmosphere-referenced regulation, 1 bar of boost takes 1 bar off the injector: flow falls by the square root, 3.5 to 2.5 bar is 15 % less, so multiply the load by 0.85. Catalyst protection enrichment is not counted, see [fuel.md](fuel.md).
 
 ## Consumption gauge
 
 - `ip_fco_map_cor__pq_main_col` over a filling axis. B30 5.02 to 4.34, B25 4.57 to 3.81, B22 4.57 to 3.85.
-- Divide it by the injector scale. Scale 0.46 means divide by 0.46. The cluster itself can trim about +-25% in its hidden test 20 [wiki: Siemens MS43#Correcting the Fuel Consumption Gauge].
+- Divide it by the injector scale. Scale 0.46 means divide by 0.46. The cluster itself can trim about +-25 % in its hidden test 20 [wiki: Siemens MS43#Correcting the Fuel Consumption Gauge].
 - The item is 16 bit with a maximum near 195, so range is no problem [xdf43: ip_fco_map_cor__pq_main_col].
-- The stock B25 values are 9 to 12% lower than the B30. That is the smaller injector [assumed: matches the implied flows in fuel.md / part numbers on the car].
+- The stock B25 values are 9 to 12 % lower than the B30. That is the smaller injector [assumed: matches the implied flows in fuel.md / part numbers on the car].
 
 ## Fine tuning after the change
 
@@ -191,7 +191,7 @@ Order matters, because dead time and scale look alike in one point and different
 4. Voltage test: at steady idle switch on heavy consumers so voltage drops by 1 V or more. If trims move, the slope of the dead time table is wrong. Repeat until they do not.
 5. Only then touch single map cells.
 
-The wiki target is integrators within about +-5% [wiki: Siemens MS43#Aftermarket Injector Scaling].
+The wiki target is integrators within about +-5 % [wiki: Siemens MS43#Aftermarket Injector Scaling].
 
 ## Injector data
 
@@ -203,7 +203,7 @@ The wiki target is integrators within about +-5% [wiki: Siemens MS43#Aftermarket
 | M52TU | 162 | 237 | 0.68 |
 
 - n-heptane has 0.684 g/cm3. The M52TU pair fits it, the M54B30 pair does not: 186 g/min of n-heptane is 272 cm3/min, and that is what the MS43X001 B30 image has in `c_inj_flow` [bin: MS43_MS43X001_E46_M54B30_EU4_LHD]. 254 cm3/min fits gasoline (0.73 to 0.745 g/cm3) [assumed: from the densities / a flow bench].
-- **`c_inj_flow` on MS43X001: 254 for the stock B30 injector, density left at 0.72.** Not the shipped 272. Only the product of flow and density counts, and the stock B30 fuel tables imply 254 at 0.72 near 100 kPa. 272 makes every pulse 7% shorter: 7% lean once `ip_ti_fac_map__map` fits the regulator. Any other injector: its gasoline flow at 3.5 bar, or an n-heptane volume x 0.93 (254 / 272) [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS43X001_E46_M54B30_EU4_LHD] [assumed: the stock tables are right / wideband at full load]. Both values change together with the pressure table: [ms43x.md](ms43x.md#fuel-pressure-reference).
+- **`c_inj_flow` on MS43X001: 254 for the stock B30 injector, density left at 0.72.** Not the shipped 272. Only the product of flow and density counts, and the stock B30 fuel tables imply 254 at 0.72 near 100 kPa. 272 makes every pulse 7 % shorter: 7 % lean once `ip_ti_fac_map__map` fits the regulator. Any other injector: its gasoline flow at 3.5 bar, or an n-heptane volume x 0.93 (254 / 272) [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS43X001_E46_M54B30_EU4_LHD] [assumed: the stock tables are right / wideband at full load]. Both values change together with the pressure table: [ms43x.md](ms43x.md#fuel-pressure-reference).
 - So 237 / 254 = 0.93 compares two fluids. The like-for-like ratio is 162 / 186 = 237 / 272 = **0.87**.
 - The stock maps give 0.91 as the mean for B30 against B25 (0.86 to 0.95 by cell) and 0.88 against B22 (0.82 to 0.92). They also hold the differences between the engines [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B25_EU4_LHD, MS43_MS430069_E46_M54B22_EU4_LHD].
 - **B30 injectors on a B25 or M52TU file: start at 0.9**, expect 0.87 to 0.91, let the trims decide. Take the B30 dead time and minimum time with them.
@@ -246,8 +246,8 @@ Caption: [wiki: Fuel Injector Deadtimes]. The 0 V point of the item equals the 6
 
 | Pattern | Reading |
 | --- | --- |
-| Trims +10% at idle, 0 at load | dead time too short |
-| Trims -10% at idle, 0 at load | dead time too long, typical for true ms typed into the 0.032 definition |
+| Trims +10 % at idle, 0 at load | dead time too short |
+| Trims -10 % at idle, 0 at load | dead time too long, typical for true ms typed into the 0.032 definition |
 | Trims equal everywhere | scale wrong |
 | Trims move with battery voltage | dead time curve wrong |
 | Logged pulse never under a fixed value on decel | minimum time reached |

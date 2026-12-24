@@ -51,7 +51,7 @@ Contents (read only the section you need):
 [wiki: Flashing Tools; wiki: MS4x Flasher; repo: raph559/MS43_TUNER/README.md; wiki: Firmware Finder]
 
 MS4x Flasher also does: DTC read and clear, adaptation reset, DS2 command sender, EWS
-sync and reset (beta, not always working). It runs on Windows and Linux, needs a
+sync and reset (beta, not always working). It runs on Windows and Linux and needs a
 licence file tied to the computer's hardware ID. It supports MS42, MS43 and some gearbox
 controllers.
 [wiki: MS4x Flasher]
@@ -89,7 +89,7 @@ Boot mode is needed for:
 Everything else, including a software version change, works over OBD.
 [wiki: TunerPro MS43 Community Patchlist; wiki: How to connect#Up- / Downgrading Software Version]
 
-**Never write a 512 KiB file that was read over OBD with a boot mode tool.** The missing
+**Never use a boot mode tool to write a 512 KiB file that was read over OBD.** The missing
 area is then deleted from the DME, and only an earlier boot mode backup restores it.
 [wiki: How to connect#Boot Mode Programming]
 
@@ -113,7 +113,7 @@ support. [wiki: First steps and requirements; patch43: *; patch42: *]
 
 1. Full read of the car. Keep it untouched.
 2. Take the stock 430069 (or 0110C6) full file for the engine and market
-   (`hardware.md`).
+   ([hardware.md](hardware.md)).
 3. Write it as a 512 KiB file over OBD. The boot section, with VIN and ISN, stays.
    [wiki: How to connect#Up- / Downgrading Software Version]
 4. Redo the tune (below). Then clear adaptations and let variants relearn.
@@ -125,17 +125,17 @@ What must be redone:
   definition. Addresses move: from 430066 to 430069 only 435 of 3,732 common items
   keep their address. Never paste bytes or a partial across versions.
   [xdf66: *; xdf43: *]
-- Items that the newer software added or removed (`software.md`).
+- Items that the newer software added or removed ([software.md](software.md)).
 - Program patches, from the patchlist for 430069. [patch43: *]
 - Log definition: the ADX must match the software and the logging patch.
   [wiki: Logger Definition Files]
 
 One trap: a DME that carries an old boot mode "EWS delete" for 430056. Write the car's own
-original back in boot mode before flashing 430069. If this was not done and, after the update
-from the modified 430056 file by Daniel_F, the engine does not start (the sources say both
-"won't crank" and "non starting"), there are two ways out: an unmodified 430069 in boot mode,
-or the patchlist entry `Daniel_F. 430056 Update Fix`. Use the patch only on a DME that held that file and only
-when it does not start. In boot mode a public 430069 also replaces VIN and ISN: take
+original back in boot mode before flashing 430069. Without that step, the engine may not start
+after the update from the modified 430056 file by Daniel_F (the sources say both "won't crank"
+and "non starting"). There are two ways out: an unmodified 430069 in boot mode, or the
+patchlist entry `Daniel_F. 430056 Update Fix`. Use the patch only on a DME that held that file
+and only when it does not start. In boot mode a public 430069 also replaces VIN and ISN: take
 0x00000-0x0FFFF from the car's own original read, or use the patch if that read does not exist.
 [assumed: from the memory layout, see [Recovery](#recovery-after-a-failed-write)]
 [wiki: TunerPro MS43 Community Patchlist#Daniel_F 430056 Update Fix; patch43: Daniel_F. 430056 Update Fix]
@@ -253,7 +253,7 @@ free RAM to hold the calibration. [wiki: Live Tuning Options]
 - The DME must run with all checksums off and the immobiliser bypassed.
   [wiki: Live Tuning Options]
 - The MS4X site has emulation-only files with that done, for 430069 and 0110C6, and a
-  patchlist to convert an own file (update it to that version first). Do not leave such
+  patchlist to convert your own file (update it to that version first). Do not leave such
   a file in a car as the final tune. [wiki: Flash Emulator Firmware] [assumed: with checks off nothing catches a corrupt file]
 
 MS43X001 alternative: an overlay by a third party copies chosen maps to RAM and takes
@@ -266,7 +266,7 @@ To MS43X001 (from stock or patched 430069):
 
 1. Full read, keep it.
 2. Start from the MS43X001 full file for the engine and market; only some variants have
-   one (`hardware.md`). [bin: MS43_MS43X001_*]
+   one ([hardware.md](hardware.md)). [bin: MS43_MS43X001_*]
    The E46 M54B22 image is faulty as published: the MAF table reads four times too much air, 22 load items
    stand at twice the stock load and VE table 1 is a copy of table 8. Correct them before the first start:
    [ms43x.md](ms43x.md#errors-in-the-published-images).
@@ -284,9 +284,9 @@ Before step 3, know that: [xdf43: *; xdf43x: *]
   has four times the factor (4096 kg/h scale), so its raw bytes read four times as high.
 - Ambient and MAP pressure items read in kPa, not hPa.
 - `ip_ti_add_dly__vb` has another factor (0.032 against 0.042667): the same bytes show
-  a different dead time. Check `injectors.md` before copying it.
+  a different dead time. Check [injectors.md](injectors.md) before copying it.
 
-Feature setup is in `ms43x.md`. Hardware work is in `hardware.md`.
+Feature setup is in [ms43x.md](ms43x.md). Hardware work is in [hardware.md](hardware.md).
 
 Back to stock: write a stock 430069 full file, or the car's first read, over OBD, and go
 back to the 430069 XDF and ADX. The boot section was never touched, so the immobiliser

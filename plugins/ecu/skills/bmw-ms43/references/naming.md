@@ -13,7 +13,7 @@ Contents (read only the section you need):
 
 ## Software covered
 
-This file covers the item names in three inventories: stock 430069 (the XDF v1.16 names, also used by 430037, 0055, 0056, 0064 and 0066, which share most names), MS43X001 (the community firmware on 430069), and MS42 0110C6. The names are the same kind of string in all three. Where a name differs, the file says so. Counts below come from a scan of the three inventories, not from a published source.
+This file covers the item names in three inventories: stock 430069 (the XDF v1.16 names), MS43X001 (the community firmware on 430069) and MS42 0110C6. The older 430037, 0055, 0056, 0064 and 0066 share most names with 430069. All three inventories build names the same way. Where a name differs, this file says so. Counts below come from a scan of the three inventories, not from a published source.
 
 ## Name anatomy
 

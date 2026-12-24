@@ -176,7 +176,7 @@ Axis and values: [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B2
 | 2016 | 73 | 99 | 231 | 400 |
 | 4000 | 60 | 78 | 148 | 400 |
 
-So on a stock engine it bites at small pedal, where the engine makes more torque than the pedal asks for:
+So on a stock engine the limit acts at small pedal, where the engine makes more torque than the pedal asks for:
 extra air from an ICV or throttle change, boost at part pedal, or a pedal map with much more throttle at
 10-15 °PVS. At 25 °PVS and above only a model value over 400 Nm reaches it.
 

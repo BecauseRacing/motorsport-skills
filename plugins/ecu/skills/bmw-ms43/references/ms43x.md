@@ -70,7 +70,7 @@ Consequences:
 
 The last row is a definition conflict, not a firmware change. All five images hold the same dead time bytes as their stock twins (M54B30: 104 at 6 V, 12 at 14 V). The stock definition reads 12 as 0.512 ms, MS43X001 as 0.384 ms. The wiki calls 0.032 the correct factor. [xdf43: ip_ti_add_dly__vb; xdf43x: ip_ti_add_dly__vb; wiki: Fuel Injector Deadtimes; bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS43X001_*]
 
-0.042667 ms is the likely right scale for MS43, including MS43X001, and 0.032 looks inherited from MS42: all other injection times count 0.005333 ms on MS43 and 0.004 on MS42, and eight counts are 0.042667 and 0.032. [xdf43: c_ti_min_iv; xdf43x: c_ti_min_iv; xdf42: c_ti_min_iv] [assumed: from the time base / an oscilloscope on an injector at a known voltage] Detail in [injectors.md](injectors.md#dead-time-which-scale-is-right).
+0.042667 ms is probably the right scale for MS43, including MS43X001, and 0.032 looks inherited from MS42. All other injection times count 0.005333 ms on MS43 and 0.004 on MS42; eight of those counts are 0.042667 and 0.032. [xdf43: c_ti_min_iv; xdf43x: c_ti_min_iv; xdf42: c_ti_min_iv] [assumed: from the time base / an oscilloscope on an injector at a known voltage] Detail in [injectors.md](injectors.md#dead-time-which-scale-is-right).
 
 ### Renamed, same data and address
 
@@ -293,7 +293,7 @@ Start from the MS43X001 image of the same engine. Put your values into it. Do no
 | **Raw count** | Only `ip_ti_add_dly__vb`. Same bytes, same pulse |
 | Not at all | 64K partials, hex blocks, items from [Gone](#gone) |
 
-Dead time: a stock 14 V cell reads 0.512 ms in the 430069 definition. Typed as 0.512 into MS43X001 it becomes raw 16 instead of 12, a third too much. Compare raw 12 with raw 12. For data in true ms from an injector maker the open question about the factor decides: if 0.042667 is right, ms typed into the MS43X001 definition open the injector a third too long. Then enter 0.75 x the true value. [xdf43: ip_ti_add_dly__vb; xdf43x: ip_ti_add_dly__vb] [assumed: see the factor conflict above / pulse measurement]
+Dead time: a stock 14 V cell reads 0.512 ms in the 430069 definition. Typed as 0.512 into MS43X001 it becomes raw 16 instead of 12, a third too much. Compare raw 12 with raw 12. For data in true ms from an injector maker, the answer depends on the open question about the factor. If 0.042667 is right, ms typed into the MS43X001 definition open the injector a third too long. Then enter 0.75 x the true value. [xdf43: ip_ti_add_dly__vb; xdf43x: ip_ti_add_dly__vb] [assumed: see the factor conflict above / pulse measurement]
 
 | Your 430069 data | What to do |
 | --- | --- |

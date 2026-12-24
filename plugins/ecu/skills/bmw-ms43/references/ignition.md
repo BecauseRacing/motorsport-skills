@@ -39,7 +39,7 @@ Caption: [wiki: Siemens MS43#Ignition Timing Maps; xdf43: ip_iga_st__n, ip_igab_
 
 - There is no full load spark map. Full load uses the same maps, only at higher load.
 - x is ignition load maf_iga, y is rpm. See [load.md](load.md) for how it differs from injection load.
-- Cold to warm uses the same factors as fuel, `ip_fac_is_ivvt__tco__tco_st` and `ip_fac_pl_ivvt__tco__tco_st` [wiki: Siemens MS43#Cold-to-Warm Transition]. A B30 at 60 C coolant still has 28 to 53% cold map, more after a colder start. A dyno pull there does not test the warm maps alone.
+- Cold to warm uses the same factors as fuel, `ip_fac_is_ivvt__tco__tco_st` and `ip_fac_pl_ivvt__tco__tco_st` [wiki: Siemens MS43#Cold-to-Warm Transition]. A B30 at 60 C coolant still has 28 to 53 % cold map, more after a colder start. A dyno pull there does not test the warm maps alone.
 - Cranking spark, B30: 1.1, 3.4 and 12 deg at 80, 320 and 920 rpm.
 - Axes: the two RON maps and the cold map share `ldpm_maf_iga_2` and `ldpm_n_14`. The optimum maps and the VANOS fault map share `ldpm_maf_iga_1` and `ldpm_n_4` [xdf43: ldpm_maf_iga_2, ldpm_n_14, ldpm_maf_iga_1, ldpm_n_4]. The sizes differ (20x16 against 16x12), so a RON map cannot be pasted into an optimum map. Interpolate.
 
@@ -59,7 +59,7 @@ Spark in deg for the B30:
 
 - RON98 minus RON91 is largest at low rpm and high load, up to 17 deg in the B30 (1500 rpm, 500 mg/stk). At 6500 it is 3 to 4 deg. So a car on poor fuel loses its low-end torque first.
 - B25 at 500 mg/stk: RON98 18.4 at 2500 rpm, 22.5 at 4500, 24.8 at 6400. B22 at 380 mg/stk: 20.2, 25.9, 26.6 (6480). Same load, other bore and stroke, other spark. Do not paste between engines.
-- **VANOS fault can add spark.** `ip_igab__n__maf` is 3 deg above RON98 at 6500 rpm and 500 mg/stk in the B30, and 6 deg above it at 2500 rpm in the B25 (24.8 against 18.4), because the parked cams leave the cylinder with other filling and residual gas [assumed: the maps give no reason / log a run with VANOS off]. On a boosted or high compression engine this map must come down with the others, or a VANOS fault turns into knock.
+- **VANOS fault can add spark.** `ip_igab__n__maf` is 3 deg above RON98 at 6500 rpm and 500 mg/stk in the B30, and 6 deg above it at 2500 rpm in the B25 (24.8 against 18.4). The likely reason is that the parked cams leave the cylinder with other filling and residual gas [assumed: the maps give no reason / log a run with VANOS off]. On a boosted or high compression engine this map must come down with the others, or a VANOS fault turns into knock.
 - The cells at low rpm and high load are negative (B30 RON98: -9.8 at 320 rpm and 700 mg/stk). They are right. Do not smooth them away.
 
 ## Corrections on top
@@ -75,13 +75,13 @@ Spark in deg for the B30:
 
 Caption: [xdf43: ip_iga_maf_n__n__maf, ip_fac_tia_tco__tco__tia, ip_iga_ch__n__maf, ip_iga_ch_is__n, ip_iga_aj_ron_98__n__maf, ip_iga_cor_cam_dif_in__cam_dif, ip_iga_cor_cam_dif_ex__cam_dif].
 
-- Heat retard starts at different points. B25 and B22 already give 5 to 7% weight at 40 C intake and 80 C coolant. On a boosted car behind a small intercooler this correction is the first line of protection. Extend it to the loads you run: the B30 axis ends at 501 mg/stk.
+- Heat retard starts at different points. B25 and B22 already give 5 to 7 % weight at 40 C intake and 80 C coolant. On a boosted car behind a small intercooler this correction is the first line of protection. Extend it to the loads you run: the B30 axis ends at 501 mg/stk.
 - The stock intake air sensor sits before a retrofitted compressor on many builds. Then this correction sees ambient air. Move the sensor.
 - Cam error spark: a slow VANOS adds up to 6 deg during the transition. That is meant for a normal engine. If knock appears only in the second after a big VANOS step, look here.
 
 ## Fuel quality adaptation
 
-The ECU learns a factor between the two RON maps from lasting knock retard [wiki: Siemens MS43#Fuel Octane Adaptation]. 0 is RON98, 1 is RON91 [assumed: the item names, and ip_fac_ron_ad_max is described as the value before switching fully to RON91 / log the factor against spark]. Log it as `[adx43: RONADFACTOR]`, which shows 0 to 100%.
+The ECU learns a factor between the two RON maps from lasting knock retard [wiki: Siemens MS43#Fuel Octane Adaptation]. 0 is RON98, 1 is RON91 [assumed: the item names, and ip_fac_ron_ad_max is described as the value before switching fully to RON91 / log the factor against spark]. Log it as `[adx43: RONADFACTOR]`, which shows 0 to 100 %.
 
 | Item | B30 | B25 | B22 |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ Practical setups:
 `ip_iga_optm_tco_1__n__maf` (cold) and `ip_iga_optm_tco_2__n__maf` (warm) are not spark targets. They hold the angle for best torque. The torque model, torque reduction and exhaust temperature calculations use the distance from it [wiki: Siemens MS43#Optimal Ignition].
 
 - `ip_fac_iga_tqr__iga_dif` turns the distance into efficiency: 1.0 at 0, 0.954 at -12 deg, 0.707 at -24, 0.12 at -42. `ip_iga_dif_tqr__tqd_fac` is the same curve the other way [xdf43: ip_fac_iga_tqr__iga_dif, ip_iga_dif_tqr__tqd_fac].
-- The wiki says spark above these maps is gradually pulled back [wiki: Siemens MS43#Optimal Ignition]. The stock data does not support a hard cap. RON98 is above the warm optimum by one map step (0.375 deg) or more in 15 of 320 cells of the B30 (most 1.5 deg), 120 of the B25 (most 4.9 deg at 2500 rpm, 500 mg/stk) and 51 of the B22 (most 3 deg), compared on interpolated axes. Treat it as an effect to check in a log, not as a rule.
+- The wiki says spark above these maps is gradually pulled back [wiki: Siemens MS43#Optimal Ignition]. The stock data does not support a hard cap. Compared on interpolated axes, RON98 is above the warm optimum by one map step (0.375 deg) or more in many of the 320 cells: 15 in the B30 (at most 1.5 deg), 120 in the B25 (at most 4.9 deg, at 2500 rpm and 500 mg/stk) and 51 in the B22 (at most 3 deg). Treat it as an effect to check in a log, not as a rule.
 - When dyno torque still rises above the stock optimum, raise the optimum map too, with its monitor copies `ip_iga_ref_mon` and `ip_iga_ref_mon2`. Then the torque model is right again.
 - When you retard spark for boost, do not lower the optimum below real best torque. The distance is information: it feeds catalyst protection enrichment, see [fuel.md](fuel.md). At high boost real best torque is above what the fuel allows. The optimum map stays above the spark map there. The wiki also allows setting it equal to RON98 [wiki: Siemens MS43#Optimal Ignition]. Then the distance reads 0, that enrichment stays in its first table, and torque reductions are calculated from too low a base. With a CAN gearbox keep it at real best torque, see [can.md](can.md).
 - Monitoring has its own copies: `ip_iga_ref_mon`, `ip_iga_ref_mon2`, `ip_eff_iga_mon`, `ip_eff_iga_mon2` [xdf43: ip_iga_ref_mon*, ip_eff_iga_mon*]. A large change in the main maps with stock copies can trip torque monitoring. See [torque-throttle.md](torque-throttle.md).
@@ -163,7 +163,7 @@ Setting it up for a changed engine: run it where it surely does not knock (3 to 
 1. Coolant over 85 C, oil over 90. RONADFACTOR 0, or RON91 = RON98 for the session.
 2. Log `[adx43: ENGINELOADIGA]`, IGNITION1 to 6, intake and coolant temperature, RONADFACTOR. **Compare spark with the map at ENGINELOADIGA, not at LOADMG/STK.** In transients and at the VO ceiling they are different loads.
 3. Commanded minus map = corrections. In a clean pull it is 0, or the heat retard you can calculate. Find the reason for anything else before you change the map.
-4. Steady state sweeps in 1.5 to 2 deg steps. The map step is 0.375 deg. Stop when torque gains less than about 0.5% per degree or knock starts, whichever is first. Then take off 1.5 to 2 deg of margin where knock was the limit [assumed: step, stop and margin are dyno practice, not from the sources / repeat the pull with hot intake air].
+4. Steady state sweeps in 1.5 to 2 deg steps. The map step is 0.375 deg. Stop when torque gains less than about 0.5 % per degree or knock starts, whichever is first. Then take off 1.5 to 2 deg of margin where knock was the limit [assumed: step, stop and margin are dyno practice, not from the sources / repeat the pull with hot intake air].
 5. Write the result to RON98, to RON91 minus margin, and to the optimum map where torque was the limit, then to `ip_iga_ref_mon` and `ip_iga_ref_mon2`.
 6. Cold map and `ip_igab__n__maf`: **lower cells that are above the result, never raise the rest to it.** At 500 mg/stk the stock B30 has both 2 to 7 deg below RON98 from 1500 to 3500 rpm, and up to 4 deg above it at the top (cold map from 4000 rpm, `ip_igab__n__maf` from 5250). A plain copy of RON98 would add that spark at low rpm in a cold engine or a VANOS fault [bin: MS43_MS430069_E46_M54B30_EU4_LHD].
 
@@ -179,7 +179,7 @@ Setting it up for a changed engine: run it where it surely does not knock (3 to 
 Caption: the same in B30, B25 and B22. Multispark runs up to `c_n_max_ign_mpl`, 1312 rpm.
 
 - Which set is used: hardware index 04 and later checks X60002 pin 12. Connected to terminal 87 means pencil coils, open means bolt-on. The result is stored in the EEPROM. Clear the learned variants to repeat it [wiki: Siemens MS43#Ignition Coil Detection].
-- Pencil coils on an index 03 ECU, or without that wire: copy the `_pc` tables into the `_300` tables, dwell and multispark [wiki: Siemens MS43#Ignition Coil Detection]. Otherwise the coils get 26% too much dwell at 14 V and overheat [assumed: from the two stock tables / current clamp].
+- Pencil coils on an index 03 ECU, or without that wire: copy the `_pc` tables into the `_300` tables, dwell and multispark [wiki: Siemens MS43#Ignition Coil Detection]. Otherwise the coils get 26 % too much dwell at 14 V and overheat [assumed: from the two stock tables / current clamp].
 - All tables share `ldpm_vb_1` with injector dead time. Do not move that axis.
 - Misfire under boost: gap and dwell at the voltage actually present. The table already gives more dwell at lower voltage. Raise dwell only with a current clamp on the coil: the current must not flatten.
 - Dwell limit by rpm: 120 degrees between events at 6500 rpm is 3.08 ms, but each cylinder has its own coil and driver, so a coil has 18.5 ms. Dwell of 3 ms is no problem at any rpm.

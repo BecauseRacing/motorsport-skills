@@ -40,8 +40,8 @@ proposal so it can be checked.
    | other | older MS43 or MS42 | [software.md](references/software.md), [flashing.md](references/flashing.md): update or use that version's own XDF |
 
    MS45 (some US E46 from 03/2003, E83, E60) and MS41 are not covered. An extended load 430069
-   has the same ID as a normal one. When loads read half or double, the file and the XDF do not match, or it
-   is MS43X001: [software.md](references/software.md#loads-read-half-or-double). Do not rescale axes.
+   has the same ID as a normal one. If loads read half or double, the XDF does not fit the file, often because the
+   file is extended load or MS43X001: [software.md](references/software.md#loads-read-half-or-double). Do not rescale axes.
 2. **Ask for the XDF of exactly that software and file size.** Item names repeat between versions
    while addresses move, so a wrong XDF opens without complaint and edits the wrong bytes. The
    scripts refuse most wrong pairs. Without an XDF you cannot read or change items.
@@ -132,7 +132,7 @@ y axis:
   that a cranking map or the dead time was forgotten when injectors changed: go through the list in
   [injectors.md](references/injectors.md).
 - `diff` lists maps left behind on a moved axis. Without a stock image follow
-  [tuning-workflow.md](references/tuning-workflow.md).
+  [tuning-workflow.md](references/tuning-workflow.md#read-the-file-before-the-engine).
 - Always give `events` the bin and XDF. It then reports a load sensor fault (`load-fault`) and fuel load stuck at the
   top of the pressure model (`model-top`), the two causes of a lean top end that no fuel table repairs.
 - The log reader was tested on made-up logs only. On the first real log compare its `info` with the file.

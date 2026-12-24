@@ -89,7 +89,7 @@ MS42 0110C6:
 [wiki: Siemens MS43#Memory Layout; wiki: Siemens MS42#Memory Layout]
 
 The boot section is written once by design. Over the OBD port it cannot be
-rewritten. See `flashing.md`. [wiki: How to connect#OBD Programming]
+rewritten. See [flashing.md](flashing.md). [wiki: How to connect#OBD Programming]
 
 ## Board parts that matter for modifications
 
@@ -106,7 +106,7 @@ rewritten. See `flashing.md`. [wiki: How to connect#OBD Programming]
 
 [wiki: Siemens MS43 PCB Components]
 
-Full pin tables are in `pinouts-ms43.md` and `pinouts-ms42.md`.
+Full pin tables are in [pinouts-ms43.md](pinouts-ms43.md) and [pinouts-ms42.md](pinouts-ms42.md).
 
 Hardware work that MS43X001 features need:
 

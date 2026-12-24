@@ -21,14 +21,14 @@ Contents (read only the section you need):
 - Flaws to look for
 - What a log shows
 
-The agent reads files, compares, calculates and proposes. The human flashes, drives, measures and decides. Enter at the
+The agent reads files, compares, calculates and proposes. The human flashes, drives, measures and decides. Start at the
 stage the car is in, but check the exit test of every earlier stage. Method and numbers live in the subject files; this
 file gives order and proof. From symptom to cause: [log-diagnosis.md](log-diagnosis.md). Car does not run:
 [log-diagnosis-start.md](log-diagnosis-start.md).
 
 ## Rules for every iteration
 
-Hold for all software.
+These hold for all software.
 
 1. **Name three files with every log**: the image that ran, the definition (XDF) for that software, the ADX that recorded it.
    A v2.9 ADX on MS43X001 waits for another reply header, so expect no data: [logging.md](logging.md#logging-command-and-patch).
@@ -111,7 +111,7 @@ Expected distance between unmodified images, in changed items out of 3745:
   [published errors](ms43x.md#errors-in-the-published-images). Against stock 430069 use `--xdf-b`.
 - **No stock image at hand:** ask for the first read of this car, then for a published image of the same software, engine and market [wiki: Flash Files MS43].
   Until one is there:
-  - `info`, `check` and the log need no stock file. Neither does anything that must agree inside the file: axis and maps, bank 1 and 2, main item and `_mon`
+  - `info`, `check` and the log need no stock file. Nor do you need one for anything that must agree inside the file: axis and maps, bank 1 and 2, main item and `_mon`
     copy, one scale across the injection items, dead time counts against the injector.
   - Diff against any older file of this car. That shows what the last tuner changed.
   - The stock numbers in these references belong to the image named beside them. A different value means "changed, or another image", not a fault.
@@ -165,14 +165,14 @@ map is stock on bigger injectors, a single solenoid fault makes the mixture wron
 
 Holds for 430069 and MS42; item names for MS42 are in [ms42-items.md](ms42-items.md).
 
-1. Stages 0 and 1. Read the learned trims with a diagnostic tool, the log has only the integrators. Repair first: a M54 with a sum outside
+1. Stages 0 and 1. Read the learned trims with a diagnostic tool, the log has only the integrators. Repair first: an M54 with a sum outside
    +-5 % at stock calibration has a leak, a tired MAF or low fuel pressure, not a map error.
 2. Do not touch MAF curve, VO or part-load maps if stage 4 passes with the stock file.
 3. Cams, before fuel and spark because they move the load. Sweep the full-load curves `ip_cam_sp_tco_2_in_fl__n` and `ip_cam_sp_tco_2_ex_fl__n` in
    5 degree steps at held rpm. Copy the result into the high-load columns of `ip_cam_sp_tco_2_in_pl__n__maf_iv` and `ip_cam_sp_tco_2_ex_pl__n__maf_iv`
    (MS42: same names, ending `_ivvt`). [vanos.md](vanos.md#tuning-the-setpoints)
 4. DISA: two pulls, all cells 1 and all cells 0, switch where the curves cross. Move the breakpoint in `ldpm_n_vim_1`: the cells are not blended, and
-   `id_vim_fl__n_vim` and `id_vim_pl__n_vim__maf` share that axis. Again after a cam or manifold change. [limits-devices.md](limits-devices.md#disa)
+   `id_vim_fl__n_vim` and `id_vim_pl__n_vim__maf` share that axis. Repeat this after a cam or manifold change. [limits-devices.md](limits-devices.md#disa)
 5. Full load fuel: `ip_ti_fl__n`, factor on the base map. The full-load state needs the pedal above `id_pvs_fl__n` [wiki: Siemens MS43#Activation].
    Lambda is 1 / (1 + factor) only while catalyst protection adds nothing. On a stock B30 it adds fuel from about 4300 rpm in a full pull, so
    settle it first: [limits.md](limits.md#catalyst-protection-and-catalyst-heating). Details: [fuel.md](fuel.md#full-load-enrichment).

@@ -10,12 +10,11 @@ Contents (read only the section you need):
 - Software versions 430037 to 430069
 - Flaws to look for
 
-
 ## File types
 
 | File | What it is | Notes |
 | --- | --- | --- |
-| `.bin` | flash image, full or partial | no metadata beyond the ID strings (`hardware.md`) |
+| `.bin` | flash image, full or partial | no metadata beyond the ID strings ([hardware.md](hardware.md)) |
 | `.xdf` | TunerPro definition: item names, addresses, conversions, axes | one software version each |
 | patchlist `.xdf` | XDF with `XDFPATCH` entries (program byte changes) and extra items | 430069 and 0110C6 |
 | `.adx` | TunerPro log definition, XML (`ADXFORMAT`): commands, packet offsets, conversions | match software and logging patch |
@@ -37,7 +36,7 @@ v3". Look at the extension you were given. Ask for a CSV export if unsure.
 | RomRaider 1.2.0 (9 Dec 2026) | own XML, XDF conversion, bin | bin, logs | logs MS41/MS42/MS43 over DS2 |
 | MS43 Tuner | XDF, 512 KiB bin | bin (keeps `.bak` and an edit log), CSV logs | logging, editing, compare; no flash writing on desktop |
 | MS43X VE auto-tuner | XDF, bin, CSV or XDL logs | VE-only changed bin, change report | MS43X001 speed density only |
-| MS4x Flasher | bin, DME | DME, bin with corrected checksums | flashing (`flashing.md`) |
+| MS4x Flasher | bin, DME | DME, bin with corrected checksums | flashing ([flashing.md](flashing.md)) |
 | WinKFP | BMW factory data sets by ZUSB | DME | factory software; no XDF editing |
 
 [web: tunerpro-dl, romraider-rel; wiki: TunerPro Data Logging; repo: raph559/MS43_TUNER/README.md, handmade0octopus/ms43x-ve-auto-tuner/README.md; wiki: MS4x Flasher; wiki: Firmware Finder]
@@ -126,7 +125,7 @@ both. An item you add by hand to the stock XDF gets the MSB default: check the f
 
 Axes are separate items that maps link to. In the 430069 XDF 212 axis items serve more
 than one table. `ldpm_*` marks a shared axis and `ldp_*` a private one, with exceptions:
-six `ldp_*` axes serve two tables (`naming.md`). Re-scaling a shared
+six `ldp_*` axes serve two tables ([naming.md](naming.md)). Re-scaling a shared
 axis moves every map on it without changing their cells. Example: `ldpm_maf_8` and
 `ldpm_n_11` carry the four part load fuel maps `ip_ti_tco_1_pl_ivvt_1__n__maf`,
 `ip_ti_tco_1_pl_ivvt_2__n__maf`, `ip_ti_tco_2_pl_ivvt_1__n__maf`,
@@ -174,7 +173,7 @@ an entry. Compare its address with the other items before you edit it.
 | Definition | Against stock 430069 |
 | --- | --- |
 | ExtendedLoad XDF | 152 load and airflow items have double the factor |
-| MS43X001 XDF | 163 common items convert differently (`flashing.md`) |
+| MS43X001 XDF | 163 common items convert differently ([flashing.md](flashing.md)) |
 | patchlist MAF hack | its own `id_maf_tab` items at 2 or 4 times the factor |
 
 [xdf43: *; xdf43ext: *; xdf43x: *; patch43: id_maf_tab*]

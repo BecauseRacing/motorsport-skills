@@ -63,7 +63,7 @@ Hot charge air lowers these by about 3 % for each 10 C.
 
 [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B25_EU4_LHD, MS43_MS430069_E46_M54B22_EU4_LHD, MS42_0110C6_E46_M52TUB28_EU3_LHD; xdf43: ldpm_map_1, ldpm_maf_8, ldpm_maf_iga_2, ldpm_maf_ivvt_2, c_maf_max_diag, id_maf_tab__v_maf; xdf42: ldpm_map_21_7, ldpm_maf_4_7, ldpm_maf__iga_ron_91_pl_ivvt, ldpm_maf_ivvt__cam_sp_tco_1_ex_pl]
 
-- The numbers are stock. Read them from the file on the car, a tuned one can hold others.
+- The numbers are stock. Read them from the file on the car: a tuned file can hold others.
 - Small blower on a stock B30 file, 0.3 bar: the VO tables end first (1250 hPa, 0.25 bar), the injection and ignition axes at about the same boost (700 mg/stk, 130 kPa). At 6500 rpm the MAF diagnosis follows near 140 kPa and the MAF table near 160. The 1.3 bar of route 2 holds only after VO tables and axes are extended and the MAF patch is in.
 - 1389 mg/stk is reached near 257 kPa on a B30, 274 on a TU28, 307 on a B25, all at VE 0.95. A cold day or better cams bring it down.
 - So the load variable is rarely the first problem. **The axes and the VO tables are**, and they are free to change.
@@ -98,8 +98,8 @@ The fallback in a log [assumed: from the load path in alpha-N, where MAP is calc
 
 - `MAFTI` drops in one step at the same throttle and rpm, to the value of the table at that `TPS` and rpm. Pulse width drops with it and the wideband goes lean.
 - `MAP` drops in the same step to a lower, smooth value. It is now a calculated pressure, not the sensor. **The boost did not fall.**
-- The rows after the step are not VE data. In cruise the table is still the load, so trims that were small before are now large on the same throttle and rpm: negative where the table holds more than the engine breathes, positive where it holds less.
-- End the evaluation just before the step. `ms43_log.py ve` leaves out what follows when it recognises the step; check the time it prints, and use `--to` if it did not. Never answer the lean peak with more fuel: raise `c_map_max_diag` and repeat the pull. When the ECU goes back to MAP is not in the sources, so switch the ignition off and clear the fault first.
+- The rows after the step are not VE data. In cruise the table is still the load. Trims that were small before are now large at the same throttle and rpm: negative where the table holds more than the engine breathes, positive where it holds less.
+- End the evaluation just before the step. `ms43_log.py ve` leaves out what follows when it recognises the step; check the time it prints, and use `--to` if it did not. Never answer the lean peak with more fuel: raise `c_map_max_diag` and repeat the pull. The sources do not say when the ECU goes back to MAP, so switch the ignition off and clear the fault first.
 
 ## Order of work
 

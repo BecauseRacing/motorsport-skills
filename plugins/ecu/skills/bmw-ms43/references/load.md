@@ -64,8 +64,8 @@ The two limits meet at about 4096 rpm. Below it the 1389 mg/stk limit comes firs
 
 Caption: stock scalars [bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS43_MS430069_E46_M54B25_EU4_LHD, MS43_MS430069_E46_M54B22_EU4_LHD, MS43_MS430069_E46_M52TUB28_EU4_LHD].
 
-- The B30 meter is a larger tube. A B25 car with a B30 meter and the B25 table reads about 22 to 25% low in the middle and upper range (99.5/127.0 at cell 128, 495.2/662.8 at cell 225). Load falls with it, so fuel is lean and spark is high.
-- The E53 and E39 B30 scalars differ from the E46 B30 by about 1 to 2% (655.8 and 657.0 against 662.8 at cell 225). Move the scalar together with the housing it came from [bin: MS43_MS430069_E53_M54B30_EU4, MS43_MS430069_E39_M54B30_EU4_LHD].
+- The B30 meter is a larger tube. A B25 car with a B30 meter and the B25 table reads about 22 to 25 % low in the middle and upper range (99.5/127.0 at cell 128, 495.2/662.8 at cell 225). Load falls with it, so fuel is lean and spark is high.
+- The E53 and E39 B30 scalars differ from the E46 B30 by about 1 to 2 % (655.8 and 657.0 against 662.8 at cell 225). Move the scalar together with the housing it came from [bin: MS43_MS430069_E53_M54B30_EU4, MS43_MS430069_E39_M54B30_EU4_LHD].
 - Pasteable curves for the Audi S4 (0280218038), Audi RS4 (0280218067), M54B30, N52 and HPX meters are on [wiki: Aftermarket Upgrade Sensor Data#Mass Air Flow Sensors]. The RS4 meter measures up to 1800 kg/h and needs a stable 5 V reference on its pin 4, for example from X60003 pin 7 [wiki: Audi RS4 MAF Sensor Conversion].
 - Fuel trims plotted against MAF voltage show the error of the curve in the closed-loop area [wiki: Siemens MS43#MAF Sensor Scalar Adjustments]. Correct the curve when the error follows voltage. Correct the injection map when it follows rpm and load. See [lambda.md](lambda.md).
 

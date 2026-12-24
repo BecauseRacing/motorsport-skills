@@ -193,7 +193,7 @@ Differences from MS43:
 
 - The authors put all new functions into MS43X001. [wiki: MS43X Custom Firmware]
 - It has load 2778 mg/stk, MAF 4096 kg/h, a MAP sensor as load source, pressure-based boost control with overboost cut, flex fuel, no lift shift and logging in one program. No patch order, no byte conflicts.
-- Stay with patches when: MS42 hardware, an engine without an MS43X001 image (M52TUB28, E53; the Z3 image is on the wiki only), or a naturally aspirated car that only needs logging and a limiter change.
+- Stay with patches for MS42 hardware, for an engine without an MS43X001 image (M52TUB28, E53; the Z3 image is on the wiki only), and for a naturally aspirated car that only needs logging and a limiter change.
 - The published E46 M54B22 MS43X001 image is faulty: MAF table four times too high, 22 load items at twice the stock load, VE table 1 a copy of table 8. Correct it before use: [ms43x.md](ms43x.md#errors-in-the-published-images).
 
 | Patch | In MS43X001 |

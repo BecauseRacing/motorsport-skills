@@ -29,7 +29,7 @@ follows after a slash. MS42 v1.7 uses nearly the same ids as v2.9, but its injec
 
 ## Judge the log first
 
-1. `ms43_log.py info LOG`: rate, gaps, mapped channels. Then `events LOG --xdf X --bin B` (without the bin it cannot check the load axes, the model ceiling or the load sensor fault), then `show` or `stats` around each event with `--from`, `--to`, `--where`.
+1. `ms43_log.py info LOG`: rate, gaps, mapped channels. Then `events LOG --xdf X --bin B`: without the bin it cannot check the load axes, the model ceiling or the load sensor fault. Then `show` or `stats` around each event with `--from`, `--to`, `--where`.
 2. Which image ran, and does the ADX fit it? A v2.9 ADX on MS43X001 waits for another reply header, so expect no data. On extended load it shows half the load. [adx43: LOADMG/STK; adx43x: MAFMES] [assumed: headers compared in the files] See [logging.md](logging.md#logging-command-and-patch).
 3. Warm? `COOLANTTEMP` / `TCO` above 80 C for fuel and spark work. Cold maps, warm-up and catalyst heating act before.
 4. Faults stored? Read them before any theory. A MAF, throttle, VANOS or speed fault replaces values and maps.

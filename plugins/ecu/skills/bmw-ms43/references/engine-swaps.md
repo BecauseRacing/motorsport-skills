@@ -94,7 +94,7 @@ Holds for stock 430069.
 What the MS4X-built M52TUB28 image did, as a worked example. It equals the MS42 E46 B28
 raw data in the ignition maps, VANOS setpoints, `id_vim_fl__n_vim`,
 `id_vim_pl__n_vim__maf`, `ip_fac_knk_0__n__maf`, the MAF table and the cam constants,
-with the MS42 axes except these: `ip_fac_knk_0__n__maf` keeps the MS43 load axis, and
+with the MS42 axes. Two exceptions: `ip_fac_knk_0__n__maf` keeps the MS43 load axis, and
 single idle rpm points differ (580 for 640, 980 for 920). VO tables are equal, with the MS42
 `ldp_vo__nr_ip_maf`. Base, cranking and pre-injection fuel raw values are 0.75 x MS42
 (a few cold idle cells differ), and `ip_ti_fl__n` keeps the MS42 physical values.
@@ -184,7 +184,7 @@ Wire from the DME side with [pinouts-ms43.md](pinouts-ms43.md).
 - Without the patch there is one figure, 1096 to 1100. The stock MS43 code divides the
   signal, which makes the reading coarse with a differential sensor.
 - With the patch, which skips the division, the sources disagree: the wiki says 4384, the
-  text inside the patchlist XDF about 1096. 4384 is 4 x 1096 and is also the MS42 figure, so
+  text inside the patchlist XDF about 1096. The wiki figure is 4 x 1096 and also the MS42 figure, so
   1096 looks like the unpatched number left in the text. Start with 4384. [assumed: from the
   ratio / the GPS test in the next line]
 - A smaller number reads faster. Logged speed a quarter of GPS: the car needs 1096. Four

@@ -35,11 +35,10 @@ matched; --map key="column name" overrides it (repeatable). --where takes a smal
 eval:  rpm > 5000 and pedal > 80    abs(stft1) > 8    d(pedal) > 40    "LOADMG/STK" > 300
 
 Axes come from the ECU definition: --xdf FILE.xdf --bin FILE.bin, taken by info, events, trims,
-histogram and ve. Without them trims and histogram
-need --rpm-bins/--load-bins or group the data into round bins of their own, and say so. ve needs
-both. The definition must be made for the version and the size of the image: --xdf-is 430069 states the
-version when its title names none. ve refuses a pair that may not belong together; the other commands
-warn. Thresholds are options; help marks rules of thumb [assumed].
+histogram and ve. Without them trims and histogram need --rpm-bins/--load-bins or group the data into
+round bins of their own, and say so. ve needs both. The definition must be made for the version and
+the size of the image: --xdf-is 430069 states the version when its title names none. ve refuses a pair
+that may not belong together; the other commands warn. Thresholds are options; help marks rules of thumb [assumed].
 
 Exit codes: 0 ok; 1 events found a problem; 2 bad input (the reason, and notes on how the log was read, on
 stderr); 3 internal error, a bug in this script; 130 interrupted.
@@ -2804,7 +2803,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = base("show", cmd_show, "channels as a downsampled table")
     no_definition(p)
     p.add_argument("--channels", "-c", help="comma-separated keys or column names")
-    p.add_argument("--max-rows", type=option(1, kind=int), default=60)
+    p.add_argument("--max-rows", type=option(1, kind=int), default=60, help="most rows to print (default 60)")
     p.add_argument("--every", type=above_zero, help="at most one row per this many s")
 
     p = base("events", cmd_events, "overrun, limiter, tip-in, knock, lambda, load axis, MAP sensor fault, sensors, states, "
@@ -2812,8 +2811,8 @@ def build_parser() -> argparse.ArgumentParser:
     definition(p, "check the load axis of this table only")
     lambda_args(p)
     p.add_argument("--kind", type=event_kinds, help="comma-separated: " + ", ".join(EVENT_KINDS))
-    p.add_argument("--per-kind", type=option(0, kind=int), default=8)
-    p.add_argument("--all", action="store_true")
+    p.add_argument("--per-kind", type=option(0, kind=int), default=8, help="most events to print per kind (default 8)")
+    p.add_argument("--all", action="store_true", help="print every event, whatever --per-kind says")
     p.add_argument("--limit-rpm", type=above_zero, help="rev limit when no --xdf/--bin")
     p.add_argument("--limit-margin", type=from_zero, default=LIMIT_MARGIN, help="rpm under the limit that counts [assumed]")
     p.add_argument("--load-max", type=above_zero, help="last load breakpoint when no --xdf/--bin")
@@ -2828,21 +2827,24 @@ def build_parser() -> argparse.ArgumentParser:
     definition(p, "take both axes from this table")
     grid_args(p)
     steady_args(p)
-    p.add_argument("--bank", choices=["1", "2", "avg"], default="avg")
+    p.add_argument("--bank", choices=["1", "2", "avg"], default="avg",
+                   help="trims of one bank, or the mean of both (default avg)")
     p.add_argument("--min-samples", type=above_zero, default=10, help="rows per cell (default 10) [assumed]")
 
     p = base("histogram", cmd_histogram, "any channel over rpm and load")
     p.add_argument("channel", help="channel key or column name")
     definition(p, "take both axes from this table")
     grid_args(p)
-    p.add_argument("--stat", choices=["mean", "min", "max", "absmax", "count"], default="mean")
-    p.add_argument("--min-samples", type=above_zero, default=1)
+    p.add_argument("--stat", choices=["mean", "min", "max", "absmax", "count"], default="mean",
+                   help="value shown per cell (default mean)")
+    p.add_argument("--min-samples", type=above_zero, default=1, help="rows per cell (default 1)")
 
     p = base("ve", cmd_ve, "MS43X001 VE correction from wideband against target, or from trims")
     definition(p, None)
     lambda_args(p)
     steady_args(p)
-    p.add_argument("--source", choices=["wideband", "trims"], default="wideband")
+    p.add_argument("--source", choices=["wideband", "trims"], default="wideband",
+                   help="where the fuel error comes from (default wideband)")
     p.add_argument("--bank", choices=["1", "2", "avg"],
                    help="use one bank; avg with one wideband: it measures both banks (default: every wideband with the "
                         "trims of its own bank)")

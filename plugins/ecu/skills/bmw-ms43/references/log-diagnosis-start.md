@@ -107,7 +107,7 @@ The EWS module releases the starter and sends the DME a rolling code. The DME co
   [patch43: Immobilizer Bypass; wiki: TunerPro MS43 Community Patchlist#Immobilizer Bypass]
 - Is the bypass already in the file? See [patchlist.md](patchlist.md#ms43-patches-is-it-applied).
 - DTC 128 with a running, bypassed engine: `Immobilizer Bypass DTC Fix`. [patch43: Immobilizer Bypass DTC Fix]
-- Pairing a DME with an EWS module is the job of the flasher or diagnostic tool. Way out for a swap: [engine-swaps.md](engine-swaps.md#immobiliser-and-learned-variants).
+- Pairing a DME with an EWS module is the job of the flasher or diagnostic tool. Options for a swap: [engine-swaps.md](engine-swaps.md#immobiliser-and-learned-variants).
 
 ## Cranks, does not fire
 
@@ -137,7 +137,7 @@ Timing during cranking is small, 1 to 12 degrees (`ip_iga_st__n` on the B30). It
 | Dies after 1 to 3 s, rich and black | the same, too big after an injector change | `ip_ti_lgrd_ast__tco` |
 | Dies at once, every time, no difference with pedal | EWS code refused, or pump relay drops | P1660; `FDC8.5` |
 | Dies when the cams start to move, 1.2 s on the B30, 3 s on others | cam constants or VANOS wiring | `VANOSINTAKE` against home, unplug one solenoid for a test |
-| Lives only with the pedal pressed | idle air: valve, base duty, ICV delete table | Idle hunting |
+| Runs only with the pedal pressed | idle air: valve, base duty, ICV delete table | Idle hunting |
 | Dies when the pedal is released from 2000 rpm | undershoot | `ip_n_max_inf__tco` 1248, `c_isapwm_add_i`, `ip_n_min_puc__tco` |
 | Good cold, dies hot | rail pressure loss, oil over the VANOS limit, or a rich hot restart | gauge; `ip_ti_st_rest__tco` |
 | Dies when the fan or A/C starts | load step without its air | `ip_isapwm_acin__tco`, `ip_isapwm_ecf_add__ecfpwm` |

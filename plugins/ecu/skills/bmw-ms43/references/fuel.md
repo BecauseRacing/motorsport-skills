@@ -36,7 +36,7 @@ pulse = base time (rpm, maf_ti)
 The order and the way factors combine are [assumed: from item names and units / compare a logged pulse with the tables]. What is certain is the kind of each item, and the kind decides what an injector change does to it:
 
 - **Time in ms**: changes with injector size.
-- **Factor without unit**: does not change. Most are additive fractions, where 0.10 means 10% more fuel and 0 means no effect. The offset -0.5 in the equation of `ip_ti_fl__n` is one such case [xdf43: ip_ti_fl__n].
+- **Factor without unit**: does not change. Most are additive fractions, where 0.10 means 10 % more fuel and 0 means no effect. The offset -0.5 in the equation of `ip_ti_fl__n` is one such case [xdf43: ip_ti_fl__n].
 
 Pulse items are stored in steps of 0.005333 ms [xdf43: ip_tib__n__maf]. Two one-byte items are not: dead time, and pedal enrichment `ip_ti_pvs__pvs__n` with 0.1285 ms per count [xdf43: ip_ti_add_dly__vb, ip_ti_pvs__pvs__n]. The additive trim limits are doubtful, see [below](#lambda-trims-in-the-pulse).
 
@@ -53,7 +53,7 @@ Pulse items are stored in steps of 0.005333 ms [xdf43: ip_tib__n__maf]. Two one-
 Caption: [wiki: Siemens MS43#Base Injection Maps]. Idle maps are 6x6, the others 16x12. x is maf_ti in mg/stk, y is rpm [xdf43: ip_ti_tco_2_is_ivvt__n__maf, ip_ti_tco_2_pl_ivvt_1__n__maf].
 
 - Cold and warm are blended by `ip_fac_is_ivvt__tco__tco_st` and `ip_fac_pl_ivvt__tco__tco_st`. 1 is all cold, 0 all warm. The axes are coolant at start and coolant now [wiki: Siemens MS43#Cold-to-Warm Transition].
-- The B30 is fully warm at 84.75 C. At 60 C it still uses 28% cold map after a start at 60 C, 44% after a start at 20 C and 53% after one at -10 C. The B25 holds the cold idle map fully until 60 C. The B22 idle factor is 0 everywhere, so its cold idle map is never used.
+- The B30 is fully warm at 84.75 C. At 60 C it still uses 28 % cold map after a start at 60 C, 44 % after a start at 20 C and 53 % after one at -10 C. The B25 holds the cold idle map fully until 60 C. The B22 idle factor is 0 everywhere, so its cold idle map is never used.
 - A thermostat or oil cooler that keeps coolant under 80 C leaves part of the cold map active for good. Tune both, or set the warm breakpoint lower.
 - Force one set: all six transition tables to 1.0, or the ready-made `[patch43: Map Reduction]`. Then only the `tco_1` maps work, plus the VANOS fault tables, which stay separate [wiki: Siemens MS43#Map Reduction].
 - After any base map work copy the result to `ip_tib__n__maf`. It is the only fuel map with a VANOS fault [wiki: Siemens MS43#Base Injection Maps].
@@ -66,7 +66,7 @@ flow [g/min] = load [mg/stk] / 14.7 / time [ms] x 60
 
 B30 warm at 4100 rpm gives 200 g/min at 250 mg/stk and 187 at 500. The wiki lists the injector at 186 g/min [wiki: Fuel Injector Deadtimes#BMW M54B30 OEM injectors]. Flow falls with load because pressure is regulated against atmosphere: more manifold pressure means less pressure across the injector [wiki: MS43X Custom Firmware#Injector Linearization] [assumed: that this causes the drop / fuel pressure gauge plus MAP log]. So 186 g/min and the table are not the same quantity. See [injectors.md](injectors.md) for the flow figures.
 
-Use the formula on any file: a cell that implies 10% more flow than its neighbours is a tuning artefact or a filling error hidden in the fuel map.
+Use the formula on any file: a cell that implies 10 % more flow than its neighbours is a tuning artefact or a filling error hidden in the fuel map.
 
 ## Correcting the base tables
 
@@ -105,7 +105,7 @@ When it switches on [wiki: Siemens MS43#Activation]:
 - On a dyno the B30 coolant limit matters only until it is passed once. After that the check is off until the next start [wiki: Siemens MS43#Activation].
 - Injection, cams and DISA (`id_pvs_fl_vim__n_vim`) have separate thresholds. Between 66.6 and 69.8 deg pedal the stock B30 is enriched but still on part-load cam maps.
 - A time limit exists in `id_t_max_fl__gear` and `id_t_max_fl_at__gear`. `c_vs_max_fl` at 255 (B22 250) keeps it off [wiki: Siemens MS43#Time Limited Operation]. If somebody lowered `c_vs_max_fl`, enrichment ends in the middle of a pull and stays off until the pedal is lifted below the threshold. First gear allows 2 s in the B30.
-- Learned trims stay active in full load, closed-loop control does not [wiki: Siemens MS43#Full Load Operation]. A +8% long-term trim makes the pull 8% richer.
+- Learned trims stay active in full load, closed-loop control does not [wiki: Siemens MS43#Full Load Operation]. A +8 % long-term trim makes the pull 8 % richer.
 
 ## Catalyst protection enrichment
 
@@ -116,7 +116,7 @@ A second enrichment, separate from full load, and easy to miss.
 - B30 with no spark difference: threshold 899 mg/stk at 2208 rpm, 452 at 4256, 185 at 6368. Table 1 is zero up to 4256 rpm and reaches 0.164 at 6368 rpm and 599 mg/stk. Table 5 reaches 0.609 there. Bank 2 has its own copies. The load axis `ldpm_maf_11` ends at 599.
 - Consequence: retarded spark adds fuel. Pulling 10 deg on a knock-limited pull moves the lookup from table 1 to table 4: at 6016 rpm and 599 mg/stk from 0.16 to about 0.33. Raising `ip_iga_optm_tco_2__n__maf` without raising the spark map does the same.
 - Tune with it known. To switch it off set both load tables to 1389 [wiki: Siemens MS43#Catalyst Overheating Prevention] and the two temperature tables `ip_temp_sub_cat_min_cop__iga_dif` and `ip_temp_sub_cat_min_cop_ron__iga` to 987 C [assumed: see [limits.md](limits.md#catalyst-protection-and-catalyst-heating)]. Tune base and full load, then restore all four if the engine has a catalyst.
-- Whether it adds to `ip_ti_fl__n` or the larger of the two wins is not documented. Log lambda with and without it. On a stock B30 the threshold without spark distance is 452 mg/stk at 4256 rpm and 185 at 6368, so a normal full load pull passes it from about 4300 rpm and the measured full load lambda there is not that of `ip_ti_fl__n` alone.
+- Whether it adds to `ip_ti_fl__n` or the larger of the two wins is not documented. Log lambda with and without it. On a stock B30 the threshold without spark distance is 452 mg/stk at 4256 rpm and 185 at 6368. A normal full load pull therefore passes it from about 4300 rpm, and the full load lambda measured there is not that of `ip_ti_fl__n` alone.
 
 ## Start and after-start
 
@@ -158,7 +158,7 @@ Two systems work side by side [wiki: Siemens MS43#Tip-In Enrichment / Cylinder R
 Caption: [xdf43: ip_ti_pvs__pvs__n, c_ti_cr_slow_wf, c_ti_cr_neg_slow_wf, ip_ti_cr_pos_fast_wf__n]. The wiki names two decay tables, ip_ti_cr_pos_wf and ip_ti_cr_neg_wf, by rpm and coolant. The 430069 definition has no such items. The two constants in the slow row are what exists.
 
 - Thresholds below which nothing happens: `ip_ti_slow_wf_thd_min__tco` and `ip_ti_fast_wf_thd_min__tco`, in ms. B30 at 90 C 0.315 and 0.341.
-- **Direction.** The amount is the difference between two pedal points, so the same table adds fuel when the pedal opens and removes fuel when it closes [assumed: from the wiki's description and the separate closing decay `ip_ti_pvs_cr_pur__n` / FUELPULSE1 during a lift]. Tip-in rich: lower `ip_ti_pvs__pvs__n`, lean: raise it. On a lift the direction turns round. The wiki gives the tip-in rule for a throttle-release test, which contradicts its own description [wiki: Siemens MS43#Tip-In Enrichment / Cylinder Rewetting]. Tune on tip-in, in steps of 5% of the whole table, and check the lift afterwards.
+- **Direction.** The amount is the difference between two pedal points, so the same table adds fuel when the pedal opens and removes fuel when it closes [assumed: from the wiki's description and the separate closing decay `ip_ti_pvs_cr_pur__n` / FUELPULSE1 during a lift]. Tip-in rich: lower `ip_ti_pvs__pvs__n`, lean: raise it. On a lift the direction turns round. The wiki gives the tip-in rule for a throttle-release test, which contradicts its own description [wiki: Siemens MS43#Tip-In Enrichment / Cylinder Rewetting]. Tune on tip-in, in steps of 5 % of the whole table, and check the lift afterwards.
 - Lean spike in the first 0.2 s of tip-in: pedal part. Lean for the next second: load part, or maf_ti lagging because of VO tables or manifold volume.
 - The pedal axis counts pedal, not throttle. A changed pedal map does not change this table, but it changes how much air the same pedal step brings. Recheck tip-in after pedal map work.
 
@@ -189,10 +189,10 @@ Used without closed-loop control, for example when no lambda sensors are detecte
 
 | Item | B30, B25 | B22 |
 | --- | --- | --- |
-| `c_ti_ad_fac_max`, `c_ti_ad_fac_min` | +12, -8% | +15, -12% |
+| `c_ti_ad_fac_max`, `c_ti_ad_fac_min` | +12, -8 % | +15, -12 % |
 | `c_ti_ad_add_max`, `c_ti_ad_add_min` | +0.500, -0.504 ms | +0.4, -0.4 |
 | `c_tco_ti_ad_min` learning above | 72 C | 78 C |
-| `c_ti_ad_max_cyl_lam`, `c_ti_ad_min_cyl_lam` per cylinder | +10, -10% | same |
+| `c_ti_ad_max_cyl_lam`, `c_ti_ad_min_cyl_lam` per cylinder | +10, -10 % | same |
 
 - The multiplicative trim corrects flow errors, the additive one dead time and air leaks. A big additive trim after an injector change means dead time is wrong.
 - **The unit of the additive trim is unsettled.** Values are ms as the definition shows them, see [lambda.md](lambda.md#learned-trims).
@@ -210,16 +210,16 @@ The log item uses the same formula [adx43: DUTYCYCLE%]. Worked with B30 stock va
 
 | Load | Map | x 1.172 full load | + 0.512 dead time | Duty |
 | --- | --- | --- | --- | --- |
-| 500 mg/stk | 10.91 ms | 12.78 | 13.30 | 72% |
-| 600 | 13.93 | 16.32 | 16.84 | 91% |
-| 700 | 16.40 | 19.22 | 19.73 | 107% |
+| 500 mg/stk | 10.91 ms | 12.78 | 13.30 | 72 % |
+| 600 | 13.93 | 16.32 | 16.84 | 91 % |
+| 700 | 16.40 | 19.22 | 19.73 | 107 % |
 
-Caption: [bin: MS43_MS430069_E46_M54B30_EU4_LHD]. Catalyst protection enrichment is not counted, but it is active here. If it adds to the full load factor, table 1 brings the first row to 80% and the second over 100%.
+Caption: [bin: MS43_MS430069_E46_M54B30_EU4_LHD]. Catalyst protection enrichment is not counted, but it is active here. If it adds to the full load factor, table 1 brings the first row to 80 % and the second over 100 %.
 
-- The wiki limit is about 90%, with all corrections included [wiki: Siemens MS43#Injector Duty Cycle]. So stock B30 injectors end near 600 mg/stk at 6500 rpm at lambda 0.85, or near 550 with catalyst protection added. The stock engine's 630 kg/h is 538 mg/stk there, 78 to 87% duty. There is no room for boost.
+- The wiki limit is about 90 %, with all corrections included [wiki: Siemens MS43#Injector Duty Cycle]. So stock B30 injectors end near 600 mg/stk at 6500 rpm at lambda 0.85, or near 550 with catalyst protection added. The stock engine's 630 kg/h is 538 mg/stk there, 78 to 87 % duty. There is no room for boost.
 - Load limit for any injector: solve backwards. Pulse allowed = 0.9 x cycle - dead time. Load [mg/stk] = pulse [ms] / (1 + factor) x flow [g/min] x 14.7 / 60. Use the flow your map implies at high load (B30: 174 g/min at 6500 rpm and 700 mg/stk). Example for 254 cc/min against 500 cc/min at the same pressure: flow and load both scale by 1.97.
 - Whether the logged pulse contains dead time is not documented. To find out, hold a steady warm idle with trims near zero and compare the logged pulse with the idle map at the same load and rpm. A surplus of about 0.5 ms at 14 V on stock injectors means it is included. If it is not, add it before you judge duty.
-- Over 100% the injector stays open. More map does nothing, and the engine leans out with rpm.
+- Over 100 % the injector stays open. More map does nothing, and the engine leans out with rpm.
 
 ## E85
 
@@ -237,22 +237,22 @@ The extended load patchlist adds a physical model with injector flow, fuel densi
 ## Stock differences
 
 - E46 B30 EU2, EU4 and US images share base maps, dead time and minimum time. The EU2 image differs in only 20 items (catalyst heating times, secondary air, oil temperature limits), the US image in about 280 (also warm idle spark, catalyst heating fuel, diagnosis) [bin: MS43_MS430069_E46_M54B30_EU2_LHD, MS43_MS430069_E46_M54B30_US].
-- B30 has the same map for both banks. B25 and B22 do not: single cells differ up to 18% in the cold B25 map, 7% in the warm one and 9% in the B22, average near zero. A tool that copies bank 1 to bank 2 loses that.
+- B30 has the same map for both banks. B25 and B22 do not: single cells differ up to 18 % in the cold B25 map, 7 % in the warm one and 9 % in the B22, average near zero. A tool that copies bank 1 to bank 2 loses that.
 - B22 has equal cold and warm maps.
-- Warm map against `ip_tib__n__maf` in the B30: up to 13% apart at 2500 rpm and low load, under 5% at high load.
-- Implied injector flow at 4000 rpm and 500 mg/stk: B30 187 g/min, B25 172, B22 166. B25 and B22 have the smaller injector. Fitting B30 injectors to a B25 is a rescale by 0.87 from the wiki's n-heptane figures (162 / 186 g/min, if the B25 has the M52TU injector) or 0.91 as the mean of the two stock maps. Start at 0.9 and trim. Why not 0.93: see [injectors.md](injectors.md#injector-data). For a B22 the maps give 0.88.
+- Warm map against `ip_tib__n__maf` in the B30: up to 13 % apart at 2500 rpm and low load, under 5 % at high load.
+- Implied injector flow at 4000 rpm and 500 mg/stk: B30 187 g/min, B25 172, B22 166. B25 and B22 have the smaller injector. Fitting B30 injectors to a B25 is a rescale by 0.87 or 0.91. The first comes from the wiki's n-heptane figures (162 / 186 g/min, if the B25 has the M52TU injector), the second is the mean of the two stock maps. Start at 0.9 and trim. Why not 0.93: see [injectors.md](injectors.md#injector-data). For a B22 the maps give 0.88.
 
 ## MS42 and MS43X001
 
-- MS42 0110C6: pulse items count 0.004 ms, not 0.005333 [xdf42: ip_tib__n__maf]. Copy times as ms. A raw paste from MS42 to MS43 is 33% rich, one from MS43 to MS42 25% lean. In the second case full throttle can look healthy, because the short pulse and an `ip_ti_fl__n` that reads 0.5 too high nearly cancel, while idle and cruise sit at the trim limit. Numbers and repair: [ms42.md](ms42.md#never-copy-raw-values) [xdf42: ip_ti_fl__n; xdf43: ip_ti_fl__n; bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS42_0110C6_E46_M52TUB28_EU3_LHD]. Unsettled: the scale of MS42 logged injection time. If the XDF is right, logged time and duty read a third too high, see [log-channels.md](log-channels.md#fuel-and-lambda) [adx42: FUELPULSE1, DUTYCYCLE%]. See [ms42.md](ms42.md).
+- MS42 0110C6: pulse items count 0.004 ms, not 0.005333 [xdf42: ip_tib__n__maf]. Copy times as ms. A raw paste from MS42 to MS43 is 33 % rich, one from MS43 to MS42 25 % lean. In the second case full throttle can look healthy, because the short pulse and an `ip_ti_fl__n` that reads 0.5 too high nearly cancel, while idle and cruise sit at the trim limit. Numbers and repair: [ms42.md](ms42.md#never-copy-raw-values) [xdf42: ip_ti_fl__n; xdf43: ip_ti_fl__n; bin: MS43_MS430069_E46_M54B30_EU4_LHD, MS42_0110C6_E46_M52TUB28_EU3_LHD]. Unsettled: the scale of MS42 logged injection time. If the XDF is right, logged time and duty read a third too high, see [log-channels.md](log-channels.md#fuel-and-lambda) [adx42: FUELPULSE1, DUTYCYCLE%]. See [ms42.md](ms42.md).
 - MS43X001 has none of the base maps above. Fuel comes from load, injector flow, stoichiometric ratio and a target table [xdf43x: c_inj_flow, ip_af_target_ron98__maf__n, ip_af_target_e85__maf__n]. Do not carry this file's procedures over. See [ms43x.md](ms43x.md).
 
 ## What a log shows
 
 | Pattern | Reading |
 | --- | --- |
-| Lean only above a load, pulse flat, duty well under 90% | axis end or VO ceiling, not the injectors: compare the two loads first, see [load.md](load.md#what-a-log-shows) |
-| Lean growing with rpm, duty over 90% | injector or fuel pressure limit |
+| Lean only above a load, pulse flat, duty well under 90 % | axis end or VO ceiling, not the injectors: compare the two loads first, see [load.md](load.md#what-a-log-shows) |
+| Lean growing with rpm, duty over 90 % | injector or fuel pressure limit |
 | Lean at full pedal, trims big and positive before the pull | base map lean, learned trim hides it |
 | Lambda 1.00 under boost at part pedal | full load threshold not reached |
 | Richer when knock retard starts | catalyst protection enrichment |
