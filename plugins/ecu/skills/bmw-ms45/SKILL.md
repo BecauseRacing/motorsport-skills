@@ -124,6 +124,7 @@ order, as `show` prints them. Rows are the y axis:
 ```json
 {"title": "Injectors and full load fuel", "changes": [
   {"name": "c_fac_mff_ti_stnd_1", "scale": 0.6, "reason": "New injectors flow 1.67 times as much"},
+  {"name": "c_fac_mff_ti_stnd_2", "scale": 0.6, "reason": "New injectors flow 1.67 times as much"},
   {"name": "ip_lamb_fl__n", "cells": [{"row": 0, "col": 5, "value": 0.85}], "reason": "Target 0.85 at 2496 rpm"}]}
 ```
 

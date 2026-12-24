@@ -33,6 +33,7 @@ Changes file (apply):
      {"name": "id_n_max_mt", "cells": [{"row": 0, "col": 0, "value": 6700}], "reason": "..."},
      {"name": "ip_lamb_fl__n.x", "cells": [{"row": 0, "col": 11, "value": 6784}]},
      {"name": "c_fac_mff_ti_stnd_1", "scale": 0.6},
+     {"name": "c_fac_mff_ti_stnd_2", "scale": 0.6},
      {"name": "id_n_max_at", "cells": "all", "value": 6600}]}
   An empty list, {"changes": []}, repairs the checksums and changes nothing else; it needs no --def.
   "value" is physical, in the unit show prints (a flag: 0 or 1). "raw" is the stored integer. "scale" multiplies what

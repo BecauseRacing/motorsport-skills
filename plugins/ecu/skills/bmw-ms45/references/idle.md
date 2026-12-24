@@ -82,7 +82,7 @@ Four tables over coolant, chosen by A/C and drive engaged. [wiki: Siemens MS45#I
 
 - A warm target above about 1030 rpm needs this table too. On a C image the limit is 832, so a warm 850 is already too much. On M56 it is 864: 700 + 150 just fits.
 - It lies in the monitor block at +0x240 to +0x7C7. Correct the monitoring sum after the edit, see [flashing.md](flashing.md#checksums-and-signature).
-- Stock passes it in two cases: the heater target of 850 on a C image, and the limp home target of 1100 in all. So a target above the cap is not proven to set a fault.
+- Stock passes it in three cases: the heater target of 850 on a C image, the active roll control and power steering targets of 900 on a warm M56, and the limp home target of 1100 in all. So a target above the cap is not proven to set a fault.
 - What happens above the cap is not in the sources. Either the target is clipped in the second calculation, or a torque fault is stored after some seconds at idle. [assumed: item name and block / raise the target alone and read codes]
 
 ## Raising the idle
