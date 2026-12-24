@@ -138,6 +138,13 @@ script's `--help`:
 python tools/check_ms43_sources.py --sources <folder>
 ```
 
+The `bmw-ms45` skill cites the same wiki, the MS45 definition files (TunerPro and RomRaider),
+log definitions and published images. Its checker takes the same folder:
+
+```shell
+python tools/check_ms45_sources.py --sources <folder>
+```
+
 ## Release
 
 Raise the plugin's `version` in [tools/catalog.toml](tools/catalog.toml) and run
