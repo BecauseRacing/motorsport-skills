@@ -484,6 +484,8 @@ def build_time(log: Log, rate_hz: float) -> None:
     for v in t:
         if blocks and (v == blocks[-1][0] or not math.isfinite(v)):
             blocks[-1][1] += 1
+        elif blocks and not math.isfinite(blocks[-1][0]):  # the log starts with blank stamps
+            blocks[-1] = [v, blocks[-1][1] + 1]
         else:
             blocks.append([v, 1])
     pairs = [(b[0] - a[0], a[1]) for a, b in zip(blocks, blocks[1:])]
@@ -1669,8 +1671,8 @@ def knock_marks(log: Log, args, run: Sequence[bool]) -> Tuple[Dict[int, List[boo
             continue
         share = {c: col[i] / level[cell, c] for c, col in cols.items() if finite(col[i]) and level.get((cell, c), 0) > 0}
         for c, s in share.items():
-            quiet = median(v for k, v in share.items() if k != c)
-            out[c][i] = s >= args.knock and cols[c][i] - level[cell, c] >= KNOCK_ABOVE and quiet < KNOCK_OTHERS
+            out[c][i] = (s >= args.knock and cols[c][i] - level[cell, c] >= KNOCK_ABOVE
+                         and median(v for k, v in share.items() if k != c) < KNOCK_OTHERS)  # costly, so last
     return out, lambda c, i: level[where[i], c]
 
 
@@ -2383,7 +2385,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--kind", type=event_kinds, help="comma-separated: " + ", ".join(EVENT_KINDS))
     p.add_argument("--per-kind", type=option(0, kind=int), default=8, help="most events to print per kind (default 8)")
     p.add_argument("--all", action="store_true", help="print every event, whatever --per-kind says")
-    p.add_argument("--gearbox", choices=["mt", "at"], default="mt", help="which limiter curve applies: id_n_max_mt or id_n_max_at (default mt)")
+    p.add_argument("--gearbox", choices=["mt", "at", "amt"], default="mt",
+                   help="which limiter curve applies: id_n_max_mt, id_n_max_at or, for SMG, id_n_max_amt (default mt)")
     p.add_argument("--limit-rpm", type=above_zero, help="rev limit, instead of the curve")
     p.add_argument("--load-max", type=above_zero, help="last load breakpoint, instead of the maps")
     p.add_argument("--lambda-tol", type=from_zero, default=5.0, help="%% off target (default 5) [assumed]")

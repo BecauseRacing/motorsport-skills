@@ -445,7 +445,7 @@ def explain_lines(d: Defs, item: Item, data: Optional[bytes]) -> List[str]:
         add(f"  unit: {unit or '(none given)'}   equation: {item.equation.text}")
         span, step = d.storage_range(item), d.step(item)
         if span and not lost_factor(d, item):
-            linear = d.linear(item, b"") is not None
+            linear = d.linear(item) is not None
             add(f"  storable: {fmt(span[0])} .. {fmt(span[1])} {unit}".rstrip()
                 + (f", step {step:.6g} (one count{'' if linear else ', mid range'})" if step else ""))
             if not linear:
@@ -570,7 +570,7 @@ def change_summary(d: Defs, item: Item, va: Sequence[Optional[float]], vb: Seque
     if item.cells == 1 and (item.rounded or lost_factor(d, item)):
         p, q = d.raws(item, data_a)[0], d.raws(item, data_b)[0]
         text = f"raw {p} -> {q}" if lost_factor(d, item) else f"{fmt(va[0], dec)} -> {fmt(vb[0], dec)}{u}"
-        return [f"{named(d, item)}: {text}" + (f", x {q / p:.4g}" if p and abs(d.linear(item, b'')[1] if d.linear(item, b'') else 0) < 1e-9 else "")]
+        return [f"{named(d, item)}: {text}" + (f", x {q / p:.4g}" if p and abs(d.linear(item)[1] if d.linear(item) else 0) < 1e-9 else "")]
     if item.kind == "flag" or item.states:
         a, b = ((value_text(d, item, x) if item.cells == 1 else item.state(x) or "a value no position stands for")
                 for x in (data_a, data_b))
@@ -665,8 +665,8 @@ def at_old_points(d: Defs, item: Item, a: bytes, b: bytes) -> str:
         off = [q - p for p, q in zip(d.values(item, a), resampled(d, item, a, b))]
     except ValueError as e:
         return f"not compared: {e}"
-    dec, unit = d.decimals(item, b), item.unit()
-    if max(map(abs, off)) <= (d.step(item, b) or 0.0) * 1.001:
+    dec, unit = d.decimals(item), item.unit()
+    if max(map(abs, off)) <= (d.step(item) or 0.0) * 1.001:
         return "the same within one count at the old points"
     return "at the old points {} .. {} {}".format(*(("+" if v > 0 else "") + fmt(v, dec) for v in (min(off), max(off))),
                                                   unit).rstrip()
@@ -1498,7 +1498,7 @@ class Checker:
                     left.append((d.label(u), at_old_points(d, u, old, self.data)))
                 elif 2 * cells >= u.cells:              # fewer is an edit, not a refit
                     refitted.append(d.label(u))
-            line = d.linear(source, b"")
+            line = d.linear(source)
             factor = one_factor(d.raws(source, old), d.raws(source, self.data), source.size) if line and abs(line[1]) < 1e-9 else None
             names = some([n for n, _ in left], 6)
             told = some([f"{n}, {t}" for n, t in left], 6, "; ")
@@ -1713,7 +1713,7 @@ def write_new(out: Path, data: bytes) -> None:
 
 def proportional(d: Defs, item: Item) -> bool:
     """Value = factor x stored number, up to an offset below one count."""
-    line = d.linear(item, b"")
+    line = d.linear(item)
     return bool(line) and abs(line[1]) < abs(line[0])
 
 
@@ -1732,7 +1732,7 @@ def stored_for(d: Defs, item: Item, e: Edit, old: int, spot: str) -> int:
     left = room(d, item, old)
     if e.how == "value":
         try:
-            return d.encode(item, e.value, b"")
+            return d.encode(item, e.value)
         except md.ToolError as error:
             die(f"{str(error) if str(error).startswith(e.name) else f'{spot}: {error}'}" + (f"; {left}" if left else ""))
     if e.how == "raw":
@@ -1742,10 +1742,11 @@ def stored_for(d: Defs, item: Item, e: Edit, old: int, spot: str) -> int:
             die(f"{spot}: a ratio of a temperature in °C means nothing; give a value")
         if not lost_factor(d, item) and not proportional(d, item):
             try:
-                return d.encode(item, d.physical(item, old) * e.value, b"")
+                return d.encode(item, d.physical(item, old) * e.value)
             except md.EquationError as error:
                 die(f"{spot}: {error}")
-        raw = math.floor(old * e.value + 0.5)
+        scaled = old * e.value
+        raw = math.floor(scaled + 0.5) if math.isfinite(scaled) else scaled
     if not lo <= raw <= hi:
         die(f"{spot}: raw {raw} does not fit, the bytes hold {lo} .. {hi}" + (f"; {left}" if left else ""))
     return raw
@@ -1900,7 +1901,7 @@ def apply_report(d: Defs, img: Image, edits: Sequence[Edit], new: bytes) -> List
             asked, rounding = {"value": f"{e.value:.10g}", "raw": f"raw {e.value}", "scale": f"x {e.value:.10g}"}[e.how], ""
             if e.how == "value":
                 off = now[e.index] - e.value if now[e.index] is not None else 0.0
-                step = d.step(item, new, e.raw) or 0.0
+                step = d.step(item, e.raw) or 0.0
                 rounding = f", rounded by {off:+.4g}" if abs(off) > max(1e-6 * abs(e.value), 1e-3 * step) else ""
             elif e.how == "scale":                          # of the stored numbers only where the value is proportional to them
                 p, q = (old_raw[e.index], e.raw) if lost_factor(d, item) or proportional(d, item) else (old[e.index], now[e.index])

@@ -439,6 +439,14 @@ class Events(Base):
         _, every, _ = self.events([r for r in drive() if not 20 < r["t"] < 24])
         self.one(every, "gap", "no rows for")
 
+    def test_blank_first_time_stamp_is_no_join(self):
+        path = self.dir / "blank.csv"
+        path.write_text("time,rpm\n,2000\n0.0,2000\n0.1,2000\n0.2,2000\n0.3,2000\n", encoding="utf-8")
+        log = ml.read_log(str(path))
+        self.assertTrue(all(b > a for a, b in zip(log.time, log.time[1:])), log.time)
+        self.assertNotIn("logs were joined", " ".join(log.notes))
+        self.assertLess(log.time[-1], 1)
+
     def test_kind_and_time_filters(self):
         rows = change(drive(), 46, 46.3, k5=3.9)
         self.assertEqual(self.events(rows, "--kind", "lambda")[1], [])

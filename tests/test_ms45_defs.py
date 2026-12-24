@@ -492,7 +492,7 @@ class FaultTest(unittest.TestCase):
         self.assertAlmostEqual(self.d.values(axis, self.img.data)[3], 50 * 5.447059, 3)
         self.assertIn("257 times too small", axis.note)
         self.assertEqual({i.name for i in self.d.axis_users(axis)}, {"ip_ti_wup__n__maf", "ip_iga_ref_temp__n__maf"})
-        self.assertEqual(self.d.encode(axis, 600, b""), 110)
+        self.assertEqual(self.d.encode(axis, 600), 110)
         for name in ("ip_thd_is_er__n__maf.y", "ip_iga_bas_ron_98__n__maf.y"):
             self.assertEqual(self.d.find(name)[0].note, "")
 
@@ -575,7 +575,7 @@ class FaultTest(unittest.TestCase):
         odd = d.find("ip_n_max_b")[0]
         self.assertIn("odd address", odd.fault)
         with self.assertRaisesRegex(md.ToolError, "odd address"):
-            d.encode(odd, 1, img.data)
+            d.encode(odd, 1)
         self.assertIn("2 of its bytes also belong to ip_n_max_a", d.find("ip_tq_lim_at")[0].doubt)
         self.assertIn("ip_tq_lim_at", d.find("ip_n_max_a")[0].doubt)
 
@@ -619,7 +619,7 @@ class FaultTest(unittest.TestCase):
         self.assertEqual(self.d.raws(item, self.img.data), [0x0669, 0x0668, 0, 0, 0, 0x2893])
         self.assertIn("8 bytes too late", item.fault)
         with self.assertRaisesRegex(md.ToolError, "not edited"):
-            self.d.encode(item, 0, b"")
+            self.d.encode(item, 0)
         self.assertEqual(self.d.overlaps(item), [])
 
     def test_rounded_factors(self):
@@ -631,7 +631,7 @@ class FaultTest(unittest.TestCase):
         self.assertAlmostEqual(injector.rounded, 1 / 12)
         self.assertEqual((lost.rounded, fine.rounded), (1, 0))
         with self.assertRaisesRegex(md.ToolError, "ratio"):
-            self.d.encode(lost, 5, b"")
+            self.d.encode(lost, 5)
 
     def test_axis_without_its_length_field(self):
         self.car.table("ip_tq_lim_at", [1, 2, 3], self.car.axis("bad", [9, 8, 9], counted=False))
@@ -671,12 +671,12 @@ class ItemTest(unittest.TestCase):
     def test_encode(self):
         d = self.d
         iga = d.find("ip_iga_bas_ron_98__n__maf")[0]
-        self.assertEqual(d.encode(iga, 10.1, b""), 122)
+        self.assertEqual(d.encode(iga, 10.1), 122)
         for value in (100, -36):
             with self.assertRaisesRegex(md.ToolError, "outside what the bytes can hold"):
-                d.encode(iga, value, b"")
+                d.encode(iga, value)
         signed = d.find("c_iga_as")[0]
-        self.assertEqual((d.values(signed, self.img.data), d.encode(signed, -6, b"")), ([-3.0], -16))
+        self.assertEqual((d.values(signed, self.img.data), d.encode(signed, -6)), ([-3.0], -16))
 
     def test_reciprocal(self):
         car = Car()
@@ -684,7 +684,7 @@ class ItemTest(unittest.TestCase):
         img, d = bound(car)
         item = d.find("c_mff_fac")[0]
         self.assertAlmostEqual(d.values(item, img.data)[0], 14.692, 2)
-        self.assertEqual(d.encode(item, d.values(item, img.data)[0], b""), 35265)
+        self.assertEqual(d.encode(item, d.values(item, img.data)[0]), 35265)
 
     def test_flags_of_one_byte(self):
         a, b = (self.d.find(f"lc_lsh_down_{k}")[0] for k in "12")

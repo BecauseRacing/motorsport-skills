@@ -179,7 +179,7 @@ python3 scripts/ms45_log.py histogram log.csv iga --xdf ECU.xdf --bin car.bin
 | duty | injection time x rpm / 1200 at 85 % or more | injector too small, fuel pressure |
 | vanos | cam 8 deg outside all setpoint maps for 1.5 s | solenoid, oil, battery under `c_vb_min_ivvt`, wrong bin |
 | throttle | under 78 deg at 95 % pedal, over 2000 rpm; fully open reads 80 to 90 deg. A limiter is named only when the throttle starts to close at its speed. Two pulls in different gears tell whether it follows rpm or gear | rev or speed limiter, torque limit, DSC, limp mode |
-| limiter | within 64 rpm of `id_n_max_mt`, or `id_n_max_at` with `--gearbox at` | information only |
+| limiter | within 64 rpm of `id_n_max_mt`, of `id_n_max_at` with `--gearbox at`, or `id_n_max_amt` with `--gearbox amt` (SMG) | information only |
 | battery | under 12 V for 1 s | alternator, supply |
 | sensor | no change for 3 s while rpm moves 500; end of range; substitute value for 20 s; load off air mass / rpm by 25 %; a wrong unit | the sensor, or the ADX |
 | overrun, gap | no injection time, or a released pedal above 1200 rpm; no rows for 0.5 s, or the clock goes back | information; a joined log is marked |

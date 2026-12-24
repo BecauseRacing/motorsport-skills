@@ -9,7 +9,7 @@ A library for ms45_bin.py and ms45_log.py. Python 3.9+, standard library only, n
   Defs.fit() -> (ok, reason)            does the definition belong to the image (None = cannot tell)
   Defs.find(name) / Defs.match(glob)    items by name, by symbol, as name@0xADDRESS or glob; "TABLE.x" is its x axis
   Defs.raws(item, data) / Defs.values(item, data)   stored integers / physical values, row by row
-  Defs.encode(item, value, data)        physical value -> the nearest stored integer
+  Defs.encode(item, value)              physical value -> the nearest stored integer
   Defs.axis(item, "x", data) -> AxisView   unit and values of an axis (own bytes or typed labels)
   Defs.axis_users(item) / Defs.overlaps(item)       who else a change reaches
   checksums(image) -> list[Checksum]    stored and calculated
@@ -506,7 +506,7 @@ class Defs:
         slopes: Dict[Tuple[str, int], Dict[float, int]] = {}
         narrow = []
         for it in every:
-            line = self.linear(it, b"") if not it.problem and it.size <= 2 else None
+            line = self.linear(it) if not it.problem and it.size <= 2 else None
             if not line or line[1]:
                 continue
             group = slopes.setdefault((unit_key(it.unit()), it.size), {})
@@ -534,7 +534,7 @@ class Defs:
         """ip_td_mpl.x: two bytes per point with the factor of one-byte voltages. ip_td__vb.x shows the same bytes right."""
         for it in self.items:
             for a in (it.x, it.y):
-                line = self.linear(a.own, b"") if a and a.own and a.own.size == 2 and a.own.unit().lower() == "v" else None
+                line = self.linear(a.own) if a and a.own and a.own.size == 2 and a.own.unit().lower() == "v" else None
                 if line and slope_near(line[0], 0.101961):
                     a.note = (f"scale corrected: two bytes per point, but the definition uses the one-byte factor 0.101961. {self.shows} shows "
                               f"3.6 times too much; right is raw x 0.028, as in ip_td__vb [xdf450: ip_td__vb]; [xdf451: ip_td__vb]")
@@ -545,7 +545,7 @@ class Defs:
         for it in {id(p): p for i in self.items for p in with_axes(i) if p}.values():
             if it.kind == "flag" or it.problem or it.signed or it.size != 2:
                 continue
-            line = self.linear(it, b"") if it.unit() == "%" else None
+            line = self.linear(it) if it.unit() == "%" else None
             if line and not line[1] and abs(line[0] - 0.0031) < 1e-9:       # id_tco_sp_ect.x in RomRaider
                 self._round_note(it, 0.0031 * 327.68, "0.0031 is 100/32768 printed with four decimals")
                 it.equation = Equation("X * 100 / 32768")
@@ -600,7 +600,7 @@ class Defs:
     def _mark_doubts(self) -> None:
         """Where the published definitions disagree about an item and nothing here settles it."""
         for it in self.items:
-            line = self.linear(it, b"") if it.kind != "flag" and not it.problem else None
+            line = self.linear(it) if it.kind != "flag" and not it.problem else None
             name = it.symbol.lower()
             if name in TI_MIN and self.family.startswith(("4570LO", "4570LN")):
                 other = TI_MIN[1 - TI_MIN.index(name)]
@@ -807,13 +807,13 @@ class Defs:
             raise DefsError(f"{item.name}: address 0x{item.address & 0xFFFFFFFF:X} lies outside the file")
         return [item.read(data, at) for at in range(item.address, item.end, item.size)]
 
-    def physical(self, item: Item, raw: int, data: bytes = b"") -> float:
+    def physical(self, item: Item, raw: int) -> float:
         """Physical value of one stored integer. EquationError when the equation has none."""
         if item.kind == "flag":
             return 1.0 if raw & item.mask else 0.0
-        return self._bound(item, data)(raw)
+        return self._bound(item)(raw)
 
-    def _bound(self, item: Item, data: bytes) -> Callable[[int], float]:
+    def _bound(self, item: Item) -> Callable[[int], float]:
         eq, names = item.equation, item.equation.names
         return lambda raw: eq(dict.fromkeys(names, float(raw)))
 
@@ -827,7 +827,7 @@ class Defs:
                 out.append(None)
         return out
 
-    def step(self, item: Item, data: bytes = b"", raw: Optional[int] = None) -> Optional[float]:
+    def step(self, item: Item, raw: Optional[int] = None) -> Optional[float]:
         """Physical distance to the next stored value, at raw (default: the middle of the range)."""
         if item.kind == "flag":
             return 1.0
@@ -838,10 +838,10 @@ class Defs:
         except EquationError:
             return None
 
-    def decimals(self, item: Item, data: bytes = b"") -> int:
+    def decimals(self, item: Item) -> int:
         return decimals_for(self.step(item) or 0.0)
 
-    def storage_range(self, item: Item, data: bytes = b"") -> Optional[Tuple[float, float]]:
+    def storage_range(self, item: Item) -> Optional[Tuple[float, float]]:
         """(lowest, highest) physical value the bytes can hold."""
         if item.kind == "flag":
             return 0.0, 1.0
@@ -854,9 +854,9 @@ class Defs:
                 continue
         return (min(ends), max(ends)) if ends else None
 
-    def linear(self, item: Item, data: bytes) -> Optional[Tuple[float, float]]:
+    def linear(self, item: Item) -> Optional[Tuple[float, float]]:
         """(slope, offset) of a linear equation, else None."""
-        f = self._bound(item, data)
+        f = self._bound(item)
         lo, hi = item.raw_range()
         try:
             y0, y1, ym, yh = f(0), f(1), f(hi // 2), f(hi)
@@ -867,7 +867,7 @@ class Defs:
         ok = slope and abs(y0 + slope - y1) <= tol and abs(y0 + slope * (hi // 2) - ym) <= tol
         return (slope, y0) if ok else None
 
-    def encode(self, item: Item, value: float, data: bytes) -> int:
+    def encode(self, item: Item, value: float) -> int:
         """The stored integer nearest to a physical value. ToolError when the storage cannot hold it."""
         if item.kind == "flag":
             die(f"{item.name}: a flag has no scale")
@@ -875,14 +875,14 @@ class Defs:
             die(f"{item.name}: {item.fault}")
         lo, hi = item.raw_range()
         try:
-            linear = self.linear(item, data)
+            linear = self.linear(item)
         except EquationError as e:
             die(f"{item.name}: {e}")
         if linear:
             ideal = (value - linear[1]) / linear[0]
             raw = math.floor(ideal + 0.5) if abs(ideal) < 1e18 else hi + 1
             if not lo <= raw <= hi:
-                r = self.storage_range(item, data)
+                r = self.storage_range(item)
                 die(f"{item.name}: {value:.10g} is outside what the bytes can hold ({fmt(r[0])} .. {fmt(r[1])})")
             return raw
         if self.step(item) == 0:
@@ -890,7 +890,7 @@ class Defs:
                 f"Give a raw value or a ratio")
         if item.size > 2:
             die(f"{item.name}: equation {item.equation.text!r} is not linear; a {item.size}-byte value cannot be set")
-        ys, raws = self._inverse(item, data)
+        ys, raws = self._inverse(item)
         if not ys:
             die(f"{item.name}: equation {item.equation.text!r} gives no values")
         i = bisect.bisect_left(ys, value)
@@ -900,10 +900,10 @@ class Defs:
             die(f"{item.name}: {value:.10g} is outside what the bytes can hold ({fmt(ys[0])} .. {fmt(ys[-1])})")
         return raws[best]
 
-    def _inverse(self, item: Item, data: bytes) -> Tuple[List[float], List[int]]:
+    def _inverse(self, item: Item) -> Tuple[List[float], List[int]]:
         key = id(item)
         if key not in self._encoders:
-            f, pairs = self._bound(item, data), []
+            f, pairs = self._bound(item), []
             for r in range(item.raw_range()[0], item.raw_range()[1] + 1):
                 try:
                     pairs.append((f(r), r))
