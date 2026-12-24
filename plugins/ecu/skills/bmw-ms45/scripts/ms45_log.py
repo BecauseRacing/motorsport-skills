@@ -984,7 +984,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
                 out.append(Fault(a, b, f"{log.label(key)!r} stays at {value:.0f} C, the substitute value after a sensor fault", ""))
 
     # trims
-    least, most = trim_limits(ecu)
+    limits = trim_limits(ecu)
     for key in ("stft1", "stft2"):
         col, vals = log.col(key), live(key)
         if not vals:
@@ -995,7 +995,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
             continue
         for a, b in spells(log, [finite(v) and (v <= -99.9 or v >= 99.0) for v in col], 0.0)[:1]:
             out.append(Fault(a, end, f"{label!r} is at an end of its range: no trim", key[-1]))
-        stop = frozen(log, key, [not least + 1 < v < most - 1 for v in col])  # at its limit a working trim stands still
+        stop = frozen(log, key, [at_limit(v, limits) for v in col])  # at its limit a working trim stands still
         if stop and abs(col[stop[0]]) > 0.8:
             out.append(Fault(stop[0], end, f"{label!r} stands at {col[stop[0]]:+.1f}% while rpm moves: frozen, not a trim", key[-1]))
 
@@ -1118,11 +1118,11 @@ def cruise_lambda(log: Log, ecu: Optional[Ecu], lam: Sequence[float], bank: int,
     so a constant factor there is the scale of the column. Without trims or coolant twice as much is allowed."""
     rpm, load, clt, trim = (log.col(k) for k in ("rpm", "load", "clt", f"stft{bank}"))
     base, full = ecu.table("ip_lamb_bas_1") if ecu and load else None, full_load(log, ecu)[0]
-    (low, high), rest = trim_limits(ecu), resting(log, trim) if trim else [False] * log.n
+    limits, rest = trim_limits(ecu), resting(log, trim) if trim else [False] * log.n
     vals = []
     for i, v in enumerate(lam):
         if finite(v) and v < 1.5 and not cut[i] and not full[i] and finite(rpm[i]) and rpm[i] > 1000 and not rest[i] \
-                and (not clt or clt[i] >= 70) and (not trim or low + 1 < trim[i] < high - 1):
+                and (not clt or clt[i] >= 70) and (not trim or not at_limit(trim[i], limits)):
             vals.append(v / (base.at(rpm[i], load[i]) if base and finite(load[i]) else 1.0))
     return median(vals), len(vals), CRUISE_OFF * (1 if clt and trim else 2)
 
@@ -1262,12 +1262,17 @@ def trim_limits(ecu: Optional[Ecu]) -> Tuple[float, float]:
     return low or -25.0, high or 28.0
 
 
+def at_limit(trim: float, limits: Tuple[float, float]) -> bool:
+    """Is the trim within 1 % of a controller limit, or past it? A missing value counts too."""
+    return not limits[0] + 1 < trim < limits[1] - 1
+
+
 def trim_reasons(log: Log, ecu: Optional[Ecu], banks: str, good: Sequence[bool], run: Sequence[bool], cut: Sequence[bool],
                  min_clt: float = 70, settle: float = 0.5, max_rate: float = 20, anyway: bool = False) -> Iterator[str]:
     """Per row: why its short-term trims say nothing about the maps, "" when they do."""
     rpm, load, clt, pedal = (log.col(k) for k in ("rpm", "load", "clt", "pedal"))
     cols, full = [log.col(f"stft{b}") for b in banks], full_load(log, ecu)[0]
-    (low, high), (top, end) = trim_limits(ecu), air_end(log, ecu)
+    limits, (top, end) = trim_limits(ecu), air_end(log, ecu)
     speed, rests, last_bad = rate(log, pedal) if pedal else [0.0] * log.n, [resting(log, c) for c in cols], -1e18
     for i, t in enumerate(log.time):
         reason = ("rpm missing" if not finite(rpm[i]) else "engine not running" if not run[i] else "fuel cut" if cut[i] else
@@ -1290,7 +1295,7 @@ def trim_reasons(log: Log, ecu: Optional[Ecu], banks: str, good: Sequence[bool],
             reason = f"trim of bank {' and '.join(idle)} rests at 0 (open loop [assumed])"
         elif not (load and finite(load[i]) and all(finite(c[i]) for c in cols)):
             reason = "trim or load missing"
-        elif any(not low + 1 < c[i] < high - 1 for c in cols):
+        elif any(at_limit(c[i], limits) for c in cols):
             reason = "trim at the controller limit"
         yield reason
 
@@ -1948,7 +1953,7 @@ def find_events(log: Log, args, ecu: Optional[Ecu]) -> Tuple[List[dict], List[st
         notes.append("lambda not checked: no wideband column (--map wb1=\"column\")")
 
     # trims
-    low, high = trim_limits(ecu)
+    limits = trim_limits(ecu)
     for bank in (1, 2):
         col, sound = log.col(f"stft{bank}"), fuel_rows(log, faults, str(bank))
         if col is None:
@@ -1956,8 +1961,8 @@ def find_events(log: Log, args, ecu: Optional[Ecu]) -> Tuple[List[dict], List[st
             continue
         ev.where("trim", [f and g and finite(v) and (abs(v) > args.trim_tol) for f, g, v in zip(fired, sound, col)],
                  lambda a, b, col=col, bank=bank: f"bank {bank} short-term trim {peak(col, a, b, lambda x: max(x, key=abs)):+.1f}% at {at(a)}"
-                 + (", at the limit of the controller: the error is larger" if peak(col, a, b) >= high - 1 or
-                    peak(col, a, b, min) <= low + 1 else ""), 1.0, True)
+                 + (", at the limit of the controller: the error is larger" if at_limit(peak(col, a, b), limits) or
+                    at_limit(peak(col, a, b, min), limits) else ""), 1.0, True)
 
     # knock voltage
     marks, usual = knock_marks(log, args, fired)
