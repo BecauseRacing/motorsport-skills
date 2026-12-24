@@ -88,7 +88,7 @@ Both flows must be at the same pressure and in the same unit. For the B30: `new 
 
 [bin: 4570LO00S04J2R] [wiki: Fuel Injector Deadtimes#BMW M54B30 OEM injectors] [assumed: arithmetic]
 
-Flow at another pressure: `flow x square root of (new pressure / old pressure)`. 440 cc/min at 3.0 bar is 440 x sqrt(3.5 / 3.0) = 475 cc/min at 3.5 bar, which is what the data sheet says. [wiki: Fuel Injector Deadtimes#Siemens DEKA 6900371 440cc/min (42lb/hr)]
+Flow at another pressure: `flow x square root of (new pressure / old pressure)`. 440 cc/min at 3.0 bar is 440 x sqrt(3.5 / 3.0) = 475 cc/min at 3.5 bar, which is what the data sheet says. [wiki: Fuel Injector Deadtimes#Siemens DEKA 6900371 440cc/min (42lb/hr)] If the sheet has flows above and below the pressure, start from the nearest and check against the other: a sheet with 380 at 3.0 and 430 at 4.0 bar gives 410 and 402 at 3.5. Take the wiki's figure for that part number if it has one, and correct from the trims.
 
 The page is not consistent about the test fluid: 186 g/min and 254 cc/min give 0.732 g/cc for the B30 injector, while its M52TU entry gives 0.684 g/cc, which is n-heptane. Compare flows of the same fluid, and prefer g/min against g/min. Expect 5 to 7 % otherwise. [wiki: Fuel Injector Deadtimes#BMW M52TU OEM injectors, Fuel Injector Deadtimes#BMW M54B30 OEM injectors]
 
@@ -157,7 +157,7 @@ MS45.0 and MS45.1.
 
 Practical way out: set both to the same value. Both B25 and M56 are delivered like that, so equal values are safe, and the swap no longer matters. [bin: 4560BO00S0KA2B, 4570LO00S0OI3N]
 
-- Value: the maker's minimum time. For the DEKA 440 the page gives 0.501 ms. The page's minimum times are pulse width **minus** dead time at 14 V. Whether MS45 compares its limit with the time before or after dead time is not known. If in doubt, use minimum + dead time at 14 V as the start and reduce it while overrun and idle stay stable. [wiki: Fuel Injector Deadtimes, Fuel Injector Deadtimes#Siemens DEKA 6900371 440cc/min (42lb/hr)] [assumed: the method]
+- Value: the maker's minimum time. A sheet that says "without offset" means without dead time. For the DEKA 440 the page gives 0.501 ms. The page's minimum times are pulse width **minus** dead time at 14 V. Whether MS45 compares its limit with the time before or after dead time is not known. If in doubt, use minimum + dead time at 14 V as the start and reduce it while overrun and idle stay stable. [wiki: Fuel Injector Deadtimes, Fuel Injector Deadtimes#Siemens DEKA 6900371 440cc/min (42lb/hr)] [assumed: the method]
 - Signs of a value that is too high: rich idle and rich light load that no table can lean out, with the trim at its lower limit.
 - `c_ti_min_post_pulse`, 0.3 ms, limits an extra pulse after the main one. [xdf451: c_ti_min_post_pulse] [bin: 4570LO00S04J2R]
 
@@ -169,7 +169,7 @@ MS45.0 and MS45.1. This is the main difference from a time-based DME: most table
 
 | Item | What to do |
 |---|---|
-| `ip_ti_add_dly` | new data |
+| `ip_ti_add_dly` | new data, all six pressure columns. Sheets start at 6 V: use that value for the 0 V row too, stock has both equal |
 | `c_ti_min`, `c_ti_min_thd`, `c_ti_min_post_pulse` | new data |
 | `ip_ti_cor_maf_sp_wf` | cells x ratio; 15.3 to 22.4 ms at 700 mg/stk in B30 images |
 | `ip_ti_dif_wf_thd__tco`, `ip_ti_fast_wf_thd__tib`, `ip_ti_slow_wf_thd__tib` | x ratio, and the ms axis of the last two |
@@ -257,7 +257,7 @@ Fit a regulator with a manifold hose and flatten the table to 1.0. That is one c
 
 MS45.1 log definition. [adx: INJECTIONTIME-, BATTERYVOLTAGE, STFTBANK1, STFTBANK2, FUELPRESSURE, ENGINESPEED]
 
-- Duty = injection time x rpm / 1200 (in %, time in ms). Over 85 to 90 % the injector no longer closes cleanly.
+- Duty = injection time x rpm / 1200 (in %, time in ms). Over 85 to 90 % the injector no longer closes cleanly. Size for more air: needed flow = flow now x air ratio x (time now - dead time) / (time allowed - dead time), with the time allowed at 85 % duty.
 - Same trim on both banks at all loads: constant. Trim that shrinks as injection time grows: dead time.
 - Trim at the lower limit at idle and injection time that never goes below one value: minimum time.
 - `Fuel Pressure` in the log: no fuel pressure sensor on the stock car is documented here. Do not trust the channel before you compare it with a gauge. [assumed: no source for a sensor]

@@ -51,7 +51,7 @@ Both. What the sources say; nothing was tested.
 
 MS4x Flasher and JMGarage Flasher are for MS42 and MS43. Do not use them here [wiki: Flashing Tools].
 
-The MS45 Flasher README says it corrects checksums. Its source corrects the CRC and signs, and has no code for the monitoring sum. So correct that sum in the file yourself: see Checksums and signature.
+The MS45 Flasher README says it corrects checksums. Its source corrects the CRC and signs, and has no code for the monitoring sum. So correct that sum in the file first: `ms45_bin.py apply` does it, also for a file that already came with a wrong sum. See Checksums and signature.
 
 ## OBD or BDM
 
@@ -96,7 +96,7 @@ Both. With MS45 Flasher [repo: terraphantm/MS45-Flasher/README.md]; [repo: terra
 
 1. "Ident DME", "Load File", "Flash Tune".
 2. With "full binary" off it accepts 118,784 to 131,072 bytes. A full file needs "full binary" ticked and an MPC file loaded too. "Flash Tune" then takes only 0x40000-0x5CFFF of it.
-3. With a 116K file it compares 12 characters at +0x10 (for example `0044560BO00S`) with the software in the DME. On a mismatch it only asks. **Answer no.** The calibration belongs to another program and every map lands at a wrong address. **With a full file this test does not run**: only the hardware number of the program is compared. So write tunes from a 116K file.
+3. With a 116K file it compares 12 characters at +0x10 (for example `0044560BO00S`) with the software in the DME. On a mismatch it only asks. **Answer no.** The calibration belongs to another program and every map lands at a wrong address. **With a full file this test does not run**: only the hardware number of the program is compared. So write tunes from a 116K file: `ms45_bin.py apply FULL changes.json --def D.xdf --cal-only -o cal.bin` cuts it out of a full one.
 4. It logs in, erases the calibration block, corrects the CRC, signs, writes, lets the DME check the signature, and resets the DME. The erase comes before the file is prepared.
 5. Status must end with "Flash successful".
 

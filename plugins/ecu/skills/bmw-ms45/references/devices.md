@@ -184,7 +184,7 @@ Change: leave purge on for drivability and canister safety. Purge changes mixtur
 - `ip_t_efp_ast_max` is not the prime time. It is how long the pump is driven at full duty (99.6 %) from pump-on: M54 16 s at -30 degC down to 4 s at 90 degC; M56 3 s at -35, 1.5 s from 5 to 95 and 3 s at 115 degC [xdf450: ip_t_efp_ast_max; bin: 4560BO00S0LA2B, 4570LO00S01J2R, 4570LO00S0PP3N].
 - M56 full load delivery request: 55 l/h at 800 rpm to 130 l/h at 6496 rpm [bin: 4570LO00S0PP3N].
 
-Change: with more fuel demand on M56 raise `ip_vff_efp_fl` above the engine's real consumption [assumed: it is the delivery request; confirm with rail pressure at full load]. On M54 the relay pump runs at full speed and pump capacity is hardware: [injectors.md](injectors.md). Overspeed limiting is in [limits.md](limits.md); the wiki's claim that the speed limiter works through the fuel pump control was not confirmed by any item [wiki: Siemens MS45#Engine Speed Limiter].
+Change: with more fuel demand on M56 raise `ip_vff_efp_fl` above the engine's real consumption [assumed: it is the delivery request; confirm with rail pressure at full load]. On M54 the relay pump runs at full speed and pump capacity is hardware. No source gives its flow, so measure rail pressure at full load: it must hold what the regulator sets. The demand is fuel mass per stroke x rpm x 0.00018 kg/h, six cylinders [assumed: arithmetic]. Larger injectors do not change it; more air or E85 does. Overspeed limiting is in [limits.md](limits.md); the wiki's claim that the speed limiter works through the fuel pump control was not confirmed by any item [wiki: Siemens MS45#Engine Speed Limiter].
 
 ## Exhaust flap
 

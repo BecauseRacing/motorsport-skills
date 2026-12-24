@@ -88,7 +88,7 @@ The wiki says to set both sets to the same value. [wiki: Siemens MS45#Engine Spe
 
 ## Raising the rev limit
 
-1. Write the new value into the basic **and** the increased table of the gearbox in the car, better of all three:
+1. Write the new value into the basic **and** the increased table of the gearbox in the car, better of all three (the file does not tell which gearbox is fitted):
    - manual: `id_n_max_mt`, `id_n_max_h_mt`
    - automatic: `id_n_max_at`, `id_n_max_h_at`. ZHP: gears 5 to 8 of the basic table are the 5380 limit. Decide on them separately.
    - SMG: `id_n_max_amt`, `id_n_max_h_amt`

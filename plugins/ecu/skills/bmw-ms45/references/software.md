@@ -220,6 +220,7 @@ Both. Files 456BO02S and 457LO02S, each as 116K and 1024K [wiki: Definition File
   [xdf451: c_vs_fac, c_fac_tq_is_ad_conv*, ip_fac_conv*, c_mff_fac, c_fac_mff_ti_stnd_*, ip_ar_red_p_rel_2__n__pq, ip_lam_d, ip_lamb_delta_i_lam_adj]. Change these by ratio: new raw = old raw x wanted change. The ratio is right whatever the factor is. Typing a value into an item that shows 0 cannot work.
 - **Two rounded factors shift the screen value.** 0.000031 (true 1/32768) reads 1.6 % high, so a neutral 1.000 shows as 1.016. 0.000015 (true 1/65536) reads 1.7 % low. Items: [load.md](load.md#factors-with-few-digits).
 - **Wiki copy against pazi88 copy.** Same names, addresses and scalings, except: `c_vs_fac` has a usable factor only in the pazi88 copy; in 457LO02S `c_ti_min` and `c_ti_min_thd` are swapped. Wiki: +0x5E0A and +0x5E0E; pazi88: the reverse. Which is right is open, see [injectors.md](injectors.md). Set both items to the same value [repo: pazi88/Siemens_ms45_RR-definitions/Other files/XDF definitions/Siemens_MS451_457LO02S_1024K.xdf]; [xdf451: c_ti_min, c_ti_min_thd].
+- **`ip_td_mpl` shows its voltage axis 3.6 times too high.** It uses the same bytes as the axis of `ip_td__vb`. That one reads 0 to 24.9 V (0.028 per count), `ip_td_mpl` 0 to 90.8 V (0.101961). The first is right. Edit the axis only through `ip_td__vb`: both dwell tables move [xdf450: ip_td_mpl, ip_td__vb]; [xdf451: ip_td_mpl, ip_td__vb].
 - **Four fault records have a wrong address.** The `.dtc[0]` items of `rly_accout`, `ecf_el`, `tecu` and `ecu_ram` point 8 bytes too far in both XDFs. An edit there damages the next record. Right addresses: [dtc.md](dtc.md).
 - **x and y can be swapped against the name.** In 4 of 116 two-axis tables in MS45.0 and 2 of 111 in MS45.1 the order in the suffix (`__n__maf`) is not the order of the axes. Trust the units shown [xdf450: *]; [xdf451: *].
 - `c_maf_max_diag` and `c_maf_min_diag` carry each other's description [xdf450: c_maf_max_diag, c_maf_min_diag]; [xdf451: c_maf_max_diag, c_maf_min_diag].
@@ -232,7 +233,8 @@ One XML covers seven families, each as a 116K and a 1024K entry. RomRaider picks
 - It uses English names. The XDF name of the same address is what other files of this skill use.
 - The wiki's copy of 11042023 is older: fewer tables and no `4570LN00` at all [wiki: Definition Files#RomRaider]. Take the repository version.
 - Car labels are partly wrong. Both entries of `4570LG23` and `4560BL00` and the full entry of `4560BL30` say E60, the base entry names a C167 processor. MS45 has an MPC555 [wiki: Siemens MS45 PCB Components].
-- "MAF Sensor Scaling (2048 kg/hr)" is the same bytes as "MAF Sensor Scaling" with twice the factor. It is only right after the matching program patch, see [flashing.md](flashing.md).
+- **The air mass curve `id_maf_tab` is listed twice.** "MAF Sensor Scaling" (raw / 64, ends at 1024) and "MAF Sensor Scaling (2048 kg/hr)" (raw / 32) are the same bytes. A stock program needs raw / 64, as in the XDF [xdf450: id_maf_tab]; [xdf451: id_maf_tab]. The other view is only right after the matching program patch, see [flashing.md](flashing.md). A value typed into it on a stock program arrives as half the air mass. In the 116K entries of `4570LO00` and `4570LN00` the 2048 view stands first, so a script that takes the first match gets the wrong one.
+- The driver torque tables use 0.000031 too, so they read 1.6 % high as in the XDF [rr: 4570LO00/Requested torque at clutch from driver].
 - Address errors found by comparing neighbouring data. Fix them in the XML before use:
 
 | Entry | Table | File says | Right |
@@ -243,11 +245,29 @@ One XML covers seven families, each as a 116K and a 1024K entry. RomRaider picks
 | `4560BN00` | Fuel system monitoring supported | 0x16DF | 0x16DD |
 | `4570LN00` | Oil Temp Sensor Scaling, voltage axis | 0x502D | 0x50D2 |
 | `4570LN00`, 1024K | Knock Factor - Cylinder 3 | 0x429B4 | 0x429BF |
-| `4570LN00`, 1024K | Knock Factor - Cylinder 4, rpm axis | 0x45BD5 | 0x44BD5 |
+| `4570LN00`, 1024K | Knock Factor - Cylinder 4, rpm axis | 0x45BD5 | 0x452F5, see the axis table |
 | `4570LN00`, 1024K | Global injection time correction, all and per cylinder | swapped | 0x41883 all, 0x41884 cylinders |
 | `4560BL30` | Basic ignition angle for RON 98, load axis | 0x8540 | 0x8542 |
 
-[rr: 4570LN00/Engine speed limiter (AT), 4560BN00/Cranking fuel mass flow]; [bin: 4570LN*, 4560BN*, 4560BL30*]. "Right" is [assumed: values and spacing of the neighbours fit only there / change one cell and watch the car]. All `4560BO00` and `4570LO00` addresses hit an XDF item.
+[rr: 4570LN00/Engine speed limiter (AT), 4560BN00/Cranking fuel mass flow]; [bin: 4570LN*, 4560BN*, 4560BL30*]. "Right" is [assumed: values and spacing of the neighbours fit only there / change one cell and watch the car]. All `4560BO00` and `4570LO00` table addresses hit an XDF item. Their axes do not all fit.
+
+**Wrong axis addresses.** The cells of these tables are right. The screen shows another axis, and an edit of it moves another table while this one stays. Add 0x40000 for the 1024K entry.
+
+| Entry | Tables | Axis | File says | It belongs to | Right |
+| --- | --- | --- | --- | --- | --- |
+| `4570LO00` | VANOS targets `ip_cam_sp_1_in_pl__n__maf_ivvt`, `ip_cam_sp_1_ex_pl__n__maf_ivvt`, `ip_cam_sp_2_in_pl__n__maf_ivvt`, `ip_cam_sp_2_ex_pl__n__maf_ivvt` | rpm | 0x7EE8 | `ip_mff_cor_1` | 0x8A0C |
+| `4570LO00` | Knock Factor, cylinders 1 to 6 | rpm | 0x4C46 | `id_maf_min_knk_ad_2__n_32` | 0x5395 |
+| `4570LO00` | Mass Fuel Flow Correction - Bank 2 | rpm, load | 0x7EE8, 0x7C24 | bank 1 | 0x7F0A, 0x7C3E |
+| `4560BO00` | Mass Fuel Flow Correction - Bank 2 | rpm, load | 0x7C7E, 0x7966 | bank 1 | 0x7CA0, 0x7980 |
+| `4560BO00` | `ip_vol_im_is`, `ip_vol_im_is_neg` | rpm | 0x5502 | `ip_vol_im` | 0x550B |
+| `4560BO00` | `ip_maf_mff_ad_fac_l_max` | rpm | 0x4D95 | its own length byte | 0x4D96 |
+
+[xdf450: ip_mff_cor_2, ip_vol_im_is, ip_vol_im_is_neg, ip_maf_mff_ad_fac_l_max]; [xdf451: ip_cam_sp_*_pl__n__maf_ivvt, ip_fac_thd_knk_*, ip_mff_cor_2, id_maf_min_knk_ad_2__n_32]; [rr: 4570LO00/Intake VANOS target - Warm Engine, 4570LO00/Knock Factor - Cylinder 1, 4570LO00/Mass Fuel Flow Correction - Bank 2, 4560BO00/Mass Fuel Flow Correction - Bank 2]
+
+- How it hides: in B30 files the wrong axis often holds the same numbers. In B25 files it differs: the VANOS axis reads 500 to 6500 rpm at the wrong address and 600 to 6500 at the right one [bin: 4570LO00S01J2R, 4570LO00S05J2R].
+- To move both banks of the fuel correction, edit both pairs of axes. RomRaider's bank 2 entry reaches only bank 1.
+- The number stored just before an axis is its count of points. It catches a wrong length, but not another axis of the same length.
+- The E60 entries have the same faults, see [e60.md](e60.md#definition-errors-to-fix-first).
 
 ## XDF and RomRaider scale the same bytes differently
 
@@ -259,7 +279,7 @@ Both. Compare raw bytes when two people report different values.
 | `c_toil_min_ect`, `c_toil_max_ect` | raw - 40 degC | raw x 0.75 - 48 degC |
 | `c_mff_ad_add_min` | signed mg/stk | labelled ms, but the numbers are mg/stk, one count (0.02) higher |
 
-[xdf451: c_mff_fac, c_toil_min_ect, c_toil_max_ect, c_mff_ad_add_min]; [rr: 4570LO00/Stoichiometric air to fuel ratio]. For `c_mff_fac` the raw value is 35265 in [bin: 4570LO00S01J2R]. RomRaider's 14.69 is the plausible reading for petrol; the XDF factor has one digit left, so its 14.18 is a rounding error.
+[xdf451: c_mff_fac, c_toil_min_ect, c_toil_max_ect, c_mff_ad_add_min]; [rr: 4570LO00/Stoichiometric air to fuel ratio, 4570LO00/Minimum oil temperature threshold for e-thermostat activation]. The stock oil threshold `c_toil_min_ect` (raw 138) is 98 degC in the XDF and 55.5 degC in RomRaider. Use raw - 40: the oil sensor curve has that scale in both files [assumed: the threshold is compared with that temperature / log oil temperature when the thermostat target changes]. For `c_mff_fac` the raw value is 35265 in [bin: 4570LO00S01J2R]. RomRaider's 14.69 is the plausible reading for petrol; the XDF factor has one digit left, so its 14.18 is a rounding error.
 
 ## Update to 456BO02S or 457LO02S
 

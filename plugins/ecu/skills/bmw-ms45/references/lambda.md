@@ -56,7 +56,7 @@ Values:
 What it means for tuning:
 
 - Typing 0.95 into a part-load cell of `ip_lamb_bas_1` works, but the cell then runs without feedback, on the learned trims.
-- Full load is always open loop, because the targets lie outside the lambda 1 window. You need your own wideband. [bin: 4560BO00S0LA2B] [assumed: from the window above]
+- On MS45.0 full load is always open loop, because the targets lie outside the lambda 1 window. You need your own wideband. [bin: 4560BO00S0LA2B] [assumed: from the window above]
 - Larger injectors or a longer exhaust path make the control swing more. Shorten the ramp first: `ip_lam_i_1` and `ip_lam_i_2` down in proportion to the added delay. [assumed: tuning method]
 
 ## MS45.1: wideband control
@@ -87,7 +87,7 @@ The controller compares measured lambda with the setpoint and has four parts.
 - Control from 416 rpm and 50 mg/stk; M56 has no load minimum. [bin: 4570LO00S04J2R, 4570LO00S0OI3N]
 - The sensor curve `ip_lamb` covers 0.71 at 0 V to 2.0 at 2.75 V. Lambda below 0.71 cannot be seen. [bin: 4570LO00S04J2R]
 
-At full load the controller stays closed and pulls towards `ip_lamb_fl__n`. The wiki says that MS45.1 will adapt during full load to reach that table. [wiki: Siemens MS45#Fuel Injection Maps] [assumed: that the controller itself stays closed; STFT that keeps moving in a pull confirms it]
+On MS45.1 the controller stays closed at full load and pulls towards `ip_lamb_fl__n`. The wiki says that MS45.1 will adapt during full load to reach that table. [wiki: Siemens MS45#Fuel Injection Maps] [assumed: that the controller itself stays closed; STFT that keeps moving in a pull confirms it]
 
 Consequences:
 

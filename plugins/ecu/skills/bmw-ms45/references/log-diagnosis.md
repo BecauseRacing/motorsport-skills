@@ -144,6 +144,7 @@ Limits: `c_lam_max` in MS45.0 +28 to +30 %. [xdf450: c_lam_max] MS45.1: [lambda.
 [xdf450: ip_lamb_fl__n, ip_lamb_cop, ip_teg_cop_sp, ip_ti_cor_maf_sp_wf; xdf451: ip_delta_lamb_sp_puc]
 
 - **Example, MS45.0:** table 0.88, learned +6 %. Measured 0.88 / 1.06 = 0.83. The table is right; the part load airflow is read 6 % low. [lambda.md](lambda.md#what-the-trims-do-at-full-load)
+- **Learned trim from the injection time.** `ms45_log.py events` prints it as `fuel-time` on MS45.0. By hand: calculate the time of a full load row as in [fuel.md](fuel.md#worked-example-a-full-load-cell) and divide: (logged time - dead time) / (calculated time - dead time). A ratio of 1.12 on every full load row is a trim of +12 % that the log does not show, near the upper limit of the factor. Up to 4 % can be the rounded constant. [assumed: arithmetic; a diagnosis tool confirms it]
 - `EGTTEMP-BANK1` is the model that starts the protection, so it does show when enrichment is due. It does not show the real gas temperature. Its load axis ends at 640 mg/stk: a boosted engine runs hotter than the channel says. [load.md](load.md#ceilings-of-every-load-and-airflow-item)
 - **MS45.1:** `ip_lamb` starts at 0.71. A flat 0.71 means "0.71 or richer". [xdf451: ip_lamb]
 - **Smallest change:** correct airflow or constant first, `ip_lamb_fl__n` last.
@@ -157,7 +158,7 @@ Collect steady rows: pedal still for 2 s, coolant over 80 C, no overrun. Sort `S
 | both banks, same % everywhere | constant, rail pressure, fuel | rail pressure gauge |
 | large at idle, fades with kg/h, both banks | air leak after the MAF | trim positive; same load at twice the rpm: trim halves; smoke test |
 | large at idle, fades with injection time, both banks | dead time `ip_ti_add_dly` | same load at twice the rpm: trim stays |
-| follows `MAFVOLTAGE` | `id_maf_tab`, dirty element | same voltage, different rpm: same trim |
+| follows `MAFVOLTAGE` or grows with kg/h, both banks | meter reads low: other intake or filter in front of it, dirty element, then `id_maf_tab` | same voltage, different rpm: same trim |
 | scattered at one voltage, air mass jumps at steady throttle, since an intake change | turbulence at the MAF, reversion | straighten the flow; do not average it into `id_maf_tab` |
 | follows rpm at one voltage | `ip_mff_cor_1` | same rpm, different voltage |
 | one bank positive, most at idle and light load | exhaust leak before the sensor: it reads lean, the engine runs rich | pressure test of the exhaust |
@@ -233,7 +234,7 @@ The throttle angle answers a torque request. Look at spark, rpm, speed and load 
 | Picture | Cause |
 | --- | --- |
 | full throttle far too early in the pedal | stock model: too little air in it |
-| never fully open, from the start of the pull | model raised, `ip_maf_sp` not |
+| never fully open, from the start of the pull, the same angle at the same rpm in every gear | model raised, `ip_maf_sp` not |
 | opens fully, then closes as load climbs, limp mode or a code | monitoring: `ip_maf_sub_mon` or a torque copy left stock |
 | `AMP` drifts by two steps or more in the pull | MAF and model disagree. One step (21 hPa) is nothing |
 
@@ -302,7 +303,7 @@ Compare `IGNITIONTIMING` with the RON98 map `ip_iga_bas_ron_98__n__maf` at the s
 [xdf450: ip_iga_bas_ron_98__n__maf, ip_iga_bas_temp_cor__tco__tia, ip_iga_tra_knk; bin: 4560BO00S0LA2B, 4570LO00S04J2R]
 
 - **What is missing:** no channel gives octane factor or retard. Calculate base map + overlap + temperature first; only the rest is adaptation or knock.
-- **Only cylinder 1 is logged.** Knock on cylinder 4 can cost power while logged timing stays perfect.
+- **Only the timing of cylinder 1 is logged**, though all six knock voltages are. Knock on cylinder 4 can cost power while logged timing stays perfect.
 - **Flat torque with correct timing, lambda and load:** cam or DISA switching point, or exhaust. Not spark.
 - **Smallest change:** intake heat and fuel first. If poor fuel stays, lower the RON98 cells that were driven by 1 to 2 deg. [ignition.md](ignition.md#knock-fuel-quality-adaptation)
 
@@ -316,7 +317,9 @@ Compare `IGNITIONTIMING` with the RON98 map `ip_iga_bas_ron_98__n__maf` at the s
 | logged timing steps back 3 to 5 deg soon after (if it is cylinder 1) | timing does not react over several events |
 | at high load, near peak torque, hot intake | at light load or in overrun: mechanical, valve train |
 | gone with 2 deg less timing or better fuel | stays with less timing |
+| comes and goes | one cylinder higher by the same factor at idle, cruise, full load **and in fuel cut**: no combustion there, so not knock |
 
+- **Two sensors serve six cylinders**, so there is no sensor to swap between two single cylinders. One high cylinder with calm neighbours is not a dead sensor or wire, which shows on three. Look for a noise near that cylinder or a wrong window. Taking timing out does not change it. [xdf450: ip_knkwb_*] [assumed: sensor 1 hears cylinders 1 to 3, sensor 2 hears 4 to 6]
 - **Control is off** below about 125 to 190 mg/stk at 90 C coolant, by image and rpm (`ip_maf_min_knk__n__tco`). A jump under that gives no retard. [xdf450: ip_maf_min_knk__n__tco]
 - **Flat near 0 or near 5 V, three cylinders together:** sensor or wire, BMW code 27E2 or 27E3. The plausible window is about 0.1 to 4.8 V (`c_nl_min_diag`, `c_nl_max_diag`). A fault takes timing away on all cylinders. [xdf450: c_nl_min_diag, c_nl_max_diag, fmy_id_knks_*]
 - **Missed events:** at 25 rows/s and 6000 rpm twelve combustions pass between two rows. A clean log does not prove a clean engine. Use det cans or an independent knock monitor for the last degrees.

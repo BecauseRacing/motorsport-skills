@@ -152,6 +152,7 @@ python3 scripts/ms45_log.py histogram log.csv iga --xdf ECU.xdf --bin car.bin
 
 - Start with `info`. It prints which column became which channel, the rate, the gaps, and sensor faults marked `!`.
 - `events` ends with exit code 1 when it lists a problem (marked `!`), 0 when not, 2 on bad input.
+- `--json` of `trims` and `histogram` names the map and gives `row` and `col` of each cell as a changes file of `ms45_bin.py` wants them. Maps differ: rows are rpm in `ip_iga_bas_ron_98__n__maf` and load in `ip_mff_cor_1`. Without an image there is no map, so there are no indices. [xdf450: ip_iga_bas_ron_98__n__maf, ip_mff_cor_1]
 - Read the notes. They say what was guessed and what was not checked.
 - Without `--xdf` and `--bin` there are no lambda targets, timing maps, cam maps or limits. A definition of another software is refused.
 - `AFR-BANK1` and `AFR-BANK2` count as measured only on MS45.1. The image decides, or `--variant ms45.1` without one.
@@ -160,31 +161,35 @@ python3 scripts/ms45_log.py histogram log.csv iga --xdf ECU.xdf --bin car.bin
 - `trims` and `histogram` stop when a fault covers the log. `--anyway` shows the numbers with the fault named.
 - With `--bin` the script compares the logged MAF voltage, read through `id_maf_tab`, with the logged air mass. More than 12 % apart means that another image or curve was running. [assumed: the voltage byte is the index of the curve]
 - Joined recordings are read when their headers name the same columns in the same units, in any order. What follows another header is left out with a warning.
-- Export with units. Load without a unit and without air mass, lambda without a unit, or coolant over 112 without a unit is refused, not guessed.
+- Export with units and without thousands separators. A cell such as `3,500` is left out with a warning when nothing in the file proves the decimal mark. Air mass in g/s, lb/min, lb/h or kg/min is converted; an unknown unit is named. Load without a unit and without air mass, lambda without a unit, or coolant over 112 without a unit is refused, not guessed.
 - Expected lambda: `ip_lamb_fl__n` when the pedal is above `ip_pv_max_fl__n`, `ip_lamb_bas_1` elsewhere. Other functions such as `ip_lamb_cop` can ask for more fuel, so a "rich" event is a question and a "lean" event at full load is an alarm. [xdf450: ip_lamb_fl__n, ip_pv_max_fl__n, ip_lamb_bas_1, ip_lamb_cop]
 
 ## What the events mean
 
 | Event | Rule, all thresholds [assumed] | First suspect |
 | --- | --- | --- |
-| lambda | 5 % off target for 0.3 s, read 0.2 s later | lean: fuel supply, MAF curve, injector constant |
+| lambda | 5 % off target for 0.3 s, read 0.2 s later. A reading at the end of its range in a fuel cut is normal | lean: fuel supply, MAF curve, injector constant |
 | trim | short-term over 10 % for 1 s | leak, MAF, injector data |
-| knock | one cylinder at 1.8 times its own median at that rpm and load, the others quiet | knock, or a mechanical noise there |
+| pull | pedal and throttle open: gear, rpm, speed, largest cam distance to the full load maps | information only; `info` counts the pulls |
+| fuel-time | injection time at full throttle against the time the file gives for that load, per 500 rpm; MS45.0 only | an observation. One factor at all rpm is the size of the learned trim, which no channel shows, or another file runs in the car. A factor that changes with rpm is something else: rail pressure, `ip_mff_cor_1` |
+| knock | one cylinder at 1.8 times its own median at that rpm and load, the others quiet. The line prints that median and the factor. A cylinder louder by the same factor everywhere, also in fuel cut, gets a note: not knock | knock, or a mechanical noise there |
 | timing | pedal over 50 % and 1500 rpm, 3 deg under the RON98 map; a problem when under the RON91 map | octane adaptation, knock retard, temperature, torque request |
-| load-axis | load past the last column of `ip_iga_bas_ron_98__n__maf` or `ip_mff_cor_1`, or air mass at the end of `id_maf_tab` | boost, wrong MAF scaling |
+| load-axis | load past the last column of `ip_iga_bas_ron_98__n__maf` or `ip_mff_cor_1`, or air mass at the end of `id_maf_tab`, with what lambda and trim do in those rows | boost, wrong MAF scaling |
+| air | measured load at full throttle over 12 % away from `ip_eff_vol_slop_max` x ambient pressure; a smaller gap is a note. It adds how the trims move with air mass | an observation: meter, curve, restriction, hot air, or a table that is not of this engine. The line itself is good to about 10 % |
 | duty | injection time x rpm / 1200 at 85 % or more | injector too small, fuel pressure |
 | vanos | cam 8 deg outside all setpoint maps for 1.5 s | solenoid, oil, battery under `c_vb_min_ivvt`, wrong bin |
-| throttle | under 78 deg at 95 % pedal, over 2000 rpm; fully open reads 80 to 90 deg | rev or speed limiter, torque limit, DSC, limp mode |
+| throttle | under 78 deg at 95 % pedal, over 2000 rpm; fully open reads 80 to 90 deg. A limiter is named only when the throttle starts to close at its speed. Two pulls in different gears tell whether it follows rpm or gear | rev or speed limiter, torque limit, DSC, limp mode |
 | limiter | within 64 rpm of `id_n_max_mt`, or `id_n_max_at` with `--gearbox at` | information only |
 | battery | under 12 V for 1 s | alternator, supply |
 | sensor | no change for 3 s while rpm moves 500; end of range; substitute value for 20 s; load off air mass / rpm by 25 %; a wrong unit | the sensor, or the ADX |
 | overrun, gap | no injection time, or a released pedal above 1200 rpm; no rows for 0.5 s, or the clock goes back | information; a joined log is marked |
 
-[xdf450: ip_iga_bas_ron_98__n__maf, ip_mff_cor_1, id_maf_tab, c_vb_min_ivvt, id_n_max_mt, id_n_max_at]
+[xdf450: ip_iga_bas_ron_98__n__maf, ip_mff_cor_1, id_maf_tab, c_vb_min_ivvt, id_n_max_mt, id_n_max_at, ip_eff_vol_slop_max, ip_cam_sp_2_in_fl__n]
 
 - "Its own median" needs about ten rows per cylinder in the same 500 rpm and 150 mg/stk. A cylinder that knocks in every pull raises its own median and hides. Compare with a log on better fuel.
 - Injector duty uses the logged time as it is. Whether that includes dead time is unknown.
-- `vanos` takes the span of four maps, so it finds a stuck cam, not a slow one.
+- `vanos` takes the span of four maps, so it finds a stuck cam, not a slow one. The `pull` line gives the distance to the full load map.
+- On MS45.0 the note about the AFR channels says whether this log proves that they repeat the setpoint.
 - A lambda column that never goes over 1.1 in fuel cuts of 1 s or more is rejected as a setpoint or a dead sensor. Without such a cut it is used, with a warning that it is not proven.
 - A lambda column more than 10 % off the target in warm closed loop cruise is rejected as a wrong scale: 20 % without trims or coolant in the log.
 

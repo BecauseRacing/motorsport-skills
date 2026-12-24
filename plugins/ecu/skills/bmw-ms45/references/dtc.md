@@ -140,7 +140,7 @@ Codes are P codes of slots 0 to 4 without zeros, then the BMW code. 450 and 451 
 | MAF | maf | 0103 0102 / 2783 | `c_abc_inc_maf`, `c_abc_max_maf` |
 | MAF against throttle | load_tps_plaus | 0101 1510 2227 / 28DD | `c_abc_inc_load_tps_plaus` |
 | Torque monitor, load | maf_tps_mon_1 | 16A7 16A8 / 28A2 | `c_abc_inc_maf_mon` [assumed: name] |
-| Mixture limit | fsd_1, fsd_2 | 0171 0172, 0174 0175 / 2882, 2883 | `lc_inh_fsd_man_deac`. 30 of 39 MS45.0 images (groups A and B) have `c_lam_min_fsd` -100 %, so the controller cannot set 0172 or 0175 there |
+| Mixture limit | fsd_1, fsd_2 | 0171 0172, 0174 0175 / 2882, 2883 | `lc_inh_fsd_man_deac`. 30 of 39 MS45.0 images (groups A and B) have `c_lam_min_fsd` -100 %, so the controller cannot set 0172 or 0175 there. 0171 and 0174 are too lean, 0172 and 0175 too rich, the first pair bank 1 [assumed: SAE numbering]. A wrong injector constant sets them within minutes, see [lambda.md](lambda.md) |
 | Front sensors, 450 | vls_up_*, ls_up_swt_*, ls_up_frq_* | 0132 0131 0134 and 0152 0151 0154; 0133 and 0153 among others | `c_abc_inc_vls_up_max`, `lc_inh_ls_up_man_deac` |
 | Front sensors, 451 | el_lsl_*, oc_lsl_*, ls_up_dyn_vld_* | 0132 0131 3014; 2243 2251 2237 2626; 0133 | `c_abc_inc_el_lsl_1`, see [lambda.md](lambda.md) |
 | Front heaters | lsh_up_1, lsh_up_2 | 0032 0031 0030, 0052 0051 0050 | `c_det_inc_lsh_up` |

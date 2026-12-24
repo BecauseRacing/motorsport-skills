@@ -204,7 +204,7 @@ MS45.0 and MS45.1. The process monitoring calculates torque a second time with i
 [xdf450: ip_tqi_ref_mon, ip_tqi_ref_mon2, ip_iga_ref_mon, ip_iga_ref_mon2, ip_maf_sub_mon] [xdf451: ip_tqi_ref_mon, ip_tqi_ref_mon2, ip_iga_ref_mon, ip_iga_ref_mon2, ip_maf_sub_mon]
 
 - The wiki names only `ip_tqi_ref_mon`. Change the load axes of both torque copies. Treat the two spark copies as described in step 4 above.
-- **Substitute load.** `ip_maf_sub_mon` ends at 528 mg/stk in 04J2R (LA2B 534, CA2R 474) and the allowed difference `ip_maf_sub_thd_mon` is 152.5. Measured load over about 680 is a monitoring fault, from 1280 rpm up. At 806 mg/stk you are 125 over that. Multiply the wide-throttle cells of `ip_maf_sub_mon` and of `ip_maf_1_diag__n__tps_av` by the factor of their rpm. [bin: 4570LO00S04J2R, 4560BO00S0LA2B, 4560BO00S0CA2R] [xdf451: c_n_min_maf_diag_mon] [assumed: how the threshold is used; see [load.md](load.md)]
+- **Substitute load.** `ip_maf_sub_mon` ends at 528 mg/stk in 04J2R (LA2B 534, CA2R 474) and the allowed difference `ip_maf_sub_thd_mon` is 152.5. At wide throttle a measured load over about 680 is a monitoring fault, from 1280 rpm up. The table has a throttle axis: at a smaller angle the limit is lower, so compare at the logged angle. At 806 mg/stk you are 125 over that. Multiply the wide-throttle cells of `ip_maf_sub_mon` and of `ip_maf_1_diag__n__tps_av` by the factor of their rpm. [bin: 4570LO00S04J2R, 4560BO00S0LA2B, 4560BO00S0CA2R] [xdf451: c_n_min_maf_diag_mon] [assumed: how the threshold is used; see [load.md](load.md)]
 - `ip_maf_sub_thd_mon` has two cells. Change both.
 - **Intake air sensor in the charge pipe.** `ip_fac_maf_sub_cor_mon` corrects the substitute by ambient pressure and air temperature. At 950 hPa it falls from 0.92 at 30 C to 0.84 at 60 C. A hot charge pipe therefore lowers the substitute by another 9 %. Plan the threshold for the hottest pull. [bin: 4570LO00S04J2R] [xdf451: ip_fac_maf_sub_cor_mon]
 - The fault counter goes up by `c_abc_inc_maf_mon` (2) to `c_abc_max_maf_mon` (24). An increment of 0 would remove the comparison entirely, also for a real MAF or throttle fault. [xdf451: c_abc_inc_maf_mon, c_abc_max_maf_mon] [assumed: the effect of 0]
@@ -217,7 +217,7 @@ MS45.0 and MS45.1. The process monitoring calculates torque a second time with i
 
 MS45.0 and MS45.1.
 
-- The stock B30 curve reaches 1024 kg/h at 4.8 V. It has no free range above that. [bin: 4570LO00S04J2R]
+- The stock B30 curve reaches 1024 kg/h at 4.8 V. It has no free range above that. Past it `MASSAIRFLOW` stands still while `MAFVOLTAGE` still climbs, load falls with rpm, and lambda drifts lean until the trim catches up. A richer `ip_lamb_fl__n` hides that and does not repair it. The size of the error on MS45.1: real flow = shown flow x measured lambda / target lambda x (1 + trim). [assumed: arithmetic, sound wideband] [bin: 4570LO00S04J2R]
 - A larger housing with the stock element moves the voltage down for the same airflow, but the table end stays 1024. It helps the sensor, not the format. [assumed: from the sensor principle; no MS45 source gives data for a housing]
 - The stock sensor is the wiki's "BMW N52 MAF Sensor", which it also lists for M54 with MS45. Its curve ends at 1024 as well, but does not match any stock image: keep the curve of the bin, see [sensors.md](sensors.md#transfer-curve). [wiki: Aftermarket Upgrade Sensor Data#BMW N52 MAF Sensor]
 - The wiki has curves for the Audi S4, Audi RS4 (82 mm bore, up to 1800 kg/h) and HPX sensors. They were written for MS42 and MS43. Resample to 256 steps (step size: [load.md](load.md#from-maf-voltage-to-load)) and check them on the car. Use of values over 1024 needs the MPC patch. [wiki: Aftermarket Upgrade Sensor Data#Audi RS4 MAF Sensor, Audi RS4 MAF Sensor Conversion] [assumed: that they fit MS45 after resampling]
@@ -225,7 +225,7 @@ MS45.0 and MS45.1.
 - **With the 2048 patch:** all bytes of `id_maf_tab` mean twice the airflow, so halve the raw table first. Steps in [flashing.md](flashing.md). Nothing else in this page changes, because loads stay real. [repo: pazi88/Siemens_ms45_RR-definitions/RR-definitions/MS45 ECU Definitions.xml] [assumed: that only the MAF curve is affected]
 - Draw-through: the sensor sees clean, cold, steady air. All corrections stay valid. A dump valve must return its air behind the MAF.
 - Blow-through needs a sensor that is made for it, and a new curve from logs.
-- `c_maf_max_diag`: raise it over your real peak, for example to 1100 kg/h. The format ends at 2048. [xdf451: c_maf_max_diag]
+- `c_maf_max_diag`: raise it over your real peak. With an unpatched program the curve ends at 1024, so 1024 or more only switches the upper limit off: it does not add range, and flow above 1024 stays invisible. The format ends at 2048. [xdf451: c_maf_max_diag]
 - `ip_amp_dec__maf_cyl` and `ip_amp_dec__maf_kgh_sp` are the pressure drop of the air cleaner, 60 hPa at 640 kg/h, the last point. Another filter box or a compressor inlet needs other values. [xdf451: ip_amp_dec__maf_cyl, ip_amp_dec__maf_kgh_sp] [bin: 4570LO00S04J2R]
 - `ip_fac_maf_kgh_cor` ends at 550 kg/h (660 in the `0C*` images of 4560BO). The last factor acts above it. [bin: 4570LO00S04J2R, 4560BO00S0CA2R]
 
@@ -259,7 +259,7 @@ MS45.0 and MS45.1. The only pressure input is the ambient sensor, two curves for
 
 - Do not connect that input to the manifold. The value corrects the air model, the altitude functions and the diagnoses. It would change with every pedal movement.
 - Boost is logged with an external sensor. A free analog input of the DME needs code that no source provides for MS45. The published use of rear lambda inputs and the MAP retrofit are for other DMEs. [wiki: Siemens MS43 Retrofit MAP Sensor, Use Rear O2 Inputs For Analog Sensors]
-- `Manifold Pressure` in the log is a calculated value and stays near ambient on boost. [adx: MANIFOLDPRESSU] [assumed: from the model]
+- `Manifold Pressure` in the log is a calculated value and stays near ambient on boost. Boost calculated from air mass is a guess: it holds the volumetric efficiency, the charge temperature and, past 1024 kg/h, a clipped meter. Name it as a guess or leave it out. [adx: MANIFOLDPRESSU] [assumed: from the model]
 
 ## What the wiki leaves out
 

@@ -13,6 +13,7 @@ Contents (read only the section you need):
 - What still holds
 - Habits that go wrong
 - Moving a tune from MS43
+- Repairing pasted hex
 - Flaws to look for
 
 For a tuner who knows MS43. MS43 facts without a marker come from the `bmw-ms43` skill, which carries their sources; MS43 numbers mean stock 430069. MS45 means MS45.0 (4560BO) and MS45.1 (4570LO), unless a line says otherwise.
@@ -194,9 +195,24 @@ What cannot: injection times, pedal maps, idle valve tables, idle gains, torque 
 
 Order on the new ECU: MAF curve, injector constant, air model, lambda, VANOS, spark, idle, limits.
 
+## Repairing pasted hex
+
+A pasted cell shows a value, but not the one meant. Decode the byte with the MS43 equation to see what the tuner wanted, then enter that number or go back to stock.
+
+| Item | On screen now | Meant on MS43 | Repair |
+| --- | --- | --- | --- |
+| base spark, RON maps | x | x + 12 deg (raw + 32) | the car's own first read. x + 12 gives the MS43 map, not the MS45 one: an MS45 B30 adds overlap offsets on top |
+| `id_iga_dec_knk_1__n` | 92.6 or 93 deg (raw F7, F8) | 3.375 or 3.0 deg | the car's own first read, or 3 to 3.75 deg as in stock |
+| `c_toil_max_ect` | 178 C (raw 218) | 125.5 C | 125 or 126 C |
+
+[xdf450: ip_iga_bas_ron_98__n__maf, id_iga_dec_knk_1__n, c_toil_max_ect] [assumed: arithmetic from the equations above]
+
+- Put the faults in order by what they do without knock. A late RON map costs torque in every cell, all the time. A wrong knock step acts only after a knock.
+- No first read: take the table from a stock image with the same calibration id. This skill ships none, so the customer or the flash tool's file collection must supply it. An image of another id is a guess, see [software.md](software.md). Without either, say so and leave the table open. Do not flash the rest as if it were finished.
+
 ## Flaws to look for
 
-- Spark 12 deg off everywhere: hex copied from MS43.
+- Spark 12 deg too late everywhere: hex copied from MS43. In a RON map it costs torque over the whole range, without a fault code, and is the first suspect for a flat car. A log of load and spark shows whether anything else is wrong. RON91 then stands above RON98, so knock advances the spark. See [Repairing pasted hex](#repairing-pasted-hex).
 - Knock steps near 90 deg on MS45: raw bytes from MS43, where they are signed.
 - Oil temperature thresholds off by 8 C at the cold end and up to 60 at the hot end: a raw byte carried over. Raw 200 is 111 C on MS43 and 160 C on MS45.
 - Warm-up fuel wrong in one corner only: a mirrored 8x8 paste.

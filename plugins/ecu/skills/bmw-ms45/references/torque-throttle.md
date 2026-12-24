@@ -232,6 +232,8 @@ The ECU calculates the torque a second time from simpler tables and compares.
 | `ip_tqfr` | idle air, overrun torque, drive-off |
 | more real torque, tables stock | the gearbox sees too little torque and shifts too softly |
 
+Moved a shared axis? Resample the cells of every table on it that should stay as it was: read the old curve at the new points. Moving the load axis of `ip_tqi_ref__n__maf` and refitting only its own cells leaves `ip_iga_ref__n__maf` stretched, several degrees off.
+
 Axis addresses in each definition: the shared axis is one address used by several tables. [xdf450: ip_maf_sp, ip_tqi_ref__n__maf, ip_iga_ref__n__maf; xdf451: ip_maf_sp, ip_tqi_ref__n__maf, ip_iga_ref__n__maf] The effects are inferences from the chain above.
 
 ## Limp home

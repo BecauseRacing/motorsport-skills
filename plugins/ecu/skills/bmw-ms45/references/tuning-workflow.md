@@ -47,7 +47,7 @@ python3 scripts/ms45_bin.py diff   car_012.bin car_013.bin --def D.xdf
 ```
 
 - The last line is the proof that only the intended items changed. Send it to the human with the new file: item, old, new, reason.
-- `apply` corrects the monitoring sum and the CRC. It does not sign. The flash tool must, see [flashing.md](flashing.md#checks-before-a-file-leaves-you).
+- `apply` corrects the monitoring sum and the CRC, also when they were already wrong in the input. It says "was wrong in the input". A changes file with `"changes": []` repairs the sums and nothing else. `apply` does not sign. The flash tool must, see [flashing.md](flashing.md#checks-before-a-file-leaves-you).
 - **Work in ratios to stock.** Several factors are rounded in the definitions: `ip_mff_cor_1` shows 1.016 where the DME has 1.000, `c_mff_fac` reads 4.9 % high. A typed "neutral" 1.000 takes 1.6 % away. List: [load.md](load.md#factors-with-few-digits). `apply` prints the stored value beside the requested one. [xdf450: ip_mff_cor_1, c_mff_fac; xdf451: ip_mff_cor_1, c_mff_fac]
 - `ms45_log.py` was only run on synthetic logs. On the first real log compare its `info` output with the CSV by eye.
 
@@ -59,9 +59,9 @@ python3 scripts/ms45_bin.py diff   car_012.bin car_013.bin --def D.xdf
 | The file that runs now, if it is another one | what the log belongs to |
 | Hardware reference from the ident | MS45.0 or MS45.1. Market and year do not settle it, see [hardware.md](hardware.md) |
 | Chassis, engine, gearbox, market, final drive | picks the stock image |
-| Fault memory as the car arrived, P codes and BMW codes | substitute values explain maps, and no fault is in the log |
+| Fault memory as the car arrived, P codes and BMW codes | substitute values explain maps. No .bin and no log holds it, so a warning light cannot be explained from files alone |
 | Learned trims from a diagnostic tool | the log has only the short trim |
-| Injectors: part number, flow **and at which pressure**, dead time table; regulator type and rail pressure | constant and dead time |
+| Injectors: part number, flow **and at which pressure**, dead time table, and which set is in the car today; regulator type and rail pressure | constant and dead time |
 | Air mass meter **and** housing | the curve belongs to the pair |
 | Cams with opening angles, manifold, DISA fitted or not | air model and cam constants |
 | Catalysts, rear sensors, secondary air pump: fitted or not | which diagnosis recipe applies, see [dtc.md](dtc.md) |
@@ -75,7 +75,7 @@ A 118,784 byte partial is enough for a calibration. It does not show the program
 
 1. **Identify.** `info` gives family, calibration id, sums, signature and whether the definition fits. The family decides everything else, see [software.md](software.md#families-and-what-fits-them). With both flash files add `--mpc`.
 2. **Read the signature correctly.** Valid means that nothing changed since somebody signed. MS45 Flasher signs too. [repo: terraphantm/MS45-Flasher/README.md] Invalid means edited after signing. Neither says "stock" or "bad".
-3. **Read the sums.** A wrong monitoring sum in a file that ran: look for `val_mo3_swi_cal_cks` = A5h, or for a tool that corrects only the CRC. [xdf450: val_mo3_swi_cal_cks; xdf451: val_mo3_swi_cal_cks]
+3. **Read the sums.** A wrong monitoring sum in a file that ran: look for `val_mo3_swi_cal_cks` = A5h, or for a tool that corrects only the CRC, such as MS45 Flasher after a TunerPro edit. The next `apply` repairs it. [xdf450: val_mo3_swi_cal_cks; xdf451: val_mo3_swi_cal_cks; repo: terraphantm/MS45-Flasher/MS45 Flasher/Checksums_Signatures.cs]
 4. **Compare engine and id.** `c_fac_mff_ti_stnd_1` shows 0.32294 for B30, 0.38584 for B25 and B22, 0.33605 for M56. [xdf450: c_fac_mff_ti_stnd_1; xdf451: c_fac_mff_ti_stnd_1; bin: 4560BO00*, 4570LO00*] Another number: injectors were changed. Another engine's number: an engine swap or the wrong file.
 5. **Contradictions.** `check` compares values inside the file. No finding is not an approval, because it does not know the engine.
 6. **Differences.** The next two sections.
@@ -221,7 +221,7 @@ temporary: every item that must go back before delivery
 
 **4 Torque model.** Torque is not in the log. The evidence is throttle, load and the fault memory. Which table needs which copy: [torque-throttle.md](torque-throttle.md#which-edits-need-a-monitor-copy). A boosted engine does this stage before the first pull, see [forced-induction.md](forced-induction.md#order-of-work).
 
-**5 Spark.** Only cylinder 1 is logged, and knock retard is not. Calm voltages at 25 rows/s prove little, so use det cans for the last degrees. A B30 adds overlap offsets to the map, so the logged angle is not the RON98 cell. `ip_iga_bas__n__maf` is **not** a safe map from the factory. Pages: [ignition.md](ignition.md#setting-spark-on-a-dyno).
+**5 Spark.** Only the timing of cylinder 1 is logged, and knock retard is not. The knock voltages of all six are. Calm voltages at 25 rows/s prove little, so use det cans for the last degrees. A B30 adds overlap offsets to the map, so the logged angle is not the RON98 cell. `ip_iga_bas__n__maf` is **not** a safe map from the factory. Pages: [ignition.md](ignition.md#setting-spark-on-a-dyno).
 
 **6 Limits.** Basic and increased table of the fitted gearbox together, then `c_n_lim_min`, then the axes. Limit + `c_add_n_max_fcut` should stay 300 rpm below `c_n_lim_min`: 7000 + 140 leaves 60 under the stock 7200, so raise it. `check` reports only a real crossing. [xdf450: c_n_lim_min, c_add_n_max_fcut; bin: 4570LO00S01J2R] Steps: [limits.md](limits.md#raising-the-rev-limit). Fallbacks to try: one VANOS plug off at part load, then the air mass meter plug off.
 
@@ -360,7 +360,7 @@ Red flags in a file someone else tuned. "Look at" is the item for `show`, or the
 | Definition of another family used | axes that jump, absurd limits | [software.md](software.md) |
 | Monitoring opened instead of aligned | `ip_tqi_dif_max_mon`, `ip_tq_max_clu_max_mon` above stock: highest cell 230 (C and M56 90) and 490 Nm (C 446, A 428, M56 356) | [torque-throttle.md](torque-throttle.md#process-monitoring) |
 | Sum check switched off | `val_mo3_swi_cal_cks` not 0 | [flashing.md](flashing.md#checksums-and-signature) |
-| Torque tables no longer inverse | feed `ip_maf_sp` into `ip_tqi_ref__n__maf` and compare the Nm | [torque-throttle.md](torque-throttle.md) |
+| Torque tables no longer inverse | `check` feeds `ip_maf_sp` into `ip_tqi_ref__n__maf` and compares | [torque-throttle.md](torque-throttle.md) |
 | Only the main torque or pedal table changed | `ip_tqi_ref_mon`, `ip_tqi_ref_mon2`, `ip_fac_tq_req_driv_mon` | [torque-throttle.md](torque-throttle.md#which-edits-need-a-monitor-copy) |
 | Axis moved, cells not | axis part of the diff | [load.md](load.md) |
 | Tiny load axis "repaired" | one-byte axes that show 0 to 4.3 mg/stk are right as they are | [load.md](load.md#the-load-axis-scaling-error-in-the-xdfs) |
