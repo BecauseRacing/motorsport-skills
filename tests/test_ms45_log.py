@@ -611,6 +611,15 @@ class Sensors(Base):
                 bad = self.events(self.sparse(drive(), every, "afr1", "afr2", "stft1", "stft2", "vb"), family="ms45.1")[0]
                 self.assertEqual(bad, [])
 
+    def test_where_filters_on_held_readings(self):
+        rows = change(drive(), 10, 30, vb=11.0)
+        for i, r in enumerate(rows):  # the two channels of the filter never have a reading in the same row
+            r["vb" if i % 4 != 0 else "iat"] = None
+            if i % 4 != 2:
+                r["iat"] = None
+        bad = self.events(rows, "--where", "vb < 12 and iat < 200", family="ms45.1")[0]
+        self.assertIn("battery", {e["kind"] for e in bad})
+
     def test_readings_too_far_apart_are_named(self):
         _, _, notes = self.events(self.sparse(change(drive(), stft1=14.0), 40, "stft1"))
         self.assertIn("WARNING: no reading in 'STFT Bank 1' (98% of the rows)", notes)

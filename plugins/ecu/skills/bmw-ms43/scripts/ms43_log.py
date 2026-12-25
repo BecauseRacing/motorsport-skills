@@ -441,7 +441,8 @@ def parse_clock(cell: str) -> float:
     if ":" not in s:
         return NAN
     if re.match(r"\d{4}-\d\d-\d\d[T ]", s):
-        s = re.sub(r"(\.\d{6})\d+", r"\1", s).replace("Z", "+00:00").replace(",", ".")
+        # before Python 3.11 fromisoformat takes a fraction of 3 or 6 digits only
+        s = re.sub(r"\.(\d+)", lambda m: "." + m.group(1)[:6].ljust(6, "0"), s.replace("Z", "+00:00").replace(",", "."))
         try:
             stamp = datetime.datetime.fromisoformat(s)
         except ValueError:

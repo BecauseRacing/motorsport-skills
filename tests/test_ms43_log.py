@@ -291,6 +291,13 @@ class Formats(Base):
                         self.assertAlmostEqual(log.time[-1], 59 * step)
                         self.assertNotIn("has no unit", " ".join(log.notes))
 
+    def test_iso_stamps_with_any_number_of_decimals(self):
+        whole = ml.parse_clock("2026-01-01T10:00:00")
+        for fraction in (".5", ".50", ".500", ".5000", ".50000", ".500000", ".5000000", ",5", ",5000000"):
+            for zone in ("", "Z", "+00:00"):
+                with self.subTest(fraction=fraction, zone=zone):
+                    self.assertAlmostEqual(ml.parse_clock("2026-01-01T10:00:00" + fraction + zone) - whole, 0.5, places=5)
+
     def test_ms43_tuner_iso_time_state_columns_and_text(self):
         data = [{"timestamp_utc": f"2026-03-01T10:00:00.{i:03d}0000+00:00", "sample_index": i, "RPM": 850,
                  "LAMBDA1%": -1.5, "LOADMG/STK": 90.0, "PUCSTATE": "", "faults": "none"} for i in range(0, 400, 40)]

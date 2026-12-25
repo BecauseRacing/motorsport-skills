@@ -2231,7 +2231,7 @@ def cmd_events(log: Log, args) -> int:
     ecu = open_ecu(log, args)
     events, notes = find_events(log, args, ecu)
     if args.where or args.t_from is not None or args.t_to is not None:
-        keep = [t for t, m in zip(log.time, select(log, args)) if m]
+        keep = [t for t, m in zip(log.time, select(filled(log), args)) if m]  # held readings, as the events are found
         events = [e for e in events if (j := bisect.bisect_left(keep, e["t0"])) < len(keep) and keep[j] <= e["t1"]]
     if args.kind:
         events = [e for e in events if e["kind"] in args.kind]
