@@ -152,7 +152,7 @@ Read this before advising. Details and sources are in the linked files.
 
 **Numbers on the screen** ([load.md](references/load.md#factors-with-few-digits))
 - About 20 load axes display 257 times too small in the XDF.
-- Factors printed 0.000031 display 1.6 % high (a neutral cell reads 1.016), 0.000015 displays 1.7 % low. Change by ratio,
+- Factors printed 0.000031 display 1.6 % high (in TunerPro a neutral cell reads 1.016; `ms45_bin.py` takes 1.000), 0.000015 displays 1.7 % low. Change by ratio,
   not by absolute value.
 
 **Air and fuel** ([load.md](references/load.md), [fuel.md](references/fuel.md), [injectors.md](references/injectors.md))

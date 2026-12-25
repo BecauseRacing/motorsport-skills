@@ -893,14 +893,14 @@ class Fault(NamedTuple):
 def stills(log: Log, key: str, skip: Optional[Sequence[bool]] = None) -> List[Tuple[int, int]]:
     """The stretches in which the channel keeps one value while rpm moves. Rows of skip and gaps in the log do not count as proof."""
     col, rpm, t, out, a = log.col(key), log.col("rpm"), log.time, [], 0
-    gap = max(1.0, 3 * median_step(t))
+    fresh = breaks(log)
     for b in range(1, log.n + 1):
         if b < log.n and col[b] == col[a]:
             continue
         if finite(col[a]) and t[b - 1] - t[a] >= FROZEN_S:
             use = [i for i in range(a, b) if not (skip and skip[i])]
             speeds = [rpm[i] for i in use if finite(rpm[i])]
-            span = sum(t[i + 1] - t[i] for i in use if i + 1 < b and t[i + 1] - t[i] <= gap)
+            span = sum(t[i + 1] - t[i] for i in use if i + 1 < b and i + 1 not in fresh)
             if span >= 0.999 * FROZEN_S and speeds and max(speeds) - min(speeds) >= FROZEN_RPM and min(speeds) > 300:
                 out.append((a, b - 1))
         a = b
