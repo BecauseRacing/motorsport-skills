@@ -2267,9 +2267,14 @@ def cmd_trims(log: Log, args) -> int:
     if not log.has("pedal"):
         notes.append("WARNING: pedal not logged: transients and full load are not left out")
     rows, stuck_rows, gaps, why = [], [], [], Counter()
+    used, faulty = [], []  # indices of the rows in the table, and of those left out for a sensor fault
     for i, reason in enumerate(trim_reasons(log, ecu, banks, good, run, cut, args.min_clt, args.settle, args.max_pedal_rate, args.anyway)):
         if not mask[i]:
             continue
+        if reason in ("", "trim at the controller limit"):
+            used.append(i)
+        elif reason == "sensor fault":
+            faulty.append(i)
         if not reason:
             rows.append((rpm[i], load[i], sum(c[i] for c in cols) / len(cols)))
             gaps.append(cols[0][i] - cols[-1][i])
@@ -2277,11 +2282,15 @@ def cmd_trims(log: Log, args) -> int:
         why[reason] += 1
         if reason == "trim at the controller limit":
             stuck_rows.append((rpm[i], load[i], NAN))
-    said = "; ".join(f"from {log.time[f.first]:.1f} s: {f.text}" for f in faults)
-    if not rows and not stuck_rows:
+
+    def said(among: Sequence[int]) -> str:
+        """The faults that cover any of these rows."""
+        return "; ".join(f"from {log.time[f.first]:.1f} s: {f.text}" for f in faults if any(f.first <= i <= f.last for i in among))
+
+    if not used:
         hint = " (--bank 1 or --bank 2 looks at one bank)" if len(cols) == 2 and any("rests at 0" in k for k in why) else ""
         raise LogError("no usable rows: " + ", ".join(f"{k} {v}" for k, v in why.items()) + hint
-                       + (f". {said} (--anyway shows the numbers)" if said else ""))
+                       + (f". {said(range(log.n))} (--anyway shows the numbers)" if faults else ""))
     cells = grid.cells(rows)
     pegged = Counter((nearest(grid.load_axis, m), nearest(grid.rpm_axis, r)) for r, m, _ in stuck_rows)
     data, marked, text = [], set(), [["."] * len(grid.rpm_axis) for _ in grid.load_axis]
@@ -2297,8 +2306,8 @@ def cmd_trims(log: Log, args) -> int:
             data.append({**grid.place(y, x), "n": len(c), "at_limit_rows": stuck_here,
                          "trim": None if spoiled else average(c), "at_limit": spoiled})
     clean = [v for y, line in enumerate(cells) for x, c in enumerate(line) if (y, x) not in marked for v in c]
-    verdict = [f"NOT A CORRECTION: {said}"] if said and args.anyway else []
-    if args.anyway and any(top):
+    verdict = [f"NOT A CORRECTION: {said(used)}"] if not all(good[i] for i in used) else []
+    if any(top[i] for i in used):
         verdict.append(f"NOT A CORRECTION: rows with air mass at the end of id_maf_tab ({end:.0f} kg/h) are in it")
     if not clt:
         verdict.append("NOT A CORRECTION: coolant temperature is not in the log, so a cold engine cannot be left out")
@@ -2306,8 +2315,8 @@ def cmd_trims(log: Log, args) -> int:
         verdict.append(f"NOT A CORRECTION: {len(stuck_rows)} rows have a trim at the controller limit ({low:.0f} to {high:.0f}%). They are left "
                        f"out, and {len(marked)} of {len(data)} cells show limit! instead of a number: the true error there is larger and unknown. "
                        "Find the cause first")
-    if said and not args.anyway:
-        notes.append(f"WARNING: rows left out, {said}")
+    if faulty:
+        notes.append(f"WARNING: rows left out, {said(faulty)}")
     if any(k.startswith("air mass") for k in why):
         notes.append(f"WARNING: rows left out, air mass at the end of id_maf_tab ({end:.0f} kg/h): real flow is higher, load and trims there are "
                      "wrong")

@@ -503,6 +503,26 @@ class Sensors(Base):
         self.assertEqual(code, 0)
         self.assertIn("! NOT A CORRECTION: from 0.0 s: load is 1.50 times", out)
 
+    def test_faults_outside_the_result_are_not_blamed(self):
+        clipped = dict(maf=1023.98, mafv=4.98, load=lambda r: 1023.98 * 5555.6 / r["rpm"])
+        dead = dict(maf=0.0, mafv=0.0)
+        end, early = "at the end of id_maf_tab", ("--to", "40")
+        for name, start, stop, values, args, said in (
+                ("clipped later", 106, 110, clipped, (*early, "--anyway"), ""),
+                ("clipped rows rejected as full load", 106, 110, clipped, ("--anyway",), ""),
+                ("clipped rows used", 20, 24, clipped, ("--anyway",), end),
+                ("dead later", 60, 1e9, dead, (*early, "--anyway"), ""),
+                ("dead later, not asked for", 60, 1e9, dead, early, ""),
+                ("dead rows used", 60, 1e9, dead, ("--anyway",), "from 60.0 s")):
+            with self.subTest(name):
+                code, out, err = self.trims(change(drive(), start, stop, **values), *args)
+                self.assertEqual(code, 0, err)
+                self.assertNotIn("rows left out", out)
+                if said:
+                    self.assertRegex(out, f"! NOT A CORRECTION: .*{said}")
+                else:
+                    self.assertNotIn("NOT A CORRECTION", out)
+
     def test_air_meter_fails_in_the_middle(self):
         rows = change(drive(), 60, maf=0.0, mafv=0.0, stft1=lambda r: 20 + r["stft1"], stft2=lambda r: 20 + r["stft2"])
         code, out, _ = self.trims(rows)
