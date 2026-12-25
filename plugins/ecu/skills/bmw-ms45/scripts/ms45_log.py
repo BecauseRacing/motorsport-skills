@@ -795,13 +795,18 @@ def breaks(log: Log) -> set:
     return {i for i in wide if t[i] - t[i - 1] > limit}.union(log.joins)
 
 
-def spells(log: Log, mask: Sequence[bool], min_s: float) -> List[Tuple[int, int]]:
-    """Runs of the mask that last min_s without a break in the log."""
+def unbroken(log: Log, mask: Sequence[bool]) -> List[Tuple[int, int]]:
+    """Runs of the mask, split at the breaks in the log."""
     out, cuts = [], sorted(breaks(log))
     for a, b in runs(mask):
         starts = [a] + cuts[bisect.bisect_right(cuts, a):bisect.bisect_right(cuts, b)]
         out += zip(starts, [i - 1 for i in starts[1:]] + [b])
-    return [(a, b) for a, b in out if log.time[b] - log.time[a] >= min_s]
+    return out
+
+
+def spells(log: Log, mask: Sequence[bool], min_s: float) -> List[Tuple[int, int]]:
+    """Runs of the mask that last min_s without a break in the log."""
+    return [(a, b) for a, b in unbroken(log, mask) if log.time[b] - log.time[a] >= min_s]
 
 
 def ratios(a: Optional[Sequence[float]], b: Sequence[float]) -> List[float]:
@@ -1287,9 +1292,10 @@ def trim_reasons(log: Log, ecu: Optional[Ecu], banks: str, good: Sequence[bool],
     cols, full = [log.col(f"stft{b}") for b in banks], full_load(log, ecu)[0]
     limits, (top, end) = trim_limits(ecu), air_end(log, ecu)
     speed, rests, last_bad = rate(log, pedal) if pedal else [0.0] * log.n, [resting(log, c) for c in cols], -1e18
+    fresh = breaks(log)
     for i, t in enumerate(log.time):
         reason = ("rpm missing" if not finite(rpm[i]) else "engine not running" if not run[i] else "fuel cut" if cut[i] else
-                  "after a gap" if i and t - log.time[i - 1] > 1 else
+                  "after a gap" if i in fresh else
                   "pedal moving" if not abs(speed[i]) <= max_rate else "")
         idle = [b for b, rest in zip(banks, rests) if rest[i]]
         if reason:
@@ -1909,13 +1915,12 @@ def raised_model(ecu: Optional[Ecu]) -> str:
 
 
 def pulls(log: Log, ecu: Optional[Ecu]) -> List[Tuple[int, int]]:
-    """Stretches at full load of PULL_S or more that gain PULL_RPM, without a gap over 1 s in the log."""
-    t, rpm, out = log.time, log.col("rpm"), []
-    for a, b in runs(full_load(log, ecu)[0]):
-        if out and t[a] - t[out[-1][1]] <= 0.3:
+    """Stretches at full load of PULL_S or more that gain PULL_RPM, without a break in the log."""
+    t, rpm, out, cuts = log.time, log.col("rpm"), [], breaks(log)
+    for a, b in unbroken(log, full_load(log, ecu)[0]):
+        if out and t[a] - t[out[-1][1]] <= 0.3 and cuts.isdisjoint(range(out[-1][1] + 1, a + 1)):
             a = out.pop()[0]
-        starts = [a] + [i for i in range(a + 1, b + 1) if t[i] - t[i - 1] > 1]
-        out += zip(starts, [i - 1 for i in starts[1:]] + [b])
+        out.append((a, b))
     return [(a, b) for a, b in out if t[b] - t[a] >= PULL_S and peak(rpm, a, b) - rpm[a] >= PULL_RPM]
 
 

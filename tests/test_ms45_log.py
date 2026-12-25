@@ -1103,6 +1103,37 @@ class BlindTests(Base):
         self.assertLess(pulls[0]["to_s"], 45.1)
         self.assertGreater(pulls[1]["from_s"], 104.9)
 
+    def test_slow_log_has_no_gaps(self):
+        """Steps over 1 s are the normal rate of a slow log: they neither end a pull nor reject a trim."""
+        path = self.log(drive()[::24])  # 1.2 s per row
+        self.assertEqual(len(self.json_cli("info", path)["full_load_pulls"]), 2)
+        code, out, err = self.run_cli("trims", path)
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("after a gap", out + err)
+
+    def joined(self, *parts):
+        """Recordings without a time column, joined with a repeated header."""
+        path = self.dir / "joined.csv"
+        lines = [Path(self.log(rows)).read_text(encoding="utf-8").splitlines() for rows in parts]
+        path.write_text("\n".join(line.split(",", 1)[1] for part in lines for line in part) + "\n", encoding="utf-8")
+        return path
+
+    def test_pull_ends_where_another_recording_starts(self):
+        full = [r for r in drive() if r["pedal"] > 90 and r["t"] < 60]
+        cruise = [r for r in drive() if r["pedal"] <= 90][:200]
+        for short, want in ((60, 2), (16, 0)):  # rows of full load on each side of the join; 16 are under PULL_S
+            half = full[20:20 + short]
+            path = self.joined(cruise + half, half + cruise)
+            pulls = self.json_cli("info", path, "--rate", str(HZ))["full_load_pulls"]
+            self.assertEqual(len(pulls), want, pulls)
+        # full load that stops one row before the join is not merged with the next recording either
+        path = self.joined(cruise + half + cruise[-1:], half + cruise)
+        self.assertEqual(self.json_cli("info", path, "--rate", str(HZ))["full_load_pulls"], [])
+
+    def test_trims_settle_again_where_another_recording_starts(self):
+        path = self.joined(drive(), drive())
+        self.assertIn("after a gap 1", "".join(self.run_cli("trims", path, "--rate", str(HZ))[1:]))
+
     def test_duty_shows_the_row_with_the_peak(self):
         rows = change(drive(), 40, 50, ti=lambda r: 19.0 if r["rpm"] < 5700 else 18.0)
         found = re.search(r"up to (\d+)% at (\d+) rpm, load \d+, (\d+\.\d) ms", self.text(rows, "duty")[0])
