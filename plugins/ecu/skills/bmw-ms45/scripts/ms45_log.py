@@ -787,9 +787,21 @@ def running(log: Log, min_rpm: float) -> List[bool]:
         raise LogError("no engine speed column matched (--map rpm=\"column\")")
     return [finite(r) and r >= min_rpm for r in rpm]
 
+def breaks(log: Log) -> set:
+    """Rows that do not follow on the row before them: after a gap in the log, or where another recording starts."""
+    t = log.time
+    wide = [i for i in range(1, log.n) if t[i] - t[i - 1] > 1]
+    limit = 3 * median_step(t) if wide else 0.0
+    return {i for i in wide if t[i] - t[i - 1] > limit}.union(log.joins)
+
+
 def spells(log: Log, mask: Sequence[bool], min_s: float) -> List[Tuple[int, int]]:
-    """Runs of the mask that last min_s."""
-    return [(a, b) for a, b in runs(mask) if log.time[b] - log.time[a] >= min_s]
+    """Runs of the mask that last min_s without a break in the log."""
+    out, cuts = [], sorted(breaks(log))
+    for a, b in runs(mask):
+        starts = [a] + cuts[bisect.bisect_right(cuts, a):bisect.bisect_right(cuts, b)]
+        out += zip(starts, [i - 1 for i in starts[1:]] + [b])
+    return [(a, b) for a, b in out if log.time[b] - log.time[a] >= min_s]
 
 
 def ratios(a: Optional[Sequence[float]], b: Sequence[float]) -> List[float]:
@@ -974,7 +986,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
             continue
         if key == "clt" and not known_unit(log.units[log.keys[key]]) and any(HOT < v < hi for v in vals):
             whole(f"{log.label(key)!r} states no unit and goes over {HOT:.0f}: Fahrenheit, or an engine that boils. Name it (F) or (C)")
-        for a, b in spells(log, [finite(v) and not lo < v < hi for v in col], 0.0)[:1]:
+        for a, b in runs([finite(v) and not lo < v < hi for v in col])[:1]:
             out.append(Fault(a, b, f"{log.label(key)!r} reads {col[a]:.0f} C, an end of its range: sensor or wiring open or shorted",
                              "12" if key == "clt" else ""))
         names, stock = SUBSTITUTES.get(key, ((), ()))
@@ -993,7 +1005,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
         if abs(median(vals)) > 40 or min(vals) == max(vals) == -100:
             whole(f"{label!r} is about {median(vals):.0f}: not a trim in percent (raw counts, or no signal)", key[-1])
             continue
-        for a, b in spells(log, [finite(v) and (v <= -99.9 or v >= 99.0) for v in col], 0.0)[:1]:
+        for a, b in runs([finite(v) and (v <= -99.9 or v >= 99.0) for v in col])[:1]:
             out.append(Fault(a, end, f"{label!r} is at an end of its range: no trim", key[-1]))
         # at its limit, and near 0 in open loop, a working trim stands still
         stop = frozen(log, key, [at_limit(v, limits) or abs(v) <= 0.8 for v in col])
@@ -1221,10 +1233,10 @@ def settled_full(log: Log, ecu: Optional[Ecu]) -> List[bool]:
 
 
 def held(log: Log, mask: Sequence[bool], seconds: float) -> List[bool]:
-    """Rows where the mask has held for so long."""
-    out, since = [], NAN
-    for t, m in zip(log.time, mask):
-        since = (since if finite(since) else t) if m else NAN
+    """Rows where the mask has held for so long without a break in the log."""
+    out, since, fresh = [], NAN, breaks(log)
+    for i, (t, m) in enumerate(zip(log.time, mask)):
+        since = (since if finite(since) and i not in fresh else t) if m else NAN
         out.append(m and t - since >= seconds)
     return out
 

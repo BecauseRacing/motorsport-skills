@@ -531,6 +531,48 @@ class Sensors(Base):
             with self.subTest(rows=len(frozen)):
                 self.assertEqual(ml.stills(ml.read_log(str(path)), "load"), want)
 
+    def split(self, rows, at, how):
+        """The rows as they are, with 30 s missing at a time, or with the clock starting again there."""
+        shift = {"whole": 0, "gap": 30, "join": -at}[how]
+        return change(rows, at, t=lambda r: r["t"] + shift)
+
+    def test_time_missing_from_the_log_is_no_duration(self):
+        for how in ("whole", "gap", "join"):
+            for name, value, kind, text in (("stft1", 12.5, "trim", "short-term trim"), ("mafv", 0.0, "sensor", "air meter voltage")):
+                with self.subTest(how=how, channel=name):  # one row on each side
+                    rows = change(drive(), 19.94, 20.04, **{name: value})
+                    self.assertEqual(sum(r[name] == value for r in rows), 2)
+                    bad = self.events(self.split(rows, 20.0, how))[0]
+                    self.assertFalse([e for e in bad if e["kind"] == kind and text in e["text"]], bad)
+        rows = change(drive(), 15, 20.04, stft1=lambda r: 12.5 + 0.78 * (r["t"] % 1 < 0.5))  # 5 s before the gap are enough
+        hit = self.one(self.events(self.split(rows, 20.0, "gap"))[0], "trim", "bank 1 short-term trim")
+        self.assertLess(hit["t1"], 20.0)
+
+    def test_short_fuel_cuts_around_a_gap_do_not_reject_the_wideband(self):
+        for how in ("whole", "gap", "join"):
+            with self.subTest(how=how):
+                rows = drive()
+                for i, r in enumerate(rows):
+                    r["Wideband (lambda)"] = (1.0 if r["pedal"] < 80 else 1.05) + 0.002 * (i % 3)
+                    if r["ti"] == 0:
+                        r.update(ti=5.0 + 0.1 * (i % 3), pedal=15)  # no other fuel cut
+                change(rows, 19.6, 20.4, ti=0.0, pedal=0)
+                bad = self.events(self.split(rows, 20.0, how), extra=("Wideband (lambda)",))[0]
+                self.assertFalse([e for e in bad if "never passes lambda" in e["text"]], bad)
+                self.one(bad, "lambda", "lean")
+
+    def test_settling_starts_again_after_a_break(self):
+        for how, want in (("whole", 5), ("gap", 0), ("join", 0)):
+            with self.subTest(how=how):
+                log = ml.read_log(self.log(self.split(drive(), 20.0, how)))
+                rows = ml.held(log, [395 <= i < 405 for i in range(log.n)], 0.24)
+                self.assertEqual(sum(rows[400:405]), want)
+
+    def test_coolant_out_of_range_goes_on_after_a_gap(self):
+        log = ml.read_log(self.log(self.split(change(drive(), 15, 25, clt=-48), 20.0, "gap")))
+        fault = next(f for f in ml.health(log, None, 500) if "end of its range" in f.text)
+        self.assertGreater(log.time[fault.last], 54)
+
     def test_open_loop_or_fuel_cut_does_not_hide_a_later_frozen_signal(self):
         rows = change(drive(), 60, stft1=12.5)  # the trims stand at 0 in the pull and the overrun before
         self.assertLess(abs(float(self.trims(rows)[1].split(" rows, mean ")[1].split("%")[0])), 1.5)
