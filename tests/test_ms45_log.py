@@ -355,6 +355,19 @@ class Events(Base):
         self.assertIn("against 0.88", self.one(bad, "lambda", "bank 1 lean")["text"])
         self.one(bad, "lambda", "bank 2 rich")
 
+    def test_lambda_is_judged_in_a_slow_log(self):
+        """Rows further apart than the sensor delay and its allowance: lambda is read in the nearest row."""
+        for every in (12, 14, 16, 20, 24, 40):  # 0.6 to 2 s per row
+            for delay in ("0.2", "1"):
+                with self.subTest(step=every / HZ, delay=delay):
+                    bad, _, notes = self.events(drive()[::every], "--delay", delay, family="ms45.1")
+                    self.assertEqual([e for e in bad if e["kind"] == "lambda"], [])
+                    self.assertIn("slow log", notes)
+                    rows = change(drive(), 40, 50, afr1=lambda r: r["afr1"] * 1.12)
+                    bad, _, _ = self.events(rows[::every], "--delay", delay, family="ms45.1")
+                    self.one(bad, "lambda", "bank 1 lean")
+        self.assertNotIn("slow log", self.events(drive(), family="ms45.1")[2])
+
     def test_afr_channels_are_no_measurement_on_ms450(self):
         rows = change(drive(), 45, 48, afr1=17.0)
         bad, _, notes = self.events(rows)

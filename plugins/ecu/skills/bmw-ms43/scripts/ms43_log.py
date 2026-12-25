@@ -2015,6 +2015,20 @@ def load_limits(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[Tuple[str, flo
     return out, notes
 
 
+READ_S = 0.5  # s a lambda reading may come after the sensor delay; a log with longer row steps is slow [assumed]
+
+
+def lambda_rows(t: Sequence[float], delay: float) -> Tuple[List[int], float, List[str]]:
+    """(the row where each row's lambda is read, s it may come after the delay, notes): the first row after the delay, in a slow log
+    the one nearest to it, as the next row is too late there."""
+    step, n = median_step(t), len(t)
+    late = [bisect.bisect_left(t, x + delay) for x in t]
+    if step <= READ_S:
+        return late, READ_S, []
+    late = [j - 1 if j > i and (j == n or t[i] + delay - t[j - 1] <= t[j] - t[i] - delay) else j for i, j in enumerate(late)]
+    return late, step, [f"slow log, {step:.2g} s per row: lambda is read in the row nearest to the {delay:g} s sensor delay [assumed]"]
+
+
 def find_events(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[dict], List[str]]:
     ev, notes = Events(log), []
     t, n = log.time, log.n
@@ -2033,7 +2047,7 @@ def find_events(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[dict], List[st
         target, target_source = target_lambda(log, args, xdf)
     except LogError as error:  # the other checks still run
         notes.append(str(error))
-    late = [bisect.bisect_left(t, x + args.delay) for x in t]  # the row where a row's lambda is read
+    late, slack, slow = lambda_rows(t, args.delay)
     stated = target
     if target is None:
         target, target_source = enrichment_lambda(log, xdf)
@@ -2093,13 +2107,13 @@ def find_events(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[dict], List[st
                  problem=True)
 
     if wb and target is not None:
-        notes.append(f"lambda target from {target_source}")
+        notes += [f"lambda target from {target_source}"] + slow
         last_cut, fired = -1e18, []  # the exhaust holds air for a moment after a fuel cut
         for x, c in zip(t, cut):
             last_cut = x if c else last_cut
             fired.append(x - last_cut > AFTER_CUT)
         for bank, lam in sorted(wb.items()):
-            bad = [run[i] and not cut[i] and j < n and fired[j] and t[j] - t[i] <= args.delay + 0.5
+            bad = [run[i] and not cut[i] and j < n and fired[j] and t[j] - t[i] <= args.delay + slack
                    and target[i] > 0 and abs(lam[j] / target[i] - 1) * 100 > args.lambda_tol for i, j in enumerate(late)]
             ev.where("lambda", bad, lambda a, b, lam=lam, bank=bank:
                      fallback(late[a], late[b]) +

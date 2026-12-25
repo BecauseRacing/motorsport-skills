@@ -168,7 +168,7 @@ python3 scripts/ms45_log.py histogram log.csv iga --xdf ECU.xdf --bin car.bin
 
 | Event | Rule, all thresholds [assumed] | First suspect |
 | --- | --- | --- |
-| lambda | 5 % off target for 0.3 s, read 0.2 s later. A reading at the end of its range in a fuel cut is normal | lean: fuel supply, MAF curve, injector constant |
+| lambda | 5 % off target for 0.3 s, read 0.2 s later (rows over 0.5 s apart: in the row nearest to that). A reading at the end of its range in a fuel cut is normal | lean: fuel supply, MAF curve, injector constant |
 | trim | short-term over 10 % for 1 s | leak, MAF, injector data |
 | pull | pedal at full load (`ip_pv_max_fl__n`, 80 % without an image) for 1 s while rpm rises by 500; the throttle is not part of the rule, see `throttle`. Prints gear, rpm, speed, largest cam distance to the full load maps | information only; `info` counts the pulls |
 | fuel-time | injection time at full throttle against the time the file gives for that load, per 500 rpm; MS45.0 only | an observation. One factor at all rpm is the size of the learned trim, which no channel shows, or another file runs in the car. A factor that changes with rpm is something else: rail pressure, `ip_mff_cor_1` |

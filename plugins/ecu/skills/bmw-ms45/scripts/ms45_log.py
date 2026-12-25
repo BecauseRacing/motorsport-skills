@@ -2010,6 +2010,20 @@ def pull_text(facts: dict) -> str:
         f", {facts['speed_from']:.0f} to {facts['speed_to']:.0f} km/h" if "speed_to" in facts else "")
 
 
+READ_S = 0.5  # s a lambda reading may come after the sensor delay; a log with longer row steps is slow [assumed]
+
+
+def lambda_rows(t: Sequence[float], delay: float) -> Tuple[List[int], float, List[str]]:
+    """(the row where each row's lambda is read, s it may come after the delay, notes): the first row after the delay, in a slow log
+    the one nearest to it, as the next row is too late there."""
+    step, n = median_step(t), len(t)
+    late = [bisect.bisect_left(t, x + delay) for x in t]
+    if step <= READ_S:
+        return [min(j, n - 1) for j in late], READ_S, []
+    late = [j - 1 if j > i and (j == n or t[i] + delay - t[j - 1] <= t[j] - t[i] - delay) else j for i, j in enumerate(late)]
+    return late, step, [f"slow log, {step:.2g} s per row: lambda is read in the row nearest to the {delay:g} s sensor delay [assumed]"]
+
+
 def find_events(log: Log, args, ecu: Optional[Ecu]) -> Tuple[List[dict], List[str]]:
     whole = filled(log)
     notes, log = blank_notes(log, whole), whole
@@ -2030,13 +2044,14 @@ def find_events(log: Log, args, ecu: Optional[Ecu]) -> Tuple[List[dict], List[st
     # lambda
     wb, more, dead = measured_lambda(log, args, ecu, cut)
     faults, notes, target = faults + dead, notes + more, None
-    late = [min(bisect.bisect_left(t, x + args.delay), n - 1) for x in t]  # the row where a row's lambda is read
+    late, slack, slow = lambda_rows(t, args.delay)
     if wb:
         target, source = target_lambda(log, args, ecu)
         notes.append(("lambda target from " if target else "lambda not checked: ") + source)
+        notes += slow if target else []
         clear = [not c for c in after(log, cut, AFTER_CUT)]
         for bank, lam in sorted(wb.items() if target else ()):
-            bad = [fired[i] and good[i] and clear[j] and t[j] - t[i] <= args.delay + 0.5 and finite(target[i]) and finite(lam[j])
+            bad = [fired[i] and good[i] and clear[j] and t[j] - t[i] <= args.delay + slack and finite(target[i]) and finite(lam[j])
                    and abs(lam[j] / target[i] - 1) * 100 > args.lambda_tol for i, j in enumerate(late)]
             ev.where("lambda", bad, lambda a, b, lam=lam, bank=bank: f"bank {bank} "
                      + ("lean" if median(lam[late[a]:late[b] + 1]) > target[a] else "rich")

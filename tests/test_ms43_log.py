@@ -923,6 +923,19 @@ class ConstantTarget(Base):
         self.assertEqual(len(found), 1)
         self.assertTrue(any("compared with every row" in n for n in notes))
 
+    def test_lambda_is_judged_in_a_slow_log(self):
+        """Rows further apart than the sensor delay and its allowance: lambda is read in the nearest row."""
+        for step in (0.6, 0.8, 1.2, 2.0):
+            for delay in ("0.2", "1"):
+                for lam, want in ((0.95, 1), (0.85, 0)):
+                    with self.subTest(step=step, delay=delay, lam=lam):
+                        data = chain({"seconds": 20, "hz": 1 / step}, {"seconds": 20, "hz": 1 / step, "PVS": 80.0, "Wideband": lam})
+                        for i, r in enumerate(data):
+                            r["Time"] = round(i * step, 3)
+                        found, notes = self.lambdas(data, "--target-lambda", "0.85", "--delay", delay)
+                        self.assertEqual(len(found), want, found)
+                        self.assertTrue(any("slow log" in n for n in notes))
+
     def test_ve_does_not_book_closed_loop_rows_to_it(self):
         xdf, image = build_definition(self.dir)
         data = chain({"seconds": 4}, {"seconds": 4, "PVS": 80.0, "MAP": 100.0, "Wideband": 0.85})
