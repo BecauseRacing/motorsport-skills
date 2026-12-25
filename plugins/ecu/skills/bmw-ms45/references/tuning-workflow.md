@@ -48,7 +48,7 @@ python3 scripts/ms45_bin.py diff   car_012.bin car_013.bin --def D.xdf
 
 - The last line is the proof that only the intended items changed. Send it to the human with the new file: item, old, new, reason.
 - `apply` corrects the monitoring sum and the CRC, also when they were already wrong in the input. It says "was wrong in the input". A changes file with `"changes": []` repairs the sums and nothing else. `apply` does not sign. The flash tool must, see [flashing.md](flashing.md#checks-before-a-file-leaves-you).
-- **Work in ratios to stock.** Several factors are rounded in the definitions: `ip_mff_cor_1` shows 1.016 where the DME has 1.000, `c_mff_fac` reads 4.9 % high. A typed "neutral" 1.000 takes 1.6 % away. List: [load.md](load.md#factors-with-few-digits). `apply` prints the stored value beside the requested one. [xdf450: ip_mff_cor_1, c_mff_fac; xdf451: ip_mff_cor_1, c_mff_fac]
+- **Work in ratios to stock.** Several factors are rounded in the definitions: in TunerPro `ip_mff_cor_1` shows 1.016 where the DME has 1.000, and a "neutral" 1.000 typed there takes 1.6 % away. `ms45_bin.py` corrects this factor: `show` prints 1 and `apply` takes 1.000 as neutral, so do not enter 1.016. `c_mff_fac` reads 4.9 % high in both. List: [load.md](load.md#factors-with-few-digits). `apply` prints the stored value beside the requested one. [xdf450: ip_mff_cor_1, c_mff_fac; xdf451: ip_mff_cor_1, c_mff_fac]
 - `ms45_log.py` was only run on synthetic logs. On the first real log compare its `info` output with the CSV by eye.
 
 ## What to ask for first
@@ -367,7 +367,7 @@ Red flags in a file someone else tuned. "Look at" is the item for `show`, or the
 | Air meter curve halved | `id_maf_tab` at half of stock without the CPU patch | [flashing.md](flashing.md#the-2048-kgh-patch-in-the-mpc-file) |
 | Air error hidden in fuel | `ip_mff_cor_1` far from stock, `id_maf_tab` stock | [load.md](load.md) |
 | Only one bank edited | `c_fac_mff_ti_stnd_2` not equal to `_1`; `ip_mff_cor_2`, `ip_lamb_bas_2` not in the diff. `ip_mff_cor_1` and `_2` differ by up to 0.07 in stock | [injectors.md](injectors.md) |
-| "Neutral" typed as 1.000 | `ip_mff_cor_1`, `ip_eff_vol_slop_amp`: neutral shows 1.016 (M56 has a real curve in the second) | [load.md](load.md#factors-with-few-digits) |
+| "Neutral" typed as 1.000 | `ip_mff_cor_1`, `ip_eff_vol_slop_amp`: neutral is 1.000 in `show` and 1.016 in TunerPro. A 1.000 typed in TunerPro shows as 0.984 in `show`; compare with stock, where some `ip_mff_cor_1` cells are near that too (M56 has a real curve in the second) | [load.md](load.md#factors-with-few-digits) |
 | Injector constant clipped | `c_fac_mff_ti_stnd_1` at 0.393, typical for E85 on stock injectors | [injectors.md](injectors.md#the-injector-constant-and-its-rounding) |
 | Injectors corrected twice | constant **and** `c_ti_as` changed | [injectors.md](injectors.md) |
 | Dead time stock with other injectors | `ip_ti_add_dly` not in the diff | [injectors.md](injectors.md#dead-time) |

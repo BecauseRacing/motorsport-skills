@@ -312,6 +312,15 @@ class Reading(Base):
         self.assertIn("axes of ip_iga_bas_ron_98__n__maf", text)
         self.assertIn("NOT the axes", self.run_cli("histogram", path, "iga")[1])
 
+    def test_exact_column_name_wins_over_one_with_another_unit(self):
+        path = self.dir / "units.csv"
+        path.write_text("Time (s),Load (%),Load (mg/stk),Engine Speed (rpm)\n0.0,10,400,2000\n0.1,20,500,2100\n0.2,30,600,2200\n",
+                        encoding="utf-8")
+        log = ml.read_log(str(path))
+        self.assertEqual(list(ml.column(log, "Load (mg/stk)")), [400, 500, 600])
+        self.assertEqual(list(ml.column(log, "Load (%)")), [10, 20, 30])
+        self.assertEqual(list(ml.column(log, "engine speed")), [2000, 2100, 2200])
+
     def test_a_bug_is_reported_as_internal_error(self):
         with mock.patch.object(ml, "health", side_effect=KeyError("x")):
             self.assertEqual(self.run_cli("info", self.log(drive()))[0], 3)
@@ -510,6 +519,17 @@ class Sensors(Base):
         self.assertEqual(code, 0)
         self.assertNotIn("sensor fault", out)
         self.one(self.events(rows)[0], "sensor", "frozen, not a trim")
+
+    def test_equal_values_on_both_sides_of_a_gap_are_not_frozen(self):
+        path = self.dir / "gap.csv"
+        for frozen, want in ((range(99, 101), []), (range(80, 120), [(80, 119)])):  # one equal pair; 4 s of rows
+            lines = ["Time (s),Engine Speed (rpm),Load (mg/stk)"]
+            for i in range(200):
+                late = i >= 100
+                lines.append(f"{0.1 * i + 5 * late:.1f},{3500 if late else 2000},{400 if i in frozen else 200 + i % 50}")
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            with self.subTest(rows=len(frozen)):
+                self.assertEqual(ml.stills(ml.read_log(str(path)), "load"), want)
 
     def test_open_loop_or_fuel_cut_does_not_hide_a_later_frozen_signal(self):
         rows = change(drive(), 60, stft1=12.5)  # the trims stand at 0 in the pull and the overrun before

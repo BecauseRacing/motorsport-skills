@@ -67,7 +67,7 @@ Both XDFs and RomRaider print factors with six decimals. Small factors lose digi
 
 Evidence: with the true factor the stock values become round numbers. `c_pq_sp_max` 0.934 is 0.950, `c_pq_amp_ctl` 0.786 is 0.800, `c_fac_maf_max_vim` 0.711 is 0.700, `ip_eff_vol_slop_amp` 1.016 is 1.000. [bin: 4560BO00S0KA2B, 4570LO00S05J2R] [assumed: powers of two, from the round values]
 
-So a neutral `ip_mff_cor_1` or `ip_eff_vol_slop_amp` cell reads **1.016** on screen. Typing 1.000 takes 1.6 % away. This page gives screen values.
+So a neutral `ip_mff_cor_1` or `ip_eff_vol_slop_amp` cell reads **1.016** on screen. Typing 1.000 there takes 1.6 % away. This page gives screen values. `ms45_bin.py` corrects the 0.000031 and 0.000015 rows and prints a note: it shows and takes the true values, 1.000 for neutral and 0.950 for a `c_pq_sp_max` of 0.934.
 
 ## From MAF voltage to load
 

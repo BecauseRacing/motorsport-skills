@@ -874,15 +874,16 @@ class Fault(NamedTuple):
 
 
 def stills(log: Log, key: str, skip: Optional[Sequence[bool]] = None) -> List[Tuple[int, int]]:
-    """The stretches in which the channel keeps one value while rpm moves. Rows of skip do not count as proof."""
+    """The stretches in which the channel keeps one value while rpm moves. Rows of skip and gaps in the log do not count as proof."""
     col, rpm, t, out, a = log.col(key), log.col("rpm"), log.time, [], 0
+    gap = max(1.0, 3 * median_step(t))
     for b in range(1, log.n + 1):
         if b < log.n and col[b] == col[a]:
             continue
         if finite(col[a]) and t[b - 1] - t[a] >= FROZEN_S:
             use = [i for i in range(a, b) if not (skip and skip[i])]
             speeds = [rpm[i] for i in use if finite(rpm[i])]
-            span = sum(t[i + 1] - t[i] for i in use if i + 1 < b)
+            span = sum(t[i + 1] - t[i] for i in use if i + 1 < b and t[i + 1] - t[i] <= gap)
             if span >= 0.999 * FROZEN_S and speeds and max(speeds) - min(speeds) >= FROZEN_RPM and min(speeds) > 300:
                 out.append((a, b - 1))
         a = b
@@ -1440,13 +1441,15 @@ class Expr:
 
 
 def column(log: Log, key: str) -> List[float]:
-    """A channel key, else an exact column name. time is in seconds from the start, as --from and --to are."""
+    """A channel key, else an exact column name, else one that differs only in unit or spelling. time is in seconds from the start, as --from and --to are."""
     if key.lower() == "time":
         return log.time
     if key.lower() in log.keys:
         return log.col(key.lower())
+    if key in log.names:
+        return log.cols[log.names.index(key)]
     for i, n in enumerate(log.names):
-        if n == key or norm(n) == norm(key):
+        if norm(n) == norm(key):
             return log.cols[i]
     raise LogError(f"unknown channel {key!r}; keys matched: {', '.join(sorted(log.keys))}; or quote a column name")
 
