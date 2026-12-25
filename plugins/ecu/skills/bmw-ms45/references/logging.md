@@ -187,6 +187,7 @@ python3 scripts/ms45_log.py histogram log.csv iga --xdf ECU.xdf --bin car.bin
 [xdf450: ip_iga_bas_ron_98__n__maf, ip_mff_cor_1, id_maf_tab, c_vb_min_ivvt, id_n_max_mt, id_n_max_at, ip_eff_vol_slop_max, ip_cam_sp_2_in_fl__n]
 
 - Durations count rows without a break: a gap over 1 s (three row steps in a slow log) or a joined recording starts them again. The frozen-signal check of `sensor` adds up the time on both sides instead.
+- Empty cells between two readings up to 1 s apart (three row steps in a slow log) hold the last reading, so a slower wideband joined with the log is still judged. A note names the columns. A `WARNING: no reading in` note names columns with longer empty stretches: nothing is checked there, and exit code 0 says nothing about them. `trims` counts only rows with a trim reading of their own.
 - "Its own median" needs about ten rows per cylinder in the same 500 rpm and 150 mg/stk. A cylinder that knocks in every pull raises its own median and hides. Compare with a log on better fuel.
 - Injector duty uses the logged time as it is. Whether that includes dead time is unknown.
 - `vanos` takes the span of four maps, so it finds a stuck cam, not a slow one. The `pull` line gives the distance to the full load map.

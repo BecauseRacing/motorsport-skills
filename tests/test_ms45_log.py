@@ -568,6 +568,58 @@ class Sensors(Base):
         hit = self.one(self.events(self.split(rows, 20.0, "gap"))[0], "trim", "bank 1 short-term trim")
         self.assertLess(hit["t1"], 20.0)
 
+    def sparse(self, rows, every, *keys):
+        """The rows with a reading of these channels in every so many rows only."""
+        for i, r in enumerate(rows):
+            if i % every:
+                r.update({k: None for k in keys})
+        return rows
+
+    def test_empty_cells_between_readings_do_not_hide_a_fault(self):
+        lean = {"afr1": lambda r: r["afr1"] * 1.12}
+        for channel, fault, kind, span in (("afr1", lean, "lambda", (40, 50)), ("stft1", {"stft1": lambda r: 14 + 0.37 * r["t"] % 3}, "trim", (9, 39)),
+                                           ("vb", {"vb": 11.0}, "battery", (10, 30)), ("mafv", {"mafv": 0.0}, "sensor", (10, 30)),
+                                           ("cam_in", {"cam_in": 60.0}, "vanos", (10, 38))):
+            whole = [e for e in self.events(change(drive(), *span, **fault), family="ms45.1")[0] if e["kind"] == kind]
+            self.assertTrue(whole, channel)
+            for every in (2, 4, 20):  # 20: readings 1 s apart
+                with self.subTest(channel=channel, every=every):
+                    bad, _, notes = self.events(self.sparse(change(drive(), *span, **fault), every, channel), family="ms45.1")
+                    hits = [e for e in bad if e["kind"] == kind]
+                    self.assertTrue(hits, bad)
+                    self.assertLessEqual(len(hits), len(whole))
+                    self.assertAlmostEqual(hits[0]["t0"], whole[0]["t0"], delta=1.05)
+                    self.assertIn("hold the last reading", notes)
+                    self.assertNotIn("no reading in", notes)
+
+    def test_empty_cells_make_no_fault(self):
+        for every in (2, 4, 20):
+            with self.subTest(every=every):
+                bad = self.events(self.sparse(drive(), every, "afr1", "afr2", "stft1", "stft2", "vb"), family="ms45.1")[0]
+                self.assertEqual(bad, [])
+
+    def test_readings_too_far_apart_are_named(self):
+        _, _, notes = self.events(self.sparse(change(drive(), stft1=14.0), 40, "stft1"))
+        self.assertIn("WARNING: no reading in 'STFT Bank 1' (98% of the rows)", notes)
+        out = self.json_cli("info", self.log(self.sparse(drive(), 40, "stft1")))
+        self.assertIn("WARNING: no reading in 'STFT Bank 1'", " ".join(out["notes"]))
+        self.assertNotIn("reading", " ".join(self.json_cli("info", self.log(drive()))["notes"]))
+
+    def test_readings_are_not_held_over_a_break(self):
+        for how, want in (("whole", 0), ("gap", 4), ("join", 4)):
+            with self.subTest(how=how):
+                rows = change(drive(), 19.89, 20.09, vb=None)
+                log = ml.read_log(self.log(self.split(rows, 20.0, how)))
+                self.assertEqual(sum(not ml.finite(v) for v in ml.filled(log).col("vb")), want)
+                self.assertEqual(sum(not ml.finite(v) for v in log.col("vb")), 4)  # the log itself stays as read
+
+    def test_trims_count_only_rows_with_a_reading(self):
+        def used(rows):
+            code, out, err = self.trims(rows)
+            self.assertEqual(code, 0, err)
+            return int(re.search(r"(\d+) rows, mean", out).group(1))
+        self.assertAlmostEqual(used(self.sparse(drive(), 4, "stft1", "stft2")) / used(drive()), 0.25, delta=0.03)
+
     def test_short_fuel_cuts_around_a_gap_do_not_reject_the_wideband(self):
         for how in ("whole", "gap", "join"):
             with self.subTest(how=how):

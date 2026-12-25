@@ -44,6 +44,9 @@ What is never used for fuel, and is named in the output instead:
            does not fit air mass / rpm. An air meter voltage that does not fit id_maf_tab means another image was running.
   overrun  rows without injection time, and rows with a released pedal above 1200 rpm.
 trims and histogram stop with exit code 2 when a fault covers the log; --anyway shows the numbers with the fault named.
+In events, info, trims and the sensor checks an empty cell between two readings up to 1 s apart (three row steps in a
+slow log) holds the last one, as for a slower wideband joined with the log. Longer empty stretches are not checked;
+events and info name such columns.
 A cell such as 3,500 is left out with a WARNING when nothing in the file proves the decimal mark. Learned trims are not
 in the log. A file of several joined recordings is read as long as the headers name the same
 columns in the same units, in any order; what follows another header is left out.
@@ -57,6 +60,7 @@ from __future__ import annotations
 import argparse
 import array
 import bisect
+import copy
 import csv
 import datetime
 import io
@@ -796,6 +800,45 @@ def breaks(log: Log) -> set:
     return {i for i in wide if t[i] - t[i - 1] > limit}.union(log.joins)
 
 
+HOLD_S = 1.0  # s between two readings of a channel over which the first one is held [assumed]
+EMPTY = 0.05  # share of rows still without a reading from which a channel is named [assumed]
+
+
+def filled(log: Log) -> Log:
+    """The log with the empty cells between two readings of a mapped channel holding the first one, as a logger that repeats a slow
+    channel writes them. Not over more than HOLD_S (three row steps in a slow log) and not over a break: those cells stay empty."""
+    out, t, cuts = copy.copy(log), log.time, sorted(breaks(log))
+    out.cols, limit = list(log.cols), max(HOLD_S, 3 * median_step(t)) + 1e-6
+    for k in {k for key, k in log.keys.items() if key != "time"}:
+        if all(map(finite, log.cols[k])):
+            continue
+        out.cols[k] = col = list(log.cols[k])
+        last = None
+        for i, v in enumerate(log.cols[k]):
+            if not finite(v):
+                continue
+            if last is not None and i - last > 1 and t[i] - t[last] <= limit and bisect.bisect_right(cuts, last) == bisect.bisect_right(cuts, i):
+                col[last + 1:i] = [col[last]] * (i - last - 1)
+            last = i
+    return out
+
+
+def blank_notes(log: Log, full: Log) -> List[str]:
+    """Which channels have empty cells; full: the log from filled()."""
+    held_over, bare = [], []
+    for key, k in sorted(log.keys.items()):
+        if key == "time" or not log.n:
+            continue
+        before, left = (sum(not finite(v) for v in x.cols[k]) for x in (log, full))
+        if left < before:
+            held_over.append(repr(log.names[k]))
+        if left > EMPTY * log.n:
+            bare.append(f"{log.names[k]!r} ({100 * left / log.n:.0f}% of the rows)")
+    return ([f"empty cells between readings up to {HOLD_S:g} s apart (three row steps in a slow log) hold the last reading [assumed]: "
+             + ", ".join(held_over)] if held_over else []) + \
+        ([f"WARNING: no reading in {', '.join(bare)}: nothing is checked there, so no event does not mean no fault"] if bare else [])
+
+
 def unbroken(log: Log, mask: Sequence[bool]) -> List[Tuple[int, int]]:
     """Runs of the mask, split at the breaks in the log."""
     out, cuts = [], sorted(breaks(log))
@@ -916,6 +959,7 @@ def frozen(log: Log, key: str, sound: Sequence[bool]) -> Optional[Tuple[int, int
 def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
     """Sensors that are dead, stand still or show a substitute, and columns in a wrong unit."""
     out: List[Fault] = []
+    log = filled(log)
     if not log.has("rpm"):
         return out
     end, rpm, run = log.n - 1, log.col("rpm"), running(log, min_rpm)
@@ -1517,6 +1561,9 @@ def cmd_info(log: Log, args) -> int:
     run = running(log, args.min_rpm) if log.has("rpm") else [False] * log.n
     matched = {k: log.names[i] for k, i in sorted(log.keys.items())}
     unmatched = [n for i, n in enumerate(log.names) if i not in log.keys.values()]
+    whole = filled(log)
+    log.notes += blank_notes(log, whole)
+    log = whole
     faults = health(log, ecu, args.min_rpm)
     log.notes += blind_notes(log)
     variant = variant_of(args, ecu)
@@ -1960,7 +2007,9 @@ def pull_text(facts: dict) -> str:
 
 
 def find_events(log: Log, args, ecu: Optional[Ecu]) -> Tuple[List[dict], List[str]]:
-    ev, notes, t, n = Events(log), [], log.time, log.n
+    whole = filled(log)
+    notes, log = blank_notes(log, whole), whole
+    ev, t, n = Events(log), log.time, log.n
     run, rpm = running(log, args.min_rpm), log.col("rpm")
     load, pedal, ti, vb, iga = (log.col(k) for k in ("load", "pedal", "ti", "vb", "iga"))
     cut, note = fuel_cut(log, args.min_rpm)
@@ -2276,13 +2325,15 @@ def cmd_trims(log: Log, args) -> int:
     cols = [log.col(f"stft{b}") for b in banks]
     if not cols:
         raise LogError(f"no short-term trim column matched for bank {args.bank} (--map stft1=\"column\")")
+    mask, read, log = select(log, args), cols, filled(log)  # what the rows are is seen with held readings, only rows with a reading count
+    cols = [log.col(f"stft{b}") for b in banks]
     title = "mean of both banks" if len(cols) == 2 else f"bank {banks} only" + (
         f", bank {3 - int(banks)} is not in the log" if args.bank == "avg" else "")
     rpm, load, clt = (log.col(k) for k in ("rpm", "load", "clt"))
     run, (cut, note) = running(log, args.min_rpm), fuel_cut(log, args.min_rpm)
     notes = ([note] if note else []) + blind_notes(log)
     faults = [f for f in health(log, ecu, args.min_rpm) if f.fuel == "12" or f.fuel and f.fuel in banks]
-    good, mask = fuel_rows(log, faults, banks), select(log, args)
+    good = fuel_rows(log, faults, banks)
     (low, high), (top, end) = trim_limits(ecu), air_end(log, ecu)
     if not log.has("pedal"):
         notes.append("WARNING: pedal not logged: transients and full load are not left out")
@@ -2291,6 +2342,8 @@ def cmd_trims(log: Log, args) -> int:
     for i, reason in enumerate(trim_reasons(log, ecu, banks, good, run, cut, args.min_clt, args.settle, args.max_pedal_rate, args.anyway)):
         if not mask[i]:
             continue
+        if reason in ("", "trim at the controller limit") and not any(finite(c[i]) for c in read):
+            reason = "trim or load missing"
         if reason in ("", "trim at the controller limit"):
             used.append(i)
         elif reason == "sensor fault":
