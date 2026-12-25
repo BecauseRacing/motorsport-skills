@@ -1562,12 +1562,12 @@ def cmd_info(log: Log, args) -> int:
     med = median_step(t)
     limit = max(args.gap, 3 * med)
     gaps = [(t[i], s) for i, s in enumerate(steps) if s > limit]
-    run = running(log, args.min_rpm) if log.has("rpm") else [False] * log.n
     matched = {k: log.names[i] for k, i in sorted(log.keys.items())}
     unmatched = [n for i, n in enumerate(log.names) if i not in log.keys.values()]
     whole = filled(log)
     log.notes += blank_notes(log, whole)
     log = whole
+    run = running(log, args.min_rpm) if log.has("rpm") else [False] * log.n
     faults = health(log, ecu, args.min_rpm)
     log.notes += blind_notes(log)
     variant = variant_of(args, ecu)

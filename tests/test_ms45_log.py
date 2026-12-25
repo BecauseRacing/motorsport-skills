@@ -627,6 +627,11 @@ class Sensors(Base):
         self.assertIn("WARNING: no reading in 'STFT Bank 1'", " ".join(out["notes"]))
         self.assertNotIn("reading", " ".join(self.json_cli("info", self.log(drive()))["notes"]))
 
+    def test_info_counts_running_time_on_held_readings(self):
+        def running(rows):
+            return self.json_cli("info", self.log(rows))["running_s"]
+        self.assertAlmostEqual(running(self.sparse(drive(), 4, "rpm")), running(drive()), delta=0.5)
+
     def test_readings_are_not_held_over_a_break(self):
         for how, want in (("whole", 0), ("gap", 4), ("join", 4)):
             with self.subTest(how=how):
