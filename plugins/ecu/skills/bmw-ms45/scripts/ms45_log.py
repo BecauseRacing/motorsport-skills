@@ -2329,8 +2329,8 @@ def cmd_trims(log: Log, args) -> int:
     cols = [log.col(f"stft{b}") for b in banks]
     if not cols:
         raise LogError(f"no short-term trim column matched for bank {args.bank} (--map stft1=\"column\")")
-    mask, read, log = select(log, args), cols, filled(log)  # what the rows are is seen with held readings, only rows with a reading count
-    cols = [log.col(f"stft{b}") for b in banks]
+    read, log = cols, filled(log)  # what the rows are is seen with held readings, only rows with a reading count
+    mask, cols = select(log, args), [log.col(f"stft{b}") for b in banks]
     title = "mean of both banks" if len(cols) == 2 else f"bank {banks} only" + (
         f", bank {3 - int(banks)} is not in the log" if args.bank == "avg" else "")
     rpm, load, clt = (log.col(k) for k in ("rpm", "load", "clt"))

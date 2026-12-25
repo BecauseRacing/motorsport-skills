@@ -642,6 +642,13 @@ class Sensors(Base):
             return int(re.search(r"(\d+) rows, mean", out).group(1))
         self.assertAlmostEqual(used(self.sparse(drive(), 4, "stft1", "stft2")) / used(drive()), 0.25, delta=0.03)
 
+    def test_trims_filter_on_held_readings(self):
+        def used(rows):
+            code, out, err = self.trims(rows, "--where", "iat < 200")
+            self.assertEqual(code, 0, err)
+            return int(re.search(r"(\d+) rows, mean", out).group(1))
+        self.assertAlmostEqual(used(self.sparse(drive(), 4, "iat")), used(drive()), delta=3)  # no hold after the last reading
+
     def test_short_fuel_cuts_around_a_gap_do_not_reject_the_wideband(self):
         for how in ("whole", "gap", "join"):
             with self.subTest(how=how):
