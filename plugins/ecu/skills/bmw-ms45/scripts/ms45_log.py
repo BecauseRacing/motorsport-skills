@@ -174,6 +174,7 @@ class Log:
         self.notes: List[str] = []
         self.keys: Dict[str, int] = {}
         self.used: set = set()
+        self.clocks: set = set()  # columns with clock or ISO cells, held in seconds
         self.joins: List[int] = []  # rows where another recording starts
 
     @property
@@ -379,7 +380,10 @@ def parse_csv(log: Log, read: Callable[[], Iterator[str]]) -> None:
         for k, col in enumerate(cols):
             cell = row[order[k]]
             v = parse_number(cell, sep, mark)
-            v = v if math.isfinite(v) else parse_clock(cell)
+            if not math.isfinite(v):
+                v = parse_clock(cell)
+                if math.isfinite(v):
+                    log.clocks.add(k)
             if cell.strip() and not math.isfinite(v):
                 if unclear(cell, sep, mark):
                     doubtful[k].append(cell.strip())
@@ -497,7 +501,7 @@ def build_time(log: Log, rate_hz: float) -> None:
     if n > 1 and not any(d > 0 for d, _ in pairs):
         raise LogError(f"{log.path}: time column {log.names[k]!r} holds no increasing values")
     step = percentile([d / rows for d, rows in pairs if d > 0], 50) if n > 1 else 1.0
-    unit = known_unit(log.units[k])
+    unit = "s" if k in log.clocks else known_unit(log.units[k])
     scale = {"ms": 0.001, "s": 1.0, "us": 1e-6, "min": 60.0}.get(unit, 1.0)
     if not unit and norm(log.names[k]) != "timestamp_utc":
         scale = 0.001 if step > 5 else 1.0

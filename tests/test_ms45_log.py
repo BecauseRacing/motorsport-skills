@@ -268,6 +268,19 @@ class Reading(Base):
                 self.assertAlmostEqual(out["rate_hz"], HZ, delta=0.5)
                 self.assertEqual(out["faults"], [])
 
+    def test_clock_stamps_are_seconds_at_any_step(self):
+        for name in ("Time", "Time (ms)"):
+            for step in (1, 10):
+                for day in ("", "2026-01-01T"):
+                    with self.subTest(name=name, step=step, day=day):
+                        lines = [f"{name},Engine Speed (rpm)"]
+                        lines += [f"{day}10:{i * step // 60:02d}:{i * step % 60:02d}.000,{2000 + i}" for i in range(60)]
+                        path = self.dir / "clock.csv"
+                        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                        log = ml.read_log(str(path))
+                        self.assertAlmostEqual(log.time[-1], 59 * step)
+                        self.assertNotIn("has no unit", " ".join(log.notes))
+
     def test_every_adx_name_maps_to_its_own_key(self):
         names = [n for _, ns in ml.CHANNELS.values() for n in ns]
         self.assertEqual(len(names), len(set(names)))

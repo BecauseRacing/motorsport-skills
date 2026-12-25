@@ -399,6 +399,7 @@ class Log:
         self.notes: List[str] = []
         self.keys: Dict[str, int] = {}
         self.used: set = set()
+        self.clocks: set = set()  # columns with clock or ISO cells, held in seconds
 
     @property
     def n(self) -> int:
@@ -534,9 +535,13 @@ def parse_csv(log: Log, lines: Iterator[str]) -> None:
         if row[0].strip() == header[0] and [c.strip() for c in row[:width]] == header:
             log.notes.append(f"the header repeats at row {len(cols[0])}: two logs joined")
             continue
-        for col, cell in zip(cols, row):
+        for k, (col, cell) in enumerate(zip(cols, row)):
             v = parse_number(cell, sep)
-            col.append(v if math.isfinite(v) else parse_clock(cell))
+            if not math.isfinite(v):
+                v = parse_clock(cell)
+                if math.isfinite(v):
+                    log.clocks.add(k)
+            col.append(v)
     if bad:
         log.notes.append(f"{bad} rows with the wrong number of cells skipped")
     if any(quoted):
@@ -667,7 +672,7 @@ def build_time(log: Log, rate_hz: float) -> None:
     if n > 1 and not any(d > 0 for d, _ in pairs):
         raise LogError(f"{log.path}: time column {log.names[k]!r} holds no increasing values")
     step = percentile([d / rows for d, rows in pairs if d > 0], 50) if n > 1 else 1.0
-    unit = known_unit(log.units[k])
+    unit = "s" if k in log.clocks else known_unit(log.units[k])
     scale = {"ms": 0.001, "s": 1.0, "us": 1e-6, "min": 60.0}.get(unit, 1.0)
     if not unit and norm(log.names[k]) != "timestamp_utc":
         scale = 0.001 if step > 5 else 1.0

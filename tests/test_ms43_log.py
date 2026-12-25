@@ -278,6 +278,19 @@ class Formats(Base):
         self.assertAlmostEqual(log.time[-1], 0.95)
         self.assertEqual(sorted(log.keys), ["rpm", "time", "tps"])
 
+    def test_clock_stamps_are_seconds_at_any_step(self):
+        for name in ("Time", "Time (ms)"):
+            for step in (1, 10):
+                for day in ("", "2026-01-01T"):
+                    with self.subTest(name=name, step=step, day=day):
+                        lines = [f"{name},Engine Speed (rpm)"]
+                        lines += [f"{day}10:{i * step // 60:02d}:{i * step % 60:02d}.000,{2000 + i}" for i in range(60)]
+                        path = self.dir / "clock.csv"
+                        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                        log = ml.read_log(str(path))
+                        self.assertAlmostEqual(log.time[-1], 59 * step)
+                        self.assertNotIn("has no unit", " ".join(log.notes))
+
     def test_ms43_tuner_iso_time_state_columns_and_text(self):
         data = [{"timestamp_utc": f"2026-03-01T10:00:00.{i:03d}0000+00:00", "sample_index": i, "RPM": 850,
                  "LAMBDA1%": -1.5, "LOADMG/STK": 90.0, "PUCSTATE": "", "faults": "none"} for i in range(0, 400, 40)]
