@@ -244,7 +244,8 @@ def parse_clock(cell: str) -> float:
     if ":" not in s:
         return NAN
     if re.match(r"\d{4}-\d\d-\d\d[T ]", s):
-        s = re.sub(r"(\.\d{6})\d+", r"\1", s).replace("Z", "+00:00").replace(",", ".")
+        # before Python 3.11 fromisoformat takes a fraction of 3 or 6 digits only
+        s = re.sub(r"\.(\d+)", lambda m: "." + m.group(1)[:6].ljust(6, "0"), s.replace("Z", "+00:00").replace(",", "."))
         try:
             stamp = datetime.datetime.fromisoformat(s)
         except ValueError:
@@ -991,7 +992,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
             continue
         if key == "clt" and not known_unit(log.units[log.keys[key]]) and any(HOT < v < hi for v in vals):
             whole(f"{log.label(key)!r} states no unit and goes over {HOT:.0f}: Fahrenheit, or an engine that boils. Name it (F) or (C)")
-        for a, b in runs([finite(v) and not lo < v < hi for v in col])[:1]:
+        for a, b in runs([finite(v) and not lo < v < hi for v in col]):
             out.append(Fault(a, b, f"{log.label(key)!r} reads {col[a]:.0f} C, an end of its range: sensor or wiring open or shorted",
                              "12" if key == "clt" else ""))
         names, stock = SUBSTITUTES.get(key, ((), ()))
@@ -1030,7 +1031,7 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
     cols = [log.cols[i] for i in set(log.keys.values()) - {log.keys.get("time")}]
     if len(cols) >= 5:
         same = [False] + [all(c[i] == c[i - 1] for c in cols) for i in range(1, log.n)]
-        for a, b in spells(log, [s and r for s, r in zip(same, run)], 1.0)[:5]:
+        for a, b in spells(log, [s and r for s, r in zip(same, run)], 1.0):
             out.append(Fault(a, b, f"no channel changes for {log.time[b] - log.time[a]:.1f} s with the engine running: the log repeats its "
                              "last packet", "12"))
     return sorted(out, key=lambda f: f.first)
@@ -1043,6 +1044,22 @@ def fuel_rows(log: Log, faults: Sequence[Fault], banks: str = "") -> List[bool]:
         if f.fuel == "12" or f.fuel and f.fuel in banks:
             ok[f.first:f.last + 1] = [False] * (f.last + 1 - f.first)
     return ok
+
+
+def brief(log: Log, faults: Sequence[Fault], each: int = 3) -> Tuple[List[Fault], str]:
+    """(the first faults of each kind, what is said about the others); for messages only, never to choose rows."""
+    seen, shown, more = Counter(), [], []
+    for f in faults:
+        kind = re.sub(r"\d+(?:\.\d+)?", "", f.text)
+        seen[kind] += 1
+        (shown if seen[kind] <= each else more).append(f)
+    return shown, (f"{len(more)} more of the same kind, the last from {log.time[more[-1].first]:.1f} s "
+                   "(events --all --kind sensor lists them)" if more else "")
+
+
+def fault_text(log: Log, faults: Sequence[Fault]) -> str:
+    shown, more = brief(log, faults)
+    return "; ".join([f"from {log.time[f.first]:.1f} s: {f.text}" for f in shown] + ([more] if more else []))
 
 
 # ============================================================================ lambda
@@ -1531,8 +1548,11 @@ def cmd_info(log: Log, args) -> int:
     print("full load pulls: " + ("not seen, no engine speed or pedal in the log" if full is None else str(len(full))))
     for facts in full or ():
         print(f"  {facts['from_s']:.2f}-{facts['to_s']:.2f} s: {pull_text(facts)}")
-    for f in out["faults"]:
-        print(f"! {f['from_s']:.2f}-{f['to_s']:.2f} s: {f['text']}")
+    shown, more = brief(log, faults)
+    for f in shown:
+        print(f"! {t[f.first]:.2f}-{t[f.last]:.2f} s: {f.text}")
+    if more:
+        print("! " + more)
     print("mapped:")
     for k, n in matched.items():
         print(f"  {k:12s} {n}")
@@ -2285,7 +2305,7 @@ def cmd_trims(log: Log, args) -> int:
 
     def said(among: Sequence[int]) -> str:
         """The faults that cover any of these rows."""
-        return "; ".join(f"from {log.time[f.first]:.1f} s: {f.text}" for f in faults if any(f.first <= i <= f.last for i in among))
+        return fault_text(log, [f for f in faults if any(f.first <= i <= f.last for i in among)])
 
     if not used:
         hint = " (--bank 1 or --bank 2 looks at one bank)" if len(cols) == 2 and any("rests at 0" in k for k in why) else ""
@@ -2355,7 +2375,7 @@ def cmd_histogram(log: Log, args) -> int:
             left[why] += 1
             if not why or args.anyway:
                 rows.append((r, m, v))
-    said = "; ".join(f"from {log.time[f.first]:.1f} s: {f.text}" for f in faults)
+    said = fault_text(log, faults)
     del left[""]
     if not rows:
         raise LogError("no rows with the engine running and all three channels" + (f". {said} (--anyway uses them)" if said else ""))

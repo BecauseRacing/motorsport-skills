@@ -665,6 +665,40 @@ class Sensors(Base):
         bad, _, _ = self.events(change(rows, 45, 47, **held))
         self.one(bad, "sensor", "repeats its last packet")
 
+    def left_out(self, rows, bad):
+        """Every row of these (start, end) times is left out of the fuel numbers, and no other row."""
+        log = ml.read_log(self.log(rows))
+        good = ml.fuel_rows(log, ml.health(log, None, 500))
+        for t, ok in zip(log.time, good):
+            if not any(abs(t - edge) < 0.1 for span in bad for edge in span):  # the edges depend on which row counts as a repeat
+                self.assertEqual(ok, not any(a <= t < b for a, b in bad), t)
+
+    def test_every_coolant_dropout_is_left_out(self):
+        bad, rows = [(10, 14), (22, 26), (70, 86)], drive()
+        for a, b in bad:
+            change(rows, a, b, clt=143.25)
+        self.left_out(rows, bad)
+        self.assertEqual(len([e for e in self.events(rows)[0] if "end of its range" in e["text"]]), 3)
+
+    def test_every_repeated_packet_is_left_out(self):
+        bad, rows = [(t, t + 2) for t in (9, 12, 15, 19, 22, 25, 29, 32, 35)], drive()
+        for a, b in bad:
+            change(rows, a, b, **{k: v for k, v in rows[a * HZ].items() if k != "t"})
+        self.left_out(rows, bad)
+        for command in (("info",), ("trims",), ("histogram", "rpm")):
+            with self.subTest(command=command[0]):
+                code, out, err = self.run_cli(command[0], self.log(rows), *command[1:])
+                self.assertEqual(code, 0, err)
+                self.assertEqual(out.count("repeats its last packet"), 3)  # the message is short, the rows are all left out
+                self.assertIn("6 more of the same kind", out)
+
+    def test_iso_stamps_with_any_number_of_decimals(self):
+        whole = ml.parse_clock("2024-01-01T10:00:00")
+        for fraction in (".5", ".50", ".500", ".5000", ".50000", ".500000", ".5000000", ",5", ",5000000"):
+            for zone in ("", "Z", "+00:00"):
+                with self.subTest(fraction=fraction, zone=zone):
+                    self.assertAlmostEqual(ml.parse_clock("2024-01-01T10:00:00" + fraction + zone) - whole, 0.5, places=5)
+
     def test_trims_as_factors(self):
         rows = change(drive(), stft1=lambda r: 1 + r["stft1"] / 100, stft2=lambda r: 1 + r["stft2"] / 100)
         for r in rows:
