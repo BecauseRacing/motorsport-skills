@@ -208,7 +208,7 @@ Both. Files 456BO02S and 457LO02S, each as 116K and 1024K [wiki: Definition File
 
 - **Byte order.** The header says low byte first. The data is high byte first. Read little-endian, axes jump at random. An own reader must ignore the header flag. In TunerPro: open `ip_lamb_bas_1` and look at the rpm axis. Plausible is about 700 to 6000, rising. If it is not, the program follows the flag: set high byte first in the XDF header [assumed: not run in TunerPro / open the file once].
 - **Unique ids are all 0.** Items can only be addressed by title. Patches or scripts that use the id hit the wrong item.
-- **Axes have no name and are shared.** An axis is embedded by address in every table that uses it. 259 axes in MS45.0 and 268 in MS45.1 serve more than one table. Edit one and every other table on it is re-scaled without notice. List the users first: `scripts/ms45_defs.py`.
+- **Axes have no name and are shared.** An axis is embedded by address in every table that uses it. 259 axes in MS45.0 and 268 in MS45.1 serve more than one table. Edit one and every other table on it is re-scaled without notice. List the users first: `python scripts/ms45_bin.py explain --def D.xdf <item>`.
 - **The same name sits at another address** in the other hardware, see Families.
 - **Factors have only 6 decimals.** Small factors are cut off:
 
