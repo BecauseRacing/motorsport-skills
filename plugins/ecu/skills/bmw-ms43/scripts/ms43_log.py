@@ -2025,7 +2025,7 @@ def lambda_rows(t: Sequence[float], delay: float) -> Tuple[List[int], float, Lis
     late = [bisect.bisect_left(t, x + delay) for x in t]
     if step <= READ_S:
         return late, READ_S, []
-    late = [j - 1 if j > i and (j == n or t[i] + delay - t[j - 1] <= t[j] - t[i] - delay) else j for i, j in enumerate(late)]
+    late = [max(nearest(t, x + delay), i) for i, x in enumerate(t)]
     return late, step, [f"slow log, {step:.2g} s per row: lambda is read in the row nearest to the {delay:g} s sensor delay [assumed]"]
 
 
@@ -2643,7 +2643,7 @@ def cmd_ve(log: Log, args) -> int:
             if closed is not None and not closed[i] or closed is None and (short is None or not short[i]):
                 return "open loop"
         else:
-            if j >= n or t[j] - t[i] > args.delay + 0.5 or not ok[j]:
+            if j >= n or t[j] - t[i] > args.delay + READ_S or not ok[j]:
                 return "no steady lambda after the delay"
             if not (all(finite(lam[j]) for lam in wb.values()) and target[i] > 0):
                 return "lambda or target missing or out of the wideband's range"

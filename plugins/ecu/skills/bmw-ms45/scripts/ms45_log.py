@@ -2032,7 +2032,7 @@ def lambda_rows(t: Sequence[float], delay: float) -> Tuple[List[int], float, Lis
     late = [bisect.bisect_left(t, x + delay) for x in t]
     if step <= READ_S:
         return [min(j, n - 1) for j in late], READ_S, []
-    late = [j - 1 if j > i and (j == n or t[i] + delay - t[j - 1] <= t[j] - t[i] - delay) else j for i, j in enumerate(late)]
+    late = [max(nearest(t, x + delay), i) for i, x in enumerate(t)]
     return late, step, [f"slow log, {step:.2g} s per row: lambda is read in the row nearest to the {delay:g} s sensor delay [assumed]"]
 
 
