@@ -75,7 +75,7 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 
 | The user wants | Do this |
 | --- | --- |
-| A tune reviewed | `info`, `check`, then `diff` against the first read or an image of the same family and engine. Then "Flaws to look for" in each subject file the diff touches |
+| A tune reviewed | `info`, `check`, then `diff` against the first read or an image of the same family and engine. Then "Flaws to look for" in each subject file the diff touches. Rank by what breaks the engine at the next planned drive: before a pull that is lean or advanced at high load, then what is wrong at idle and start |
 | To know what one item does | `explain`, with the axes and what shares them; a keyword search with `list` and [naming.md](references/naming.md) |
 | A log explained, or a fault found | `ms41_log.py summary` first, then [log-diagnosis.md](references/log-diagnosis.md) |
 | Fuel corrected from a log | `summary`, then `fuel`, by cell and by meter voltage. [load.md](references/load.md) and [lambda.md](references/lambda.md): decide first whether the MAF curve, the injector data or the base map is wrong |
@@ -135,7 +135,7 @@ An injector change needs every item stored in ms, not only the base map: [inject
   `changes` list only repairs the sums. It refuses when the chain of sums itself is damaged: get another read then.
 - `apply --order file` turns a memory read into the order of a flash programmer, `--order cpu` the other way. `info`
   prints which order a file has.
-- `check` finds contradictions, not a bad tune. It lists what it compared and what it could not. A clean result does
+- `check` finds contradictions, not a bad tune. It exits with 1 when it finds one, that is no crash. It lists what it compared and what it could not. A clean result does
   not mean that the tune is right.
 - `explain` prints the description of the user's definition file. That text is not checked by this skill.
 - The scripts correct known faults of the published definitions, so their numbers can differ from RomRaider.
@@ -177,6 +177,8 @@ Read this before advising. Details and sources are in the linked files.
 **Logs** ([log-channels.md](references/log-channels.md))
 - Channel addresses depend on the part number. On the ID59 car several published ones were 2 bytes too high. There the
   column "Knock Retard" is the spark angle, "Ignition Advance" stands still, and no known channel shows knock retard.
+- Logged throttle is percent of the byte, x 1.195 = degrees. Fully open is about 67 to 75 %, not 100 [assumed: a plate
+  opens 80 to 90 deg]. A log that stands at 70 % is a full throttle log.
 - The logged injection time does not include the dead time (shown at idle on that car). Add it before you calculate duty.
 
 ## 6. Reference index
@@ -206,6 +208,9 @@ Longer files start with a contents list. Read that first, then only the section 
   boost system, use the `engine-tuning` skill too, if it is installed.
 - The only logs we had come from one ID59 car, up to 4,074 rpm and without load. Its bank 1 sensor was dead in two of the three. Thresholds
   for full load are assumed. Channel addresses of the other part numbers are published values only.
+- `ms41_log.py fuel` tells a wrong meter curve from wrong map cells by comparing speeds at one voltage. On 10,800 simulated
+  logs with one known cause it printed curve values for a wrong cause in 49 of 6,000, most often for a block of 3 x 3 map
+  cells. Errors that rise with rpm or load were called something else in about a sixth, mostly one factor for all cells.
 - There is no complete pinout. The BMW training document shows some pins only.
 - How the program combines its tables is mostly inferred from names, units and values. Those places are marked [assumed].
 - Best spark timing cannot be found from logs alone. It needs a dyno or torque measurement, and knock

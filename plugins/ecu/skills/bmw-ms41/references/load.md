@@ -171,6 +171,13 @@ Rules for the swap:
 5. A sensor that needs a pull-up depends on the DME's input. The suite's presets use 8,980 ohm for MS41 and 4,700 ohm for MS43, so a curve made on MS43 is off on MS41. [repo: CAATZ/bimmerstein-tuning-suite/manual/USER_MANUAL.md]
 6. Leave base fuel alone. If the sensor is right, load is right, and trims stay where they were.
 
+Correcting part of a curve from trims (`ms41_log.py fuel` lists the voltages and start values, `check` a bend in the stored curve):
+
+- New cell = old cell x (1 + trim) inside the voltages that several speeds confirm.
+- At an end where the log stops inside the error, fade the correction evenly to 0 over the next 0.1 to 0.2 V, up to the first voltage with a trim near 0 if the log has one. No step, no falling cell. [assumed: a sensor curve is smooth / log those voltages after the change]
+- A bend in the stored curve at the same place as the trims is a second, independent sign that the curve was edited. That is enough for a first correction; the next log confirms it.
+- Curve first, then a new log, then the map. Map cells whose error shows at voltages where the curve is right can go into the same file, no others.
+
 Do not hide a wrong sensor curve in `ip_tib__n__maf`: ignition, VANOS and catalyst protection use the same load and stay wrong.
 
 ## The main load axis and what shares it

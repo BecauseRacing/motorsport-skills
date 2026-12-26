@@ -199,6 +199,7 @@ Holds for all families.
 
 - This holds whatever fuel is in the tank. The sensor measures lambda, the gauge only multiplies it by its own setting. [assumed: from the sensor principle / set the gauge to lambda and compare]
 - So never divide by the value of the fuel, unless the gauge is set to it. Example: the gauge is set to 14.7, the tank holds E10 with about 14.1. It shows 12.5: lambda = 12.5 / 14.7 = 0.850. Dividing by 14.1 gives 0.887, 4 % too lean. The true AFR would be 0.850 x 14.1 = 12.0. [assumed: usual figures, 14.7 petrol without ethanol, 14.1 E10 / data sheet of the fuel]
+- What E10 does change is the fuel mass: 14.7 / 14.1 = 4 % more for the same lambda. In closed loop the trims carry it as the same percentage in every cell; at full load, without the learned part, the mixture is 4 % leaner in lambda, and the gauge shows that. A trim that differs from cell to cell is not the fuel. [assumed: usual figures, as above]
 - Ask for the setting of the gauge **and** of the logger: a logger that converts a voltage has its own. Work in lambda from there on.
 
 ## Flaws to look for
