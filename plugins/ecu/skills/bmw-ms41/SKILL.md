@@ -108,6 +108,7 @@ They never overwrite an input and never talk to a DME.
 python scripts/ms41_bin.py info car.bin --def D.xml
 python scripts/ms41_bin.py check car.bin --def D.xml --ref first_read.bin
 python scripts/ms41_bin.py diff first_read.bin car.bin --def D.xml
+python scripts/ms41_bin.py list --def D.xml --family ID60 knock
 python scripts/ms41_bin.py explain --def D.xml --family ID60 "Fuel Injection - Base"
 python scripts/ms41_bin.py show car.bin --def D.xml "Engine Speed Limiter*"
 python scripts/ms41_bin.py apply car.bin changes.json --def D.xml -o car_002.bin
