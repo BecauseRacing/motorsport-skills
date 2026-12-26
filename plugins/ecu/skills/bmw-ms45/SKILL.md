@@ -39,7 +39,7 @@ proposal so it can be checked.
    | `4560BN00`, `4570LN00` | MS45.0 and MS45.1, E60 | RomRaider only, 160 and 199 tables | [e60.md](references/e60.md) first |
    | `4560BL00`, `4560BL30`, `4570LM00`, `4560BG20`, `4570LG23` | older versions | 0 to 8 tables | [software.md](references/software.md#families-and-what-fits-them): update first |
 
-   MS42 and MS43 are other DMEs (skill `bmw-ms43`). MS41 and MSV70 are not covered.
+   MS42 and MS43 are other DMEs (skill `bmw-ms43`), MS41 too (skill `bmw-ms41`). MSV70 is not covered.
 2. **Ask for the definition of exactly that family.** MS45.0 and MS45.1 share about 5,150 item names, but nearly all
    at other addresses. A wrong XDF opens without complaint and edits the wrong bytes. The scripts refuse it.
    Without a definition you cannot read or change items.

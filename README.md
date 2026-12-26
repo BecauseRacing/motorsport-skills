@@ -27,6 +27,7 @@ The software comes without warranty. See [LICENSE](LICENSE).
 
 | Skill | Plugin | Covers | Status | Tested firmware |
 | --- | --- | --- | --- | --- |
+| [`bmw-ms41`](plugins/ecu/skills/bmw-ms41/SKILL.md) | `ecu` | Siemens MS41.0, MS41.1 and MS41.2, the factory ECUs of the BMW M52 and US S52 (E36, E39, Z3): tune review, proof that a definition fits, checksum correction, DS2 log analysis, MAF, injectors, fuel, spark, knock, VANOS, limits, boost, flashing, trouble codes | Draft, written from community definition files, published images, the MS4X wiki, a BMW training document and logs of one car, not tested on a car | None |
 | [`bmw-ms43`](plugins/ecu/skills/bmw-ms43/SKILL.md) | `ecu` | Siemens MS43 and MS42, the factory ECUs of the BMW M54 and M52TU, with stock software, community patchlists or MS43X001: tune review, log analysis, fuel and VE correction, injectors, boost, swaps, flashing, trouble codes, CAN, pinouts | Draft, written from the MS4X wiki, community definition files and published images, not tested on a car | None |
 | [`bmw-ms45`](plugins/ecu/skills/bmw-ms45/SKILL.md) | `ecu` | Siemens MS45.0 and MS45.1, the factory ECUs of late BMW M54 and M56 (US E46 from 03/2003, E83, E85, E60): tune review, checksum correction, log analysis, MAF, injectors, lambda, torque model, spark, limits, boost, flashing, trouble codes, CAN, pinouts | Draft, written from the MS4X wiki, community definition files and published images, not tested on a car | None |
 | [`emu-black`](plugins/ecu/skills/emu-black/SKILL.md) | `ecu` | ECUMaster EMU Black (V3 and V2 software) and EMU Classic: project review, log analysis, V2 to V3 migration, base maps, triggers, motorsport functions, gear shift and DSG strategies, CAN | Draft, written from the vendor's definition files, help, manuals and base maps, not tested on hardware | None |
@@ -110,6 +111,14 @@ CSV from Data Master and the path of your EMU PRO client folder. Then ask, for e
 - "Power drops at 7000 rpm. Which limiter or protection cut in?"
 - "Which base map fits a B58, and what do I have to change for my injectors?"
 - "Do any CAN IDs in this project clash with my switch board and H-bridge?"
+
+With the `bmw-ms41` skill, give the agent your 24 KB or 256 KB read, the TunerPro `.xdf` or
+RomRaider `.xml` that holds its software, and your log with the DME part number. Then ask, for
+example:
+
+- "Which software is in this 328i file, and does this definition really fit it?"
+- "I am fitting bigger injectors to my US M3. Which tables have to change?"
+- "What did the last tuner change, and are the checksums right?"
 
 With the `bmw-ms43` skill, give the agent your full `.bin` read, the TunerPro `.xdf` for its
 software, and your log with the `.adx` that recorded it. Then ask, for example:
