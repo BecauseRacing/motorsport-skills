@@ -47,7 +47,7 @@ Two number formats occur:
 
 Holds for all families; the table values are from the images. "Last breakpoint" means the map has no data above it.
 
-**Not proven: what a map returns above its last breakpoint.** This skill assumes the last column is held [assumed: usual for such lookups, no MS41 source says it / log injection time and calculated load above the last breakpoint: flat time = held]. Do not build on either answer. The way that is right in both cases: put the last breakpoint above the highest load the engine reaches, with real values in it.
+**Not proven: what a map returns above its last breakpoint.** This skill assumes the last column is held [assumed: usual for such lookups, no MS41 source says it / log injection time and calculated load above the last breakpoint: flat time = held]. Do not build on either answer. What is right in both cases: put the last breakpoint above the highest load the engine reaches, with real values in it.
 
 | Load, mg/stroke | What ends there |
 | --- | --- |
@@ -230,7 +230,7 @@ Then do the same interpolation in all rows of the other four maps (three in ID59
 
 ## Other load axes
 
-Holds for the image named. Only the last breakpoint is given, it decides what a boosted engine loses. mg/stroke.
+Holds for the image named. Only the last breakpoint is given, because it decides what a boosted engine loses. mg/stroke.
 
 | Tables | ID41, ID59, ID60 | ID42 | ID12 |
 | --- | --- | --- | --- |
@@ -256,7 +256,7 @@ Holds for all families.
 
 Three single values do the same at idle and on overrun: `c_crlc_is` ("Load Filter - Coefficient (Idle) (new)") 0.125 (ID12 0.195), `c_crlc_stall` ("Load Filter - Coefficient (Intercept) (new)") 0.324 (ID12 0.5) and the curve `ip_crlc_pu__n` ("Load Filter - Coefficient (Idle/Overrun) (vs RPM) (new)"). [bin: ID60-328i, ID12-M3]
 
-The ID60 image has 0.10 to 0.55, slowest at low rpm and high load (0.10 at 800 rpm, 801 mg/stroke). The ID12-M3 image has 0.11 to 0.93, fastest at 1600 rpm and low load. [bin: ID60-328i, ID12-M3] A larger throttle or a sensor far from the throttle is a reason to touch them, a wrong mixture in steady state is not.
+The ID60 image has 0.10 to 0.55, slowest at low rpm and high load (0.10 at 800 rpm, 801 mg/stroke). The ID12-M3 image has 0.11 to 0.93, fastest at 1600 rpm and low load. [bin: ID60-328i, ID12-M3] A larger throttle or a sensor far from the throttle is a reason to touch them; a wrong mixture in steady state is not.
 
 ## Alpha-N mode above a throttle angle
 
@@ -339,7 +339,7 @@ The temperature factor in the ID60 image rises with temperature (0.83 at -30 C, 
 - Axis points not rising, or two equal.
 - Base maps extended to 950 while the curve still ends at 725 kg/h: the new columns are never reached above 4240 rpm.
 - `c_maf_max_diag` at 1002 on a boosted engine.
-- `c_maf_max_diag` raised to hide a real sensor fault on an engine without boost. It cannot reach 1002 there.
+- `c_maf_max_diag` raised to hide a real sensor fault on an engine without boost. Load cannot reach 1002 there.
 - Curve from another maker's sensor taken over without the matching housing diameter.
 
 ## What a log shows

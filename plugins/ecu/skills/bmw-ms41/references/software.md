@@ -79,7 +79,7 @@ Procedure:
 
 1. Check the size. Anything else is not a plain MS41 image.
 2. Read the calibration text. Its first four characters give the family.
-3. In a full file read the program text too. It must belong to the same family. A mismatch is a hybrid file (`flashing.md`).
+3. In a full file read the program text too. It must belong to the same family. A mismatch is a hybrid file ([flashing.md](flashing.md)).
 4. If the text says ID12, look for the "SS1" marker (MS41.3, above).
 5. Never identify a partial by part number: it has none. Never identify by file name.
 
@@ -109,17 +109,17 @@ Calibration is CPU 0x10000-0x15FFF [wiki: Siemens MS41#Memory Layout]:
 | Diolum RomRaider XML | ID59, ID41 (two indexes), ID43, ID42, ID60 (US, EOBD), ID85, ID12 (two indexes) | one entry each for partial, full read, memory read |
 | Rustle RomRaider XML | all seven, unevenly | full for ID41, ID60, ID12; only a few dozen tables for ID59, ID42, ID85 |
 
-MS41.0 and MS41.1 are three families each, so "a definition for MS41.1" says too little: ask for the family. A single-family file such as the ID41 XDF or an extract with ID60 alone is of no use on the others. For ID42, ID59 and ID85 take Diolum's file, Rustle's has only a few dozen tables there.
+MS41.0 and MS41.1 are three families each, so "a definition for MS41.1" says too little: ask for the family. A single-family file such as the ID41 XDF or an extract with ID60 alone is of no use on the others. For ID42, ID59 and ID85 take Diolum's file: Rustle's has only a few dozen tables there.
 
 Item counts in Diolum's partial definitions: ID59 669, ID41 691, ID43 693, ID42 961, ID60 990, ID85 1001, ID12 954 [repo: Diolum/Siemens-MS41-definitive-definitions/README.md].
 
-Addresses move between families. ID41 and ID60 share 672 titles, 16 of them at the same offset. ID12 and ID60 share 938, 16 at the same offset [dio: ID41/*] [dio: ID60/*] [dio: ID12/*]. Example: "Ignition Timing - Base" is at 0x0E26 (ID41), 0x0D34 (ID59), 0x0F50 (ID42), 0x0F72 (ID60), 0x0E7E (ID12) [dio: ID60/Ignition Timing - Base].
+Addresses move between families. In the partial definitions ID41 and ID60 share 672 titles, 16 of them at the same offset. ID12 and ID60 share 938, 16 at the same offset [dio: ID41/*] [dio: ID60/*] [dio: ID12/*]. Example: "Ignition Timing - Base" is at 0x0E26 (ID41), 0x0D34 (ID59), 0x0F50 (ID42), 0x0F72 (ID60), 0x0E7E (ID12) [dio: ID60/Ignition Timing - Base].
 
 Proof method, run it before editing any file:
 
 1. Each axis has its element count stored directly before it: one byte for an 8-bit axis, a little-endian word for a 16-bit axis.
 2. For every table of the candidate definition, compare that stored count with the definition's axis length, and check the axis values rise.
-3. The right pair passes on all of them. On the five imaged families (ID41, ID59, ID42, ID60, ID12) Diolum passed with no exception, and every axis was monotonic. With a wrong Diolum definition only 10-43% of the axes rise and at most 6% of the stored counts fit, so the count is the sharper test [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3].
+3. The right pair passes on all of them. On the five imaged families (ID41, ID59, ID42, ID60, ID12) Diolum passed with no exception, and every axis was monotonic. With a wrong Diolum definition only 10-43 % of the axes rise and at most 6 % of the stored counts fit, so the count is the sharper test [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3].
 
 Rustle address errors found by that test and by comparison with Diolum (check any Rustle address before writing). The test finds only wrong axis addresses. It does not see a swapped axis, another valid axis, a wrong title or a wrong size: those rows were found by comparison only.
 
@@ -157,7 +157,7 @@ Rustle address errors found by that test and by comparison with Diolum (check an
 - Use the Diolum order. The XDF for ID41 names the cylinder in each description and agrees with Diolum on all 18 tables [xdf: id_fac_knk_*, id_knkwb_*, id_knkwe_*] [dio: ID41/Knock Detection*]. Rustle is off by three slots on one set and by one slot on the other, so it contradicts itself [rr: ID60/Knock Detection*]. For the other families the order is Diolum's alone.
 - Rustle has the threshold tables for ID41, ID59, ID60 and ID12, the windows for ID41, ID60 and ID12, none for ID42 and ID85.
 
-What the tables do: `knock.md`. Units and factor traps: `naming.md`.
+What the tables do: [knock.md](knock.md). Units and factor traps: [naming.md](naming.md).
 
 ## Control bytes
 
@@ -234,18 +234,18 @@ Byte 6 whole-byte values [dio: ID41/Byte 6 - O2 Feedback] [dio: ID59/Byte 6 - O2
 
 Rustle rows: [rr: ID41/Byte 6 - O2 Feedback] [rr: ID59/Byte 6 - O2 Feedback] [rr: ID60/Byte 6 - O2 Feedback]. Add 0x20 for CAN monitoring. Disagreements: Diolum marks 0x0C stock for ID42 and ID60, the ID42 and ID60 images hold 0x14. Rustle gives ID42 the ID41 codes; the ID42 image fits Diolum's [rr: ID42/Byte 6 - O2 Feedback] [bin: ID42-alpina].
 
-The "no lambda control" value on ID60 and ID12 also needs a program byte: 0x0C becomes 0x11 at file 0x2E311 (ID60) or 0x2DF95 (ID12), otherwise the ECU falls back to two sensors [repo: CAATZ/BimmerStein-ECU-Tool/ecu_config.py] [rr: ID60/O2 Feedback Disable (Experimental)]. Both images still hold 0x0C there [bin: ID60-328i, ID12-M3]. A program edit needs a full write and the program checksum.
+The "no lambda control" value on ID60 and ID12 also needs a program byte: 0x0C becomes 0x11 at file 0x2E311 (ID60) or 0x2DF95 (ID12), otherwise the DME falls back to two sensors [repo: CAATZ/BimmerStein-ECU-Tool/ecu_config.py] [rr: ID60/O2 Feedback Disable (Experimental)]. Both images still hold 0x0C there [bin: ID60-328i, ID12-M3]. A program edit needs a full write and the program checksum.
 
-BimmerStein's configuration screen reads the same bits and credits a RomRaider "Control Bits" thread [repo: CAATZ/BimmerStein-ECU-Tool/ecu_config.py]. Where it differs from Diolum:
+BimmerStein's configuration screen reads the same bits and credits a RomRaider "Control Bits" thread [repo: CAATZ/BimmerStein-ECU-Tool/ecu_config.py]. Where BimmerStein differs from Diolum:
 
-- Byte 7 bit 0: it calls it ASC ignition retard; Diolum calls it the ABS/ASC wire interface.
-- Byte 7 bit 7: it calls it ORVR (0 = off); Diolum lists no bit 7.
-- Byte 8 bit 2: it calls it IACV; Diolum says idle valve diagnosis. Do not clear it expecting to remove the valve function.
-- Byte 8 bits 4 and 5: it calls them EVAP faults (0x10 allowed, 0x20 not allowed, 0x00 disabled); Diolum names two different tests.
+- Byte 7 bit 0: BimmerStein says ASC ignition retard, Diolum the ABS/ASC wire interface.
+- Byte 7 bit 7: BimmerStein says ORVR (0 = off), Diolum lists no bit 7.
+- Byte 8 bit 2: BimmerStein says IACV, Diolum idle valve diagnosis. Do not clear it expecting to remove the valve function.
+- Byte 8 bits 4 and 5: BimmerStein says EVAP faults (0x10 allowed, 0x20 not allowed, 0x00 disabled), Diolum names two different tests.
 
 The same tool also installs program patches, among them Ignition Cut and Launch Control, which its manual calls highly experimental and not validated in a vehicle [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md]. They are not calibration items and no definition here shows them.
 
-The 2048 kg/h mode of the air mass curve is a program byte too. Its offset depends on the program text, not only on the family: `load.md`.
+The 2048 kg/h mode of the air mass curve is a program byte too. Its offset depends on the program text, not only on the family: [load.md](load.md).
 
 ## Checksums
 
@@ -263,7 +263,7 @@ Three sums. What holds on which image is noted at each.
 
 **Program** (file order): initial value big endian at 0x6066, stored at 0x6050. Run the same CRC over, in this order: 0x6100 to the end of the 0x7FFF region, 0x0000 to the end of the 0x3FFF region, then 0x20000-0x3FFFF with the two 16 KB blocks of each pair swapped. Trim trailing 0xFF from each of the three parts. Holds on the five full images of supported families, not on 0941 [bin: ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3].
 
-BimmerStein takes the three end points from a table at file 0x634E instead of trimming: three 32-bit little-endian CPU addresses, each the first byte after its part [repo: CAATZ/BimmerStein-ECU-Tool/checksum.py]. The Unbricker trims [repo: CAATZ/MS41-BSL-Unbricker/ms41_checksum.py]. Table and trimmed end are equal in all six full images [bin: ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3, 0941-alpina]. They differ once a patch adds code behind the old end. Then use the table: added code does not extend the range the ECU sums [repo: CAATZ/BimmerStein-ECU-Tool/checksum.py].
+BimmerStein takes the three end points from a table at file 0x634E instead of trimming: three 32-bit little-endian CPU addresses, each the first byte after its part [repo: CAATZ/BimmerStein-ECU-Tool/checksum.py]. The Unbricker trims [repo: CAATZ/MS41-BSL-Unbricker/ms41_checksum.py]. Table and trimmed end are equal in all six full images [bin: ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3, 0941-alpina]. They differ once a patch adds code behind the old end. Then use the table: added code does not extend the range the DME sums [repo: CAATZ/BimmerStein-ECU-Tool/checksum.py].
 
 Disable switches:
 
@@ -275,7 +275,7 @@ Disable switches:
 
 Source for 0x605C: [rr: ID60/Checksum - Program Code Section] and [repo: CAATZ/BimmerStein-ECU-Tool/ecu_config.py]. All full images hold 0x30. Only the 0941 image has the calibration check switched off.
 
-Tools and which sums they correct: `flashing.md`.
+Tools and which sums they correct: [flashing.md](flashing.md).
 
 ## Flaws to look for
 

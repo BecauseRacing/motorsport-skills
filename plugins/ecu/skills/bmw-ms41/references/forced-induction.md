@@ -22,7 +22,7 @@ Holds for all supported families (ID41, ID43, ID59, ID42, ID60, ID12, ID85).
 - No boost pressure sensor, no boost target, no wastegate output, no overboost cut in the calibration. Diolum's category "Forced Induction" holds only the two air mass error thresholds. [dio: ID60/Maximum Mass Air Threshold for MAF Error, ID60/Minimum Mass Air Threshold for MAF Error]
 - Boost shows up as load in mg/stroke through the air mass sensor. That works as long as all air passes the sensor and the sensor is not at its end.
 - The throttle is a cable. The DME cannot close it to limit torque.
-- SS1v2 is a modified program with speed density and boost functions. It is another definition and not covered here.
+- SS1v2 is a modified program with speed density and boost functions. It has its own definition and is not covered here.
 
 ## What a boosted engine meets first
 
@@ -65,7 +65,7 @@ If the column is held, injection time stays constant while air rises:
 | Factor on lambda | 1.00 | 1.14 | 1.29 | 1.43 |
 | Commanded 0.80 becomes | 0.80 | 0.91 | 1.03 | 1.14 |
 
-The same happens when the sensor is at its end, only that the log then shows a load that stops too. In both cases a pull that looks right at 0.4 bar goes lean within a few hundred rpm at 0.7 bar.
+The same happens when the sensor is at its end, except that the log then shows a load that stops too. In both cases a pull that looks right at 0.4 bar goes lean within a few hundred rpm at 0.7 bar.
 
 Start values for a new column: fuel = old last column x new load / old last load, in ms without dead time. Keep the VANOS correction at its last value. [assumed: time in proportion to air / wideband at each new column] Spark there comes from the dyno, not from arithmetic.
 
@@ -123,7 +123,7 @@ Example for an ID60, 1000 mg/stroke at 5500 rpm. Replace the numbers with yours.
 
 [bin: ID60-328i] [wiki: Siemens MS41#Aftermarket Injector Scaling] The dead time of 0.85 ms is that of the DEKA in [injectors.md](injectors.md). Duty says only that the injector can deliver; whether it is asked to is decided by the trigger and the load axis above.
 
-The 1024 kg/h format is the point to decide early. Above about 1000 kg/h (roughly 450 to 500 hp [assumed: 2 kg/h per hp]) use the 2048 mode, because the table has to be made anew for it. No image has that mode, so it is untested here; the switch byte depends on the program version, see [load.md](load.md#the-2048-kgh-mode).
+Decide on the air mass format early, because the 2048 mode needs a new table. Above about 1000 kg/h (roughly 450 to 500 hp [assumed: 2 kg/h per hp]) use the 2048 mode. No image has that mode, so it is untested here; the switch byte depends on the program version, see [load.md](load.md#the-2048-kgh-mode).
 
 ## Ignition and knock
 

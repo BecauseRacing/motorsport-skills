@@ -122,7 +122,7 @@ Read to decode values. Never shipped, never quoted as whole tables. One image pe
 - There is no driving, no load and no full throttle in them.
 - The CSV files keep the names and scalings the tool had on that day. Several are wrong, see [log-channels.md](log-channels.md).
 - [measured] facts on that page were recomputed from the raw bytes for this skill, twice and by different scripts.
-- The relation of the trim words and the injection time rest on ten memory reads of one warm idle; the CSV logs of other days support both, all at idle or in neutral.
+- The relation of the trim words and that of the injection time rest on ten memory reads of one warm idle; the CSV logs of other days support both, all at idle or in neutral.
 
 ## Repositories
 
@@ -133,7 +133,7 @@ Read to decode values. Never shipped, never quoted as whole tables. One image pe
 | Diolum/Siemens-MS41-definitive-definitions | 2026-11-18 `0beec86` | no licence stated | definition, list of software versions |
 | Rustle333/Siemens-MS41 | 2023-07-14 `43e25f1` | no licence stated | definition |
 | CAATZ/BimmerStein-ECU-Tool | 2026-12-05 `761cefe` | GPL-3.0 | logger definition, manual, EEPROM notes |
-| CAATZ/bimmerstein-tuning-suite | 2026-12-20 `701ea3e` | GPL-2.0 | manual, log format, MAF curve catalogue |
+| CAATZ/bimmerstein-tuning-suite | 2026-12-20 `701ea3e` | GPL-2.0 | manual, log format, MAF curve catalog |
 | CAATZ/MS41-BSL-Unbricker | 2026-11-18 `dfc77a4` | MIT | checksum rules, recovery |
 | OpenMS41/pyms41 | 2020-06-26 `c51887c` | BSD-2-Clause | file order, checksums, test image |
 | gbeaty/ms41-checksum | 2015-04-19 `c4e1468` | no licence stated for its own code | checksum rule |

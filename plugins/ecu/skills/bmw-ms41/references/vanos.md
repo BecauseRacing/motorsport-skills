@@ -5,7 +5,7 @@ Citations: see [sources.md](sources.md). No marker means [assumed].
 Contents (read only the section you need):
 
 - What the system is
-- How the ECU decides
+- How the DME decides
 - Throttle split
 - Light throttle: minimum load
 - Heavy throttle: on/off by rpm
@@ -22,11 +22,11 @@ Values are from one image per family. The ID60-328i and ID60-528i images agree o
 ## What the system is
 
 - One solenoid, two positions: the intake cam is retarded (rest) or advanced. There is no cam target map and no position control. [train: 101]
-- The ECU switches it from rpm, load and temperature. [train: 101] The images add throttle, and in ID12 vehicle speed. [dio: ID12/VANOS - On/Off (Heavy Throttle) - Manual (new)]
+- The DME switches it from rpm, load and temperature. [train: 101] The images add throttle, and in ID12 vehicle speed. [dio: ID12/VANOS - On/Off (Heavy Throttle) - Manual (new)]
 - "Tuning VANOS" on MS41 means moving switch points and then correcting fuel and spark for both cam positions.
 - The travel is set by hardware. `c_ivvt_ang` ("VANOS - Cam Advance Travel (new)") is 24.75 degrees crank in all images; it is a threshold for the check, and does not move the cam. [xdf: c_ivvt_ang] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
 
-## How the ECU decides
+## How the DME decides
 
 1. Conditions after start are met (time, coolant).
 2. Throttle below `id_pvs_ivvt__n`: light throttle. VANOS is on when load is above the minimum load table. [rr: ID41/Detection - Light/Heavy Throttle, ID41/VANOS - Min. Load (Light Throttle) (MT)]

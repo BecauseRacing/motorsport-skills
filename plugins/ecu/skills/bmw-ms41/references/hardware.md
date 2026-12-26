@@ -30,16 +30,16 @@ Holds for all families.
 | Part | Facts |
 |---|---|
 | Flash | 256 KB. Common chip Intel 28F200 (needs 12 V to program or erase). AMD/JEDEC 29F200 and 29F400 are single supply and appear as retrofits [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md] |
-| Non-flashable units | some early units cannot be programmed over the K-line [wiki: Siemens MS41] (`flashing.md`) |
+| Non-flashable units | some early units cannot be programmed over the K-line [wiki: Siemens MS41] ([flashing.md](flashing.md)) |
 | EEPROM | separate 512-byte 24C04: learned values, fault history, counters, identity and coding records; layout differs between families [repo: CAATZ/BimmerStein-ECU-Tool/docs/MS41_EEPROM.md] |
 
 - A 29F400 is twice the size. The board shows the CPU one 256 KB half (the upper one as built) [repo: CAATZ/MS41-BSL-Unbricker/README.md].
 - The EEPROM keeps data through a battery disconnect [train: 6]. It is not part of a ROM read, and normal ROM flashing does not write it [repo: CAATZ/BimmerStein-ECU-Tool/docs/MS41_EEPROM.md].
-- Memory map and file order: `software.md`.
+- Memory map and file order: [software.md](software.md).
 
 ## Connector pins
 
-Only pins the training document prints. It covers MS41.1 and MS41.2, but some drawings name one model, as noted; confirm those on another car. MS41.0 wiring was not checked. Sensor curves and fault behaviour: `sensors.md`, `devices.md`.
+Only pins the training document prints. It covers MS41.1 and MS41.2, but some drawings name one model, as noted; confirm those on another car. MS41.0 wiring was not checked. Sensor curves and fault behaviour: [sensors.md](sensors.md), [devices.md](devices.md).
 
 | Pin | Function | Source |
 |---|---|---|
@@ -58,7 +58,7 @@ Only pins the training document prints. It covers MS41.1 and MS41.2, but some dr
 | 41 | camshaft sensor shield | [train: 6] |
 | 42 | throttle position sensor ground | [train: 16] |
 | 43 | camshaft sensor, 120 kHz output to primary winding | [train: 27] |
-| 44 | third throttle position sensor wire. Drawn with a pull-up inside the ECM, so probably the supply; the function is not printed | [train: 10] [train: 16] |
+| 44 | third throttle position sensor wire. Drawn with a pull-up inside the DME, so probably the supply; the function is not printed | [train: 10] [train: 16] |
 | 50 | running-losses solenoid; on the E39 only from 9/97 | [train: 22] [train: 3] |
 | 64 | camshaft sensor primary winding ground (listed with 41 as cam shielding on another page) | [train: 27] [train: 6] |
 | 65 | camshaft sensor signal input | [train: 27] |
@@ -88,7 +88,7 @@ Every page of the training document was viewed, drawings included. It shows thes
 - CAN, traction control lines, vehicle speed input, EWS line.
 - Battery supply (KL30), ignition (KL15), diagnostic line, warning lamp.
 
-Pins 17 (TXD II), 15 (RXD) and 20 (TXD) on page 90 are pins of the round 20-pin diagnostic connector of the car, not of the DME. The DME's line is on 17; 20 serves other modules [train: 90]. See `logging.md`.
+Pins 17 (TXD II), 15 (RXD) and 20 (TXD) on page 90 are pins of the round 20-pin diagnostic connector of the car, not of the DME. The DME's line is on 17; 20 serves other modules [train: 90]. See [logging.md](logging.md).
 
 ALE (25), NMI (29) and RSTIN (27) in recovery instructions are CPU chip pins on the board, not connector pins [repo: CAATZ/MS41-BSL-Unbricker/README.md] [repo: CAATZ/MS41-BSL-Unbricker/bsl_unbrick.py].
 

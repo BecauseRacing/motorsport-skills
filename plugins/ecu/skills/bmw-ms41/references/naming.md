@@ -25,7 +25,7 @@ The prefix is the part before the first underscore.
 Meanings: [wiki: Siemens Keyword Translation] [repo: ms4x-net/ms41/README.md]. Counts: [xdf: *]. The XDF also has two DTC increment and maximum tables without a Siemens prefix.
 
 - After the prefix comes the quantity, then its inputs after a double underscore. `ip_tib__n__maf` is base injection time over engine speed and air mass. On that table engine speed is the rows and load the columns [wiki: Siemens MS41#Injection].
-- `_1`, `_2` or `_0` ... `_5` are instance numbers, often bank or firing-order slot. Which slot is which cylinder: `software.md`, use: `knock.md`.
+- `_1`, `_2` or `_0` ... `_5` are instance numbers, often bank or firing-order slot. Which slot is which cylinder: [software.md](software.md), use: [knock.md](knock.md).
 - `_cat_var` marks the variant without lambda control; Diolum writes "(No Lambda)" in the title [dio: ID60/Ignition Timing - Base - ECT/IAT Compensation - Nominal (No Lambda) (new)].
 - An axis belongs to every table that links it. Editing a shared (`ldpm`) axis moves all of them.
 
@@ -68,7 +68,7 @@ Composed tokens the list does not carry: `isapwm` idle actuator duty, `igab` bas
 
 ## Titles to Siemens names
 
-Addresses are calibration offsets (file mapping: `software.md`). Titles are Diolum's [dio: ID41/*] [dio: ID59/*] [dio: ID42/*] [dio: ID60/*] [dio: ID12/*]; Rustle mostly uses the same title without "(new)" and lacks many of these on ID59 and ID42. Names: [xdf: *]. "-" means Diolum has no such item for that family. ID43 and ID85 are not listed; take their addresses from Diolum.
+Addresses are calibration offsets (file mapping: [software.md](software.md)). Titles are Diolum's [dio: ID41/*] [dio: ID59/*] [dio: ID42/*] [dio: ID60/*] [dio: ID12/*]; Rustle mostly uses the same title without "(new)" and lacks many of these on ID59 and ID42. Names: [xdf: *]. "-" means Diolum has no such item for that family. ID43 and ID85 are not listed; take their addresses from Diolum.
 
 ### Fuel
 
@@ -166,7 +166,7 @@ Title traps:
 - "Max. Knock Retard" in Diolum is the no-lambda variant; the map that applies with lambda control is "Max. Knock Retard (Lambda) (new)". Rustle's "Max. Knock Retard" on ID60 sits on the latter's address, 0x266E [rr: ID60/Max. Knock Retard].
 - ID12 has no `c_n_max` or `c_n_max_max`: its hard and immediate limiters are the four tables against vehicle speed. Rustle calls them "Engine Speed Limiter (MT)", "(AT)" and "(High Load)" [rr: ID12/Engine Speed Limiter (MT)].
 - "MAF" and "MAF (1024 kg/hr Mode) (256x1)" are one table at one address [dio: ID60/MAF].
-- Rustle's "Fuel Enrichment - Increasing TPS - Initial" on ID41 and ID60 is a duration, not the enrichment. Its knock tables per cylinder carry other cylinder numbers. Both: `software.md`.
+- Rustle's "Fuel Enrichment - Increasing TPS - Initial" on ID41 and ID60 is a duration, not the enrichment. Its knock tables per cylinder carry other cylinder numbers. Both: [software.md](software.md).
 
 ## Units and factor traps
 
@@ -174,11 +174,11 @@ The same bytes can show different numbers in different definitions. Never copy a
 
 | Item | Diolum | Rustle | What goes wrong |
 |---|---|---|---|
-| injection times ("Fuel Injection - Base", cranking) | x*349.52/65535 ms | x*0.0053 ms | Rustle reads 0.6% low |
-| percent scalings | x/256 | x*100/255 % | 0.4% apart |
+| injection times ("Fuel Injection - Base", cranking) | x*349.52/65535 ms | x*0.0053 ms | Rustle reads 0.6 % low |
+| percent scalings | x/256 | x*100/255 % | 0.4 % apart |
 | "Fuel Injection - Base - VANOS Correction" | ms, (x-32768)*349.52/65535 | "Multiplier", (x-32768)*0.001526 | numbers differ 3.5 times; it is a time added, not a multiplier |
-| "Ignition Timing - Base - VANOS Correction" | (x-128)*0.375 °CRK | "Multiplier", (x-128)*0.392 | 4.5% apart |
-| knock window start and end | x*6 °CRK | x*0.375 (+12 on End) | 16 times apart (`knock.md`) |
+| "Ignition Timing - Base - VANOS Correction" | (x-128)*0.375 °CRK | "Multiplier", (x-128)*0.392 | 4.5 % apart |
+| knock window start and end | x*6 °CRK | x*0.375 (+12 on End) | 16 times apart ([knock.md](knock.md)) |
 | knock retard step sizes | positive | negative | sign flipped |
 | "Ignition Timing - Base - ECT/IAT Compensation - Nominal" | (x-128)*0.375 | (128-x)*0.375 | sign flipped |
 | the matching "Multiplicative" table | x/256 | (-x)*0.00392 | sign flipped |
@@ -189,13 +189,13 @@ The same bytes can show different numbers in different definitions. Never copy a
 | "IACV - Cranking" | factor x/64 | x*100/255 % | about 4 times apart |
 | "IACV - Latency" | factor x/128 | (x-128)*200/255 % | factor against percent offset |
 | "MAF" on ID12 | x*0.015625 kg/h | raw x in the 16x16 view | 64 times apart; Rustle's 256x1 view is right |
-| "Fuel Economy Gauge - Scaling Factor" | x/128 | x*0.007509 | 4% apart |
+| "Fuel Economy Gauge - Scaling Factor" | x/128 | x*0.007509 | 4 % apart |
 | "Secondary Air Duration vs ECT (new)" | x*0.1 s | x | 10 times |
 | "Misfire - Detection Min RPM (new)" | x*32 rpm | "Error Count", x | wrong unit |
 
 Rows: [dio: ID60/*] [rr: ID60/*]; the misfire and MAF rows [dio: ID12/Misfire - Detection Min RPM (new), ID12/MAF] [rr: ID12/MAF, ID12/Misfire Detection].
 
-XDF against Diolum on ID41: the XDF items agree with Diolum's addresses and scaling [xdf: *] [dio: ID41/*]. 
+On ID41 the XDF agrees with Diolum's addresses and scaling [xdf: *] [dio: ID41/*].
 
 **Lambda view of `ip_ti_fl__n` (full load).** The table is an added fuel factor x/256. Three formulas are around:
 
@@ -209,7 +209,7 @@ The images hold raw 24-55 (ID41, ID59), 14-46 (ID42), 24-69 and 29-59 (ID60), 20
 
 - The wiki formula reads 0.5 lambda too lean: zero enrichment shows 1.5, and every cell of every image would be lean [wiki: Siemens MS41#Full Load Enrichment].
 - The XDF view is an approximation. It is close at small values and reads too rich at large ones, by 0.06 at raw 69 [xdf: ip_ti_fl__n (Lambda)].
-- Use 1/(1 + x/256), the same as 256/(256 + x). It gives lambda only where the base map alone gives lambda 1 [assumed: no log at full load / wideband on one pull]. Worked use: `fuel.md`.
+- Use 1/(1 + x/256), the same as 256/(256 + x). It gives lambda only where the base map alone gives lambda 1 [assumed: no log at full load / wideband on one pull]. Worked use: [fuel.md](fuel.md).
 
 ## Flaws to look for
 

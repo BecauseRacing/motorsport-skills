@@ -131,7 +131,8 @@ It also checks that the five `shared-*.md` references are identical in `emu-pro`
 `emu-black`. Edit them in both skills or in neither.
 
 The `bmw-ms41` skill cites the MS4X wiki, the MS41 definition files (TunerPro and RomRaider), a
-BMW training document, published images, logs and tools. Its checker takes the folder that holds them:
+BMW training document, published images, logs and tools. If you change it, pass the folder that
+holds them. Its layout is in the script's `--help`:
 
 ```shell
 python tools/check_ms41_sources.py --sources <folder>

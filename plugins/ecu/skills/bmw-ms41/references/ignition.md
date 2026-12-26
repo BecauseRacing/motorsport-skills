@@ -44,9 +44,9 @@ Item names are the Siemens names of the 1429861 (ID41) XDF. The other families c
 | VANOS advanced | `ip_iga_ivvt__n__maf` ("Ignition Timing - Base - VANOS Correction"), 16x12, degrees added to the base; when exactly is open, see below | all |
 | Cranking | `ip_iga_st__n` ("Ignition Timing - Cranking") + `ip_iga_tco_st__tco` ("Ignition Timing - Cranking - ECT Correction (new)") | all |
 
-- Idle, part/full load and the catalyst variant are named this way by the wiki. The load axis is the filtered load of the ignition system, `maf_iga`, not the raw load. [wiki: Siemens MS41#Ignition Timing Maps]
+- Idle, part/full load and the variant without lambda control are named this way by the wiki. The load axis is the filtered load of the ignition system, `maf_iga`, not the raw load. [wiki: Siemens MS41#Ignition Timing Maps]
 - There is no separate full-load spark map. The top load columns of the base map are full load.
-- "Without lambda control" is the set with cat_var in the name (KATV in the German names). Rustle describes "Base 2" as the map the ECU changes to when it sees sensor-heater or catalyst trouble, with question marks of their own. [xdf: ip_igab_cat_var__n__maf] [rr: ID41/Ignition Timing - Base 2] What selects the variant is on [lambda.md](lambda.md).
+- "Without lambda control" is the set with cat_var in the name (KATV in the German names). Rustle describes "Base 2" as the map the DME changes to when it sees sensor-heater or catalyst trouble, with question marks of their own. [xdf: ip_igab_cat_var__n__maf] [rr: ID41/Ignition Timing - Base 2] What selects the variant is on [lambda.md](lambda.md).
 - In the ID41-328i, ID42-alpina and both ID60 images "Base 2" is a byte-for-byte copy of the base map, on the same two axes. Write every spark change into both, or the car runs the old timing as soon as the variant is active. [bin: ID41-328i, ID42-alpina, ID60-328i, ID60-528i]
 - Not every "No Lambda" twin is a copy. The catalyst heating map `ip_iga_ch_cat_var__n__maf` ("CH - Ignition Timing (Part Load) (No Lambda) (new)") differs from its partner in all three families, the knock limit differs in ID42 ([knock.md](knock.md)), the heat table in ID42 by one cell. Compare before you copy one over the other. [bin: ID41-328i, ID42-alpina, ID60-328i, ID60-528i]
 - The contradiction about the base map:
@@ -189,7 +189,7 @@ A fast throttle opening triggers a temporary retard. It is the first tool for tr
 - At 6400 rpm one engine cycle is 18.75 ms and each cylinder has its own coil, so 3 ms dwell fits; longer dwell heats the coil and driver before it runs out of time.
 - Multi-spark at start: up to 9 sparks per 720 degrees. The training text ends it above 55 C or 800 rpm; `c_tco_max_ign_mpl` ("Multi-Spark - Max. ECT (new)") is 60 C in all images. Trust the image. [train: 54] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
 - Spark plug cleaning (+3 degrees) has a coolant window of -39.75 to -39 C in all images: never active in practice. [dio: ID41/Spark Plug Cleaning*] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
-- Coil feedback: the ECU times how long the voltage over a shunt in the coil harness stays above 2 V. The training text says about 235 ohm, the wiki 240 ohm: one part. [train: 47] [wiki: Siemens MS41#Ignition Current Feedback]
+- Coil feedback: the DME times how long the voltage over a shunt in the coil harness stays above 2 V. The training text says about 235 ohm, the wiki 240 ohm: one part. [train: 47] [wiki: Siemens MS41#Ignition Current Feedback]
 - With other coils or a harness without the shunt you get "spark duration too short" or "no spark" faults on a healthy ignition. Fit the shunt, or change the thresholds: `id_t_igcfb_min__n__maf` ("Ignition Feedback Diagnosis - Min. Spark Duration (vs RPM/Load) (new)") (minimum duration), `c_n_max_igcfb_diag` ("Ignition Feedback Diagnosis - Max. RPM (new)") (4512 rpm in all images), `c_tco_min_igcfb` ("Ignition Feedback Diagnosis - Min. ECT (new)") (84.75 C in all images). [wiki: Siemens MS41#Ignition Current Feedback] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3] Codes are on [dtc.md](dtc.md).
 
 ## What a log shows

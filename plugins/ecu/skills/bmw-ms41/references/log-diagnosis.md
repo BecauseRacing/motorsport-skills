@@ -42,11 +42,11 @@ Address lists and proofs: [log-channels.md](log-channels.md). Read the fault mem
 
 ## Judge the log first
 
-Start with `scripts/ms41_log.py summary LOG`: checks 2 to 6 and 8, dead and frozen channels, rebuilt load, what the long trim holds. `show` prints the corrected rows, `maps`, `fuel`, `duty`, `spark`, `idle` and `warmup` serve the sections below; `maps` needs `--def` and `--bin`. Its thresholds are assumed, `--set` changes them, and it names states, not causes. A log that fails 1 to 3 gives no fuel or spark numbers until it is corrected.
+Start with `scripts/ms41_log.py summary LOG`. It covers checks 2 to 6 and 8, dead and frozen channels, rebuilt load, what the long trim holds. `show` prints the corrected rows; `maps`, `fuel`, `duty`, `spark`, `idle` and `warmup` serve the sections below; `maps` needs `--def` and `--bin`. The script's thresholds are assumed (`--set` changes them), and it names states, not causes. A log that fails 1 to 3 gives no fuel or spark numbers until it is corrected.
 
 | # | Check | Good | Bad means |
 | --- | --- | --- | --- |
-| 1 | part number of the program known, and the address column the tool used | the column of that number | shared channels are right, load, trims and battery are not. 1429373 with the 1429861 column is the known case |
+| 1 | part number of the program known, and the address column the tool used | the column of that number | shared channels are right; load, trims and battery are not. 1429373 with the 1429861 column is the known case |
 | 2 | load channel against air mass x 5556 / rpm, steady rows | within 10 % | wrong address: rebuild it, next section. Check at two speeds: newer e36cli files on 1429373 scale the air mass word to fit at idle only |
 | 3 | battery, engine running | 13 to 14.5 V | 0 to 5 V: wrong address |
 | 4 | a channel that never changes | explained by the state (speed 0 in the garage) | dead address or dead sensor, see below |
@@ -217,7 +217,7 @@ Compare "MAF Sensor Voltage" and "Mass Air Flow" with the curve in the bin: cell
 
 Read the angle from the channel published as "Knock Retard" (0xE98D). On the ID59 car it behaves like the live angle: 17.25 deg at warm idle. [log: car-b1fixed.csv] Its scaling and its meaning on other programs are not proven: warm idle must read near the idle table (15 deg in ID59), not 24.14 or -48. Whether it is one cylinder or a common value is not known. Calculate: base `ip_igab__n__maf`, then the heat correction. Do it with and without `ip_iga_ivvt__n__maf`; which one is right is open, see [ignition.md](ignition.md). Only what is left over needs a cause.
 
-| Rest | Cause | Item | Test |
+| What is left over | Cause | Item | Test |
 | --- | --- | --- | --- |
 | smooth, grows with intake air and coolant | heat correction | `ip_iga_maf_n__n__maf` x `ip_fac_tia_tco__tco__tia` | repeat with cool intake air |
 | only just after the throttle opens, 2 to 25 deg | tip-in retard | `ip_iga_tra_knk__n__maf` | gone in a pull from steady full throttle |

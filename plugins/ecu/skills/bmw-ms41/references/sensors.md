@@ -87,7 +87,7 @@ The training document says a coolant fault gives a substitute of 80 C [train: 28
 
 ## Knock sensors
 
-Two piezo sensors on the intake side: cylinders 1 to 3 and 4 to 6, shorter cable on 4 to 6, 20 Nm. Swapping them retards the wrong cylinders. The document has knock control work above 35 C coolant and under load, 3 deg per step; in the images the table asks for more load when cold instead of a fixed coolant limit, and strong knock steps 4.5 deg, see [knock.md](knock.md). A sensor fault stops knock control and sets a conservative timing. [train: 49, 55, 61]
+Two piezo sensors on the intake side: cylinders 1 to 3 and 4 to 6, shorter cable on 4 to 6, 20 Nm. Swapping them retards the wrong cylinders. The document says knock control works above 35 C coolant and under load, in steps of 3 deg; in the images the table asks for more load when cold instead of a fixed coolant limit, and strong knock steps 4.5 deg, see [knock.md](knock.md). A sensor fault stops knock control and sets a conservative timing. [train: 49, 55, 61]
 
 - `ip_gain_knk__n`: input gain by rpm, 8 points. About 0.05 to 0.40, ID60 up to 0.45. [xdf: ip_gain_knk__n] [bin: ID41-328i, ID12-M3, ID60-328i]
 - `c_n_min_knk_diag`: sensor check above 2496 rpm, ID60 2976 [xdf: c_n_min_knk_diag] [bin: ID41-328i, ID59, ID60-328i, ID12-M3].
@@ -123,7 +123,7 @@ Upstream sensors are titanium dioxide: a heated resistor fed from 5 V, not a vol
 | --- | --- |
 | Other MAF or housing | the whole 256-point curve; load ceiling and axes, [load.md](load.md); the plausibility and AlphaN tables then see different load |
 | Other throttle body or sensor | check closed and open voltage against the diagnosis limits, clear adaptations, redo AlphaN tables if the flow area changed. A closed voltage below `c_thr_min_diag` sets code 12: lower the limit for a bigger throttle body [rr: ID12/DTC 12 - Minimum Voltage (TPS)] |
-| Other coolant or intake sensor | the 16 points of `ip_tco__v_tco` or `ip_tia__v_tia` for its curve. Intake air from a meter or manifold of another engine needs the same |
+| Other coolant or intake sensor | the 16 points of `ip_tco__v_tco` or `ip_tia__v_tia` for its curve. An intake air sensor in a meter or manifold from another engine needs the same |
 | Knock sensor of another type or place | `ip_gain_knk__n` and the knock thresholds, [knock.md](knock.md) |
 | Zirconia narrowband or a wideband emulated narrowband | does not fit: wrong direction and range. The input needs a 4.6 V lean, 0.1 V rich signal [assumed: from the sensor principle and the log / scope the input with the converter] |
 | Wideband wired to a front input for logging only | lambda control off first, [lambda.md](lambda.md). Limits `c_vls_max_diag` to 5 V and `c_vls_min_diag` to 0 V so the signal sets no code [rr: ID12/Upstream O2 Sensor Heater Maximum Voltage, ID12/Upstream O2 Sensor Heater Minimum Voltage] |

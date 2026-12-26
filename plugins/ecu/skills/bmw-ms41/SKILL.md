@@ -41,8 +41,8 @@ proposal so it can be checked.
    | ID12 | MS41.2 | 1406464 | RomRaider | one image, US M3 |
    | ID43, ID85 | MS41.0, MS41.1 | 7505858, 1437804 | RomRaider | nothing: addresses untested |
 
-   Alpina 1432402 (`0941`) has no definition. MS41.3 is community firmware and is not covered. MS42 and MS43 are
-   other DMEs (skill `bmw-ms43`), MS45 too (skill `bmw-ms45`).
+   Alpina 1432402 (`0941`) has no definition. MS41.3 is community firmware and is not covered. MS42, MS43
+   and MS45 are other DMEs: use the `bmw-ms43` or `bmw-ms45` skill.
 2. **Ask for a definition that holds exactly that family.** The same item sits at another address in every family. A
    wrong definition opens without complaint and edits the wrong bytes. The scripts refuse it. Which definition
    to get, and its faults: [software.md](references/software.md). Without one you cannot read or change items.
@@ -75,7 +75,7 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 
 | The user wants | Do this |
 | --- | --- |
-| A tune reviewed | `info`, `check`, then `diff` against the first read or an image of the same family and engine. Then "Flaws to look for" in each subject file the diff touches. Rank by what breaks the engine at the next planned drive: before a pull that is lean or advanced at high load, then what is wrong at idle and start |
+| A tune reviewed | `info`, `check`, then `diff` against the first read or an image of the same family and engine. Then "Flaws to look for" in each subject file the diff touches. Rank by what would break the engine on the next planned drive. Before a pull that means a lean mixture or too much advance at high load first, then faults at idle and start |
 | To know what one item does | `explain`, with the axes and what shares them; a keyword search with `list` and [naming.md](references/naming.md) |
 | A log explained, or a fault found | `ms41_log.py summary` first, then [log-diagnosis.md](references/log-diagnosis.md) |
 | Fuel corrected from a log | `summary`, then `fuel`, by cell and by meter voltage. [load.md](references/load.md) and [lambda.md](references/lambda.md): decide first whether the MAF curve, the injector data or the base map is wrong |
@@ -136,7 +136,7 @@ An injector change needs every item stored in ms, not only the base map: [inject
   `changes` list only repairs the sums. It refuses when the chain of sums itself is damaged: get another read then.
 - `apply --order file` turns a memory read into the order of a flash programmer, `--order cpu` the other way. `info`
   prints which order a file has.
-- `check` finds contradictions, not a bad tune. It exits with 1 when it finds one, that is no crash. It lists what it compared and what it could not. A clean result does
+- `check` finds contradictions, not a bad tune. Exit code 1 means it found one, not that it crashed. It lists what it compared and what it could not. A clean result does
   not mean that the tune is right.
 - `explain` prints the description of the user's definition file. That text is not checked by this skill.
 - The scripts correct known faults of the published definitions, so their numbers can differ from RomRaider.
@@ -163,8 +163,8 @@ Read this before advising. Details and sources are in the linked files.
   not proven: put a breakpoint where the engine runs.
 - Full load enrichment is a factor over rpm only: lambda = 256 / (256 + raw). The wiki's formula for it is wrong.
 - Dead time counts 0.0426 ms per step in all three definitions. The wiki's 0.032 does not fit. Not tested on a car.
-- The "Additive" fuel tables of catalyst heating and warm-up count around 1. A 0 there cuts fuel, it does not switch the
-  function off. The one of catalyst protection (COP) counts from 0.
+- The "Additive" fuel tables of catalyst heating and warm-up count around 1. A 0 there cuts fuel; it does not switch the
+  function off. The one for catalyst protection (COP) counts from 0.
 
 **Lambda** ([lambda.md](references/lambda.md))
 - The sensors work on 5 V: high voltage is lean. A dead sensor also reads high.
@@ -207,7 +207,7 @@ Longer files start with a contents list. Read that first, then only the section 
 
 - This skill covers these DMEs, not engines in general. For the right approach to an engine, fuel or
   boost system, use the `engine-tuning` skill too, if it is installed.
-- The only logs we had come from one ID59 car, up to 4,074 rpm and without load. Its bank 1 sensor was dead in two of the three. Thresholds
+- The only logs we had come from one ID59 car, up to 4,074 rpm and without load. The car's bank 1 sensor was dead in two of the three logs. Thresholds
   for full load are assumed. Channel addresses of the other part numbers are published values only.
 - `ms41_log.py fuel` tells a wrong meter curve from wrong map cells by comparing speeds at one voltage. On 10,800 simulated
   logs with one known cause it printed curve values for a wrong cause in 49 of 6,000, most often for a block of 3 x 3 map

@@ -27,7 +27,7 @@ Holds for all families.
             + dead time              (not in the logged value)
 
 - Measured on the ID59 car at warm idle: base map of the image x total lambda factor + additive term gives the logged injection time, for both banks, without dead time. See [log-channels.md](log-channels.md). [log: car-b1fixed.csv] [bin: ID59]
-- Measured at the cold start of the same car: 1 + after-start part + warm-up part gives the rest of the factor, 1.43 calculated against 1.46 logged just after the start, 1.15 against 1.13 after 1000 segments, within 5 % over 47 rows. [log: car-coldstart.csv] [bin: ID59] So a factor table holds **the part added to 1**. Whether several enrichments add or multiply cannot be told from it, the two differ by less than the scatter.
+- Measured at the cold start of the same car: 1 + after-start part + warm-up part gives the rest of the factor, 1.43 calculated against 1.46 logged just after the start, 1.15 against 1.13 after 1000 segments, within 5 % over 47 rows. [log: car-coldstart.csv] [bin: ID59] So a factor table holds **the part added to 1**. Whether several enrichments add or multiply cannot be told from it: the two differ by less than the scatter.
 - For full load, catalyst protection and VANOS there is no capture; their place in the formula is [assumed: same kind of item].
 
 - Base and VANOS correction are ms. Enrichments count from 0: 0.20 means 20 % more fuel. Exceptions: the two "Additive" tables of catalyst heating and of the second warm-up set count around 1, see below. "COP - Fuel Enrichment - Additive" is no exception: it counts from 0 and is signed. [dio: ID60/CH - Fuel Enrichment - Additive, ID60/Warm-up Enrichment - Additive (new)]
@@ -187,7 +187,7 @@ Warm-up, all families: enrichment = `ip_ti_wup__n__maf` ("Fuel Injection - Warmu
 
 ID42, ID60, ID12 and ID85 have a second set: "Warm-up Enrichment - Nominal (new)", "Warm-up Enrichment - Multiplicative (Idle) (new)", "Warm-up Enrichment - Multiplicative (above Idle) (new)", "Warm-up Enrichment - Additive (new)", and "Fuel Enrichment - Additive Factor (Secondary Air Inactive) (new)" (0.25). [dio: ID60/Warm-up Enrichment - *] When the DME uses which set is not published [assumed: it depends on secondary air]. "Warm-up Enrichment - Additive (new)" counts around 1: 0.90 to 1.10 in the ID60 image, 0.78 to 0.98 in ID12-M3. Nominal x multiplicative + this gives the whole factor [assumed: like catalyst heating below]. [bin: ID60-328i, ID12-M3] If warm-up changes do nothing in these families, change the other set.
 
-Catalyst heating, all families: `ip_ti_ch__n__maf` ("CH - Fuel Enrichment - Nominal") x `ip_ti_tco_ch_is__tco` ("CH - Fuel Enrichment - Multiplicative (Idle)") at idle or `ip_ti_tco_ch__tco` ("CH - Fuel Enrichment - Multiplicative (above Idle)") above idle, plus `ip_ti_fac_ch__tco__t_ast` ("CH - Fuel Enrichment - Additive"). [rr: ID60/CH - Fuel Enrichment - Nominal] The additive table counts around 1: Diolum shows 0.87 to 0.96 (ID12 1.0 to 1.13), Rustle shows the same bytes as -13 to -4 %. [dio: ID60/CH - Fuel Enrichment - Additive] [rr: ID60/CH - Fuel Enrichment - Additive] [bin: ID60-328i, ID12-M3] So 0.87 is 13 % **less** fuel, not 87 % more. Set to 0 it does not switch the function off, it cuts fuel. `ip_ti_wup__n__maf` and `ip_ti_ch__n__maf` share their axes. [dio: ID60/CH - Fuel Enrichment - Nominal]
+Catalyst heating, all families: `ip_ti_ch__n__maf` ("CH - Fuel Enrichment - Nominal") x `ip_ti_tco_ch_is__tco` ("CH - Fuel Enrichment - Multiplicative (Idle)") at idle or `ip_ti_tco_ch__tco` ("CH - Fuel Enrichment - Multiplicative (above Idle)") above idle, plus `ip_ti_fac_ch__tco__t_ast` ("CH - Fuel Enrichment - Additive"). [rr: ID60/CH - Fuel Enrichment - Nominal] The additive table counts around 1: Diolum shows 0.87 to 0.96 (ID12 1.0 to 1.13), Rustle shows the same bytes as -13 to -4 %. [dio: ID60/CH - Fuel Enrichment - Additive] [rr: ID60/CH - Fuel Enrichment - Additive] [bin: ID60-328i, ID12-M3] So 0.87 is 13 % **less** fuel, not 87 % more. A 0 there does not switch the function off; it cuts fuel. `ip_ti_wup__n__maf` and `ip_ti_ch__n__maf` share their axes. [dio: ID60/CH - Fuel Enrichment - Nominal]
 
 `ip_ti_is__n_dif_cor` ("Fuel Injection - Idle - ISR Correction (vs RPM Error) (new)") adds fuel at idle when rpm is off target: -6 to +15 % in the ID60 image, 0 to +14 % in ID12-M3. [bin: ID60-328i, ID12-M3] If the idle hunts after a cam change it takes part in it.
 
@@ -195,7 +195,7 @@ Catalyst heating, all families: `ip_ti_ch__n__maf` ("CH - Fuel Enrichment - Nomi
 
 Holds for all families. All are factors; none changes with the injectors.
 
-| Item | Work |
+| Item | What it does |
 | --- | --- |
 | `ip_ti_fac_pvs_ae__tco__pvs_grd` ("Fuel Enrichment - Increasing TPS") | first enrichment by coolant and throttle speed, up to 1.99 (ID12 1.42) |
 | `id_maf_fac_pvs_ae__maf` ("Fuel Enrichment - Increasing TPS - Initial") | weight of it by load |

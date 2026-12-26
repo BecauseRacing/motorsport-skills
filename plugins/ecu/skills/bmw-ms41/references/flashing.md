@@ -11,7 +11,7 @@ Contents (read only the section you need):
 - Immobiliser and identity
 - Flaws to look for
 
-A human flashes. This page says what to check in the file and what a tool will and will not do. Families and checksum layout: `software.md`.
+A human flashes. This page says what to check in the file and what a tool will and will not do. Families and checksum layout: [software.md](software.md).
 
 ## What flashes over the K-line
 
@@ -40,7 +40,7 @@ Claims are each tool's own documentation or code. None was run for these pages.
 | Siemens_MS41_Checksum (kimfreding) | offline corrector | boot, program and calibration [repo: kimfreding/Siemens_MS41_Checksum/README.md] |
 | MS41 Quickflash | not examined | said to correct all sums including program [web: openms41] |
 
-- Do not assume any other editor corrects the program sum. After a save, verify all three with the rules in `software.md`.
+- Do not assume any other editor corrects the program sum. After a save, verify all three with the rules in [software.md](software.md).
 - A RomRaider edit of a program byte (for example the oxygen sensor gate) changes the program sum.
 
 ## Partial and full writes
@@ -58,17 +58,17 @@ Holds for all families.
 
 ## Byte order and family traps
 
-**Order.** A ".bin" (file order) and a memory read (".mem", CPU order) differ by a swap of each pair of 16 KB blocks. A CPU-order image flashed as a file-order one gets swapped twice and bricks the ECU [repo: CAATZ/MS41-BSL-Unbricker/ms41_variant.py]. Check where the calibration text sits (`software.md`) before handing a file over.
+**Order.** A ".bin" (file order) and a memory read (".mem", CPU order) differ by a swap of each pair of 16 KB blocks. A CPU-order image flashed as a file-order one gets swapped twice and bricks the DME [repo: CAATZ/MS41-BSL-Unbricker/ms41_variant.py]. Check where the calibration text sits ([software.md](software.md)) before handing a file over.
 
 **What the wrong order looks like in an editor.** The other order has empty flash (FF) where the calibration is expected. A file-order entry on a memory read then shows the end of every number format: 349.52 ms in all fuel cells, about 72 deg in all spark cells, 8160 rpm on every limiter. That is no lock and no blanked map. A value saved through such an entry lands 0x4000 too high, in empty flash (an offset of 0x2000 or more: behind the calibration). It reads back as written, does nothing, and the sums stay right; `ms41_bin.py info` lists such bytes. Take the entry for the order of the file, or turn the file with `ms41_bin.py apply --order file`. [dio: ID60/Fuel Injection - Base, ID60/Ignition Timing - Base, ID60/Engine Speed Limiter (Hard Limiter)] [assumed: FF through the scalings]
 
-**Partials come in one layout.** The 24 KB tune is in CPU/DS2 order (memory 0x10000-0x15FFF). A slice of 0x14000-0x19FFF cut from a .bin is not a partial [repo: CAATZ/MS41-BSL-Unbricker/README.md]. Cut it with a tool or join the two pieces as in `software.md`.
+**Partials come in one layout.** The 24 KB tune is in CPU/DS2 order (memory 0x10000-0x15FFF). A slice of 0x14000-0x19FFF cut from a .bin is not a partial [repo: CAATZ/MS41-BSL-Unbricker/README.md]. Cut it with a tool or join the two pieces as in [software.md](software.md).
 
 **Family mix.** Program and calibration must be the same family.
 
-- MS41.0/.1 program with MS41.2/.3 calibration, or the reverse, bricks the ECU [repo: CAATZ/MS41-BSL-Unbricker/ms41_variant.py].
+- MS41.0/.1 program with MS41.2/.3 calibration, or the reverse, bricks the DME [repo: CAATZ/MS41-BSL-Unbricker/ms41_variant.py].
 - The BimmerStein tool blocks mixed program/calibration files from normal flashing [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md].
-- The Unbricker refuses a calibration whose variant differs from the ECU's; a blank ECU has nothing to compare and is accepted [repo: CAATZ/MS41-BSL-Unbricker/README.md].
+- The Unbricker refuses a calibration whose variant differs from the DME's; a blank DME has nothing to compare and is accepted [repo: CAATZ/MS41-BSL-Unbricker/README.md].
 - The guard compares versions, not families [repo: CAATZ/MS41-BSL-Unbricker/ms41_variant.py]. Its map puts ID41, ID59, ID42 and ID85 under MS41.0, ID60 under MS41.1, ID12 under MS41.2.
   - A mix among ID41, ID59, ID42 and ID85 passes without a word, although their addresses differ.
   - The program side is read from the part number. 1430144 (ID42) and 1437804 (ID85) are not in the map, so with such a program no mix at all is reported.
@@ -79,7 +79,7 @@ A conversion to another version is a full write with matching program and calibr
 ## Boot sector
 
 - The lower 32 KB (CPU 0x00000-0x07FFF: boot loader, identity fields, immobiliser data) can only be written from 0xFF once in normal operation. The wiki first says a programmed byte can only be changed with the chip desoldered, then notes that a solderless method exists since 2026, the BimmerStein tool [wiki: Siemens MS41#Memory Layout]. The bootstrap route below also writes this region in circuit [repo: CAATZ/MS41-BSL-Unbricker/README.md].
-- Boot-region writes in the BimmerStein tool need a separate confirmation; an interrupted one can leave the ECU unbootable [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md].
+- Boot-region writes in the BimmerStein tool need a separate confirmation; an interrupted one can leave the DME unbootable [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md].
 - BimmerStein "Write Full" of a TOP-marked image with "Write boot" off keeps the 8 KiB boot region and identity of the unit [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md].
 - A tune never needs a boot write.
 - On a 28F200 the hardware-locked boot block unlocks with the same 12 V that programming needs on this board [repo: CAATZ/MS41-BSL-Unbricker/README.md].
@@ -91,14 +91,14 @@ What exists, in general terms:
 | Situation | Route |
 |---|---|
 | write failed, tool session still open | the tool's retry. Keep ignition on, do not reconnect or change baud [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md] |
-| ECU no longer answers on the K-line | the C166 bootstrap loader over test points on the board (not connector pin 88). Works with a corrupt, cross-flashed or blank chip [repo: CAATZ/MS41-BSL-Unbricker/README.md] |
+| DME no longer answers on the K-line | the C166 bootstrap loader over test points on the board (not connector pin 88). Works with a corrupt, cross-flashed or blank chip [repo: CAATZ/MS41-BSL-Unbricker/README.md] |
 | no bootstrap contact either | flash chip desoldered, read and written in a programmer [wiki: Siemens MS41#Memory Layout] |
 
-Before a recovery write: the right chip family (Intel needs 12 V, AMD/JEDEC must not get it), a file-order reference of the right family, and a dry run. The Unbricker does nothing to the ECU without `--arm` [repo: CAATZ/MS41-BSL-Unbricker/README.md].
+Before a recovery write: the right chip family (Intel needs 12 V, AMD/JEDEC must not get it), a file-order reference of the right family, and a dry run. The Unbricker does nothing to the DME without `--arm` [repo: CAATZ/MS41-BSL-Unbricker/README.md].
 
 ## Immobiliser and identity
 
-- MS41 works with EWS2 (EWS II); the engine-side number is the DME ISN [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md] [train: 100]. The immobiliser sends the number at each ignition on, and it must match before the DME releases the engine [train: 100]. Control bits 8.7 (EWS removed) and 6.0 (external immobiliser input) change what the software expects (`software.md`).
+- MS41 works with EWS2 (EWS II); the engine-side number is the DME ISN [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md] [train: 100]. The immobiliser sends the number at each ignition on, and it must match before the DME releases the engine [train: 100]. Control bits 8.7 (EWS removed) and 6.0 (external immobiliser input) change what the software expects ([software.md](software.md)).
 - The BimmerStein tool has an EWS2 alignment function and VIN editing [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md]. Their use is outside these pages.
 - Swapping in another unit or a foreign full image changes identity data as well as software.
 

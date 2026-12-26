@@ -134,7 +134,7 @@ Then the curve of the fitted sensor and housing, all 256 cells. Check it with lo
     new cell = old cell x (1 + total trim)                    closed loop
     new cell = old cell x measured lambda / lambda expected   wideband, open loop
 
-**4 Enrichment.** Full load is detected by throttle **angle** and rpm, not by load: `id_pvs_fl__n` ("Detection - Open Loop Enrichment"). The logged throttle percent x 1.195 is that angle. ID41 and ID59 hold 119.5 deg from 1120 to 3100 rpm, so no full load there at all. [bin: ID41-328i, ID59] Target: `ip_ti_fl__n` ("Fuel Injection - Open Loop Enrichment") is an added factor, lambda = 256 / (256 + raw) where the base map alone gives lambda 1. Duty:
+**4 Enrichment.** Full load is detected by throttle **angle** and rpm, not by load: `id_pvs_fl__n` ("Detection - Open Loop Enrichment"). The logged throttle percent x 1.195 is that angle. ID41 and ID59 hold 119.5 deg from 1120 to 3100 rpm, so there is no full load enrichment there at all. [bin: ID41-328i, ID59] Target: `ip_ti_fl__n` ("Fuel Injection - Open Loop Enrichment") is an added factor, lambda = 256 / (256 + raw) where the base map alone gives lambda 1. Duty:
 
     duty [%] = (Injector PW + dead time) x rpm / 1200
 
@@ -211,7 +211,7 @@ These numbers are an example. `apply` never edits the program part. A program by
 Stages 2, 3, 4, 7. Page: [injectors.md](injectors.md#order-of-work).
 
 1. Factor = old flow / new flow at the same pressure; convert with sqrt(p new / p old), sheets often rate at 3.0 bar. Duty for the goal first.
-2. New data, not the factor: all 8 cells of "Fuel Injector - Dead Time / Latency", and `c_ti_min_iv` ("Fuel - Minimum Injection Time (new)"). Keep the voltage axis, dwell and idle valve use it too.
+2. New data, not the factor: all 8 cells of "Fuel Injector - Dead Time / Latency", and `c_ti_min_iv` ("Fuel - Minimum Injection Time (new)"). Keep the voltage axis: dwell and idle valve use it too.
 3. Factor on the **ms value** of every row marked "x factor" in the complete list, which gives the titles: [injectors.md](injectors.md#every-item-in-milliseconds-of-injection). It holds more than the base map: VANOS correction, cranking, overrun exit, single values and two ms axes. `"scale"` in `apply` works on the physical value, so the signed VANOS table comes out right.
 4. Leave factors alone: full load, warm-up, after-start, throttle enrichment. Leave the additive trim limits too.
 5. `check --ref` names a main table that missed the factor. It does not cover the small ms items: compare those in the `diff`. After a right rescale it still reports the moved ms axes (intended, do not resample) and base cells below the minimum time: ID12-M3 at factor 0.48 and 0.501 ms has 16, down to 0.427 ms, all at 25 mg/stroke. [bin: ID12-M3]

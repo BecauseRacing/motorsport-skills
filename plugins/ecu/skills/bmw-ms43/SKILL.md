@@ -39,7 +39,7 @@ proposal so it can be checked.
    | `0110C601` | MS42 0110C6 | [ms42.md](references/ms42.md) first, names in [ms42-items.md](references/ms42-items.md) |
    | other | older MS43 or MS42 | [software.md](references/software.md), [flashing.md](references/flashing.md): update or use that version's own XDF |
 
-   MS45 (US E46 from 03/2003, E83, E85, E60) is another DME: use the `bmw-ms45` skill. MS41 (M52 without TU, US S52) has the `bmw-ms41` skill. An extended load 430069
+   MS45 (US E46 from 03/2003, E83, E85, E60) is another DME: use the `bmw-ms45` skill. MS41 (M52 without TU, US S52) too: use the `bmw-ms41` skill. An extended load 430069
    has the same ID as a normal one. If loads read half or double, the XDF does not fit the file, often because the
    file is extended load or MS43X001: [software.md](references/software.md#loads-read-half-or-double). Do not rescale axes.
 2. **Ask for the XDF of exactly that software and file size.** Item names repeat between versions

@@ -105,7 +105,7 @@ Holds for all families.
 - Using 0.032 by mistake writes counts 33 % too high: +0.28 ms at 14 V for a real 0.85 ms.
 - **Some curves of that wiki page were read with 0.032.** M54B30, Alpina B3S (0280156370), Bosch 0280150945 and the preferred set of 0280155968 are whole multiples of 0.032. The Alpina B3S row is even the MS41 curve above, count for count (84 56 44 29 20 13 8 2), printed 25 % shorter. If such a curve came out of a DME with the 0.0426 step, the true times are 1.33 times the printed ones. The columns below are whole multiples of 0.0426 (DEKA, Bosch 0280158227) or independent of both (M52TU). [wiki: Fuel Injector Deadtimes] [assumed: from the rounding of the printed values / voltage test]
 - **The voltage axis is shared by five tables**: dead time, `ip_td__vb` ("Ignition Timing - Dwell Time (new)"), `ip_td_ign_mpl__vb` ("Multi-Spark - Dwell Time (vs Battery Voltage) (new)"), "IACV - Latency" and "Canister Purge Valve - Battery Voltage Correction (new)". Do not move it to match a data sheet. Interpolate the data sheet onto the axis. [dio: */Fuel Injector - Dead Time / Latency]
-- Data sheet with fewer voltages: interpolate between its points and hold the last value above its highest. Below its lowest do not go on in a straight line, the curves steepen there: the three wiki curves below and the DME's own curve grow 1.9 to 2.4 times from 8 to 6 V. Scale the shape of the DME's own curve to the lowest known point, and say which cells are not from the sheet. [assumed: same shape / cranking at low voltage] Use the column for 3.5 bar.
+- Data sheet with fewer voltages: interpolate between its points and hold the last value above its highest. Below its lowest point do not continue in a straight line, because the curves steepen there: the three wiki curves below and the DME's own curve grow 1.9 to 2.4 times from 8 to 6 V. Scale the shape of the DME's own curve to the lowest known point, and say which cells are not from the sheet. [assumed: same shape / cranking at low voltage] Use the column for 3.5 bar.
 - Axis offsets: ID41 0x04CD, ID59 0x04A9, ID42 0x05F7, ID60 0x0619, ID12 0x05F3. [dio: ID41/Fuel Injector - Dead Time / Latency, ID59/Fuel Injector - Dead Time / Latency, ID42/Fuel Injector - Dead Time / Latency, ID60/Fuel Injector - Dead Time / Latency, ID12/Fuel Injector - Dead Time / Latency]
 - One count is 0.043 ms. At an idle pulse of 1.5 ms that is 3 %, so a rounding error of half a count is 1.4 % at idle and nothing at full load.
 
@@ -248,7 +248,7 @@ ID60-328i at 6500 rpm and 475 mg/stroke: 10.72 x 1.2695 + 0.55 = 14.2 ms, 77 %. 
 
 ## Order of work
 
-1. Log idle, cruise and a pull with the old injectors. Note the trims. The new file and the new injectors go in together, neither runs with the other's partner.
+1. Log idle, cruise and a pull with the old injectors. Note the trims. Fit the new injectors and flash the new file together: neither works with the old counterpart of the other.
 2. Set dead time and minimum time from the data sheet.
 3. Scale all ms items by one factor.
 4. Reset the learned adaptations (values in memory, not the limits in the calibration), start, let it reach closed loop.

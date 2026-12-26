@@ -18,7 +18,7 @@ Contents (read only the section you need):
 
 Holds for all families.
 
-MS41 uses a titanium dioxide sensor. It changes its resistance, it does not make a voltage. The DME feeds 5 V. [train: 69]
+MS41 uses a titanium dioxide sensor. It changes its resistance and does not produce a voltage. The DME feeds 5 V. [train: 69]
 
 | Mixture | MS41 titania | Zirconia (other cars) |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ Holds for all families.
 
 The DME follows the highest and lowest voltage of each sensor and places its switching thresholds between them, so an aged sensor with a smaller swing still works. [assumed: from the names of `c_vls_fac_rich` ("Lambda - Detection Band Factor Upper (new)"), `c_vls_fac_lean` ("Lambda - Detection Band Factor Lower (new)"), `c_vls_mmv_hys` ("Lambda Tracker - Band Offset (new)") and the "Lambda Tracker" items] Swing below about 1.0 V counts as too small: `c_vls_dif_max_min_diag` ("Lambda - Min. Detection Band Width (new)") is 0.996 V. [bin: ID60-328i]
 
-| Item | Value | Work |
+| Item | Value | What it does |
 | --- | --- | --- |
 | `c_lam_min`, `c_lam_max` ("Lambda Integrator - Minimum Limit", "Lambda Integrator - Maximum Limit") | -28 / +28 % | end of STFT |
 | `c_lam_ini_max` ("Lambda - Controller Reset Value (new)") | 25 % | |
@@ -190,7 +190,7 @@ Holds for all families.
 
 - MS41 cannot control on a wideband signal. No item takes a lambda target or a linear curve.
 - A controller with a narrowband output for zirconia (0.1 V lean, 0.9 V rich) does not fit. It must give high = lean, low = rich, over a few volts, and switch at lambda 1. If its output is programmable, 4.5 V lean to 0.5 V rich with a steep step works in principle [assumed: from the sensor's levels / test STFT direction at idle first].
-- To log it through a rear sensor input, widen the circuit limits to 0 and 5 V, so the DME does not store a fault: "Rear O2 Sensor Circuit - Low Voltage Limit (new)" and "Rear O2 Sensor Circuit - High Voltage Limit (new)", stock 0.059 and 4.961 V. [rr: ID12/Downstream O2 Sensor Minimum Voltage, ID12/Downstream O2 Sensor Maximum Voltage] [bin: ID12-M3] Then turn off catalyst monitor and post-cat trim, they read the same input. The input has a pull-up for titania, so check the logged voltage against the controller's display at two points.
+- To log it through a rear sensor input, widen the circuit limits to 0 and 5 V, so the DME does not store a fault: "Rear O2 Sensor Circuit - Low Voltage Limit (new)" and "Rear O2 Sensor Circuit - High Voltage Limit (new)", stock 0.059 and 4.961 V. [rr: ID12/Downstream O2 Sensor Minimum Voltage, ID12/Downstream O2 Sensor Maximum Voltage] [bin: ID12-M3] Then turn off catalyst monitor and post-cat trim, because they read the same input. The input has a pull-up for titania, so check the logged voltage against the controller's display at two points.
 - ID41, ID43 and ID59 have no rear items. Log the wideband in a separate logger and line it up by rpm.
 
 ### A gauge that shows AFR

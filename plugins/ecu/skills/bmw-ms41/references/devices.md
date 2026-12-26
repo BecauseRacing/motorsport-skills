@@ -75,11 +75,11 @@ Bit 6 (the C0, EB, EC set) is named "Propagation of the stored-fault state" in I
 
 The images: ID41 and ID59 auto-detect, ID42-alpina automatic, ID60 auto-detect with bit 6, ID12-M3 manual with bit 6 [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3].
 
-A gearbox change also touches maps with separate manual and automatic versions (idle targets, VANOS load limits, and on ID12 the rev limiter): [idle.md](idle.md), [vanos.md](vanos.md), [limits.md](limits.md). On a car without the automatic's CAN partner, 216, 217 and 219 are the codes to watch [dtc.md](dtc.md).
+A gearbox change also touches maps with separate manual and automatic versions (idle targets, VANOS load limits, and on ID12 the rev limiter): [idle.md](idle.md), [vanos.md](vanos.md), [limits.md](limits.md). On a car without the automatic's CAN partner, 216, 217 and 219 are the codes to watch: [dtc.md](dtc.md).
 
 ## Canister purge
 
-All families. The ECM grounds the purge valve. [train: 66] On the US cars it purges when lambda control is active, coolant is above 67 C and there is load. It opens in up to 16 stages and closes in 16, which takes about 6 minutes, then pauses 1 minute and starts again. It is fully open at full throttle and shut in overrun cut. [train: 79]
+All families. The DME grounds the purge valve. [train: 66] On the US cars it purges when lambda control is active, coolant is above 67 C and there is load. It opens in up to 16 stages and closes in 16, which takes about 6 minutes, then pauses 1 minute and starts again. It is fully open at full throttle and shut in overrun cut. [train: 79]
 
 | Item | What it is | Value or axes |
 | --- | --- | --- |
@@ -121,7 +121,7 @@ Limits in the ID60, ID12 and ID42 images, scaled Pa [dio: ID60/EVAP Leak Test - 
 | "EVAP Leak Test - Leak Limit (Mode 06) (new)" | 200 |
 | "EVAP Leak Test - Small Leak Limit P0442 (Mode 06) (new)" | 150, ID12-M3 160 |
 
-Codes: 11 (P0451), 51 (P1403), 253 (P0446) on the vacuum type, 196, 197 on ID85 [dtc.md](dtc.md). Switch: byte 8 bit 4 (leak test), bit 5 (purge flow test instead) in ID42, ID60 and ID12 [dio: ID42/Byte 8 - OBD / EWS (new), ID60/Byte 8 - OBD / EWS (new), ID12/Byte 8 - OBD / EWS (new)]. The E39 purge flow check looks for a lambda shift, then pulses the valve at idle and watches rpm [train: 79].
+Codes: 11 (P0451), 51 (P1403), 253 (P0446) on the vacuum type, 196 and 197 on ID85: [dtc.md](dtc.md). Switch: byte 8 bit 4 (leak test), bit 5 (purge flow test instead) in ID42, ID60 and ID12 [dio: ID42/Byte 8 - OBD / EWS (new), ID60/Byte 8 - OBD / EWS (new), ID12/Byte 8 - OBD / EWS (new)]. The E39 purge flow check looks for a lambda shift, then pulses the valve at idle and watches rpm [train: 79].
 
 ## Secondary air
 

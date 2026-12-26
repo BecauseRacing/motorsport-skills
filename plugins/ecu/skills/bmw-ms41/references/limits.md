@@ -88,7 +88,7 @@ Calibration addresses in the family's own image: see [software.md](software.md#f
 ## How the cut works
 
 - The cut is by fuel, cylinder by cylinder. [train: 34] No spark limiter is in the published definitions. "Ignition Cut" and "Launch" exist only as patches of the BimmerStein tool, see [software.md](software.md). [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md]
-- Above the hard limit the ECU raises the number of cut cylinders in steps. `id_n_max_cycnr__vs` ("Engine Speed Limiter (Resume Delay)") is 13, 19, 23, 26, 26 at 38, 90, 142, 196, 234 km/h, the same in all images. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
+- Above the hard limit the DME raises the number of cut cylinders in steps. `id_n_max_cycnr__vs` ("Engine Speed Limiter (Resume Delay)") is 13, 19, 23, 26, 26 at 38, 90, 142, 196, 234 km/h, the same in all images. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
   - XDF: number of cycles until the cut goes up by one cylinder. Rustle: delay before fuel returns. [xdf: id_n_max_cycnr__vs] [rr: ID41/Engine Speed Limiter (Resume Delay)]
   - The XDF text fits a staged cut and values that grow with speed (softer in high gears). [assumed: XDF reading / log injector time and rpm at the limit with the first value halved]
 - Above the immediate limit: Rustle says immediate fuel cut; the BimmerStein manual says the hard path speeds up the staged cut and does not cut all at once. [rr: ID41/Engine Speed Limiter (Immediate)] [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md] Either way, do not set it equal to the hard limit.
@@ -159,8 +159,8 @@ One engine cycle is 120000 / rpm in milliseconds: 18.5 ms at 6500, 17.1 at 7000,
 
 - 255 switches the limit off. [rr: ID41/Vehicle Speed Limit] Use 255, not 254.
 - It cuts injectors one by one, like the rev limiter, at any rpm. [train: 34] On track it feels like a misfire at a fixed road speed.
-- `c_vs_fac` scales the speed signal. [xdf: c_vs_fac] Correct it for another speed source or tyre: new value = old value x ECU speed / true speed. In ID12 it moves the rev limit and VANOS speed points as well.
-- `c_var_vs_max_act` ("Vehicle Speed Limiter - Mode (new)") is 0 in all images although the limits differ. Do not use it as the off switch; the value of its states is not documented. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
+- `c_vs_fac` scales the speed signal. [xdf: c_vs_fac] Correct it for another speed source or tyre: new value = old value x DME speed / true speed. In ID12 it moves the rev limit and VANOS speed points as well.
+- `c_var_vs_max_act` ("Vehicle Speed Limiter - Mode (new)") is 0 in all images although the limits differ. Do not use it as the off switch; the meaning of its states is not documented. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
 
 ## Overrun fuel cut
 

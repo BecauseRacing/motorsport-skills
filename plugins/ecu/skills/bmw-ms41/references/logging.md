@@ -106,7 +106,7 @@ A byte takes 1.15 ms at 9600 baud (11 bits). The waiting time of the DME comes o
 
 - The telegram figure fits the arithmetic: 43 bytes need 49 ms, plus the waiting time.
 - What limits the row rate of memory reads is how far apart the addresses are. Channels between 0xDA2A and 0xDA63 come with one request. Add the injection time and the trims, and every further block costs about 0.1 s.
-- To tell a wrong air mass curve from wrong map cells, hold each meter voltage, in steps of about 0.1 V, at three speeds or more that are not all neighbouring rows of the map. Two speeds are weak: two cells wrong by the same amount look like a curve. Go on until the error is gone at both ends of the voltage range, or the corrected curve steps back to the old one and falls. A block of cells three rows high still looks like a curve, only a speed outside it shows the difference. The map interpolates, so cells beside a wrong one show part of its error. [assumed: arithmetic of the map]
+- To tell a wrong air mass curve from wrong map cells, hold each meter voltage, in steps of about 0.1 V, at three speeds or more that are not all neighbouring rows of the map. Two speeds are weak: two cells wrong by the same amount look like a curve. Go on until the error is gone at both ends of the voltage range, or the corrected curve steps back to the old one and falls. A block of cells three rows high still looks like a curve: only a speed outside it shows the difference. The map interpolates, so cells beside a wrong one show part of its error. [assumed: arithmetic of the map]
 - 9 rows/s give one row per 110 ms: a pull in second gear from 3000 to 6500 rpm has about 30 rows [assumed: a pull of 3 to 4 s]. At 1 row/s it has 3 or 4. Do not judge ignition or fuel over engine speed from such a log.
 - The adapter of the logged car dropped off the USB port under continuous traffic. Closing and reopening the port every 40 rows got through that session; the author has not yet proven it on a long run. [repo: jjshoots/e36cli/car/log.md]
 
@@ -114,7 +114,7 @@ A byte takes 1.15 ms at 9600 baud (11 bits). The waiting time of the DME comes o
 
 With memory reads the values of a row are collected one after the other: with 31 channels the last one is up to a second younger than the first. [log: car-coldstart.csv] At idle this does not matter. In a throttle movement do not divide one channel by another unless both came in the same request. Values of one telegram or one status block belong together.
 
-Air mass over engine speed is also no cylinder filling in a fast throttle movement, because the air that fills the manifold passes the meter too [assumed: general engine behaviour]. The first row of the blip log: 119.5 kg/h at 794 rpm would be 836 mg/stroke. [log: car-revtest.csv] There the two values can also be from different moments.
+Air mass over engine speed does not give the cylinder filling in a fast throttle movement either, because the air that fills the manifold passes the meter too [assumed: general engine behaviour]. The first row of the blip log: 119.5 kg/h at 794 rpm would be 836 mg/stroke. [log: car-revtest.csv] There the two values can also be from different moments.
 
 ## Byte order
 
@@ -159,7 +159,7 @@ Log few channels, and those that need the fewest requests. Always log engine spe
 | Idle | throttle voltage, idle controller value, ignition angle, trims |
 | Injector change | injection time, battery voltage, trims at idle and at part load |
 
-- The stock front sensors are no wideband sensors. The front sensors switch around lambda 1, see [log-channels.md](log-channels.md). Log a wideband with its own recorder and align both files at a clear event, for example a lift from the throttle.
+- The stock front sensors are not wideband sensors: they switch around lambda 1, see [log-channels.md](log-channels.md). Log a wideband with its own recorder and align both files at a clear event, for example a lift from the throttle.
 - Alternatively read a spare voltage input: a rear lambda input on a car without rear sensors is only a voltage to the DME, 0 to 5 V in 1023 steps. [repo: jjshoots/e36cli/data/profiles/ms41.0.toml] The input is made for a titania sensor, so compare the logged voltage with the wideband's display at two points. Limits and monitors to change in ID42, ID60, ID12 and ID85: [lambda.md](lambda.md#wideband).
 
 Ask with every log: part number (from the identify reply or from the file at 0x6025), the bin that was in the DME, the tool with its version, the logger definition, and what is changed on the car.
@@ -186,12 +186,12 @@ From the one car, neutral, at most 4074 rpm. [log: car-coldstart.csv, car-revtes
 - Knock retard of 10 to 20 deg positive at idle, or of -48 deg: the channel holds something else or the offset is wrong.
 - Long trims near -43 %: a value in 1/4096 steps shown with the scaling for 1/65536 steps.
 - "Full load" active at idle: see the state bits in [log-channels.md](log-channels.md).
-- Rows after a gap: the time runs on, the engine state may be another one.
+- Rows after a gap: the time runs on, the engine state may have changed.
 - Two rows with the same value in all channels: the poll returned old data [assumed: not seen in the captures].
 
 ## What is not known
 
-- Rates of the telegram and the status block on a car, from a file and not from a report.
+- Rates of the telegram and the status block on a car: the figures above are reported, not taken from a capture.
 - Channels under load, at full throttle and with knock.
 - Whether addresses for 1429861, 1437806 and 1406464 are right. They are published and plausible, but no capture of such a DME was available.
 - The header of a RomRaider log for MS41.

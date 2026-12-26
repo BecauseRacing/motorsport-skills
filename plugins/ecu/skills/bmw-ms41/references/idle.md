@@ -115,7 +115,7 @@ Error = target minus actual, so positive means the engine is too slow and the ou
 
 ## Anti-jerk
 
-After a fast throttle change the ECU looks for driveline oscillation in the segment times and answers with short spark retard.
+After a fast throttle change the DME looks for driveline oscillation in the segment times and answers with short spark retard.
 
 | Item | ID41, ID60 | ID59 | ID42 | ID12 |
 |---|---|---|---|---|
@@ -168,5 +168,5 @@ After a fast throttle change the ECU looks for driveline oscillation in the segm
 - "TPS Gradient - Threshold (new)" edited for a manual car.
 - Anti-jerk retard taken for knock retard, or for an ignition fault.
 - Idle tuned with coolant below 82 C, where nothing is learned.
-- Throttle stop screw used to set idle speed: the ECU then learns to the lower limit.
+- Throttle stop screw used to set idle speed: the DME then learns to the lower limit.
 - Advice about pedal maps or an electronic throttle: MS41 has none.

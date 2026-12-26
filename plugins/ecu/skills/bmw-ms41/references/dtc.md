@@ -21,7 +21,7 @@ The published code list mixes MS41, MS42 and MS43. Its electronic throttle, peda
 
 ## Reading the fault memory over DS2
 
-Frames and layout as published for MS41. ECU address 0x12, last byte is the XOR of the frame. [repo: jjshoots/e36cli/research/ms41-data.md] Port settings are in [logging.md](logging.md).
+Frames and layout as published for MS41. DME address 0x12, last byte is the XOR of the frame. [repo: jjshoots/e36cli/research/ms41-data.md] Port settings are in [logging.md](logging.md).
 
 | Request | Frame | Answer |
 | --- | --- | --- |
@@ -43,9 +43,9 @@ Stored record:
 | 4 to 7 | four raw freeze frame values |
 | 8, 9 | hour stamp, big-endian. Age in hours = (current counter - stamp) x 0.1 |
 
-The meanings of the status bits are not given here: the one published table appears to come from vendor diagnostic texts.
+[repo: jjshoots/e36cli/research/ms41-data.md] The meanings of the status bits are not given here: the one published table appears to come from vendor diagnostic texts.
 
-[repo: jjshoots/e36cli/research/ms41-data.md] The shadow record has the same bytes 0 to 7. The sources describe its tail only partly.
+The shadow record has the same bytes 0 to 7. The sources describe its tail only partly.
 
 The DME also has a block of three bytes of switch states (0x0B 0x04). The only bit tables come from a vendor diagnostic file and a disassembly, so they are not given here.
 

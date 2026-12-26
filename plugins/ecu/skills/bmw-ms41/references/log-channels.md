@@ -158,7 +158,7 @@ The word for the air mass can hold up to 16383 kg/h, a cell of the curve in the 
 - On the part numbers with the published addresses the long trim is the adaptation alone [assumed: from the 1429373 result], so there add short and long trim.
 - Limits: the adaptation stops at `c_ti_ad_fac_max` and `c_ti_ad_fac_min`, the controller at `c_lam_max` and `c_lam_min`. The ID59 image has +12 / -8 % and +28 / -28 %. [bin: ID59] A trim that stands still at its limit is no measurement of the error, only its lower bound. Bank 2 of the logged car stood at +12.0 %. [log: car-koeo-live-all.jsonl]
 - Controller or short trim exactly 0 % (raw 32768) with a warm engine: open loop or fuel cut, not a perfect map.
-- Lambda Regulation, bit 3: does not work on 1429373. There the byte is 0 before the bank regulates, 1 in closed loop and 2 on the bank with the dead sensor; 1 stays through the overrun fuel cut. [log: car-coldstart.csv, car-revtest.csv, car-b1fixed.csv] The author also saw 9 (bit 3 set) in long rich idle. [repo: jjshoots/e36cli/data/profiles/ms41.0-1429373.toml] Use the trim word and the sensor voltage instead.
+- Lambda Regulation, bit 3: does not work on 1429373. There the byte is 0 before the bank regulates, 1 in closed loop and 2 on the bank with the dead sensor; 1 stays through the overrun fuel cut. [log: car-coldstart.csv, car-revtest.csv, car-b1fixed.csv] The author also saw 9 (bit 3 set) during long rich idle. [repo: jjshoots/e36cli/data/profiles/ms41.0-1429373.toml] Use the trim word and the sensor voltage instead.
 
 ## Ignition angle and knock
 
@@ -166,7 +166,7 @@ On the logged car the two published channels look exchanged. The values are [mea
 
 | Address | Published as | What it did | Read it as |
 | --- | --- | --- | --- |
-| 0xE98D | Knock Retard, `(x-128)*0.375` | 0 raw with the engine off; -10.5 deg at the first row after the start, within 4 rows up to -3 to +0.8 deg in cold idle; 17.25 deg in warm idle, in 43 of 45 rows of one log and in all four memory reads of another day | ignition angle before TDC, probably with this scaling |
+| 0xE98D | Knock Retard, `(x-128)*0.375` | 0 raw with the engine off; -10.5 deg at the first row after the start, within 4 rows up to -3 to +0.8 deg at cold idle; 17.25 deg at warm idle, in 43 of 45 rows of one log and in all four memory reads of another day | ignition angle before TDC, probably with this scaling |
 | 0xE989 | Ignition Advance, `0.373*x-23.6` | raw 128 in every row of the captures, engine off included | a correction that is 0 at raw 128: `(x-128)*0.375` |
 
 [ldef: Knock Retard, Ignition Advance] [log: car-koeo-live-all.jsonl, car-coldstart.csv, car-b1fixed.csv]
@@ -202,7 +202,7 @@ The front sensors are titanium dioxide resistors on a 5 V supply, not the 0 to 1
 
 ## VANOS angle
 
-0xE9E6 is published as measured angle. On the logged car it read raw 50 (18.7 deg) with the engine off, at the start and in idle, and raw 0 in the memory reads at 90 deg C coolant on the first day. [log: car-koeo-live-all.jsonl, car-coldstart.csv, car-ram-dump.jsonl] On throttle blips in neutral the session note gives 16.1 to 17.6 deg. [repo: jjshoots/e36cli/car/research/session3-coldstart.md] The profile file rounds that to 16 to 19. [repo: jjshoots/e36cli/data/profiles/ms41.0-1429373.toml] A value with the engine off cannot be measured at that moment, so it is a held value or not the position. The zero and the direction are open. Use the channel to see that something changes, not as an angle. How the camshaft is switched: [vanos.md](vanos.md).
+0xE9E6 is published as measured angle. On the logged car it read raw 50 (18.7 deg) with the engine off, at the start and at idle, and raw 0 in the memory reads at 90 deg C coolant on the first day. [log: car-koeo-live-all.jsonl, car-coldstart.csv, car-ram-dump.jsonl] On throttle blips in neutral the session note gives 16.1 to 17.6 deg. [repo: jjshoots/e36cli/car/research/session3-coldstart.md] The profile file rounds that to 16 to 19. [repo: jjshoots/e36cli/data/profiles/ms41.0-1429373.toml] A value with the engine off cannot be measured at that moment, so it is a held value or not the position. The zero and the direction are open. Use the channel to see that something changes, not as an angle. How the camshaft is switched: [vanos.md](vanos.md).
 
 ## Throttle, temperatures and voltages
 
@@ -210,7 +210,7 @@ The front sensors are titanium dioxide resistors on a 5 V supply, not the 0 to 1
 - Throttle voltage closed: 0.63 to 0.64 V. [log: car-coldstart.csv]
 - Temperatures: the calibration uses `x*0.75-48`. [dio: ID59/Adaptive Fuel Learning - Minimum ECT] The logger's 0.747 reads 0.55 deg C lower at 90 deg C. After a night both temperatures read 29.7 to 30.4 deg C. [log: car-coldstart.csv]
 - Battery voltage is a u8 with a step of 0.10 V. The low end is not confirmed: the logged 11.62 V with the engine off was not compared with a meter.
-- Idle Valve Pos on the logged car: 12.4 % with the engine off, falling through 0 to small negative values in warm idle. [log: car-coldstart.csv, car-b1fixed.csv] A valve opening cannot be negative, so it is a controller part [assumed: compare with the valve current or the duty cycle in the status block].
+- Idle Valve Pos on the logged car: 12.4 % with the engine off, falling through 0 to small negative values at warm idle. [log: car-coldstart.csv, car-b1fixed.csv] A valve opening cannot be negative, so it is a controller part [assumed: compare with the valve current or the duty cycle in the status block].
 
 ## State bits
 
