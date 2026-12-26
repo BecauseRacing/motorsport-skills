@@ -46,14 +46,13 @@ In scripts, comments and strings are read. In references/sources.md the table un
 
 from __future__ import annotations
 
-import io
 import re
 import tokenize
 from collections import Counter
 from pathlib import Path
 
-from citations import (Result, SourceFolder, WEB_ROW, check_file_markers, check_names, find_markers, main as run,
-                       marker_groups, matches, read_xml)
+from citations import (ASSUMED, FORMAT_TABLE, Result, SourceFolder, WEB_ROW, check_file_markers, check_names,
+                       find_markers, main as run, marker_groups, matches, read_xml, script_text)
 from repo import ROOT, ConfigError
 
 SKILL = ROOT / "plugins/ecu/skills/bmw-ms41"
@@ -76,13 +75,11 @@ KINDS = ("wiki", "xdf", "dio", "rr", "bin", "train", "log", "ldef", "repo", "web
 # Anything that looks like the start of a marker, so that a wrong one is reported, not passed over.
 _KIND = r"(?:wiki|xdf|dio|rr|bin|train|log|ldef|repo|web|adx|pdf|patch)(?:\d\w*)?"
 OPENING = re.compile(rf"\[[ \t]*(?:{_KIND}(?=[\s:;,\]])|(?!assumed\b)[a-z]\w*:(?=\s))", re.IGNORECASE)
-ASSUMED = re.compile(r"\[[ \t]*assumed\b((?:[^\[\]]|\[[^\[\]]*\])*)\]", re.IGNORECASE)
 UNCLOSED = re.compile(r"\[[ \t]*assumed\b[ \t]*:", re.IGNORECASE)
 BARE = re.compile(rf"(?<![\w/-]){_KIND}:\s*\S+", re.IGNORECASE)
 NO_BRACKET = re.compile(r"(?<![\w/-])(?:xdf|dio|rr|ldef|train):[ \t]*[\w\"*]\S*")
 # `[dio:ID60/x]` with a misspelt kind and no space; in a script it would be a slice.
 TIGHT = re.compile(r"\[(?!assumed\b)([a-z]{2,8}):(?=[A-Za-z0-9])")
-FORMAT_TABLE = re.compile(r"^## Citation markers\n(?:(?!## ).*\n)*", re.MULTILINE)
 KIND_PREFIX = re.compile(rf"\s*({_KIND})\s*:", re.IGNORECASE)
 MIXED = re.compile(rf"[;,]\s*({_KIND})\s*:", re.IGNORECASE)
 # ipm, lc, lv, cat ... exist in later DMEs only: such a name was carried over by mistake.
@@ -242,33 +239,6 @@ class Sources(SourceFolder):
 
 def line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
-
-
-def script_text(text: str) -> str:
-    """The comments and strings of a script on their own lines, each f-string field as `{}`.
-
-    Before Python 3.12 an f-string is one token and keeps its fields; after it they are separate tokens.
-    """
-    lines = [""] * (text.count("\n") + 1)
-    fields: list[bool] = []  # per open f-string: has this field been marked?
-    for token in tokenize.generate_tokens(io.StringIO(text).readline):
-        name, part = tokenize.tok_name[token.type], None
-        if name == "FSTRING_START":
-            fields.append(False)
-            lines[token.start[0] - 1] += " "
-        elif name == "FSTRING_END":
-            fields.pop()
-        elif name == "FSTRING_MIDDLE":
-            fields[-1] = False
-            part = token.string
-        elif fields and not fields[-1]:
-            fields[-1] = True
-            part = "{}"
-        elif not fields and name in ("COMMENT", "STRING"):
-            part = " " + token.string
-        for offset, line in enumerate(part.split("\n") if part else ()):
-            lines[token.start[0] - 1 + offset] += re.sub(r"^\s*#\s?", " ", line)
-    return "\n".join(lines)
 
 
 def blank(match: re.Match) -> str:

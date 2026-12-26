@@ -1,4 +1,4 @@
-"""Citation markers and source files, shared by check_ms43_sources.py and check_ms45_sources.py."""
+"""Citation markers and source files, shared by the MS41, MS43 and MS45 source checkers."""
 
 from __future__ import annotations
 
@@ -19,6 +19,8 @@ PLACEHOLDER = re.compile(r"<[^>]*>|\.\.\.|…|\{[^}]*\}")
 WEB_ROW = re.compile(r"^\|\s*`([A-Za-z0-9_-]+)`\s*\|.*https?://", re.MULTILINE)
 SPAN = re.compile(r"(`+)(.+?)\1")
 FENCE = re.compile(r"^\s*(```|~~~)")
+ASSUMED = re.compile(r"\[[ \t]*assumed\b((?:[^\[\]]|\[[^\[\]]*\])*)\]", re.IGNORECASE)
+FORMAT_TABLE = re.compile(r"^## Citation markers\n(?:(?!## ).*\n)*", re.MULTILINE)
 
 
 def wiki_key(title: str) -> str:
@@ -164,13 +166,29 @@ def find_markers(text: str, opening: re.Pattern):
 
 
 def script_text(text: str) -> str:
-    """The comments and strings of a script, each on its own line number; code is blanked."""
+    """The comments and strings of a script on their own lines, each f-string field as `{}`.
+
+    Before Python 3.12 an f-string is one token and keeps its fields; after it they are separate tokens.
+    """
     lines = [""] * (text.count("\n") + 1)
-    wanted = {tokenize.COMMENT, tokenize.STRING, getattr(tokenize, "FSTRING_MIDDLE", -1)}
+    fields: list[bool] = []  # per open f-string: has this field been marked?
     for token in tokenize.generate_tokens(io.StringIO(text).readline):
-        if token.type in wanted:
-            for offset, part in enumerate(token.string.split("\n")):
-                lines[token.start[0] - 1 + offset] += " " + re.sub(r"^\s*#\s?", "", part)
+        name, part = tokenize.tok_name[token.type], None
+        if name == "FSTRING_START":
+            fields.append(False)
+            lines[token.start[0] - 1] += " "
+        elif name == "FSTRING_END":
+            fields.pop()
+        elif name == "FSTRING_MIDDLE":
+            fields[-1] = False
+            part = token.string
+        elif fields and not fields[-1]:
+            fields[-1] = True
+            part = "{}"
+        elif not fields and name in ("COMMENT", "STRING"):
+            part = " " + token.string
+        for offset, line in enumerate(part.split("\n") if part else ()):
+            lines[token.start[0] - 1 + offset] += re.sub(r"^\s*#\s?", " ", line)
     return "\n".join(lines)
 
 

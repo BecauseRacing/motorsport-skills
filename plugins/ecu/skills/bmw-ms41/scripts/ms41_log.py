@@ -683,11 +683,6 @@ class Ecu:
         return md.grid(range(256), [0.0], cells, volts / VOLTS_PER_CELL, 0) if cells and not math.isnan(volts) else NAN
 
 
-LIMITS = (("", ("c_n_max",), ("c_n_max_max",)),
-          ("manual", ("Engine Speed Limiter (Hard Limiter) vs Vehicle Speed - Manual (new)", "Engine Speed Limiter (MT)"),
-           ("Engine Speed Limiter (Immediate) vs Vehicle Speed - Manual (new)", "Engine Speed Limiter (MT) (High Load)")),
-          ("automatic", ("Engine Speed Limiter (Hard Limiter) vs Vehicle Speed - Automatic (new)", "Engine Speed Limiter (AT)"),
-           ("Engine Speed Limiter (Immediate) vs Vehicle Speed - Automatic (new)", "Engine Speed Limiter (AT) (High Load)")))     # gearbox, hard, immediate
 BASE, VANOS = ("ip_tib__n__maf",), ("ip_ti_ivvt__n__maf",)
 FULL_FUEL, FULL_TPS = ("ip_ti_fl__n",), ("id_pvs_fl__n",)
 SPARK, IDLE_SPARK, SPARK_VANOS = ("ip_igab__n__maf",), ("ip_igab_is__n__maf",), ("ip_iga_ivvt__n__maf",)
@@ -1213,14 +1208,13 @@ class Cells:
         t = ecu.table(*names) if ecu else None
         self.name = names[0] if t else ""
         self.x, self.y = (t[0], t[1]) if t else ([50.0 * k for k in range(1, 29)], [500.0 * k for k in range(1, 15)])
-        self.log, self.over = log, 0
+        self.log = log
 
     def beyond(self, i: int) -> bool:
         return self.log["load"][i] > self.x[-1] or self.log["rpm"][i] > self.y[-1]
 
     def of(self, i: int) -> Tuple[int, int]:
         load, rpm = self.log["load"][i], self.log["rpm"][i]
-        self.over += self.beyond(i)
         return tuple(min(range(len(a)), key=lambda k: abs(a[k] - v)) for a, v in ((self.y, rpm), (self.x, load)))
 
     def label(self, cell: Tuple[int, int]) -> List[str]:
@@ -1353,11 +1347,10 @@ def cmd_fuel(log: Log, args) -> int:
                 f"{fmt(rate * log.step, 0)} rpm" + (f", and {fmt(rate * args.delay, 0)} rpm until the gas is measured (--delay {fmt(args.delay)}, allowed for)" if source == "wideband" else ""))
     seen = everything if records else [(i, got[lame]) for i, got in lone_rows if lame in got]
     apart = abs(mean(r[1][1] for v in cells.values() for r in v) - mean(r[1][2] for v in cells.values() for r in v)) if records and len(banks) > 1 else 0.0
-    spots = Cells(log, ecu, BASE)
-    at = spots_of(log, spots, seen, args.th("min_rows")) if seen and "mafv" in log else {}
-    found = decide(spots, at, args) if at else None
+    at = spots_of(log, grid, seen, args.th("min_rows")) if seen and "mafv" in log else {}
+    found = decide(grid, at, args) if at else None
     extra = source == "trims" and any(abs(additive(log, b, i)) >= 0.05 for i, _ in seen for b in ((lame,) if lame else banks))
-    follows = say_trend(state, out, spots, seen, at, found, args, args.bank or lame, extra) if at and not torn and apart <= args.th("bank_diff") else set()
+    follows = say_trend(state, out, grid, seen, at, found, args, args.bank or lame, extra) if at and not torn and apart <= args.th("bank_diff") else set()
     if found and records:
         explain(out, found, grid, follows)
         open_at = sorted({v for v, _ in [*found.lonely, *found.alone, *found.unsettled, *((v, e) for v, e, _ in found.curve if found.rival and abs(e) >= args.th("split"))]} - set(found.not_curve))
@@ -1386,7 +1379,8 @@ def cmd_fuel(log: Log, args) -> int:
         open_rows = sum(log["evap"][r[0]] > 5 for v in cells.values() for r in v)
         if open_rows:
             log.notes.append(f"tank vent open in {open_rows} of {used} used rows: its vapour is in the trims, compare with a drive with the hose clamped")
-    fuel_notes(state, out, records, source, args, grid)
+    beyond = sum(grid.beyond(i) for i, _ in everything) if args.by == "map" else 0
+    fuel_notes(state, out, records, source, args, beyond)
     return out.finish()
 
 
@@ -1920,7 +1914,7 @@ def wideband_row(state: State, args, lam: Col, target: Callable[[int], float], i
     return ("empty cell", {}) if any(math.isnan(v) for v in out.values()) else ("", out)
 
 
-def fuel_notes(state: State, out: Out, records: List[dict], source: str, args, grid: Cells) -> None:
+def fuel_notes(state: State, out: Out, records: List[dict], source: str, args, beyond: int) -> None:
     log = state.log
     good = [r["correction"] for r in records if r["correction"] is not None]
     if records and args.th("warm") < THRESHOLDS["warm"][0]:
@@ -1950,8 +1944,8 @@ def fuel_notes(state: State, out: Out, records: List[dict], source: str, args, g
         log.problems.append("long trims not logged: up to +12 or -8 % of adaptation may hide in the result")
     if source == "wideband" and records and any(f"add{b}" in log for b in (1, 2)):
         log.notes.append("the additive trim is not part of this correction")
-    if grid.over:
-        out.add(f"{grid.over} rows lie beyond the last breakpoint and count for the edge cell")
+    if beyond:
+        out.add(f"{beyond} rows lie beyond the last breakpoint and count for the edge cell")
     if records and args.by == "map" and state.ecu and state.ecu.table(*VANOS):
         out.add("the pulse comes from the base map plus ip_ti_ivvt__n__maf: where that is not 0, scale both by the same factor")
 
@@ -2210,7 +2204,7 @@ def cmd_limiter(log: Log, args) -> int:
 def limits_at(ecu: Ecu, low: float, high: float) -> List[dict]:
     """Hard and immediate limit of each gearbox the image knows, as (lowest, highest) cell from one road speed to another."""
     out = []
-    for box, hard, now in LIMITS:
+    for box, hard, now in md.LIMITS:
         found = []
         for names in (hard, now):
             t = ecu.table(*names)

@@ -425,6 +425,15 @@ class Fuel(LogTestCase):
                     self.assertAlmostEqual(c["additive"], want, delta=0.3)
                 self.assertAlmostEqual(c["correction"], 8 + c["additive"], delta=0.4)
 
+    def test_only_used_rows_count_for_the_edge_cell(self):
+        rows = drive().hold(8, 3000, 1000, 20).rows      # beyond the last load of the plain grid, 1400, is not
+        note = "beyond the last breakpoint"
+        self.assertNotIn(note, self.run_log("fuel", csv(rows, BS, keys=self.trims))[1])
+        high = drive().hold(8, 3000, 1500, 20).rows
+        self.assertIn(f"38 rows lie {note}", self.run_log("fuel", csv(high, BS, keys=self.trims))[1])
+        stuck = [dict(r, st1=27.99, st2=27.99) if r["load"] > 1400 else r for r in high]
+        self.assertNotIn(note, self.run_log("fuel", csv(stuck, BS, keys=self.trims))[1])
+
     def test_dead_sensor_that_looks_lean(self):
         for level in (4.89, 0.1):
             rows = [dict(r, o1=level + 0.005 * (i % 3)) for i, r in enumerate(drive().rows)]

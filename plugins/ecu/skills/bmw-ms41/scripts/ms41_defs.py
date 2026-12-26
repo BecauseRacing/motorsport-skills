@@ -272,6 +272,12 @@ ALIASES = {
     "ldpm_maf_1_9": "Knock Tables X Axis (Load)", "id_pvs_fl__n": "Detection - Open Loop Enrichment",
     "c_tco_min_fl": "Full Load Detection - Min. ECT (new)", "c_vs_min_fl": "Full Load Detection - Min. Vehicle Speed (new)"}
 TITLES = {v.lower(): k for k, v in ALIASES.items()}
+# (gearbox, hard limit, immediate limit): Siemens name or title; Rustle's file calls the immediate ones "High Load"
+LIMITS = (("", ("c_n_max",), ("c_n_max_max",)),
+          ("manual", ("Engine Speed Limiter (Hard Limiter) vs Vehicle Speed - Manual (new)", "Engine Speed Limiter (MT)"),
+           ("Engine Speed Limiter (Immediate) vs Vehicle Speed - Manual (new)", "Engine Speed Limiter (MT) (High Load)")),
+          ("automatic", ("Engine Speed Limiter (Hard Limiter) vs Vehicle Speed - Automatic (new)", "Engine Speed Limiter (AT)"),
+           ("Engine Speed Limiter (Immediate) vs Vehicle Speed - Automatic (new)", "Engine Speed Limiter (AT) (High Load)")))
 MAF_CURVE = "id_maf_tab__v_maf_1__v_maf_2 (1x256)"
 
 FIRING_ORDER = (1, 5, 3, 6, 2, 4)   # cylinders of the six knock tables of a kind, by rising address

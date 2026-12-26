@@ -839,14 +839,8 @@ NEVER_FLAT = (BASE, "ip_igab__n__maf", "ip_igab_cat_var__n__maf", "ip_igab_is__n
 
 NO_BASE_2 = ("ID59", "ID12")        # families without the ignition map for cars without lambda control
 
-# (gearbox, hard limit, immediate limit): Siemens name or title; Rustle's file calls the immediate ones "High Load"
-LIMITS = (("", ("c_n_max",), ("c_n_max_max",)),
-          ("manual", ("Engine Speed Limiter (Hard Limiter) vs Vehicle Speed - Manual (new)", "Engine Speed Limiter (MT)"),
-           ("Engine Speed Limiter (Immediate) vs Vehicle Speed - Manual (new)", "Engine Speed Limiter (MT) (High Load)")),
-          ("automatic", ("Engine Speed Limiter (Hard Limiter) vs Vehicle Speed - Automatic (new)", "Engine Speed Limiter (AT)"),
-           ("Engine Speed Limiter (Immediate) vs Vehicle Speed - Automatic (new)", "Engine Speed Limiter (AT) (High Load)")))
 # the same function for a manual and an automatic car
-GEARBOXES = ((LIMITS[1][1], LIMITS[2][1]), (LIMITS[1][2], LIMITS[2][2]), (("ip_maf_min_ivvt__n__tco",), ("ip_dri_maf_min_ivvt__n__tco",)),
+GEARBOXES = ((md.LIMITS[1][1], md.LIMITS[2][1]), (md.LIMITS[1][2], md.LIMITS[2][2]), (("ip_maf_min_ivvt__n__tco",), ("ip_dri_maf_min_ivvt__n__tco",)),
              (("VANOS - On/Off (Heavy Throttle) - Manual (new)", "VANOS - On/Off (Heavy Throttle) (MT)"),
               ("VANOS - On/Off (Heavy Throttle) - Automatic (new)", "VANOS - On/Off (Heavy Throttle) (AT)")))
 
@@ -1343,7 +1337,7 @@ class Checker:
     def limits(self) -> None:
         d, seen, good = self.d, [], True
         speeds = self.axis("ip_igab__n__maf", "y")
-        for box, low, high in LIMITS:
+        for box, low, high in md.LIMITS:
             if (box == "") == (self.img.family == "ID12"):
                 continue                # ID12 has curves for each gearbox, the other families single values
             a, b = (next((self.item(n) for n in names if self.item(n)), None) for names in (low, high))
@@ -1429,7 +1423,7 @@ class Checker:
                 self.note(f"against {ref.path.name}, {d.label(done)} changed, {d.label(kept)} did not: right only if the file is for that gearbox alone")
             elif moved[0]:
                 self.held.append(f"{d.label(two[0])} and {d.label(two[1])} were both edited")
-        for name in ("c_n_max", *LIMITS[1][1], *LIMITS[2][1]):
+        for name in ("c_n_max", *md.LIMITS[1][1], *md.LIMITS[2][1]):
             old, new, item = self.values(name, ref.mem), self.values(name), self.item(name)
             if not old or not new or max(new) <= max(old):
                 continue
