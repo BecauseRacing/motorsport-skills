@@ -17,7 +17,7 @@ Contents (read only the section you need):
 
 ## What the DME reads
 
-Both MS45.0 and MS45.1. Curves, limits and values below are identical across all 39 BO and 33 LO images unless said otherwise [bin: 4560BO*, 4570LO*]. Pins are in pinouts.md. There is no MAP or boost sensor on the pinout [wiki: Siemens MS45 Pinout].
+Both MS45.0 and MS45.1. Curves, limits and values below are identical across all 39 BO and 33 LO images unless said otherwise [bin: 4560BO*, 4570LO*]. Pins are in [pinouts.md](pinouts.md). There is no MAP or boost sensor on the pinout [wiki: Siemens MS45 Pinout].
 
 ## Mass air flow meter
 
@@ -48,7 +48,7 @@ Stock curves by engine (engine from `c_fac_mff_ti_stnd_1`; BO labels [assumed]).
 1. Enter the new curve into `id_maf_tab`, resampled to the 256 voltage points.
 2. Set `c_maf_max_diag` and `c_maf_min_diag` around the new range. Stock max 890 kg/h on B30, 750 on B25 and M56; min 4 kg/h [xdf451: c_maf_max_diag, c_maf_min_diag]; [bin: 4560BO*, 4570LO*]. The definition's descriptions of the two are swapped.
 3. Flow above 1024 kg/h needs the program change below.
-4. Re-check load axes, torque model and lambda (load.md, torque-throttle.md, fuel.md).
+4. Re-check load axes, torque model and lambda ([load.md](load.md), [torque-throttle.md](torque-throttle.md), [fuel.md](fuel.md)).
 
 Related diagnosis: `c_n_min_maf_diag` = 608 rpm; counter `c_abc_inc_maf` 2 / `c_abc_max_maf` 30; substitute load from throttle and rpm `ip_maf_1_diag__n__tps_av` [xdf451: c_n_min_maf_diag, c_abc_inc_maf, c_abc_max_maf, ip_maf_1_diag__n__tps_av].
 
@@ -84,7 +84,7 @@ Diagnosis: `c_tia_min_diag` -38.25, `c_tia_max_diag` 126.75 degC; substitute `c_
 
 - Diagnosis: `c_tco_min_diag` -38.25, `c_tco_max_diag` 138 degC. Substitutes `c_tco_sub_tol` 114 degC, `c_tco_sub_bol_1` -5.25 degC (30 on M56 images), `c_tco_sub_bol_2` 50.25 degC [xdf451: c_tco_*]; [bin: 4560BO*, 4570LO*].
 - The radiator outlet sensor (`A_TKA`) appears in `tco_ex` items (plausibility, fan, map cooling). No curve item for it is in the definitions [assumed: fixed in program or shares a curve].
-- Fan and thermostat control: devices.md.
+- Fan and thermostat control: [devices.md](devices.md).
 
 ## Oil temperature, level and pressure
 
@@ -101,20 +101,20 @@ On the DME board (Infineon sensor) [wiki: Siemens MS45 PCB Components]. Two curv
 
 ## Exhaust temperature
 
-No exhaust temperature sensor is on the pinout [wiki: Siemens MS45 Pinout]. The DME models it (`ip_teg_*`, category "INJ Exhaust Gas Temperature Model") and uses the result for enrichment and ignition retard, for example `c_teg_max_iga` [xdf451: ip_teg_*, c_teg_max_iga]. A larger turbine, manifold or injector changes reality, not the model. See fuel.md and ignition.md. Measure EGT externally.
+No exhaust temperature sensor is on the pinout [wiki: Siemens MS45 Pinout]. The DME models it (`ip_teg_*`, category "INJ Exhaust Gas Temperature Model") and uses the result for enrichment and ignition retard, for example `c_teg_max_iga` [xdf451: ip_teg_*, c_teg_max_iga]. A larger turbine, manifold or injector changes reality, not the model. See [fuel.md](fuel.md) and [ignition.md](ignition.md). Measure EGT externally.
 
 ## Lambda sensors
 
 - MS45.0: narrowband before and after the catalysts [wiki: Siemens MS45#Fuel Injection Maps].
 - MS45.1: wideband Bosch LSU 4.2 before the catalysts, driven by two CJ120 chips; narrowband after [wiki: Siemens MS45 PCB Components]; [wiki: Siemens MS45#Fuel Injection Maps].
-- `c_conf_cat` tells which sensors to expect [xdf451: c_conf_cat]. Items, heaters and diagnosis: lambda.md and dtc.md.
+- `c_conf_cat` tells which sensors to expect [xdf451: c_conf_cat]. Items, heaters and diagnosis: [lambda.md](lambda.md) and [dtc.md](dtc.md).
 - Sensor curves are not a tuner setting here. Changing sensor type is not covered by any source.
 
 ## Crankshaft and camshaft
 
 - Crank sensor: 3-wire, 12 V supply, signal and ground [wiki: Engine Wiring Harness Connectors#BMW M54 Crankshaft Sensor]. Two cam sensors, intake and exhaust (pins I and II) [wiki: Siemens MS45 Pinout].
 - The DME checks tooth ratios and gap (`id_crk_tooth_ratio__n`, `id_crk_gap_ratio__n`, `id_cam_tooth_ratio__n`) [xdf451: id_crk_*, id_cam_*]. Leave stock on a stock trigger wheel.
-- Cam position learning and faults: vanos.md and dtc.md.
+- Cam position learning and faults: [vanos.md](vanos.md) and [dtc.md](dtc.md).
 
 ## Accelerator pedal and throttle
 
@@ -133,7 +133,7 @@ Two pedal and two throttle channels, each pair cross-checked.
 
 [xdf451: c_v_pvs_*, c_pvs_slop_*, c_v_tps_*]; [bin: 4560BO*, 4570LO*]
 
-With offset and slope, 100 % pedal is about 3.86 V on channel 1 and 1.92 V on channel 2 [assumed: linear formula from the item descriptions]. A monitoring level has its own copies (`c_v_pvs_*_mon`, `c_v_tps_*_mon`): a pedal or throttle body change must satisfy both (torque-throttle.md). The copies are not the same numbers and differ between images: `c_v_pvs_slop_1_mon` is 33.4 or 32.8 %/V, `c_v_tps_max_mon` 4.27 V, but 4.70 V in BO `0C*` and in M56 [xdf450: c_v_pvs_slop_1_mon, c_v_tps_max_mon]; [bin: 4560BO*, 4570LO*]. Never paste one image's `_mon` block into another.
+With offset and slope, 100 % pedal is about 3.86 V on channel 1 and 1.92 V on channel 2 [assumed: linear formula from the item descriptions]. A monitoring level has its own copies (`c_v_pvs_*_mon`, `c_v_tps_*_mon`): a pedal or throttle body change must satisfy both ([torque-throttle.md](torque-throttle.md)). The copies are not the same numbers and differ between images: `c_v_pvs_slop_1_mon` is 33.4 or 32.8 %/V, `c_v_tps_max_mon` 4.27 V, but 4.70 V in BO `0C*` and in M56 [xdf450: c_v_pvs_slop_1_mon, c_v_tps_max_mon]; [bin: 4560BO*, 4570LO*]. Never paste one image's `_mon` block into another.
 
 ## Flaws to look for
 
@@ -151,4 +151,4 @@ With offset and slope, 100 % pedal is about 3.86 V on channel 1 and 1.92 V on ch
 - IAT and coolant at cold soak should agree with each other and with ambient.
 - Ambient pressure at key-on should match local station pressure.
 - A sensor value stuck at a substitute (IAT 60, oil 145) means the diagnosis has tripped.
-- Channel names: log-channels.md.
+- Channel names: [log-channels.md](log-channels.md).

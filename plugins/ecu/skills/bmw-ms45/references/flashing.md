@@ -30,7 +30,7 @@ Both MS45.0 and MS45.1.
 
 [repo: terraphantm/MS45-Flasher/README.md]; [bin: 4560BO00S0LA2B, 4570LO00S01J2R]
 
-All maps, limits and switches are in the calibration. A program write is needed for another software version or for a program patch only. Memory map: [hardware.md](hardware.md).
+All maps, limits and switches are in the calibration. A program write is needed only for another software version or a program patch. Memory map: [hardware.md](hardware.md).
 
 ## Tools
 

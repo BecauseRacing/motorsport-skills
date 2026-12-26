@@ -81,7 +81,7 @@ Each `c_mod_1_pid_*_diag` byte defines which PIDs of OBD mode 01 are supported, 
 
 [bin: 4560BO00*, 4570LO00*]
 
-The sensor types do not rest on this reading. The wiki states them (narrowband on MS45.0, wideband on MS45.1), and it fits the pinout (extra pre-cat pins only on MS45.1) and with the items: `ip_lamb`, the curve of the wideband sensor, exists only in the MS45.1 definition. [wiki: Siemens MS45#Fuel Injection Maps; pdf: MS45.X_Pinout_v1.0; xdf451: ip_lamb]
+The sensor types do not rest on this reading. The wiki states them (narrowband on MS45.0, wideband on MS45.1), and it fits the pinout (extra pre-cat pins only on MS45.1) and the items: `ip_lamb`, the curve of the wideband sensor, exists only in the MS45.1 definition. [wiki: Siemens MS45#Fuel Injection Maps; pdf: MS45.X_Pinout_v1.0; xdf451: ip_lamb]
 
 **MS45.1:** the channels are the measured lambda of the pre-cat sensors. [assumed: the OBD wideband value has the same scaling / compare with an external wideband at full load] There is one per bank. The curve `ip_lamb` runs from 0.71 to 2.00, so the channel should end at 10.4 and 29.4 AFR; a reading at 10.4 means that or richer. [xdf451: ip_lamb; bin: 4570LO00S04J2R] See [lambda.md](lambda.md).
 

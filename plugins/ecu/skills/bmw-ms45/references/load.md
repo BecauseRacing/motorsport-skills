@@ -1,4 +1,4 @@
-# BMW MS45: Load, MAF and the intake manifold model
+# BMW MS45: load, MAF and the intake manifold model
 
 Contents (read only the section you need):
 

@@ -1,4 +1,4 @@
-# BMW MS45: Injectors
+# BMW MS45: injectors
 
 Contents (read only the section you need):
 
@@ -251,7 +251,7 @@ Fit a regulator with a manifold hose and flatten the table to 1.0. That is one c
 
 ## E60 software
 
-4570LN00: RomRaider has the constants, dead time and minimum times. 4560BN00: RomRaider has dead time, `c_ti_as`, but no injector constant. For 4560BN00 use the global factor. A search by content puts the constants at +0x58EE and +0x58F0 and the minimum times at +0x5D00 and +0x5D06 [assumed: proof in [e60.md](e60.md#addresses-found-by-content)]. [rr: 4570LN00/Fuel mass flow to injection time - Bank 1, 4560BN00/Injector dead time correction, 4560BN00/Global injection time correction (ALL)]
+4570LN00: RomRaider has the constants, dead time and minimum times. 4560BN00: RomRaider has dead time and `c_ti_as`, but no injector constant. For 4560BN00 use the global factor. A search by content puts the constants at +0x58EE and +0x58F0 and the minimum times at +0x5D00 and +0x5D06 [assumed: proof in [e60.md](e60.md#addresses-found-by-content)]. [rr: 4570LN00/Fuel mass flow to injection time - Bank 1, 4560BN00/Injector dead time correction, 4560BN00/Global injection time correction (ALL)]
 
 ## What a log shows
 

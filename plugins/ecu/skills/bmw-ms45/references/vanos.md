@@ -54,7 +54,7 @@ Weight tables `ip_fac_cam_in_is__tco__tco_st`, `ip_fac_cam_ex_is__tco__tco_st`, 
 - B30: 0.28 at 60 C, 0.16 at 73 C, 0 from 85 C. The 2.5 part load is 0.31 at 60 C. [bin: 4560BO00S0LA2B, 4560BO00S0BA2O]
 - A pull at 70 C coolant does not test the warm maps alone.
 - M56 has 0 everywhere in both idle weight tables: idle always uses the warm map. [bin: 4570LO00S0OI2N]
-- To tune with one set only: write the warm maps into the cold ones. Do it at higher loads first. There the cold maps hold less overlap. At idle it is not so: the B30 cold idle map has the exhaust at -97.4 from 600 rpm, 7 deg more overlap than warm. [bin: 4560BO00S0LA2B, 4570LO00S01J2R]
+- To tune with one set only: write the warm maps into the cold ones. Do it at higher loads first. There the cold maps hold less overlap. Idle is the exception: the B30 cold idle map has the exhaust at -97.4 from 600 rpm, 7 deg more overlap than warm. [bin: 4560BO00S0LA2B, 4570LO00S01J2R]
 
 ## Range and calibration
 

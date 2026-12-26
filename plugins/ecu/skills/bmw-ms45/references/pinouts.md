@@ -158,7 +158,7 @@ Empty in both full sources. Whether the board routes them anywhere is not known.
 - MS45.1 reads wideband pre-cat sensors (Bosch LSU 4.2 on CJ120 controllers) [wiki: Siemens MS45 PCB Components]. MS45.0 is narrowband [wiki: Siemens MS45#Fuel Injection Maps]: full load fuelling on it needs an external wideband. Put it in the exhaust in an extra bung, not in place of a control sensor.
 - Signals that exist and are electrically interesting: post-cat inputs `A_LSH1/2` (0-1 V class), secondary air MAF input `A_SHFM` (MS45.1, free only if that sensor is gone). Feeding another signal into them changes diagnosis and, for the post-cat sensors, lambda trim. No MS45 source tests this [assumed: unused without a definition item and a bench test].
 - `TD` (X60004 17) gives an engine speed signal for external loggers.
-- K-line (X60004 32) is the diagnosis and logging port; see logging.md.
+- K-line (X60004 32) is the diagnosis and logging port; see [logging.md](logging.md).
 
 ## Flaws to look for
 

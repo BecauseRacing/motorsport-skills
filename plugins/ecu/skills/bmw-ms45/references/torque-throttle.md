@@ -107,7 +107,7 @@ Smaller corrections on the pedal: `ip_fac_pv_bas_cor_mt`, `ip_fac_pv_bas_cor_at`
 - `c_tps_sp_max` is 81 deg in all images, `c_tps_max` 90. [bin: 4560BO00S0*, 4570LO00S0*]
 - `c_pq_sp_max` is the pressure ratio at which the throttle opens fully: displayed 0.934, corrected 0.95. M56 0.973, corrected 0.99. [xdf450: c_pq_sp_max; bin: 4560BO00S0*, 4570LO00S0OI2N] It depends on the manifold model. Model air too low: full throttle comes too early in the pedal. Too high: it never opens fully. [wiki: Siemens MS45#Intake Manifold Model]
 
-Method of the wiki for more air than stock [wiki: Siemens MS45#Torque Maps]:
+The wiki's method for more air than stock [wiki: Siemens MS45#Torque Maps]:
 
 1. Leave the Nm axis of `ip_maf_sp` and raise its mg/stk cells.
 2. Raise the load axis of `ip_tqi_ref__n__maf` to match.
@@ -241,7 +241,7 @@ Axis addresses in each definition: the shared axis is one address used by severa
 - Pedal fault: pedal capped by `ip_pv_lih_max`: 42.6 % at 992 rpm, 30.9 from 1600 to 4000, 8.6 at 6016, all images. Monitor twin: `c_pv_lih_max_mon`. [xdf450: ip_pv_lih_max, c_pv_lih_max_mon; bin: 4560BO00S0*, 4570LO00S0*]
 - Throttle fault: `c_n_max_mtc_lih` 1312 rpm. With the actuator off `ip_n_max_mtc_cur_off__pv_av` 1312 at 1.6 % pedal, 6500 from 10 %. [xdf450: c_n_max_mtc_lih, ip_n_max_mtc_cur_off__pv_av]
 - `c_tps_max_diag` 20 deg: largest opening when a throttle position channel has failed. [xdf450: c_tps_max_diag]
-- Brake and pedal together: `c_pvs_bls_bts_plaus_conf` = 2 is the enable, `c_pv_av_pvs_bls_bts_plaus` 14.45 % pedal the threshold. [xdf450: c_pvs_bls_bts_plaus_conf, c_pv_av_pvs_bls_bts_plaus] What 2 means is not documented. Left-foot braking is tested by holding 20 % pedal on the brake while logging throttle.
+- Brake and pedal together: `c_pvs_bls_bts_plaus_conf` = 2 is the enable, `c_pv_av_pvs_bls_bts_plaus` 14.45 % pedal the threshold. [xdf450: c_pvs_bls_bts_plaus_conf, c_pv_av_pvs_bls_bts_plaus] What 2 means is not documented. To test left-foot braking, hold 20 % pedal with the brake pressed and log throttle.
 
 ## What a log shows
 

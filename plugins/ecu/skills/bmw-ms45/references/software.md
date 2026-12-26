@@ -206,7 +206,7 @@ A file in a folder "522i" holds `0EA0F`, which is B25 data [repo: aybGhzz/BMW_EC
 
 Both. Files 456BO02S and 457LO02S, each as 116K and 1024K [wiki: Definition Files]. The 1024K file adds 0x40000 to each address. Use the one that matches the file size.
 
-- **Byte order.** The header says low byte first. The data is high byte first. Read little-endian, axes jump at random. An own reader must ignore the header flag. In TunerPro: open `ip_lamb_bas_1` and look at the rpm axis. Plausible is about 700 to 6000, rising. If it is not, the program follows the flag: set high byte first in the XDF header [assumed: not run in TunerPro / open the file once].
+- **Byte order.** The header says low byte first. The data is high byte first. Read little-endian, axes jump at random. Your own reader must ignore the header flag. In TunerPro: open `ip_lamb_bas_1` and look at the rpm axis. Plausible is about 700 to 6000, rising. If it is not, the program follows the flag: set high byte first in the XDF header [assumed: not run in TunerPro / open the file once].
 - **Unique ids are all 0.** Items can only be addressed by title. Patches or scripts that use the id hit the wrong item.
 - **Axes have no name and are shared.** An axis is embedded by address in every table that uses it. 259 axes in MS45.0 and 268 in MS45.1 serve more than one table. Edit one and every other table on it is re-scaled without notice. List the users first: `python scripts/ms45_bin.py explain --def D.xdf <item>`.
 - **The same name sits at another address** in the other hardware, see Families.
@@ -314,4 +314,4 @@ Both.
 - E46 calibration in an E83, or the reverse: `c_gr_rax_sp`, `c_vs_max` and 400 to 500 other items are off.
 - A US car (`c_conf_dmtl` 1, `c_obd_req` 1) with a European MS45.0 calibration, or the reverse: leak test and catalyst monitoring do not match the parts fitted.
 - `c_ti_min` changed but `c_ti_min_thd` not.
-- A LN limiter edited at the RomRaider address: the values sit one cell off.
+- An LN limiter edited at the RomRaider address: the values sit one cell off.

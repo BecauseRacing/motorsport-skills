@@ -30,7 +30,7 @@ Counts below are names in the MS45.1 definition that contain the token, fault en
 | UPPER CASE | alternator and battery management code with German descriptions | 734 |
 
 - `[n]` at the end is a per-cylinder or per-bank element: `c_iga_as_cyl[0]`, `c_ti_as_cyl[5]`.
-- `_mon` = monitoring level copy used by torque monitoring. All 188 of them sit in 0x240 to 0x7C7, nothing else does, and any edit there needs the monitoring checksum (software.md). `_mon2` (36 names) lies outside that range [assumed: second check level, from the name]. Change the functional item and its `_mon` partner together.
+- `_mon` = monitoring level copy used by torque monitoring. All 188 of them sit in 0x240 to 0x7C7, nothing else does, and any edit there needs the monitoring checksum ([flashing.md](flashing.md#checksums-and-signature)). `_mon2` (36 names) lies outside that range [assumed: second check level, from the name]. Change the functional item and its `_mon` partner together.
 - `_at`, `_mt` = automatic, manual. `_amt` = automated manual (SMG).
 
 ## Axis suffix
@@ -48,7 +48,7 @@ A double underscore lists the axes: `ip_iga_bas_ron_98__n__maf`.
 
 - Of the 11 temperature tables, `ip_ti_tco_wup__tco__tco_st` is swapped as well: its x axis is the same bytes as the coolant axis of `ip_ti_vo_wup__tco__vo`, so x = coolant now, y = coolant at start [xdf450: ip_ti_tco_wup__tco__tco_st, ip_ti_vo_wup__tco__vo]; [xdf451: ip_ti_tco_wup__tco__tco_st, ip_ti_vo_wup__tco__vo].
 - The other ten: four `ip_fac_cam_*__tco__tco_st` (x and y hold the same numbers), `ip_fac_iga_max_knk__tco__tia`, `ip_fac_ron_ad_max__tia__tco`, `ip_iga_bas_temp_cor__tco__tia`, `ip_iga_ref_temp_fac__tia__tco`, `ip_ti_cast__tia__tco`, `ip_ctr_dly_tco_ex_plaus__tco_st__tia_st`. Read them in suffix order [assumed: axis ranges fit; no unit proves it].
-- A load axis that ends below 5 mg/stk is shown 257 times too low: one-byte axis with the two-byte factor, 34 tables in MS45.0 and 46 in MS45.1. (`ip_iga_ref_egr_fac__n__maf` and `ip_fac_iga_ref_egr_lamb` also end low, but on a real two-byte axis.) `ip_ti_wup__n__maf` is one. See load.md.
+- A load axis that ends below 5 mg/stk is shown 257 times too low: one-byte axis with the two-byte factor, 34 tables in MS45.0 and 46 in MS45.1. (`ip_iga_ref_egr_fac__n__maf` and `ip_fac_iga_ref_egr_lamb` also end low, but on a real two-byte axis.) `ip_ti_wup__n__maf` is one. See [load.md](load.md).
 - With one suffix it names the single axis.
 - Common suffixes (MS45.1): `n` 108, `maf` 61, `tco` 34, `n_32` 27 (rpm at 32 rpm resolution), `idx` 23 (index, not a physical axis), `tco_st` 16 (coolant at start), `maf_cyl` 12, then `toil`, `tia`, `gear`, `gr_at`, `gr_mt`, `vo`, `vs`, `vb`, `pq`, `v_tia`, `v_tco`.
 - Many names have no suffix though they are tables.
@@ -146,21 +146,21 @@ Both definitions have 254 category names. The first word is the group.
 
 | Group | Items 450 / 451 | Look here for |
 | --- | --- | --- |
-| IGA | 220 / 220 | ignition maps, knock control, RON adaptation, catalyst heating timing, `c_teg_max_iga` (ignition.md) |
-| INJ | 642 / 585 | lambda targets, injection time, wall film, start and warm-up fuel, lambda control and adaptation, EGT model, sensor heaters (fuel.md, injectors.md, lambda.md) |
+| IGA | 220 / 220 | ignition maps, knock control, RON adaptation, catalyst heating timing, `c_teg_max_iga` ([ignition.md](ignition.md)) |
+| INJ | 642 / 585 | lambda targets, injection time, wall film, start and warm-up fuel, lambda control and adaptation, EGT model, sensor heaters ([fuel.md](fuel.md), [injectors.md](injectors.md), [lambda.md](lambda.md)) |
 | LACO | 0 / 60 | MS45.1 linear lambda trim and sensor characteristic adaptation |
-| AUX | 891 / 945 | VANOS control, DISA, fan, thermostat, purge, fuel pump, exhaust flap, secondary air, power management (vanos.md, devices.md) |
+| AUX | 891 / 945 | VANOS control, DISA, fan, thermostat, purge, fuel pump, exhaust flap, secondary air, power management ([vanos.md](vanos.md), [devices.md](devices.md)) |
 | SYS | 151 / 52 | air temperature, ambient pressure, CAN torque interface |
-| ETC, ISC | 172 / 172 | throttle setpoint and position control, idle speed (torque-throttle.md, idle.md) |
+| ETC, ISC | 172 / 172 | throttle setpoint and position control, idle speed ([torque-throttle.md](torque-throttle.md), [idle.md](idle.md)) |
 | CRU | 210 / 156 | cruise control |
 | EOS, EOL | 76 / 69 | engine states, start, overrun conditions, engine speed functions |
 | MON | 183 / 183 | torque monitoring (`_mon`) |
-| DIA | 2,206 / 1,635 | component diagnoses and anti-bounce counters (dtc.md) |
+| DIA | 2,206 / 1,635 | component diagnoses and anti-bounce counters ([dtc.md](dtc.md)) |
 | OBD | 352 / 461 | catalyst, lambda, fuel system, tank leak, lamp, readiness |
 | MISF, ENRD | 175 / 175 | misfire and crank segment analysis |
 | ERRM | 0 / 771 | MS45.1 files all fault entries here; MS45.0 spreads them over other categories |
 | GEN | 8 / 8 | `c_conf_*` variant coding, `c_eng_conf` |
-| BIO | 36 / 28 | `id_maf_tab`, `id_saf_tab`, oil sensor acquisition (sensors.md) |
+| BIO | 36 / 28 | `id_maf_tab`, `id_saf_tab`, oil sensor acquisition ([sensors.md](sensors.md)) |
 | BGO | 37 / 47 | resets of learned values (`lc_ad_clr_*`) |
 | SEC, Bypass, EGTR, LOADRESP | misc | tester offsets, forced CAN states, forced lambda, load response |
 
@@ -171,7 +171,7 @@ A category is a hint, not a fact. The two files also misfile the same item diffe
 1. Search the user's own definition, not this skill. Names are unique within one file; all `uniqueid` values are 0, so refer to items by title.
 2. Search names by token, then descriptions by English word: "idle", "full load", "ambient pressure", "substitute", "anti bounce". Descriptions are Siemens English, often misspelled ("Treshold", "Substitude", "Thershold"), so try stems.
 3. Glob by family: `ip_iga_*`, `*_vim*`, `c_abc_*_tia*`, `*_mon`.
-4. A RomRaider table carries the item name in its description, often in brackets. Its E60 tables are the only definition for BN and LN (e60.md).
+4. A RomRaider table carries the item name in its description, often in brackets. Its E60 tables are the only definition for BN and LN ([e60.md](e60.md)).
 5. Confirm before editing: kind, shape, units, equation, axis units, a plausible stock value, and whether `_mon` and `_at`/`_mt` partners exist.
 6. The bundled `scripts/ms45_defs.py` loads both formats and finds items by name, symbol, address or glob.
 

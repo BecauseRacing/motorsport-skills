@@ -67,7 +67,7 @@ RON91 at the same points: L/N 12.0 / 19.1 / 20.3, C 9.4 / 18.4 / 22.9, 45.1 B30 
 - 2.5 images: both tables are 0. M56: +1.9 constant for large overlap, 0 to -3.8 for small, limits +1.9 / -4.1. [bin: 4560BO00S0BA2O, 4570LO00S05J2R, 4570LO00S0OI2N]
 - So on a B30 logged spark is not the RON98 cell, even warm and without knock. Difference up to 9 deg. On a 2.5 it should match.
 - After a VANOS change on a B30, spark changes too. Decide on the cams first, spark second.
-- Do not copy B30 spark into a B25 file without these tables, and the other way round.
+- Do not copy B30 spark into a B25 file without these tables, or the other way round.
 
 ## Temperature correction
 
@@ -111,7 +111,7 @@ Working with it:
 
 - Tuning session: copy RON98 into RON91, so the learned position cannot move spark. Put a real RON91 back at the end.
 - Finished file: keep RON91 4 to 8 deg below RON98 at high load and speed, more at low rpm. Stock has 3 to 6 deg at high rpm. Equal maps remove the learned protection.
-- After bad fuel the engine stays slow until enough clean driving in the learning window. Clear adaptations before a dyno run. In the file `lc_ad_clr_ron` initializes the learned position. Stock is 0, and it must go back to 0. [xdf450: lc_ad_clr_ron]
+- After bad fuel the engine stays slow until enough clean driving in the learning window. Clear adaptations before a dyno run. In the file `lc_ad_clr_ron` initialises the learned position. Stock is 0, and it must go back to 0. [xdf450: lc_ad_clr_ron]
 
 ## Load-step retard
 

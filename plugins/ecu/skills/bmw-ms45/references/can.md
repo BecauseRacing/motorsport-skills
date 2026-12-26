@@ -31,7 +31,7 @@ Chassis per mode [wiki: Siemens MS45 CAN Bus (CAN11h)]; [wiki: Siemens MS45 CAN 
 
 ## Wiring
 
-Both. See pinouts.md for all pins.
+Both. See [pinouts.md](pinouts.md) for all pins.
 
 | Bus | High | Low | Partner |
 | --- | --- | --- | --- |
@@ -93,8 +93,8 @@ Byte 2 only: sport button state requested by SMG (0 and 2 on, 1 off, 3 error; in
 | 7 | b7 oil pressure low | bit |
 
 - The coolant lamp threshold is `c_tco_tmot_sta` (item name [wiki: Siemens MS45 CAN Bus (CAN11h)]). Stock 125.25 degC in LO except `0LJ2B`, `0LQ3B`, `0LQ4B`, `0NJ2B`, `0NQ3B`, `0NQ4B` (121.5); BO is 121.5 in the `0K*`, `0L*`, `0N*` images and 125.25 in `0A*`, `0B*`, `0C*` [xdf451: c_tco_tmot_sta]; [bin: 4570LO*, 4560BO*].
-- Torque bytes are percentages of `c_tq_stnd` = 400 Nm in every BO and LO image, scaling 0.03125 Nm/bit [xdf450: c_tq_stnd]; [bin: 4560BO*, 4570LO*]. A percentage byte tops out at 255 x 0.39 = 99.45 %, about 398 Nm with 400. Above that the reported torque clips [assumed: arithmetic on the wiki scaling / log byte 1 on a dyno]. torque-throttle.md covers the torque model.
-- `c_tqi_stnd_mon` = 400 Nm, 2 Nm/bit, is the monitoring's scale for torque demands received over CAN [xdf450: c_tqi_stnd_mon]; [bin: 4560BO*, 4570LO*]. If you change `c_tq_stnd`, decide on this one in the same edit. It is inside the monitoring sum area, see software.md.
+- Torque bytes are percentages of `c_tq_stnd` = 400 Nm in every BO and LO image, scaling 0.03125 Nm/bit [xdf450: c_tq_stnd]; [bin: 4560BO*, 4570LO*]. A percentage byte tops out at 255 x 0.39 = 99.45 %, about 398 Nm with 400. Above that the reported torque clips [assumed: arithmetic on the wiki scaling / log byte 1 on a dyno]. [torque-throttle.md](torque-throttle.md) covers the torque model.
+- `c_tqi_stnd_mon` = 400 Nm, 2 Nm/bit, is the monitoring's scale for torque demands received over CAN [xdf450: c_tqi_stnd_mon]; [bin: 4560BO*, 4570LO*]. If you change `c_tq_stnd`, decide on this one in the same edit. It is inside the monitoring sum area, see [flashing.md](flashing.md#checksums-and-signature).
 
 ## CAN11h: what the DME reads
 
@@ -179,7 +179,7 @@ Partial addresses BO / LO. Values over all BO and LO images [bin: 4560BO*, 4570L
 | `lc_pow_cord_inh` | 0x4A7A / 0x49DF | 0 | 1 shuts off the alternator power management [rr: 4570LO00/Alternator Powermanagment] |
 
 - `lc_var_gs_eobd` is 0 in the nine BO images `0BK2O`, `0CH2R`, `0CO0R`, `0KK2B`, `0KK4B`, `0LK2B`, `0LK4B`, `0NK2B`, `0NK4B` and 1 in the other 30 [bin: 4560BO*]. The same nine have `c_conf_dmtl` = 1, so they look like US calibrations [assumed: pattern only / part numbers per market would confirm].
-- The other `c_conf_*` items (catalyst, DMTL, MIL, oil level sensor, EKPS output) select hardware, not bus partners [xdf451: c_conf_*]. See devices.md and dtc.md.
+- The other `c_conf_*` items (catalyst, DMTL, MIL, oil level sensor, EKPS output) select hardware, not bus partners [xdf451: c_conf_*]. See [devices.md](devices.md) and [dtc.md](dtc.md).
 - No item in the definitions is described as "manual or automatic" coding. The DME seems to learn which partners exist: the wiki says to clear the variant adaptations before changing a car from AT to SMG [wiki: CanTCU Integration#Coding], `lc_ad_clr_can` resets stored CAN data and `lc_ad_clr_var` stored variants, both 0 in all BO and LO images [xdf451: lc_ad_clr_can, lc_ad_clr_var]; [bin: 4560BO*, 4570LO*]. This also fits manual cars that carry the EGS1 timeout below without a fault [assumed: clear, drive, read faults]. BMW coding and programming the DME as automatic is what the CanTCU page relies on [wiki: CanTCU Integration#Coding].
 
 ## Timeouts and missing modules
@@ -200,7 +200,7 @@ Both, CAN11h. Debounce: after `c_<node>_cycnr_max` missing messages the counter 
 | EKPS `efp` | 1; M56 10 | 0 / 1; M56 20 / 80 | 5832, 10267 |
 
 - M56 means the six LO images `0OI2N`, `0OI3N`, `0OP3N`, `0PI2N`, `0PI3N`, `0PP3N` (BMW assembly list puts the OI3N, OP3N, PI3N, PP3N ones on M56B25) [wiki: Firmware Files] [bin: 4570LO*]. They also run `c_abc_inc_locan_boff` / `c_abc_max_locan_boff` 10 / 10 (others 0 / 1) and `c_abc_max_tq_req_can` 40 (other LO 80, BO 40): M56 is the engine with the EKPS on LOCAN.
-- The values are the non-zero cells of `fmy_id_tout_*.dtc[0]`. 5649, 5650, 5651 read in hex are 1611, 1612, 1613, the usual P1611 to P1613 numbers [assumed: hex reading / read the code with a tester]. See dtc.md.
+- The values are the non-zero cells of `fmy_id_tout_*.dtc[0]`. 5649, 5650, 5651 read in hex are 1611, 1612, 1613, the usual P1611 to P1613 numbers [assumed: hex reading / read the code with a tester]. See [dtc.md](dtc.md).
 - An increment of 0 means the counter never fills, so that timeout is off [assumed: counter logic; the RomRaider text says the same for `c_abc_inc_tam_can`] [rr: 4570LO00/Ambient Temperature CAN Anti-Bounce Counter Increment (TAM_CAN)].
 - Conditions for timeout diagnosis: `c_t_min_can_diag` = 750 ms and `c_vb_min_can_diag` = 9.99 V [xdf451: c_t_min_can_diag, c_vb_min_can_diag].
 - ASC1: `c_max_msg_miss_asr_can` = 10 messages and `c_t_ctr_max_asr_can` = 0.5 s [xdf451: c_max_msg_miss_asr_can, c_t_ctr_max_asr_can]. The 0.5 s matches the ASC flag in 0x316 byte 0.
@@ -217,7 +217,7 @@ Both, E46 and E83 style cars. Facts from [wiki: CanTCU Integration]:
 - The car must be coded as automatic (S205A) or SMG (S206A), and the DME programmed with automatic software.
 - Downshift blip needs MS43 or MS45, CanTCU firmware v1.0.141 or newer and SMG coding in its configurator. The page contradicts itself: the SMG section is headed "MS43 only", the requirements list names MS45 too. Treat blips on MS45 as unproven.
 - If the gearbox supply hangs on the DME main relay, the page raises the shut-off delay to 45 s so adaptations get stored. It names this for MS42/MS43; on MS45 the item of the same name is `c_t_max_ecu`, stock 8 s [assumed: same purpose / check the box keeps its adaptations].
-- CAN11h torque is a percentage of the DME's torque reference. After a tune that raises torque, the box gets low values unless the torque model is re-calibrated (torque-throttle.md) and the reference covers the peak. The page's rule: `c_tq_stnd` slightly above peak torque and a multiple of 16 Nm, because 0x329 sends it in 16 Nm steps. Top of that field is 1008 Nm.
+- CAN11h torque is a percentage of the DME's torque reference. After a tune that raises torque, the box gets low values unless the torque model is re-calibrated ([torque-throttle.md](torque-throttle.md)) and the reference covers the peak. The page's rule: `c_tq_stnd` slightly above peak torque and a multiple of 16 Nm, because 0x329 sends it in 16 Nm steps. Top of that field is 1008 Nm.
 
 Related items: `c_gs_ena_inc_dec` = 3 for blips [rr: 4570LO00/Torque Intervention]. A torque increase request then runs into its own limits, each with a monitor copy: `ip_tq_max_tq_gs_inc` 50 Nm at 1000 to 2000 rpm falling to 10 Nm at 6000, `c_t_max_tq_gs_inc` 2 s, `c_int_max_tq_gs_inc` 100 Nms, `c_vs_min_tq_gs_inc` 5 km/h. The plausibility counter `c_abc_inc_tq_gs_inc_plaus` is 0 [xdf451: *_tq_gs_inc, *_tq_gs_inc_mon, c_abc_inc_tq_gs_inc_plaus]; [bin: 4560BO*, 4570LO*]. Fuel cut for gear shift requests is inhibited: `lc_inh_fcut_gs` and `lc_inh_fcut_gs_iga` = 1 [xdf451: lc_inh_fcut_gs, lc_inh_fcut_gs_iga]; [bin: 4560BO*, 4570LO*]. `lc_eff_scc_sp_man` enables single cylinder cut for faster upshifts, 0 in all BO and LO images [rr: 4570LO00/Single Cylinder Cut]; [bin: 4560BO*, 4570LO*]. Transient torque filters are the `ip_t_dec_tra_*` and `ip_t_inc_tra_*` families with `_at` and `_mt` variants [xdf451: ip_t_dec_tra_*, ip_t_inc_tra_*].
 
@@ -228,11 +228,11 @@ Related items: `c_gs_ena_inc_dec` = 3 for blips [rr: 4570LO00/Torque Interventio
 - `c_tq_stnd` changed without the torque tables or `c_tqi_stnd_mon` being considered.
 - Raised torque tables with reported torque clipping at 99 % of the reference.
 - `c_gs_ena_inc_dec` left at 1 on a car whose gearbox controller is expected to blip.
-- Any edit under 0x240 to 0x7C7 (`_mon` items) without the monitoring sum and CRC corrected (software.md).
+- Any edit under 0x240 to 0x7C7 (`_mon` items) without the monitoring sum and CRC corrected ([flashing.md](flashing.md#checksums-and-signature)).
 
 ## What a log shows
 
 - A CAN sniff on 0x316: byte 2-3 against the DME's own speed, byte 1 against dyno torque as a share of `c_tq_stnd`.
 - 0x329 byte 6 and 0x316 byte 0 bits 4-5 during a shift show whether the torque request was accepted.
-- On BN2000, bytes 6 of 0x0A8 report which partner the DME considers timed out.
-- DME-side channel names and TunerPro logging are in logging.md and log-channels.md.
+- On BN2000, byte 6 of 0x0A8 reports which partner the DME considers timed out.
+- DME-side channel names and TunerPro logging are in [logging.md](logging.md) and [log-channels.md](log-channels.md).

@@ -1,4 +1,4 @@
-# BMW MS45: Idle, stall, no-start and low battery diagnosis
+# BMW MS45: idle, stall, no-start and low battery diagnosis
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
@@ -67,9 +67,9 @@ Connect before cranking and log at least 5 s of it. Useful in this state: rpm, b
 | fires and dies within 1 to 2 s | immobiliser, or fuel pressure falls | codes, pressure |
 | very long time, wet plugs | flooded: coolant reads too cold, or start fuel too high | coolant against outside temperature |
 
-- **Synchronisation has no channel.** A rpm value proves crank teeth, not that the DME knows the cylinder. Codes and an oscilloscope do. [sensors.md](sensors.md#crankshaft-and-camshaft)
+- **Synchronisation has no channel.** An rpm value proves crank teeth, not that the DME knows the cylinder. Codes and an oscilloscope do. [sensors.md](sensors.md#crankshaft-and-camshaft)
 - **Spark and injection channels are commands.** A coil without supply still shows a timing value. Test at the plug and with a noid light.
-- **Immobiliser:** the EWS (E46, E83, E85) or CAS (E60) must release the DME. The sign is steady rpm, no injection, codes of the `fmy_id_imob_1` to `fmy_id_imob_4` group. After a DME or EWS/CAS swap or a foreign full write check this first. What the system is: [flashing.md](flashing.md#immobiliser). [xdf450: fmy_id_imob_*]
+- **Immobiliser:** the EWS (E46, E83, E85) or CAS (E60) must release the DME. The sign is steady rpm, no injection, codes of the `fmy_id_imob_1` to `fmy_id_imob_4` group. After a DME or EWS/CAS swap or a foreign full write, check this first. What the system is: [flashing.md](flashing.md#immobiliser). [xdf450: fmy_id_imob_*]
 - **Straight after a flash:** wrong family, missing calibration or wrong sum. Read back and compare: [flashing.md](flashing.md#match-flash-and-mpc). A wrong monitoring sum alone does not stop the start; it limits the throttle.
 - **Straight after an injector change:** start fuel `ip_mffpr_cst` and `ip_mff_cst` is a mass. Correct constants scale it. Do not scale it a second time. [xdf450: ip_mffpr_cst, ip_mff_cst] [fuel.md](fuel.md#start)
 - **Straight after a change to E85 by `c_mff_fac`:** the start masses do not follow it. Raise them by hand. [fuel.md](fuel.md#e85-and-other-fuels)

@@ -88,7 +88,7 @@ The wiki says to set both sets to the same value. [wiki: Siemens MS45#Engine Spe
 
 ## Raising the rev limit
 
-1. Write the new value into the basic **and** the increased table of the gearbox in the car, better of all three (the file does not tell which gearbox is fitted):
+1. Write the new value into the basic **and** the increased table of the gearbox in the car, or better, of all three (the file does not tell which gearbox is fitted):
    - manual: `id_n_max_mt`, `id_n_max_h_mt`
    - automatic: `id_n_max_at`, `id_n_max_h_at`. ZHP: gears 5 to 8 of the basic table are the 5380 limit. Decide on them separately.
    - SMG: `id_n_max_amt`, `id_n_max_h_amt`
@@ -243,13 +243,12 @@ The table is not the only delay. Change all of them for a timed pop:
 
 - `ip_t_min_pu_rng_l__n__tco`: the same in low range (sport). [xdf450: ip_t_min_pu_rng_l__n__tco]
 - `c_t_min_pu`, `c_t_min_pu_rng_l`: with the clutch pressed or cruise active. `c_t_min_pu_vs`: standing still, so a free rev in neutral is no test of the table. 0 to 0.46 s, different per group. [xdf450: c_t_min_pu, c_t_min_pu_rng_l, c_t_min_pu_vs; rr: 4560BN00/Delay before activating trailing throttle fuel cut when car is stationary, 4560BN00/Delay before activating trailing throttle fuel cut when clutch is pressed or cruise active; bin: 4560BO00S0*, 4570LO00S0*]
-
 - `c_t_max_pu` is the longest delay: 1.24 s in 45.0 B30 and 45.1 E83, 1.6 in B and K, 1.1 in A, 0.62 in the 45.1 B30, 0.54 in the 45.1 B25, 5 in M56. [xdf450: c_t_max_pu; bin: 4560BO00S0LA2B, 4560BO00S0BA2O, 4560BO00S0AA2O, 4570LO00S01J2R, 4570LO00S05J2R, 4570LO00S0LJ2B, 4570LO00S0OI2N] A timed pop longer than this may need it raised too. [assumed: it caps the table / set 2 s in the table and log the cut]
 - After engine drag control 1 s, `c_t_min_pu_msr`. In cruise 3 s, `c_t_min_puc_cru`. [xdf450: c_t_min_pu_msr, c_t_min_puc_cru]
 - A fast cut for sudden load loss exists: `lc_inh_fcut_fast` is 1 (off) in 3.0 and M56 and 0 in 2.5 images. [xdf450: lc_inh_fcut_fast; bin: 4560BO00S0LA2B, 4560BO00S0BA2O, 4570LO00S01J2R, 4570LO00S05J2R, 4570LO00S0OI2N] A 2.5 with pops stopped by a cut that ignores the delay: look here.
 - `lc_puc_teg_ena` 1 links the cut to exhaust temperature. [xdf450: lc_puc_teg_ena]
 - Directions: a **longer delay** gives a pop of limited time after each lift. A **higher threshold** means no cut at all below it, so fuel burns through the whole overrun. A lower threshold cuts longer and returns fuel nearer to idle.
-- Stronger engine braking feel, or less: change the delay, not the threshold.
+- For stronger or weaker engine braking: change the delay, not the threshold.
 
 ## Exhaust temperature
 

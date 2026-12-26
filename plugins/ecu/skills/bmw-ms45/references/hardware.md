@@ -26,7 +26,7 @@ Both. Use the first of these that is available:
 
 [repo: terraphantm/MS45-Flasher/MS45 Flasher/MainWindow.xaml.cs]; [wiki: Siemens MS45 PCB Components]; [wiki: Siemens MS45 Pinout]; [bin: 4560BO*, 4570LO*]
 
-A sticker on the metal case names the model [wiki: First steps and requirements]. A swapped DME or a reflashed one makes the car's build date useless as proof. The id text and the sensors are not.
+A sticker on the metal case names the model [wiki: First steps and requirements]. A swapped DME or a reflashed one makes the car's build date useless as proof. The id text and the sensors still count as proof.
 
 ## Which cars have it
 
@@ -45,7 +45,7 @@ Also [bin: 4560BO*, 4570LO*, 4560BN*, 4570LN*].
 - **US cars with MS45.0 exist.** Nine `4560BO00` calibrations have the US switches: `c_conf_dmtl` 1, `c_conf_cat` 2, `c_obd_req` 1. They cover Z4 B25 and B30 and E83 B25 and B30 [bin: 4560BO00S0BK2O, 4560BO00S0CH2R, 4560BO00S0KK2B, 4560BO00S0LK2B, 4560BO00S0NK2B]. So "US" does not mean MS45.1. Reading these switches as US is [assumed: all MS45.1 images, which are US, hold the same three values / the assembly number in the parts catalogue].
 - **M56** (SULEV version of the 2.5) appears with MS45.1 in the E46 only: coupe, sedan and touring [wiki: Firmware Files#457LO02S]. An older image is named "2002 325i m56" [bin: 4570LG23S0OI6M]. That year is before the 03/2003 of the list, so M56 may have had MS45.1 earlier [assumed: one file name / a car's build sheet].
 - **E53**: one image is named "MS45 X5 M54B30 Automatic" [repo: pazi88/Siemens_ms45_RR-definitions/Stock ROMs/MS45 X5 M54B30 Automatic.bin]. Its code `0LA3B` has the letters of the E83 3.0 [bin: 4560BL00S0LA3B]. The RomRaider base entry also names an X5. "X5" may be a mistake for X3. Treat an E53 with MS45 as unproven until its DME is identified.
-- E65: the CAN switch `lc_var_veh` has a state for it [rr: 4560BO00/Vehicle Variant (E60/E65)] the MS45 Flasher README lists E65 data files, and a comment in its source speaks of "E60/E65 MS45" [repo: terraphantm/MS45-Flasher/README.md]; [repo: terraphantm/MS45-Flasher/MS45 Flasher/MainWindow.xaml.cs]. No E65 image was found.
+- E65: the CAN switch `lc_var_veh` has a state for it [rr: 4560BO00/Vehicle Variant (E60/E65)], the MS45 Flasher README lists E65 data files, and a comment in its source speaks of "E60/E65 MS45" [repo: terraphantm/MS45-Flasher/README.md]; [repo: terraphantm/MS45-Flasher/MS45 Flasher/MainWindow.xaml.cs]. No E65 image was found.
 - E39: only prototype software is known. Not covered.
 
 ## MS45.0 against MS45.1
@@ -165,7 +165,7 @@ Both unless noted. Overview only, pins are in [pinouts.md](pinouts.md).
 
 The colours in the pin tables are from E46 diagrams. No source here gives E60 wiring.
 
-The air mass meter is not the MS43 part. It has the intake air temperature sensor built in [wiki: Aftermarket Upgrade Sensor Data]. Do not use an MS43 curve or MS43 injector data because the engine is the same.
+The air mass meter is not the MS43 part. It has the intake air temperature sensor built in [wiki: Aftermarket Upgrade Sensor Data]. Do not use an MS43 curve or MS43 injector data just because the engine is the same.
 
 ## Swap a DME or change the engine
 

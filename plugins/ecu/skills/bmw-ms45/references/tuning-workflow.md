@@ -40,8 +40,8 @@ The loop, run from the skill folder:
 ```
 python3 scripts/ms45_bin.py info   car_012.bin --def D.xdf
 python3 scripts/ms45_bin.py check  car_012.bin --def D.xdf --ref car_000_orig.bin
-python3 scripts/ms45_log.py info   pull.csv --xdf D.xdf --bin car_012.bin
-python3 scripts/ms45_log.py events pull.csv --xdf D.xdf --bin car_012.bin
+python3 scripts/ms45_log.py info   pull.csv --def D.xdf --bin car_012.bin
+python3 scripts/ms45_log.py events pull.csv --def D.xdf --bin car_012.bin
 python3 scripts/ms45_bin.py apply  car_012.bin changes.json --def D.xdf -o car_013.bin
 python3 scripts/ms45_bin.py diff   car_012.bin car_013.bin --def D.xdf
 ```
@@ -66,10 +66,10 @@ python3 scripts/ms45_bin.py diff   car_012.bin car_013.bin --def D.xdf
 | Cams with opening angles, manifold, DISA fitted or not | air model and cam constants |
 | Catalysts, rear sensors, secondary air pump: fitted or not | which diagnosis recipe applies, see [dtc.md](dtc.md) |
 | Fuel for the road and for the track | the two RON maps |
-| External wideband: make, scaling, position, bank | must on MS45.0, cross-check on MS45.1 |
+| External wideband: make, scaling, position, bank | required on MS45.0, cross-check on MS45.1 |
 | Goal: sprint, endurance, class rules | mixture and spark margin |
 
-A 118,784 byte partial is enough for a calibration. It does not show the program version or a patch in the CPU flash. Ask for the full pair before you trust a 2048 kg/h air mass table.
+A 118,784-byte partial is enough for a calibration. It does not show the program version or a patch in the CPU flash. Ask for the full pair before you trust a 2048 kg/h air mass table.
 
 ## Read the file before the engine
 

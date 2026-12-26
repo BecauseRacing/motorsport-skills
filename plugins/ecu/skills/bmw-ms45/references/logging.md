@@ -140,21 +140,21 @@ With every log: the bin that was in the car, the XDF, the ADX, fuel, engine, inj
 The script reads CSV, not `.xdl` or `.adl`: open those in TunerPro and export. It has only been run on synthetic logs, on their own and against the stock images of 4560BO and 4570LO. No log from a car was available. **Every threshold is [assumed].**
 
 ```
-python3 scripts/ms45_log.py info log.csv --xdf ECU.xdf --bin car.bin
+python3 scripts/ms45_log.py info log.csv --def ECU.xdf --bin car.bin
 python3 scripts/ms45_log.py channels log.csv
-python3 scripts/ms45_log.py events log.csv --xdf ECU.xdf --bin car.bin
-python3 scripts/ms45_log.py events log.csv --xdf ECU.xdf --bin car.bin --map wb1="Wideband (AFR)"
+python3 scripts/ms45_log.py events log.csv --def ECU.xdf --bin car.bin
+python3 scripts/ms45_log.py events log.csv --def ECU.xdf --bin car.bin --map wb1="Wideband (AFR)"
 python3 scripts/ms45_log.py stats log.csv --where "rpm > 5000 and pedal > 80"
 python3 scripts/ms45_log.py show log.csv --from 40 --to 50 -c rpm,load,iga,afr1
-python3 scripts/ms45_log.py trims log.csv --xdf ECU.xdf --bin car.bin
-python3 scripts/ms45_log.py histogram log.csv iga --xdf ECU.xdf --bin car.bin
+python3 scripts/ms45_log.py trims log.csv --def ECU.xdf --bin car.bin
+python3 scripts/ms45_log.py histogram log.csv iga --def ECU.xdf --bin car.bin
 ```
 
 - Start with `info`. It prints which column became which channel, the rate, the gaps, and sensor faults marked `!`.
 - `events` ends with exit code 1 when it lists a problem (marked `!`), 0 when not, 2 on bad input.
 - `--json` of `trims` and `histogram` names the map and gives `row` and `col` of each cell as a changes file of `ms45_bin.py` wants them. Maps differ: rows are rpm in `ip_iga_bas_ron_98__n__maf` and load in `ip_mff_cor_1`. Without an image there is no map, so there are no indices. [xdf450: ip_iga_bas_ron_98__n__maf, ip_mff_cor_1]
 - Read the notes. They say what was guessed and what was not checked.
-- Without `--xdf` and `--bin` there are no lambda targets, timing maps, cam maps or limits. A definition of another software is refused.
+- Without `--def` and `--bin` there are no lambda targets, timing maps, cam maps or limits. A definition of another software is refused.
 - `AFR-BANK1` and `AFR-BANK2` count as measured only on MS45.1. The image decides, or `--variant ms45.1` without one.
 - `trims` shows the short-term trim by cell, on the axes of `ip_mff_cor_1`. It leaves out cold rows, pedal movement, fuel cut, full load, open loop, rows with a sensor fault, rows with air mass at the end of `id_maf_tab` and rows with a trim at the controller limit. It names what it left out. The learned trims are not in the log, so its result is only part of the correction.
 - A cell with trims at the controller limit shows `limit!` instead of a number, with NOT A CORRECTION under the table. The limits come from the image; without one -25 and +28 % count. With both banks, a row in which one bank rests at 0 is left out: use `--bank 1`.

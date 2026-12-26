@@ -1,4 +1,4 @@
-# BMW MS45: Turbo and supercharger on stock software
+# BMW MS45: turbo and supercharger on stock software
 
 Contents (read only the section you need):
 

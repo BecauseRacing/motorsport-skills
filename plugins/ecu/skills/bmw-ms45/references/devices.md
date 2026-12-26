@@ -159,7 +159,7 @@ Stock targets are the same in every image of both variants [bin: 4560BO00*, 4570
 
 M56 differs only in `c_tam_max_ect` (45, else 38.25) and `c_tia_max_ect` (72, else 62.25) [bin: 4570LO00S0PP3N].
 
-Change: for a cooler running engine put the target tables at 80 to 87 degC everywhere. The setpoint cannot go below what the wax element and radiator allow. Change both tables: the AC one is separate. A lower coolant temperature moves the temperature dependent fuel and ignition tables. Removal: [dtc.md](dtc.md).
+Change: for a cooler-running engine, put the target tables at 80 to 87 degC everywhere. The setpoint cannot go below what the wax element and radiator allow. Change both tables: the AC one is separate. A lower coolant temperature moves the temperature dependent fuel and ignition tables. Removal: [dtc.md](dtc.md).
 
 ## Evap purge and DMTL leak test
 
@@ -184,7 +184,7 @@ Change: leave purge on for drivability and canister safety. Purge changes mixtur
 - `ip_t_efp_ast_max` is not the prime time. It is how long the pump is driven at full duty (99.6 %) from pump-on: M54 16 s at -30 degC down to 4 s at 90 degC; M56 3 s at -35, 1.5 s from 5 to 95 and 3 s at 115 degC [xdf450: ip_t_efp_ast_max; bin: 4560BO00S0LA2B, 4570LO00S01J2R, 4570LO00S0PP3N].
 - M56 full load delivery request: 55 l/h at 800 rpm to 130 l/h at 6496 rpm [bin: 4570LO00S0PP3N].
 
-Change: with more fuel demand on M56 raise `ip_vff_efp_fl` above the engine's real consumption [assumed: it is the delivery request; confirm with rail pressure at full load]. On M54 the relay pump runs at full speed and pump capacity is hardware. No source gives its flow, so measure rail pressure at full load: it must hold what the regulator sets. The demand is fuel mass per stroke x rpm x 0.00018 kg/h, six cylinders [assumed: arithmetic]. Larger injectors do not change it; more air or E85 does. Overspeed limiting is in [limits.md](limits.md); the wiki's claim that the speed limiter works through the fuel pump control was not confirmed by any item [wiki: Siemens MS45#Engine Speed Limiter].
+Change: with more fuel demand on M56, raise `ip_vff_efp_fl` above the engine's real consumption [assumed: it is the delivery request; confirm with rail pressure at full load]. On M54 the relay pump runs at full speed and pump capacity is hardware. No source gives its flow, so measure rail pressure at full load: it must hold what the regulator sets. The demand is fuel mass per stroke x rpm x 0.00018 kg/h, six cylinders [assumed: arithmetic]. Larger injectors do not change it; more air or E85 does. Overspeed limiting is in [limits.md](limits.md); the wiki's claim that the speed limiter works through the fuel pump control was not confirmed by any item [wiki: Siemens MS45#Engine Speed Limiter].
 
 ## Exhaust flap
 
@@ -242,12 +242,12 @@ Level sensor `F_OLN` on pin 50, oil pressure switch on pin 16, oil temperature o
 
 - No level warning threshold was found in either definition. Only the faults `fmy_id_toil_level.dtc[0]` (P1127 to P1129, `c_abc_inc_toil_level`, 2, 1 on M56) and `fmy_id_qoil_sens.dtc[0]` (no counter) exist [xdf450: c_abc_inc_toil_level, fmy_id_qoil_sens.dtc[0]].
 - `c_conf_oil_level_sens` = 1; its description talks about fuel pump control, so do not trust the name alone [xdf450: c_conf_oil_level_sens].
-- Oil temperature warnings: `c_toil_chk_ctl_1`, `c_toil_chk_ctl_2`, `c_toil_gs_max`, `ip_n_max_1__toil`, `ip_n_max_2__toil` [xdf450: c_toil_chk_ctl_1, ip_n_max_1__toil]. Speed limits: [limits.md](limits.md). Sensor linearization `ip_toil__v_toil`: [sensors.md](sensors.md).
+- Oil temperature warnings: `c_toil_chk_ctl_1`, `c_toil_chk_ctl_2`, `c_toil_gs_max`, `ip_n_max_1__toil`, `ip_n_max_2__toil` [xdf450: c_toil_chk_ctl_1, ip_n_max_1__toil]. Speed limits: [limits.md](limits.md). Sensor linearisation `ip_toil__v_toil`: [sensors.md](sensors.md).
 
 ## Flaws to look for
 
 - `c_vimpwm_*` changed without the paired `c_vim_av_*`.
-- DISA values copied between engines: the M56 lower threshold of 320 rpm on a M54.
+- DISA values copied between engines: the M56 lower threshold of 320 rpm on an M54.
 - Fan curve from a K, L or N image on a car with another radiator: it holds stage 1 to 92 degC.
 - `lc_ecfpwm_ecf_man` = 1 left in a file.
 - Thermostat targets lowered but fuel and ignition never checked at the new temperature.

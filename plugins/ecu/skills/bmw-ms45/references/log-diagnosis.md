@@ -1,4 +1,4 @@
-# BMW MS45: Log diagnosis
+# BMW MS45: log diagnosis
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
@@ -53,7 +53,7 @@ Details: [log-channels.md](log-channels.md#not-in-the-log). Read the fault memor
 3. **Operating state.** Coolant over 72 C (`c_tco_min_fl`; M56 has no such limit), or full load enrichment does not start. [xdf450: c_tco_min_fl]
 4. **Pedal.** Full load detection needs more than 80 % pedal above 2000 rpm (`ip_pv_max_fl__n`). [xdf450: ip_pv_max_fl__n] M56: 77 % falling to 60. The pedal map asks for all torque from 70 %, so a pull at 75 % has full air at lambda 1: that is not a lean fault. [fuel.md](fuel.md#full-load-detection)
 5. **Gear.** One gear, 2000 rpm to the limiter, at least 3 s.
-6. **Script.** `ms45_log.py stats`, then `events` with `--xdf` and `--bin`. It names events, not causes. All its thresholds are [assumed]. [logging.md](logging.md#what-the-events-mean)
+6. **Script.** `ms45_log.py stats`, then `events` with `--def` and `--bin`. It names events, not causes. All its thresholds are [assumed]. [logging.md](logging.md#what-the-events-mean)
 
 ## Wrong definition or wrong scaling
 
@@ -171,7 +171,7 @@ Collect steady rows: pedal still for 2 s, coolant over 80 C, no overrun. Sort `S
 **Jumps:**
 
 - **To exactly 0 and back:** open loop, not a repair. Full load on MS45.0, fuel cut, cold sensor.
-- **A step near 180 to 195 kg/h (B30) 170 to 190 (B25), 150 to 170 (M56):** the learned value changes from the lower to the upper area there. [lambda.md](lambda.md#adaptation-the-learned-trims) The two areas disagree. The cause is the MAF curve or the constant.
+- **A step near 180 to 195 kg/h (B30), 170 to 190 (B25), 150 to 170 (M56):** the learned value changes from the lower to the upper area there. [lambda.md](lambda.md#adaptation-the-learned-trims) The two areas disagree. The cause is the MAF curve or the constant.
 - **To the limit in one step:** sensor or wiring. A real mixture error builds up over several rows.
 - **MS45.1, slow drift of both lambda values by up to 0.03 (0.05 in the 04J2R group) with test pipes:** the rear sensors shift the mixture. [lambda.md](lambda.md#ms451-trim-control-by-the-rear-sensors)
 
@@ -190,7 +190,7 @@ Calculate load = air mass x 5555.6 / rpm for each row and compare with `LOAD(MG/
 | Pattern | Cause |
 | --- | --- |
 | `MASSAIRFLOW` flat at 1024, voltage still climbs | end of `id_maf_tab`: B30 from 4.79 V, M56 from 4.82. B25 rises to the last cell, 993 or 969.5 kg/h |
-| voltage flat below 5 V, rpm climbs, lambda goes lean | the sensor itself is at its end. Without the lean part the engine just breathes no more |
+| voltage flat below 5 V, rpm climbs, lambda goes lean | the sensor itself is at its end. Without the lean part the engine simply takes in no more air |
 | air mass still climbs, load flat at 1389 | number format of a stock program |
 | air mass reads 0, end value or nonsense, load looks smooth | substitute load from throttle and rpm |
 | load never above about 520, same curve in every pull | `ip_maf_1_diag__n__tps_av`, highest cell 520 (B30), 511 (B25), 479 (M56) |
@@ -246,7 +246,7 @@ The throttle angle answers a torque request. Look at spark, rpm, speed and load 
 
 ## Cut or limp mode by torque monitoring
 
-**The log shows:** a healthy pull, then throttle shuts within a few rows, load collapses, spark may drop. Afterwards power stays low until the ignition is cycled. A counter decides (+2 per event to 24, `c_abc_max_tqi_av_mon`); how often it counts has no source, so no trip time can be given. `c_t_tqi_mon` is not one: it is the lag allowed after a falling request. [xdf450: c_t_tqi_mon, c_abc_inc_tqi_av_mon, c_abc_max_tqi_av_mon; bin: 4560BO00S0LA2B]
+**The log shows:** a healthy pull, then the throttle shuts within a few rows, load collapses, spark may drop. Afterwards power stays low until the ignition is cycled. A counter decides (+2 per event to 24, `c_abc_max_tqi_av_mon`); how often it counts has no source, so no trip time can be given. `c_t_tqi_mon` is not one: it is the lag allowed after a falling request. [xdf450: c_t_tqi_mon, c_abc_inc_tqi_av_mon, c_abc_max_tqi_av_mon; bin: 4560BO00S0LA2B]
 
 | Pattern | Likely check | Code |
 | --- | --- | --- |
@@ -361,7 +361,7 @@ A substitute value is constant to the last digit while the engine works. Known o
 [xdf450: c_toil_sub_diag, c_tia_sub_*, c_tco_sub_*; bin: 4560BO00S0LA2B; adx: OILTEMPERATURE, INTAKEAIRTEMP, TCO]
 
 - **Consequences to expect:** oil at 145 parks the cams below about 2000 rpm; intake at 60 takes timing; coolant at 50 stops full load enrichment on M54.
-- **Bad value instead of a constant:** when someone set the fault counter `c_abc_inc_*` to 0 the DME keeps the raw value, for example -40 or 140 C.
+- **Bad value instead of a constant:** when someone set the fault counter `c_abc_inc_*` to 0, the DME keeps the raw value, for example -40 or 140 C.
 - **`MASSAIRFLOW` near 0 with the engine running:** sensor or plug. **Slow and low at high flow, right at idle:** dirty element; trims positive and growing with air mass.
 - **Constant in every log:** maybe no sensor at all. [log-channels.md](log-channels.md#channels-without-a-sensor-behind-them)
 - **Extra measurement:** voltage at the DME pin with the plug on. [pinouts.md](pinouts.md)

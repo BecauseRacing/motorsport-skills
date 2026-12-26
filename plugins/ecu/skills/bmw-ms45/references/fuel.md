@@ -1,4 +1,4 @@
-# BMW MS45: Fuel path, lambda targets and corrections
+# BMW MS45: fuel path, lambda targets and corrections
 
 Contents (read only the section you need):
 
@@ -164,7 +164,7 @@ MS45.0 and MS45.1. All in fuel mass, so the injector size does not matter here.
 [bin: 4570LO00S04J2R]
 
 - `ip_ti_st_amp_fac__amp` corrects cranking fuel for altitude. `ip_ti_st_rest` reduces it on a restart when the stop time is unknown. `ip_mffpr_fac_st_es` scales the prestart shot after an aborted start. [xdf451: ip_ti_st_amp_fac__amp, ip_ti_st_rest, ip_mffpr_fac_st_es]
-- An engine that fires and dies has a problem in the first table below, not here. An engine that needs long cranking has it here.
+- An engine that fires and dies has its problem in the [next section](#after-start-and-warm-up), not here. An engine that needs long cranking has it here.
 - Do not paste cranking tables from MS42 or MS43. Those are in ms, these in mg/stk. [wiki: Siemens MS45#E85]
 
 ## After start and warm-up
@@ -234,7 +234,7 @@ Other images differ a lot in the delay: AA2O has 0.46 s at 600 rpm and 0.02 s at
 
 ## Catalyst protection enrichment
 
-MS45.0 and MS45.1. It exists and it works from a modelled exhaust temperature.
+MS45.0 and MS45.1. It works from a modelled exhaust temperature.
 
 - Target temperature: `ip_teg_cop_sp`, 850 to 870 C. `ip_teg_cop_sp_dif` gives a time dependent offset, +20 C after 60 s. With a fault active `ip_teg_cop_sp_lim` holds, 820 to 830 C. [bin: 4560BO00S0LA2B, 4570LO00S04J2R]
 - Lambda: `ip_lamb_cop`, from 1.08 down to 0.40. [bin: 4570LO00S04J2R]

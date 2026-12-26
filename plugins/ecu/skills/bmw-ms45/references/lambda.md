@@ -1,4 +1,4 @@
-# BMW MS45: Lambda control, adaptation and sensors
+# BMW MS45: lambda control, adaptation and sensors
 
 Contents (read only the section you need):
 
@@ -57,7 +57,7 @@ What it means for tuning:
 
 - Typing 0.95 into a part-load cell of `ip_lamb_bas_1` works, but the cell then runs without feedback, on the learned trims.
 - On MS45.0 full load is always open loop, because the targets lie outside the lambda 1 window. You need your own wideband. [bin: 4560BO00S0LA2B] [assumed: from the window above]
-- Larger injectors or a longer exhaust path make the control swing more. Shorten the ramp first: `ip_lam_i_1` and `ip_lam_i_2` down in proportion to the added delay. [assumed: tuning method]
+- Larger injectors or a longer exhaust path make the control swing more. Lower the ramp first: `ip_lam_i_1` and `ip_lam_i_2` down in proportion to the added delay. [assumed: tuning method]
 
 ## MS45.1: wideband control
 
@@ -83,7 +83,7 @@ The controller compares measured lambda with the setpoint and has four parts.
 - The four gain tables share both axes. A changed axis point moves all four. [xdf451: ip_lam_p, ip_lam_i, ip_lam_i_i, ip_lam_d]
 - `lc_ctl_gain_swi` allows the switch to the second gain set. It is 1 in most images and 0 in the group below. If you calm the controller, change both sets where it is 1. [xdf451: lc_ctl_gain_swi] [bin: 4570LO00S01J2R, 4570LO00S04J2R] [assumed: when the switch happens is not described]
 - **The 04J2R group** has its own controller data: 02J2R, 02Q3R, 04J2R, 04Q3R, 06J2R and 06Q3R. Output limits are +28 % and -28 %, in this group -25 % on the lower side. [bin: 4570LO00S01J2R, 4570LO00S02Q3R, 4570LO00S04J2R, 4570LO00S06J2R]
-- While the tank vent is active wider limits hold: +30 % and -40 % (`c_lam_out_max_cp`, `c_lam_out_min_cp`). [xdf451: c_lam_out_max_cp, c_lam_out_min_cp] [bin: 4570LO*]
+- While the tank vent is active, wider limits hold: +30 % and -40 % (`c_lam_out_max_cp`, `c_lam_out_min_cp`). [xdf451: c_lam_out_max_cp, c_lam_out_min_cp] [bin: 4570LO*]
 - Control from 416 rpm and 50 mg/stk; M56 has no load minimum. [bin: 4570LO00S04J2R, 4570LO00S0OI3N]
 - The sensor curve `ip_lamb` covers 0.71 at 0 V to 2.0 at 2.75 V. Lambda below 0.71 cannot be seen. [bin: 4570LO00S04J2R]
 

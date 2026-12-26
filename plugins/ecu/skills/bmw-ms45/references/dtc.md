@@ -44,7 +44,7 @@ MS45.0 and MS45.1. Each diagnosis instance has three items. Instances: 245 in MS
 | `fmy_id_maf.envd` | 4 bytes | environment data of the customer specific freeze frame | four variable numbers. The list behind the numbers is not in the sources |
 | `fmy_id_maf.c_err_clas` | 1 byte | error class for the instance | meaning of the value is not documented |
 
-Error class values differ by market, not only by fault: the MAF instance is 180 or 184 in group A, 16 in group B, 68 in group C and in MS45.1 [xdf450: fmy_id_maf.c_err_clas; xdf451: fmy_id_maf.c_err_clas]. The tables `id_clas_a_fmt` and `id_clas_b_fmt` carry no real description, so what MIL, storage or limp behavior a value selects is unknown.
+Error class values differ by market, not only by fault: the MAF instance is 180 or 184 in group A, 16 in group B, 68 in group C and in MS45.1 [xdf450: fmy_id_maf.c_err_clas; xdf451: fmy_id_maf.c_err_clas]. The tables `id_clas_a_fmt` and `id_clas_b_fmt` carry no real description, so what MIL, storage or limp behaviour a value selects is unknown.
 
 Class 0 marks an entry that calibration does not use [assumed: `sa_sys`, `sa_safm`, `sa_sav` are 0 in all MS45.0 images, the DMTL entries are 0 in 26 of the 30 images without DMTL, and in MS45.1 `gen_diag` is 0 exactly where its counter increment is 0; confirm by provoking a fault] [bin: 4560BO00*, 4570LO00*]. Copying a non-zero class from another market changes the reaction in an unknown way.
 
@@ -90,7 +90,7 @@ To find the instance behind a code, decode all `.dtc[0]` items of the user's own
 MS45.0 and MS45.1.
 
 - `c_abc_inc_maf`: added to the counter at each failed check [xdf450: c_abc_inc_*].
-- `c_abc_max_maf`: the fault is recognized when the counter reaches it [xdf450: c_abc_max_*].
+- `c_abc_max_maf`: the fault is recognised when the counter reaches it [xdf450: c_abc_max_*].
 - `c_det_inc_*`, `c_det_max_*`: the same pair for output driver and electrical checks (VIM, SAP, SAV, purge valve, fan, thermostat heater, sensor heaters, DMTL, exhaust flap, idle valve, VANOS solenoid) [xdf450: c_det_inc_*].
 - Only a few counters have a decrement item: `c_abc_dec_isc`, `c_abc_dec_ftl_min` and the `c_abc_dec_bn_*` set [xdf450: c_abc_dec_*]. How the others count down is not known.
 
@@ -129,7 +129,7 @@ MS45.0 and MS45.1.
 
 The wiki and the RomRaider definition use 1 = diagnosis off for cat, rear sensors and secondary air [wiki: Siemens MS45#Secondary Air Pump; rr: 4570LO00/Manual deactivation of cat diagnosis inhibition condition, 4570LO00/Manual deactivation of SA diagnosis]. Neither shows a test. For the rear sensors all sources agree. For the others use the window or threshold item in the recipes below, which works whichever way the switch reads, and treat the switch as optional [assumed: a drive cycle with the fault present and only the switch set would settle it].
 
-Substitute behavior that a fault can start and that has its own items: fan duty in case of failure `c_ecfpwm_ecf_sub_diag` (92.19 %), alternator loss default `c_tq_loss_alter_lih`, generator voltage substitute `c_v_sp_gen` [xdf450: c_ecfpwm_ecf_sub_diag, c_tq_loss_alter_lih, c_v_sp_gen]. MAF and throttle faults are in [load.md](load.md) and [torque-throttle.md](torque-throttle.md).
+Substitute behaviour that a fault can start and that has its own items: fan duty in case of failure `c_ecfpwm_ecf_sub_diag` (92.19 %), alternator loss default `c_tq_loss_alter_lih`, generator voltage substitute `c_v_sp_gen` [xdf450: c_ecfpwm_ecf_sub_diag, c_tq_loss_alter_lih, c_v_sp_gen]. MAF and throttle faults are in [load.md](load.md) and [torque-throttle.md](torque-throttle.md).
 
 ## Faults a tuner meets
 
@@ -164,7 +164,7 @@ Codes are P codes of slots 0 to 4 without zeros, then the BMW code. 450 and 451 
 | Exhaust flap | ef | 0478 0477 0479 / 279E | `c_det_inc_ef` |
 | Fan, A/C relay | ecf_el, rly_accout | 0692 0691 0480 / 279D; 0647 0646 0645 / 27C2 | `c_det_inc_ecf_el`, `c_det_inc_rly_accout` |
 | Torque monitor | tqi_av_mon_1, tqi_n_max_mon_1 | 16C1, 16C2 / 28AD, 28B1 | `c_abc_inc_tqi_av_mon`, `c_abc_inc_tqi_n_max_mon` |
-| EWS immobilizer | imob_1 to imob_4 | 1668 1667 1666 1665; 1660 1661 1662; 1655 1663 1664 / 2737, 27A4, 27DC, 2894 | `c_abc_inc_imob_1`, `c_abc_inc_imob_2` |
+| EWS immobiliser | imob_1 to imob_4 | 1668 1667 1666 1665; 1660 1661 1662; 1655 1663 1664 / 2737, 27A4, 27DC, 2894 | `c_abc_inc_imob_1`, `c_abc_inc_imob_2` |
 
 The `vls_down_min` and `_oc` instances have no counter of their own name. `c_abc_inc_vls_down_max` probably serves them [assumed].
 
@@ -189,7 +189,7 @@ The monitor still runs in this case. In MS45.1 it commands its own lambda swings
 
 For full removal of catalyst heating, zero the four time tables `ip_t_ch_tq_add`, `ip_t_ch_tq_add_is`, `ip_t_ch_n_sp_is` and `ip_t_ch_ivvt` (ignition, first idle, idle speed and VANOS share of it) [xdf450: ip_t_ch_*; wiki: Siemens MS45#Cat Delete]. In MS45.0 also zero `ip_t_ch_tq_add_wout_cat` and `ip_t_ch_tq_add_is_wout_cat`: the "vehicle variant without catalyst" set still holds 800 and 815 s in the rows from 17 to 33 degC in every image, so the ignition part keeps running if that variant is active. In MS45.1 both are all zero [bin: 4560BO00*, 4570LO00*].
 
-`c_conf_cat` sets the exhaust and sensor layout. RomRaider names the values: 0 limited auto learning, front sensors only or no catalyst; 1 auto learning, front and rear sensors; 2 no auto learning, front and rear sensors [rr: 4570LO00/Exhaust configuration]. Stock is 1 in groups A and B, 2 in group C and MS45.1. The wiki contradicts itself on 0: once it only drops the rear sensors, once it also disables the front wideband sensors. Leave it alone when only the catalysts are gone. On MS45.0 the value 0 can bring 800 s of late spark after a start: zero both `_wout_cat` tables first [assumed: 0 selects the variant without catalyst / log spark after a start at 20 C]. After any change set `lc_ad_clr_var` = 1 to relearn the variants, then back to 0 [wiki: Siemens MS45#Cat Delete] [assumed: it initializes at every start while 1].
+`c_conf_cat` sets the exhaust and sensor layout. RomRaider names the values: 0 limited auto learning, front sensors only or no catalyst; 1 auto learning, front and rear sensors; 2 no auto learning, front and rear sensors [rr: 4570LO00/Exhaust configuration]. Stock is 1 in groups A and B, 2 in group C and MS45.1. The wiki contradicts itself on 0: once it only drops the rear sensors, once it also disables the front wideband sensors. Leave it alone when only the catalysts are gone. On MS45.0 the value 0 can bring 800 s of late spark after a start: zero both `_wout_cat` tables first [assumed: 0 selects the variant without catalyst / log spark after a start at 20 C]. After any change set `lc_ad_clr_var` = 1 to relearn the variants, then back to 0 [wiki: Siemens MS45#Cat Delete] [assumed: it initialises at every start while 1].
 
 ## Recipe: rear sensors removed
 
@@ -258,7 +258,7 @@ A plain wax thermostat in place of the heated one.
 | Step | Item | MS45.0 groups A, B | MS45.0 group C and MS45.1 |
 | --- | --- | --- | --- |
 | 1. Heater output check | `c_det_inc_ect_el` = 0 | yes | yes |
-| 2. Warm up check (P0128) | `c_abc_inc_ect_mec` = 0 | already 0 | yes |
+| 2. Warm-up check (P0128) | `c_abc_inc_ect_mec` = 0 | already 0 | yes |
 | 3. Radiator outlet sensor plausibility (P2183), only if it sets | `c_tam_min_tco_ex_plaus_diag` = 142.5 | already 142.5 | -9.75, set 142.5 |
 
 Step 3 compares coolant and radiator outlet temperature around an opening point of 96 degC (`c_tco_tco_ex_plaus_min`), which a cooler wax thermostat does not meet [xdf450: c_tam_min_tco_ex_plaus_diag, c_tco_tco_ex_plaus_min] [assumed: 142.5 degC minimum ambient blocks the check, as in groups A and B]. Zero step 2 only if the engine really cannot reach temperature. With a working thermostat the check is a useful warning.
