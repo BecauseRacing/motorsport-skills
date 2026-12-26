@@ -48,7 +48,7 @@ Item names are the Siemens names of the 1429861 (ID41) XDF. The other families c
 - There is no separate full-load spark map. The top load columns of the base map are full load.
 - "Without lambda control" is the set with cat_var in the name (KATV in the German names). Rustle describes "Base 2" as the map the ECU changes to when it sees sensor-heater or catalyst trouble, with question marks of their own. [xdf: ip_igab_cat_var__n__maf] [rr: ID41/Ignition Timing - Base 2] What selects the variant is on [lambda.md](lambda.md).
 - In the ID41-328i, ID42-alpina and both ID60 images "Base 2" is a byte-for-byte copy of the base map, on the same two axes. Write every spark change into both, or the car runs the old timing as soon as the variant is active. [bin: ID41-328i, ID42-alpina, ID60-328i, ID60-528i]
-- Not every "No Lambda" twin is a copy. The catalyst heating map `ip_iga_ch_cat_var__n__maf` differs from its partner in all three families, the knock limit differs in ID42 ([knock.md](knock.md)), the heat table in ID42 by one cell. Compare before you copy one over the other. [bin: ID41-328i, ID42-alpina, ID60-328i, ID60-528i]
+- Not every "No Lambda" twin is a copy. The catalyst heating map `ip_iga_ch_cat_var__n__maf` ("CH - Ignition Timing (Part Load) (No Lambda) (new)") differs from its partner in all three families, the knock limit differs in ID42 ([knock.md](knock.md)), the heat table in ID42 by one cell. Compare before you copy one over the other. [bin: ID41-328i, ID42-alpina, ID60-328i, ID60-528i]
 - The contradiction about the base map:
   - The XDF describes `ip_igab__n__maf` and `ip_igab_is__n__maf` as the target angle "when there is an active vanos error". Read alone, that says a healthy engine uses something else. [xdf: ip_igab__n__maf, ip_igab_is__n__maf]
   - The wiki calls the same map the target for part and full load, with no condition. [wiki: Siemens MS41#Ignition Timing Maps]
@@ -61,7 +61,7 @@ Item names are the Siemens names of the 1429861 (ID41) XDF. The other families c
 
 ## Base maps in the images
 
-Axes `ldpm_maf_1_3` (load, mg/stroke) and `ldpm_n_2_3` (rpm) are shared with the injection base map, the VANOS fuel map and "Base 2"; the rpm axis also feeds the full-load enrichment and its throttle threshold. Moving a breakpoint moves fuel and spark together, so all tables on the axis need re-interpolation. [xdf: ldpm_maf_1_3, ldpm_n_2_3] See [fuel.md](fuel.md).
+Axes `ldpm_maf_1_3` ("X Axis - Load") (load, mg/stroke) and `ldpm_n_2_3` ("Y Axis - Engine Speed") (rpm) are shared with the injection base map, the VANOS fuel map and "Base 2"; the rpm axis also feeds the full-load enrichment and its throttle threshold. Moving a breakpoint moves fuel and spark together, so all tables on the axis need re-interpolation. [xdf: ldpm_maf_1_3, ldpm_n_2_3] See [fuel.md](fuel.md).
 
 | Image | Load axis end | Rpm axis | Lowest / highest cell | 3100 rpm, 325 mg | Top rpm row, 475 mg |
 |---|---|---|---|---|---|
@@ -78,7 +78,7 @@ Axes `ldpm_maf_1_3` (load, mg/stroke) and `ldpm_n_2_3` (rpm) are shared with the
 - ID12 has up to 44.25 degrees at 75-125 mg above 4100 rpm, and 25.5 at 625-700 mg in the top row. Its column at 25 mg drops to about 24.4 in the same rows. [bin: ID12-M3]
 - At 3600 rpm / 700 mg the ID41, ID59 and ID60 images hold a single low cell of 9.75, while 625 mg next to it holds 21 to 22.9 and 3100 rpm above it 15.75 to 19.9. The 4100 rpm cell is also low (12.4 to 13.5). A boosted engine that reaches 700 mg runs through this hole. Whether it is deliberate is not documented; decide it, do not smooth over it unseen. [bin: ID41-328i, ID59, ID60-328i]
 - The ID42 map is less smooth than the others: 31.5 at 3600 rpm / 475 mg between 27.4 and 25.1, 12.75 at 1660 rpm / 650 mg between 18 and 17.6. Do not copy cells from it as a reference shape. [bin: ID42-alpina]
-- Load above the last column uses the last column. With more air than 700 mg/stroke the spark no longer falls with load: re-axis or enter the retard for the highest expected load in the last column, see [forced-induction.md](forced-induction.md). [assumed: usual end-of-axis behaviour / log load and spark past 700 mg]
+- Load above the last column is assumed to use the last column, not proven. Then the spark no longer falls with load above 700 mg/stroke (ID42 750): re-axis or enter the retard for the highest expected load in the last column, see [forced-induction.md](forced-induction.md). [assumed: usual end-of-axis behaviour / log load and spark past 700 mg]
 
 ## VANOS correction
 
@@ -104,7 +104,7 @@ Weight in the ID41, ID59, ID42 and ID60 images: [bin: ID41-328i, ID59, ID42-alpi
 - Strongest nominal retard: -12.4 (ID41, ID42), -10.1 (ID59), -10.9 (ID60), -10.5 (ID12), all at low rpm and high load. The load axis ends at 523 mg. [bin: ID41-328i, ID42-alpina, ID59, ID60-328i, ID12-M3]
 - High rpm gets little protection: ID41 has -1.1 to -1.9 at 5408 rpm from 376 mg; ID60 has zero in the 6496 rpm row; ID12 keeps -6 to -9 from 250 mg and 3904 rpm, still -6 to -7.5 at 6496 rpm. For boost or track heat, fill these rows; the shape of the weight table is already usable. [bin: ID41-328i, ID60-328i, ID12-M3]
 - Below 180 mg the correction is zero in all images. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
-- The variant without lambda control has its own nominal table, `ip_iga_maf_n_cat_var__n__maf`, in ID41, ID42 and ID60. Edit both. In ID59 both titles point at one table (0x0F12), ID12 has only the normal title. [dio: ID41/Ignition Timing - Base - ECT/IAT Compensation*, ID59/Ignition Timing - Base - ECT/IAT Compensation*, ID12/Ignition Timing - Base - ECT/IAT Compensation*]
+- The variant without lambda control has its own nominal table, `ip_iga_maf_n_cat_var__n__maf` ("Ignition Timing - Base - ECT/IAT Compensation - Nominal (No Lambda) (new)"), in ID41, ID42 and ID60. Edit both. In ID59 both titles point at one table (0x0F12): name only one of them in a changes file, `apply` refuses the second. ID12 has only the normal title. [dio: ID41/Ignition Timing - Base - ECT/IAT Compensation*, ID59/Ignition Timing - Base - ECT/IAT Compensation*, ID12/Ignition Timing - Base - ECT/IAT Compensation*]
 - An intake air sensor that reads hot (heat soak, wrong sensor curve) removes timing here first. Check [sensors.md](sensors.md) before you add base timing.
 
 ## Idle, cranking and after start
@@ -125,22 +125,22 @@ After a cold start the `_ch` maps retard spark to heat the catalyst. [wiki: Siem
 | `ip_iga_ch__n__maf` ("CH - Ignition Timing (Part Load) (new)") | part load retard | to -24 (ID41, ID60), -21.75 (ID59), -19.1 (ID12), -16.9 (ID42); zero at 4096 rpm |
 | `ip_iga_ch_is__n` ("CH - Ignition Timing (Idle) (new)") | idle retard | to -20.25; ID12 -10.1 |
 | `ip_iga_ch_2__n__pvs_av` ("CH 2 - Ignition Timing (vs RPM/TPS) (new)") | second function, by throttle | to -18; ID12 -7.1 |
-| `ip_iga_tco_ch_is__tco__t_ast`, `ip_iga_tco_ch_mt__tco__t_ast`, `ip_iga_tco_ch_at__tco__t_ast` | weights: idle, manual, automatic | idle: up to 0.5 (ID41, ID59, ID42), 0.6 (ID60), 1.0 (ID12); manual: 0.70 (ID41, ID59, ID60), 0.99 (ID42, ID12); automatic: 0.99, ID60 0.78 |
+| `ip_iga_tco_ch_is__tco__t_ast` ("CH - Ignition Weight (Idle) (ECT vs Time) (new)"), `ip_iga_tco_ch_mt__tco__t_ast` ("CH - Ignition Weight (Part Load) (MT) (new)"), `ip_iga_tco_ch_at__tco__t_ast` ("CH - Ignition Weight (Part Load) (AT) (new)") | weights: idle, manual, automatic | idle: up to 0.5 (ID41, ID59, ID42), 0.6 (ID60), 1.0 (ID12); manual: 0.70 (ID41, ID59, ID60), 0.99 (ID42, ID12); automatic: 0.99, ID60 0.78 |
 
 [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
 
-- To stop the retard without touching shapes, set `id_t_iga_ch__tco_st` to 0 (and `id_t_iga_ch_cat_var__tco_st` where present; ID41 holds 650 s there at 17-33 C). CH 2 has its own weight table `ip_fac_iga_ch_2__tco__t_ast`; zero that too. [bin: ID41-328i]
+- To stop the retard without touching shapes, set `id_t_iga_ch__tco_st` to 0 (and `id_t_iga_ch_cat_var__tco_st` ("CH - Duration - Ignition Retard (No Lambda) (new)") where present; ID41 holds 650 s there at 17-33 C). CH 2 has its own weight table `ip_fac_iga_ch_2__tco__t_ast` ("CH 2 - Ignition Weight (ECT vs Time) (new)"); zero that too. [bin: ID41-328i]
 - The retard at idle comes to about 10 degrees in every family but ID60 (12): map times weight. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
-- A third function works on a **warm** engine. By its items: after 200 to 240 s of idling (`c_t_min_is_ch_3`), above 84.75 C coolant (`c_tco_min_ch_3`; ID42 129.75, so never), it applies a weight `c_fac_iga_ch_3` of 0.5 (ID42, ID60 0.65, ID12 0.93) up to 3200 rpm and 272 mg, with part-load times of 8 and 120 s. [xdf: c_t_min_is_ch_3, c_tco_min_ch_3, c_fac_iga_ch_3, c_n_max_ch_3, c_maf_max_ch_3, c_t_min_ch_3_act_pl, c_t_min_ch_3_pas_pl] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3] Light-load spark after a long wait on the dyno can be low for this reason. To rule it out raise `c_tco_min_ch_3` to 129.75 as in the ID42 image. [assumed: sequence from item names / log light-load spark after five minutes of idle]
+- A third function works on a **warm** engine. By its items: after 200 to 240 s of idling (`c_t_min_is_ch_3` ("CH 3 - Min. Idle Time (new)")), above 84.75 C coolant (`c_tco_min_ch_3` ("CH 3 - Min. ECT (Lambda) (new)"); ID42 129.75, so never), it applies a weight `c_fac_iga_ch_3` ("CH 3 - Ignition Weight (new)") of 0.5 (ID42, ID60 0.65, ID12 0.93) up to 3200 rpm and 272 mg, with part-load times of 8 and 120 s. [xdf: c_t_min_is_ch_3, c_tco_min_ch_3, c_fac_iga_ch_3, c_n_max_ch_3, c_maf_max_ch_3, c_t_min_ch_3_act_pl, c_t_min_ch_3_pas_pl] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3] Light-load spark after a long wait on the dyno can be low for this reason. To rule it out raise `c_tco_min_ch_3` to 129.75 as in the ID42 image. [assumed: sequence from item names / log light-load spark after five minutes of idle]
 - Judge base timing only after all this has ended. A cold-start log shows spark far below the base map for minutes with nothing wrong.
 
 ## Overrun, traction control and torque reduction
 
 - Throttle closing: `ip_iga_pu__n__tco` ("Ignition Retard - Decreasing TPS") -2.6 to -22.9, more when warm. ID12 -7.9 at most. [bin: ID41-328i, ID12-M3]
-- Overrun with fuel cut: `ip_iga_puc__n` ("Ignition Retard - Decreasing TPS (Closed)") -23 to -30, ID42 -20 to -27, ID12 -25.5 to 0. With A/C on `ip_iga_puc_accin__n` applies. A fast lift uses `ip_iga_max_puc__n` ("Ignition Retard - Fast Decreasing TPS (Closed)") at once, -12.4 to -32.6. [bin: ID41-328i, ID42-alpina, ID12-M3] [rr: ID41/Ignition Retard - Fast Decreasing TPS (Closed)]
+- Overrun with fuel cut: `ip_iga_puc__n` ("Ignition Retard - Decreasing TPS (Closed)") -23 to -30, ID42 -20 to -27, ID12 -25.5 to 0. With A/C on `ip_iga_puc_accin__n` ("Ignition Retard - Decreasing TPS (Closed) (AC on)") applies. A fast lift uses `ip_iga_max_puc__n` ("Ignition Retard - Fast Decreasing TPS (Closed)") at once, -12.4 to -32.6. [bin: ID41-328i, ID42-alpina, ID12-M3] [rr: ID41/Ignition Retard - Fast Decreasing TPS (Closed)]
 - Recovery to idle: `ip_igab_adc__tco` ("Ignition Timing - Intercept Advance (vs ECT) (new)") 17.6 to 24.75 degrees. [bin: ID42-alpina, ID12-M3]
 - ASC: `ip_iga_tcs__n__maf` ("Ignition Retard - ASC") -7.9 to -16.1, ID12 -1.9 to -13.1. [bin: ID41-328i, ID12-M3]
-- Torque reduction over CAN: `ip_iga_tqr__n__maf` ("Torque Model - Latest Ignition Angle (vs RPM/Load) (new)") is the largest spark retard allowed for it, -20 to -36 degrees; [xdf: ip_iga_tqr__n__maf] `ip_tqr_max__n__maf` the largest allowed reduction, 0.33 to 0.81. Load axis ends at 588 mg. [bin: ID41-328i]
+- Torque reduction over CAN: `ip_iga_tqr__n__maf` ("Torque Model - Latest Ignition Angle (vs RPM/Load) (new)") is the largest spark retard allowed for it, -20 to -36 degrees; [xdf: ip_iga_tqr__n__maf] `ip_tqr_max__n__maf` ("Torque Model - Max. Reduction Factor (vs RPM/Load) (new)") the largest allowed reduction, 0.33 to 0.81. Load axis ends at 588 mg. [bin: ID41-328i]
 
 ## Rate limits
 
@@ -155,7 +155,7 @@ Spark moves to a new target at a limited rate per 120 degrees crank (one ignitio
 [bin: ID41-328i, ID59, ID60-328i, ID42-alpina, ID12-M3]
 
 - The names "down" and "up" are Diolum's. The XDF only says area 1, 2 and 3, chosen by an rpm and a load threshold. [xdf: c_iga_lgrd_1, c_iga_lgrd_2, c_iga_lgrd_3, c_iga_n_lgrd, c_iga_maf_lgrd]
-- The rpm threshold `c_iga_n_lgrd` is 2250 rpm in all images. [bin: ID41-328i, ID59, ID60-328i, ID42-alpina, ID12-M3]
+- The rpm threshold `c_iga_n_lgrd` ("Ignition Timing - Ramp RPM Threshold (new)") is 2250 rpm in all images. [bin: ID41-328i, ID59, ID60-328i, ID42-alpina, ID12-M3]
 - At 0.20 per event, 10 degrees take 50 events, about 17 revolutions. On a boosted M3 the retard for rising load can lag the load: 0.5 s at 2000 rpm. [assumed: the "down" rate limits the change to the base target / log load and spark in a fast tip-in]
 
 ## Tip-in retard
@@ -167,8 +167,8 @@ A fast throttle opening triggers a temporary retard. It is the first tool for tr
 | Trigger `id_pvs_grd_iga_tra__n` ("Detection - Fast Increasing TPS (new)"), deg/s | 176-258 | 70, 12 at 1216 rpm | 70, 12 at 800 rpm |
 | Retard `ip_iga_tra_knk__n__maf` ("Ignition Retard - Fast Increasing TPS (new)") | -1.9 to -16.5, strongest at 272 mg | -3.75 to -25.1 | same values as ID42 |
 | Load axis end | 425 mg | 485 mg | 485 mg |
-| Weight by IAT `ip_iga_tra_fac__tia__ron_fac` | 0.38 at -10 C to 0.82 at 81 C | 0 to 0.88 | 0.30 to 0.50 |
-| Duration `id_iga_cycnr_tra_knk__n` at 704 / 1216 (ID12 800) / 2208 / 4224 rpm | 4 / 6 / 16 / 26 | 8 / 10 / 14 / 20 | 6 / 3 / 3 / 6 |
+| Weight by IAT `ip_iga_tra_fac__tia__ron_fac` ("Ignition Retard - Fast Increasing TPS (IAT Compensation) (new)") | 0.38 at -10 C to 0.82 at 81 C | 0 to 0.88 | 0.30 to 0.50 |
+| Duration `id_iga_cycnr_tra_knk__n` ("Ignition Retard - Fast Increasing TPS - Duration (new)") at 704 / 1216 (ID12 800) / 2208 / 4224 rpm | 4 / 6 / 16 / 26 | 8 / 10 / 14 / 20 | 6 / 3 / 3 / 6 |
 
 [bin: ID41-328i, ID59, ID60-328i, ID42-alpina, ID12-M3]
 
@@ -184,13 +184,13 @@ A fast throttle opening triggers a temporary retard. It is the first tool for tr
 ## Dwell, multi-spark and coil feedback
 
 - `ip_td__vb` ("Ignition Timing - Dwell Time (new)") is the same in all images: 20 ms at 6-7 V, 8.9 at 8 V, 5.0 at 10 V, 3.75 at 12 V, 2.98 at 14 V, 2.5 at 16 V, 1.45 at 25 V. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
-- For other coils change this table. The dwell feedback steps `c_cur_igc_inc` and `c_cur_igc_dec` are 0 in all images, so nothing adapts it. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3] [assumed: a step of 0 means no correction / swap coils and log dwell on a scope]
-- Its voltage axis is shared with the injector dead time, the idle valve voltage factor and the multi-spark dwell. Do not move breakpoints for one of them. See [injectors.md](injectors.md).
+- For other coils change this table. The dwell feedback steps `c_cur_igc_inc` ("Ignition Dwell - Per Cylinder Step (new)") and `c_cur_igc_dec` ("Ignition Dwell - Reduction Step (new)") are 0 in all images, so nothing adapts it. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3] [assumed: a step of 0 means no correction / swap coils and log dwell on a scope]
+- Its voltage axis is shared by five tables: with the injector dead time, the idle valve voltage factor, the multi-spark dwell and the purge valve correction. Do not move breakpoints for one of them. See [injectors.md](injectors.md).
 - At 6400 rpm one engine cycle is 18.75 ms and each cylinder has its own coil, so 3 ms dwell fits; longer dwell heats the coil and driver before it runs out of time.
 - Multi-spark at start: up to 9 sparks per 720 degrees. The training text ends it above 55 C or 800 rpm; `c_tco_max_ign_mpl` ("Multi-Spark - Max. ECT (new)") is 60 C in all images. Trust the image. [train: 54] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
 - Spark plug cleaning (+3 degrees) has a coolant window of -39.75 to -39 C in all images: never active in practice. [dio: ID41/Spark Plug Cleaning*] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
 - Coil feedback: the ECU times how long the voltage over a shunt in the coil harness stays above 2 V. The training text says about 235 ohm, the wiki 240 ohm: one part. [train: 47] [wiki: Siemens MS41#Ignition Current Feedback]
-- With other coils or a harness without the shunt you get "spark duration too short" or "no spark" faults on a healthy ignition. Fit the shunt, or change the thresholds: `id_t_igcfb_min__n__maf` (minimum duration), `c_n_max_igcfb_diag` (4512 rpm in all images), `c_tco_min_igcfb` (84.75 C in all images). [wiki: Siemens MS41#Ignition Current Feedback] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3] Codes are on [dtc.md](dtc.md).
+- With other coils or a harness without the shunt you get "spark duration too short" or "no spark" faults on a healthy ignition. Fit the shunt, or change the thresholds: `id_t_igcfb_min__n__maf` ("Ignition Feedback Diagnosis - Min. Spark Duration (vs RPM/Load) (new)") (minimum duration), `c_n_max_igcfb_diag` ("Ignition Feedback Diagnosis - Max. RPM (new)") (4512 rpm in all images), `c_tco_min_igcfb` ("Ignition Feedback Diagnosis - Min. ECT (new)") (84.75 C in all images). [wiki: Siemens MS41#Ignition Current Feedback] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3] Codes are on [dtc.md](dtc.md).
 
 ## What a log shows
 
@@ -211,7 +211,7 @@ From one ID59 car, idle only: [log: car-coldstart.csv, car-b1fixed.csv]
 
 ## Flaws to look for
 
-- Spark changed in "Ignition Timing - Base" but not in "Ignition Timing - Base 2" (ID41, ID42, ID60).
+- Spark changed in "Ignition Timing - Base" but not in "Ignition Timing - Base 2" (ID41, ID42, ID60, ID43, ID85).
 - Load or rpm axis moved for spark without re-interpolating fuel, the VANOS maps and full-load enrichment.
 - The 9.75 cell at 3600 rpm / 700 mg left in, or overwritten without a word.
 - VANOS switch-off rpm raised, correction rows above it left at old values.

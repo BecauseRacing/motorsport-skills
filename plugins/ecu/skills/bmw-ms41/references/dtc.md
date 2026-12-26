@@ -143,7 +143,7 @@ Code 255, tank vent valve stuck open, has counter items without a code in Diolum
 | 83 | crankshaft sensor | MS41 | a tool vendor names "BMW DTC 83" on MS41 [repo: CAATZ/BimmerStein-ECU-Tool/CHANGELOG.md] |
 | 100 | DME self-test | MS41 | the BimmerStein manual names it on MS41 [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md] |
 | 200, 201 | lambda regulation bank 1, 2, upstream | MS41.2 | title of the swing limit `c_vls_dif_max_min_diag` [rr: ID12/DTC 200, 201 - Lambda Regulation (Upstream) - Voltage Difference XXX] |
-| 214 | vehicle speed signal | MS41.2 | title of the rpm limit `c_n_vs_min_diag` [rr: ID12/DTC 214 - Vehicle Speed Sensor] |
+| 214 | vehicle speed signal | MS41.2 | title of the rpm limit `c_n_vs_min_diag` [rr: ID12/DTC 214 - Vehicle Speed Sensor]. Rustle's text on the speed fault limiter names 217 instead [rr: ID41/Engine Speed Limiter (VSS Error)] |
 | 227, 228 | mixture deviation bank 1, 2 | MS41.1, MS41.2 | BMW service bulletin title [train: 94] |
 | 238 to 243 | misfire cyl 1 to 6 | MS41.1, MS41.2 | numbers from the mixed list [repo: jjshoots/e36cli/data/dtc_ms41.toml] [assumed: MS41.1 and MS41.2 monitor misfire per cylinder, the numbers are the BMW ones / read a provoked misfire] |
 
@@ -175,7 +175,7 @@ The calibration route the definitions show is the step item: set `c_abc_inc_*` t
 - `c_abc_max_lam` (202, 203) and the misfire item hold step and threshold in one byte. Do not write 0 there: it would also be the threshold [assumed: from the titles / test on the car]. The sources give no way to silence these codes.
 - It silences the code only. Substitute values, limiters and closed loop switches that react to the detection may still run [assumed: the counter items name the memory entry, not the reaction / log the behaviour with the part unplugged]. See [sensors.md](sensors.md) and [limits.md](limits.md).
 - Control bytes switch some monitors off together with the function. All families: byte 8 bit 2 idle valve diagnosis, bit 3 exhaust flap, byte 7 bit 3 canister purge. MS41.1 and MS41.2: byte 8 bits 4 to 6, the OBD-II tests. See [devices.md](devices.md#control-bytes).
-- The definitions of the counters hold no per-code error class or MIL mask. Byte 8 bit 0, "MIL not driven by the OBD logic", is named for ID42, ID60, ID12 and ID85 [dio: ID42/Byte 8 - OBD / EWS (new), ID60/Byte 8 - OBD / EWS (new), ID12/Byte 8 - OBD / EWS (new), ID85/Byte 8 - OBD / EWS (new)]. Of the images only ID42-alpina has it set (byte 8 = 25) [bin: ID42-alpina, ID60-328i, ID60-528i, ID12-M3].
+- The definitions of the counters hold no per-code error class or MIL mask. Byte 8 bit 0, "MIL not driven by the OBD logic", is named for ID42, ID60, ID12 and ID85 [dio: ID42/Byte 8 - OBD / EWS (new), ID60/Byte 8 - OBD / EWS (new), ID12/Byte 8 - OBD / EWS (new), ID85/Byte 8 - OBD / EWS (new)]. Of the images of these families only ID42-alpina has it set (byte 8 = 25) [bin: ID42-alpina, ID60-328i, ID60-528i, ID12-M3].
 - Every edit needs new calibration checksums, see [flashing.md](flashing.md).
 
 ## Flaws to look for
@@ -184,7 +184,7 @@ The calibration route the definitions show is the step item: set `c_abc_inc_*` t
 - Step 0 on `c_abc_inc_nl_knk` while knock control is on: a dead knock sensor leaves no trace.
 - A code silenced while its function is left on: the hardware is gone but the DME still drives it or still waits for it.
 - Counter offsets copied from another family. The same item sits elsewhere in every family.
-- A comparison against a stock image that reads step 0 as a modification. Check the stock image first: 219, 216, 46, 225 and mostly 16 ship at 0.
+- Step 0 read as a modification. In the images 216, 219, 46 and 225 are at 0 wherever the item exists, and 16 in all but ID42-alpina.
 
 ## What a log shows
 

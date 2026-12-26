@@ -207,9 +207,9 @@ XDF against Diolum on ID41: the XDF items agree with Diolum's addresses and scal
 
 The images hold raw 24-55 (ID41, ID59), 14-46 (ID42), 24-69 and 29-59 (ID60), 20-83 (ID12) [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3].
 
-- The wiki formula is wrong for MS41: every cell of every image would be lean, and zero enrichment would read 1.5 [wiki: Siemens MS41#Full Load Enrichment].
+- The wiki formula reads 0.5 lambda too lean: zero enrichment shows 1.5, and every cell of every image would be lean [wiki: Siemens MS41#Full Load Enrichment].
 - The XDF view is an approximation. It is close at small values and reads too rich at large ones, by 0.06 at raw 69 [xdf: ip_ti_fl__n (Lambda)].
-- Use 1/(1 + x/256). It gives lambda only where the base map alone gives lambda 1. Worked use: `fuel.md`.
+- Use 1/(1 + x/256), the same as 256/(256 + x). It gives lambda only where the base map alone gives lambda 1 [assumed: no log at full load / wideband on one pull]. Worked use: `fuel.md`.
 
 ## Flaws to look for
 

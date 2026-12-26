@@ -166,6 +166,10 @@ The site marks some of its own mass air flow figures with question marks. Its fa
 | 7 values shown as a 7 x 5 table | Rustle, `VANOS - On/Off (Heavy Throttle) (MS41.1/MS41.0)` in ID41, ID42, ID59 and ID60 | 7 values [rr: ID60/VANOS - On/Off (Heavy Throttle) (MS41.1/MS41.0)] [dio: ID60/VANOS - On/Off (Heavy Throttle) (MS41.1/MS41.0)] |
 | VANOS corrections labelled "Multiplier" | Rustle, fuel and ignition | they are ms and degrees, added [rr: ID59/Fuel Injection - Base - VANOS Correction] [dio: ID59/Fuel Injection - Base - VANOS Correction] |
 | Percent with 100/255 | Rustle, many factors | factor of 1/256: Rustle's reading is 0.4 % off |
+| Full load lambda | wiki: `1-(0.0039058823*X-0.5)`; XDF view: the same without the 0.5 | lambda = 256/(256 + X). The wiki reads 0.5 too lean, the XDF view is an approximation: see [fuel.md](fuel.md) [wiki: Siemens MS41#Full Load Enrichment] [xdf: ip_ti_fl__n (Lambda)] |
+| Dead time step | the wiki's dead time page 0.032 ms, all three MS41 definitions 0.0426 | 0.0426, not tested on a car: see [injectors.md](injectors.md) [wiki: Fuel Injector Deadtimes] [xdf: ip_ti_add_dly__vb] |
+| Injector scaling list | the wiki names only part of the items in ms | the full list is in [injectors.md](injectors.md) [wiki: Siemens MS41#Aftermarket Injector Scaling] |
+| Rev limit of the M3 | training document 7600 rpm, ID12-M3 image 6720 at most | the image: see [limits.md](limits.md) [train: 34] [bin: ID12-M3] |
 | Variant names | Rustle calls ID42 and ID85 MS41.0, Diolum MS41.1 | MS41.1 |
 | Part number 1405854 | e36cli calls it MS41.0, Diolum ID12 index 01, MS41.2 | MS41.2 [repo: jjshoots/e36cli/data/profiles/ms41.0-1405854.toml] [repo: Diolum/Siemens-MS41-definitive-definitions/README.md] |
 | RAM addresses of 1429373 | BimmerStein's tool uses the 1429861 column for it | wrong by 2 bytes for load, battery voltage and all fuel trims: see [log-channels.md](log-channels.md) |

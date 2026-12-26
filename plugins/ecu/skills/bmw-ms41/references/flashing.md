@@ -50,7 +50,7 @@ Holds for all families.
 | Write | Changes | Use for |
 |---|---|---|
 | partial / "Write Tune" | 24 KB calibration only | maps, constants, control bytes |
-| full / "Write Full" | the supported regions of the image, boot kept under separate control | program bytes (0x605C switch, program patches), changing software |
+| full / "Write Full" | the supported regions of the image, boot kept under separate control | program bytes (0x605C switch, 2048 kg/h air mass mode, program patches), changing software |
 
 - "Write Tune" in the BimmerStein tool accepts a tune or a matching full ROM and programs only the calibration [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md].
 - A program-region change delivered as a partial does nothing: file addresses such as 0x605C, 0x2DF95 and 0x2E311 are not in the 24 KB.

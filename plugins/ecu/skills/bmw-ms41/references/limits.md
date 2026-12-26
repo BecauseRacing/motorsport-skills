@@ -16,19 +16,21 @@ Contents (read only the section you need):
 - What a log shows
 - Flaws to look for
 
-All rpm limits are one byte, raw x 32, so 8160 rpm is the highest value and steps are 32 rpm. [dio: ID41/Engine Speed Limiter (Hard Limiter)] Values are from one image per family; the two ID60 images agree on every limit except `c_vs_fac`. ID43 and ID85: addresses from the definition only, no image, untested.
+All rpm limits are one byte, raw x 32, so 8160 rpm is the highest value and steps are 32 rpm. [dio: ID41/Engine Speed Limiter (Hard Limiter)] Values are from one image per family; the two ID60 images agree on every limit except `c_vs_fac` ("VSS Limiter - Time Base Divisor (new)"). ID43 and ID85: addresses from the definition only, no image, untested.
 
 ## Quick answer: raise the rev limit
 
+This is the complete list of limiter items; the other pages link here.
+
 | Family | Change | Why it is not enough to change one item |
 |---|---|---|
-| ID41, ID59, ID42, ID60 (ID43, ID85 untested) | `c_n_max`, `c_n_max_max`, `c_n_max_vs_diag` | the second cuts at once; the third takes over when the speed signal has a fault |
-| ID12 | the two manual curves or the two automatic curves (all 5 points each), `c_n_max_vs_diag` | there is no `c_n_max` in ID12; the value at 120 km/h is lower than the rest for the manual car |
+| ID41, ID59, ID42, ID60 (ID43, ID85 untested) | `c_n_max` ("Engine Speed Limiter (Hard Limiter)"), `c_n_max_max` ("Engine Speed Limiter (Immediate)"), `c_n_max_vs_diag` ("Engine Speed Limiter (VSS Error)"); above 7000 also `c_n_min_dhp` ("Dashpot - Min. RPM (new)") | the second cuts at once; the third takes over when the speed signal has a fault |
+| ID12 | "Engine Speed Limiter (Hard Limiter) vs Vehicle Speed - Manual (new)" and "Engine Speed Limiter (Immediate) vs Vehicle Speed - Manual (new)", or the same two for "Automatic", all 5 points each; `c_n_max_vs_diag`. `c_n_min_dhp` is 0 here: leave it | there is no `c_n_max` in ID12; the value at 120 km/h is lower than the rest for the manual car |
 
 1. Keep the immediate limit 64 to 96 rpm above the hard limit, as in the images.
 2. Set the speed-sensor-fault limit to the new hard limit or just above it. It is easy to forget on a swap, a kart-type dash or a dyno without wheel speed.
 3. Check the last axis points in the tables below and fill the last rows for the new rpm.
-   Also `c_n_min_dhp` ("Dashpot - Min. RPM (new)"), 7008 rpm in every family but ID12 (0): from this speed fuel cut waits for the end of the dashpot. Above a limit of 7000 it becomes reachable; raise it with the limit. [xdf: c_n_min_dhp] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
+   `c_n_min_dhp` is 7008 rpm in every family but ID12 (0): from this speed fuel cut waits for the end of the dashpot. Above a limit of 7000 it becomes reachable; raise it with the limit. [xdf: c_n_min_dhp] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
    With an idle valve fault `ip_n_max_diag_1__pvs_av` still stops at 6016 rpm, see the fault table.
 4. Check injector time at the new rpm, and valve springs, oil pump nut and damper for the engine in hand: the hard limit does not protect against a missed downshift. [train: 34]
 5. On an automatic car the gearbox module picks the full-load shift rpm. A higher DME limit alone does not move it.
@@ -36,7 +38,7 @@ All rpm limits are one byte, raw x 32, so 8160 rpm is the highest value and step
 
 ## Rev limit items and addresses
 
-Calibration addresses in the family's own image: see [naming.md](naming.md) for the offset in a 256K file.
+Calibration addresses in the family's own image: see [software.md](software.md#file-order-and-offsets) for the offset in a 256 KB file.
 
 | Item | ID41, ID43 | ID59 | ID42 | ID60 | ID85 |
 |---|---|---|---|---|---|
@@ -57,7 +59,7 @@ Calibration addresses in the family's own image: see [naming.md](naming.md) for 
 
 [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3]
 
-- An ID41 or ID60 car that stops at about 5250 rpm: look for a speed signal fault (code 217 in Rustle's text) before fuel. 5248 is the value in the ID41-328i and both ID60 images. [rr: ID41/Engine Speed Limiter (VSS Error)] [bin: ID41-328i, ID60-328i, ID60-528i]
+- An ID41 or ID60 car that stops at about 5250 rpm: look for a speed signal fault (code 217 in Rustle's text, an ID12 title says 214) before fuel. 5248 is the value in the ID41-328i and both ID60 images. [rr: ID41/Engine Speed Limiter (VSS Error), ID12/DTC 214 - Vehicle Speed Sensor] [bin: ID41-328i, ID60-328i, ID60-528i]
 - In the ID59 image the fault limit lies 64 rpm above the hard limit, in ID42 448 rpm below it, in ID12 at the immediate value of the manual car. In ID59 and ID12 it should not be felt. [assumed: the lowest active limit wins / pull the speed signal and log the cut]
 - ID42 is the Alpina B3 3.2; 7008 is not a value for other MS41.1 cars.
 
@@ -110,23 +112,23 @@ Calibration addresses in the family's own image: see [naming.md](naming.md) for 
 
 ## Tables that end below a raised limit
 
-Above the last point the last row is held. [assumed: usual end-of-axis behaviour / log spark past the last row] Tables that act only at part load, idle or lift-off (purge 5984, fast-lift retard 5800 to 5900) are left out. Last rpm point per image: [bin: ID41-328i, ID59, ID60-328i, ID42-alpina, ID12-M3]
+What the DME reads above the last point is not proven. This page assumes that the last row is held [assumed: usual end-of-axis behaviour / log spark past the last row]. Tables that act only at part load, idle or lift-off (purge 5984, fast-lift retard 5800 to 5900) are left out. Last rpm point per image: [bin: ID41-328i, ID59, ID60-328i, ID42-alpina, ID12-M3]
 
 | Table | ID41, ID59, ID60 | ID42 | ID12 |
 |---|---|---|---|
 | Base fuel, base spark, their VANOS maps, full-load enrichment | 6500 | 6500 | 6437 |
-| Heat correction `ip_iga_maf_n__n__maf` | 6496 | 6496 | 6496 |
-| Injection timing `ip_soi__n__ti` with its VANOS map, dwell current `ip_cur_igc_sp__n__maf` | 6400 | 6400 | 6400 |
-| Fuel table without lambda control `ip_ti_cat_var__n__maf` | 6496 | 6496 | 6496 |
-| Lambda controller P and I `ip_lam_pos_p__n__maf` and its three partners | 6000 | 6000 | 6000 |
-| Substitute load and air mass check `ip_maf_diag_1__n__pvs_av` and partners | 6208 | 6208 | 6496 |
-| Coil feedback `id_t_igcfb_min__n__maf` | 6496, ID60 5888 | 6496 | 6496 |
-| Anti-jerk `ip_iga_aj__n__maf` | 6208 | 6208 | 6208 |
-| Traction control retard `ip_iga_tcs__n__maf` | 5504 | 5504 | 5792 |
-| Torque reduction `ip_iga_tqr__n__maf`, `ip_tqr_max__n__maf` | 6400 | 6400 | 6400 |
+| Heat correction `ip_iga_maf_n__n__maf` ("Ignition Timing - Base - ECT/IAT Compensation - Nominal") | 6496 | 6496 | 6496 |
+| Injection timing `ip_soi__n__ti` ("Injection Timing - Angle (vs RPM/Injection Time) (new)") with its VANOS map, dwell current `ip_cur_igc_sp__n__maf` ("Ignition Dwell - Target Ignition Current (vs RPM/Load) (new)") | 6400 | 6400 | 6400 |
+| Fuel table without lambda control `ip_ti_cat_var__n__maf` ("Fuel Injection - Enleanment (No Lambda) (new)") | 6496 | 6496 | 6496 |
+| Lambda controller P and I `ip_lam_pos_p__n__maf` ("STFT - Pos P (new)") and its three partners | 6000 | 6000 | 6000 |
+| Substitute load and air mass check `ip_maf_diag_1__n__pvs_av` ("AlphaN - TPS") and partners | 6208 | 6208 | 6496 |
+| Coil feedback `id_t_igcfb_min__n__maf` ("Ignition Feedback Diagnosis - Min. Spark Duration (vs RPM/Load) (new)") | 6496, ID60 5888 | 6496 | 6496 |
+| Anti-jerk `ip_iga_aj__n__maf` ("Ignition Timing - Anti-Jerk (new)") | 6208 | 6208 | 6208 |
+| Traction control retard `ip_iga_tcs__n__maf` ("Ignition Retard - ASC") | 5504 | 5504 | 5792 |
+| Torque reduction `ip_iga_tqr__n__maf` ("Torque Model - Latest Ignition Angle (vs RPM/Load) (new)"), `ip_tqr_max__n__maf` ("Torque Model - Max. Reduction Factor (vs RPM/Load) (new)") | 6400 | 6400 | 6400 |
 | Knock windows, thresholds | 6240 | 6240 | 6240 |
 | Maximum knock retard, minimum knock load | 6016 | 6016 | 6016 |
-| Catalyst protection `ip_ti_cop__n__maf`, `ip_maf_min_cop__n__iga_dif` | 6016 | 6592 | 6400 |
+| Catalyst protection `ip_ti_cop__n__maf` ("COP - Fuel Enrichment - Nominal"), `ip_maf_min_cop__n__iga_dif` ("COP - Minimum Load") | 6016 | 6592 | 6400 |
 | VANOS switch tables | 4128 | 4416, heavy 5120 | 5216, heavy 5152 |
 
 - For 7000 rpm the base maps need a new last row. The rpm axis is shared by fuel, spark, both VANOS maps and full-load enrichment; stretch the last two points (for example 5900 to 6200, 6500 to 7000) and re-interpolate every table on it. See [ignition.md](ignition.md) and [fuel.md](fuel.md).
@@ -146,8 +148,8 @@ One engine cycle is 120000 / rpm in milliseconds: 18.5 ms at 6500, 17.1 at 7000,
 |---|---|---|---|---|---|
 | `c_vs_max` ("Vehicle Speed Limit"), km/h | 255 | 255 | 254 | 210 | 223 |
 | Address (ID43 0x0274, ID85 0x03C4) | 0x0272 | 0x024E | 0x039A | 0x03BB | 0x0395 |
-| `c_vs_max_hys`, km/h | 3 | 3 | 3 | 3 | 0 |
-| `c_vs_max_cycnr`, s between two cylinders | 2 | 2 | 2 | 2 | 0 |
+| `c_vs_max_hys` ("Vehicle Speed Limiter - Hysteresis (new)"), km/h | 3 | 3 | 3 | 3 | 0 |
+| `c_vs_max_cycnr` ("Vehicle Speed Limiter - Timer (new)"), s between two cylinders | 2 | 2 | 2 | 2 | 0 |
 | `c_ti_cor_vs_max` ("Vehicle Speed Limiter - Fuel Factor (new)") | 0.15 | 0.15 | 0.18 | 0.15 | 0.22 |
 | `c_vs_fac`, pulses per km | 6089 | 6089 | 6438 | 6089, 528i 5858 | 6185 |
 
@@ -156,7 +158,7 @@ One engine cycle is 120000 / rpm in milliseconds: 18.5 ms at 6500, 17.1 at 7000,
 - 255 switches the limit off. [rr: ID41/Vehicle Speed Limit] Use 255, not 254.
 - It cuts injectors one by one, like the rev limiter, at any rpm. [train: 34] On track it feels like a misfire at a fixed road speed.
 - `c_vs_fac` scales the speed signal. [xdf: c_vs_fac] Correct it for another speed source or tyre: new value = old value x ECU speed / true speed. In ID12 it moves the rev limit and VANOS speed points as well.
-- `c_var_vs_max_act` is 0 in all images although the limits differ. Do not use it as the off switch; the value of its states is not documented. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
+- `c_var_vs_max_act` ("Vehicle Speed Limiter - Mode (new)") is 0 in all images although the limits differ. Do not use it as the off switch; the value of its states is not documented. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]
 
 ## Overrun fuel cut
 
@@ -164,14 +166,14 @@ With the throttle closed fuel stops above resume rpm plus hysteresis and returns
 
 | Item | ID41, ID59, ID60 | ID42 | ID12 |
 |---|---|---|---|
-| Resume `ip_n_min_puc__tco` at -30 / 30 / 90 C | 1600 / 1056 / 1024 | 1600 / 1056 / 928 | 1600 / 1056 / 1024 |
-| With A/C `ip_n_min_accin_puc__tco`, 90 C | 1056 | 960 | 1056 |
-| Hysteresis first `c_n_hys_max_puc` | 928 | 928 | 928 |
-| Hysteresis later `c_n_hys_min_puc` | 224 | 224 | 160 |
-| Delay between them `c_cycnr_hys_puc`, count | 1080 | 1080 | 240 |
-| Started below this coolant `c_tco_min_puc_st` | 60.75 C | 60.75 C | 120 C |
-| then hysteresis `c_n_hys_puc_st` | 5600 | 2016 | 1536 |
-| for `c_cycnr_hys_puc_st`, count | 9000 (ID60 5500) | 9000 | 9000 |
+| Resume `ip_n_min_puc__tco` ("Fuel Restore - RPM") at -30 / 30 / 90 C | 1600 / 1056 / 1024 | 1600 / 1056 / 928 | 1600 / 1056 / 1024 |
+| With A/C `ip_n_min_accin_puc__tco` ("Fuel Restore - RPM (AC on)"), 90 C | 1056 | 960 | 1056 |
+| Hysteresis first `c_n_hys_max_puc` ("Fuel Cut - RPM Hysteresis (Maximum)") | 928 | 928 | 928 |
+| Hysteresis later `c_n_hys_min_puc` ("Fuel Cut - RPM Hysteresis (Minimum)") | 224 | 224 | 160 |
+| Delay between them `c_cycnr_hys_puc` ("Fuel Cut - Hysteresis Delay Counter"), count | 1080 | 1080 | 240 |
+| Started below this coolant `c_tco_min_puc_st` ("Fuel Cut - Hysteresis - ECT Threshold") | 60.75 C | 60.75 C | 120 C |
+| then hysteresis `c_n_hys_puc_st` ("Fuel Cut - RPM Hysteresis (below ECT Threshold)") | 5600 | 2016 | 1536 |
+| for `c_cycnr_hys_puc_st` ("Fuel Cut - Hysteresis Delay Counter (below ECT Threshold)"), count | 9000 (ID60 5500) | 9000 | 9000 |
 
 [bin: ID41-328i, ID59, ID60-328i, ID42-alpina, ID12-M3]
 
@@ -179,7 +181,7 @@ With the throttle closed fuel stops above resume rpm plus hysteresis and returns
 - Rpm must also be above `c_n_max_stall` ("Intercept - RPM"): 1248, in ID12 2240. So a warm ID12 does not cut below 2240 rpm. [rr: ID41/Fuel Cut - RPM Hysteresis (Maximum)] [bin: ID41-328i, ID59, ID60-328i, ID42-alpina, ID12-M3]
 - After a cold start ID41, ID59 and ID60 hardly cut at all: 1024 + 5600 is above the rev limit. A lean or rich reading on overrun in the first minutes is normal.
 - In ID12 the coolant limit of 120 C means every start uses the "cold" values first: cut from about 2560 rpm.
-- Diolum counts the delay in segments of 120 degrees; Rustle says it counts every engine revolution. At 2000 rpm 1080 counts are 11 or 32 seconds. [dio: ID41/Fuel Cut - Hysteresis Delay Counter] [rr: ID41/Fuel Cut - Hysteresis Delay Counter] [assumed: segments, as the unit in the newer file / time the cut on a long descent]
+- The XDF and Diolum count the delay in segments of 120 degrees; Rustle says it counts every engine revolution. At 2000 rpm 1080 counts are 11 or 32 seconds. [xdf: c_cycnr_hys_puc] [dio: ID41/Fuel Cut - Hysteresis Delay Counter] [rr: ID41/Fuel Cut - Hysteresis Delay Counter] Take segments [assumed: the unit in two definitions, which may share ancestry / time the cut on a long descent].
 - To switch the cut off raise `ip_n_min_puc__tco` and its A/C twin above the rev limit. [rr: ID41/Fuel Restore - RPM] Spark on overrun is then still retarded by the tables in [ignition.md](ignition.md): with fuel on, that is exhaust heat and noise.
 - Stalling when coasting down: raise the resume rpm by 100 to 200 before you raise idle. See [idle.md](idle.md).
 - With `c_n_min_puc_diag` ("Fuel Cut - Min. RPM (Diagnosis) (new)") the cut works from 2016 rpm in limp home. [xdf: c_n_min_puc_diag] [bin: ID41-328i, ID59, ID60-328i, ID42-alpina, ID12-M3]

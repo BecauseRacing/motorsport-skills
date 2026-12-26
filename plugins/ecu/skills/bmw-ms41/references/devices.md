@@ -30,7 +30,7 @@ All families: five bytes at calibration offsets 0x04 to 0x08. Each has a raw "By
 | ID60-528i | 30 | EC | 14 | 09 | 26 |
 | ID12-M3 | 26 | C0 | 14 | 09 | 16 |
 
-The ID59 image has byte 8 bit 7, "EWS removed", set: it is not a factory immobiliser state [assumed: a collector's or tool edit / compare a second ID59 read].
+The ID59 image has byte 8 bit 7, "EWS removed", set. Whether it left the factory or was edited is unknown: a second ID59 read would show it.
 
 Bits that matter for this page. The names are Diolum's.
 
@@ -56,7 +56,7 @@ Bits that matter for this page. The names are Diolum's.
 
 Read with these names, the images fit the cars. ID60-328i and ID12-M3 run the leak test (bit 4), ID60-528i and ID42-alpina the purge flow test (bit 5). The flap bit is set in ID41-328i, ID59 and ID60-328i and clear in ID60-528i, ID42-alpina and ID12-M3; the training document shows the flap on the E36 only. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3] [train: 79, 103] The 528i byte 4 value 30 is the state "VANOS + A/C with pressure sensor" [dio: ID60/Byte 4 - A/C and VANOS (new)].
 
-Byte 7 bit 4 disables the calibration checksum check, and byte 6 sets the lambda sensors: [flashing.md](flashing.md), [lambda.md](lambda.md).
+Byte 7 bit 4 disables the calibration checksum check, and byte 6 sets the lambda sensors: [software.md](software.md#control-bytes), [lambda.md](lambda.md).
 
 ## Gearbox coding
 
@@ -185,7 +185,7 @@ All families. The DME grounds the fuel pump relay. With ignition on it primes br
 | `c_t_efp_prev` | "Fuel Pump - Prime Time (Ignition On) (new)" | 1.5 s; ID12-M3 2 s; ID59 2.5 s |
 | `c_t_efp` | "Fuel Pump - Run-On After Last Crank Signal (new)" | 0.1 s |
 
-[xdf: c_t_efp, c_t_efp_prev] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3] The XDF and the wiki call `c_t_efp` the delay after ignition off [xdf: c_t_efp] [wiki: Siemens MS41#Upgraded Fuel Pumps]. Diolum's title counts from the last crank signal, and the training document says the relay drops when that signal is missing [train: 30]. At 0.1 s the two readings differ only when the engine stalls with the ignition on. Code 69 is the relay. Delivery and pressure limits: [fuel.md](fuel.md) and [injectors.md](injectors.md).
+[xdf: c_t_efp, c_t_efp_prev] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3] The XDF and the wiki call `c_t_efp` the delay after ignition off [xdf: c_t_efp] [wiki: Siemens MS41#Upgraded Fuel Pumps]. Diolum's title counts from the last crank signal, and the training document says the relay drops when that signal is missing [train: 30]. At 0.1 s the two readings differ only when the engine stalls with the ignition on. Code 69 is the relay. Flow and pressure: [injectors.md](injectors.md#flow-and-fuel-pressure).
 
 ## Running losses valve
 

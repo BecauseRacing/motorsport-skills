@@ -126,7 +126,7 @@ Rustle address errors found by that test and by comparison with Diolum (check an
 | ID59 | "Fuel Injection - Base", "Fuel Injection - Open Loop Enrichment", "Detection - Open Loop Enrichment", "Ignition Timing - Base", "Ignition Timing - Base - VANOS Correction" | axis 2 bytes early (0x074C and 0x0766 should be 0x074E and 0x0768) [rr: ID59/Fuel Injection - Base] |
 | ID41 | "Fuel Restore - RPM" (and AC on) | axis 0x1C43 should be 0x1C44 [rr: ID41/Fuel Restore - RPM] |
 | ID41 | knock window start, cylinders 2 and 3 | 0x272D and 0x26A0 are not table starts; Diolum's are 0x272E and 0x26A6 [dio: ID41/*] |
-| ID41 | the two "Increasing Load - Reduction Gradient" tables (Normal ECT, Low ECT) | addresses swapped against Diolum (0x176E, 0x1776) [rr: ID41/Fuel Enrichment - Increasing Load - Reduction Gradient (Low ECT)] |
+| ID41 | "Fuel Enrichment - Increasing Load - Reduction Gradient (Normal ECT)" and its "(Low ECT)" twin | addresses swapped against Diolum (0x176E, 0x1776) [rr: ID41/Fuel Enrichment - Increasing Load - Reduction Gradient (Low ECT)] |
 | ID41, ID60 | "Fuel Enrichment - Increasing TPS - Initial" | wrong table: 0x18FE (ID41) and 0x1A4A (ID60) are the deactivation duration in segments. The enrichment is at 0x1968 (ID41) and 0x1AB4 (ID60) [rr: ID60/Fuel Enrichment - Increasing TPS - Initial] [dio: ID60/Fuel Enrichment - Increasing TPS - Deactivation Duration] |
 | ID41, ID60 | "Ignition Retard - ASC" | load and rpm axes swapped. Load is 0x0758 (ID41), 0x08A4 (ID60); rpm is 0x075D, 0x08A9 [rr: ID41/Ignition Retard - ASC, ID60/Ignition Retard - ASC] [xdf: ip_iga_tcs__n__maf] |
 | ID12 | "Ignition Retard - Fast Decreasing TPS (Closed)" | axis 0x1488, Diolum has 0x149A. The count test passes on both [rr: ID12/Ignition Retard - Fast Decreasing TPS (Closed)] |
@@ -243,9 +243,11 @@ BimmerStein's configuration screen reads the same bits and credits a RomRaider "
 
 The same tool also installs program patches, among them Ignition Cut and Launch Control, which its manual calls highly experimental and not validated in a vehicle [repo: CAATZ/BimmerStein-ECU-Tool/manual/USER_MANUAL.md]. They are not calibration items and no definition here shows them.
 
+The 2048 kg/h mode of the air mass curve is a program byte too. Its offset depends on the program text, not only on the family: `load.md`.
+
 ## Checksums
 
-Three sums. Calibration and boot hold on the factory-supported images; 0941 differs as noted.
+Three sums. What holds on which image is noted at each.
 
 **Calibration chain** (all families, inside the 24 KB):
 

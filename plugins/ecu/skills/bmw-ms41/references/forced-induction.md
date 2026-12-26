@@ -76,9 +76,9 @@ Holds for all families.
 `id_pvs_fl__n` ("Detection - Open Loop Enrichment") looks at throttle angle over rpm. 60 degrees at 3500 rpm with 0.5 bar is still closed loop, with the controller actively holding lambda 1.
 
 1. **Lower the angle.** In the ID41-328i and ID59 images it is 119.5 degrees from 1120 to 3100 rpm, which means never. [bin: ID41-328i, ID59] A start: the angle at which your engine reaches about 100 kPa in the manifold at that rpm, read from a log.
-2. **Remove the side conditions**: `c_vs_min_fl` 120 to 0 km/h. It applies below 75 C coolant (`c_tco_min_fl`). [xdf: c_vs_min_fl, c_tco_min_fl]
-3. **The enrichment knows only rpm.** `ip_ti_fl__n` gives the same factor at 400 and at 1000 mg/stroke. For more fuel with more boost make the base map richer in the columns above about 600 mg/stroke. Below the trigger angle the lambda controller takes that away again, up to 28 %, and may learn it below 250 kg/h.
-4. Catalyst protection (`ip_ti_cop__n__maf`) does depend on load, and it can enrich below the trigger angle, but by one definition text only while ignition is being retarded. [rr: ID60/COP - Minimum Ignition Correction] Not proven: its tables hold values for 0 degrees too. Measure lambda before you count on it or rule it out. See [fuel.md](fuel.md).
+2. **Remove the side conditions**: `c_vs_min_fl` ("Full Load Detection - Min. Vehicle Speed (new)") 120 to 0 km/h. It applies below 75 C coolant (`c_tco_min_fl` ("Full Load Detection - Min. ECT (new)")); ID12 has 0 and -9.75 C already. [xdf: c_vs_min_fl, c_tco_min_fl]
+3. **The enrichment knows only rpm.** `ip_ti_fl__n` ("Fuel Injection - Open Loop Enrichment") gives the same factor at 400 and at 1000 mg/stroke. For more fuel with more boost make the base map richer in the columns above about 600 mg/stroke. Below the trigger angle the lambda controller takes that away again, up to 28 %, and may learn it below 250 kg/h.
+4. Catalyst protection (`ip_ti_cop__n__maf` ("COP - Fuel Enrichment - Nominal")) does depend on load, and it can enrich below the trigger angle, but by one definition text only while ignition is being retarded. [rr: ID60/COP - Minimum Ignition Correction] Not proven: its tables hold values for 0 degrees too. Measure lambda before you count on it or rule it out. See [fuel.md](fuel.md).
 
 ## Items to change
 
@@ -88,15 +88,18 @@ Holds for all families unless noted.
 | --- | --- | --- |
 | Air mass curve, mode byte | new sensor; 2048 kg/h mode needs program code and a program checksum | [load.md](load.md) |
 | `c_maf_max_diag` ("Maximum Mass Air Threshold for MAF Error") | 1002 to 1389 [rr: ID12/Maximum Mass Air Threshold for MAF Error] | [load.md](load.md) |
-| `c_maf_min_diag` | 0, only with a sensor that reads 0 on reverse flow | [load.md](load.md) |
+| `c_maf_min_diag` ("Minimum Mass Air Threshold for MAF Error") | 0, only with a sensor that reads 0 on reverse flow | [load.md](load.md) |
 | "MAF/TPS Plausibility - Max RPM (new)" | below "MAF/TPS Plausibility - Min RPM (new)", or widen "MAF/TPS Plausibility - Max Ratio (new)" as ID42 does (16) [assumed: an empty rpm window never matches]. ID42, ID60, ID12, ID85 | [load.md](load.md) |
 | `ldpm_maf_1_3` | stretch, re-interpolate all maps on it | [load.md](load.md) |
 | `c_thr_maf_add_min` ("Alpha-N Mode - Minimum TPS (new)") | first check: does the DME correct load by throttle above 36 degrees (ID42 18, ID12 32)? | [load.md](load.md) |
 | all ms items | factor for the injectors | [injectors.md](injectors.md) |
 | `id_pvs_fl__n`, `ip_ti_fl__n`, `c_vs_min_fl` | earlier and richer | [fuel.md](fuel.md) |
-| `ip_maf_min_cop__n__iga_dif`, `ip_ti_cop__n__maf` | decide: use it as load enrichment or switch it off | [fuel.md](fuel.md) |
-| `ip_igab__n__maf`, `ip_igab_cat_var__n__maf` | new values above 500, both maps | [ignition.md](ignition.md) |
+| `ip_maf_min_cop__n__iga_dif` ("COP - Minimum Load"), `ip_ti_cop__n__maf` | decide: use it as load enrichment or switch it off | [fuel.md](fuel.md) |
+| `ip_igab__n__maf` ("Ignition Timing - Base"), `ip_igab_cat_var__n__maf` | new values above 500, both maps | [ignition.md](ignition.md) |
 | `ldpm_maf_1_9` ("Knock Tables X Axis (Load)") | stretch, 18 tables follow | [knock.md](knock.md) |
+| "VANOS - Min. Load (Light Throttle) (MT)", "VANOS - Min. Load (Light Throttle) (AT)" | cells of 1002 to 1302 mean "off": to 1389, or boost switches the cam on | [vanos.md](vanos.md) |
+| "Ignition Retard - Fast Increasing TPS (new)" | last load column, 425 (ID42, ID12 485) mg/stroke: it stands for all load above | [ignition.md](ignition.md) |
+| "Ignition Timing - Base - ECT/IAT Compensation - Nominal", with its "(No Lambda)" twin in ID41, ID43, ID42, ID60, ID85 | last load column, 523 mg/stroke, and the rows at high rpm | [ignition.md](ignition.md) |
 | Byte 6 | one sensor, if the manifold has one | [lambda.md](lambda.md) |
 
 An automatic gearbox gets a torque value from load. The torque tables end at 588 and `c_maf_max` at 801 mg/stroke, so the gearbox underestimates a boosted engine and shifts with too little pressure [assumed: from the table names]. [bin: ID60-328i]
@@ -118,16 +121,16 @@ Example for an ID60, 1000 mg/stroke at 5500 rpm. Replace the numbers with yours.
 
 [bin: ID60-328i] [wiki: Siemens MS41#Aftermarket Injector Scaling] The dead time of 0.85 ms is that of the DEKA in [injectors.md](injectors.md). Duty says only that the injector can deliver; whether it is asked to is decided by the trigger and the load axis above.
 
-The 1024 kg/h format is the point to decide early. Above about 1000 kg/h (roughly 450 to 500 hp [assumed: 2 kg/h per hp]) use the 2048 mode, because the table has to be made anew for it.
+The 1024 kg/h format is the point to decide early. Above about 1000 kg/h (roughly 450 to 500 hp [assumed: 2 kg/h per hp]) use the 2048 mode, because the table has to be made anew for it. No image has that mode, so it is untested here; the switch byte depends on the program version, see [load.md](load.md#the-2048-kgh-mode).
 
 ## Ignition and knock
 
 Holds for all families. Details in [ignition.md](ignition.md) and [knock.md](knock.md).
 
-- Base ignition above 700 mg/stroke is whatever the last column says [assumed: held; if not, it continues the last slope]. In the ID60-328i image that is 15 to 17 degrees from 4600 rpm up, at 700. [bin: ID60-328i] The ID12-M3 image has 25.5 at 6437 rpm. [bin: ID12-M3] Neither was made for boost.
+- Base ignition above 700 mg/stroke is whatever the last column says [assumed: held; if not, it continues the last slope]. In the ID60-328i image that is 15 to 17 degrees from 4600 rpm up, at 700. [bin: ID60-328i] The ID12-M3 image has 25.5 at 6437 rpm. [bin: ID12-M3] Neither was made for boost. In ID41, ID59 and ID60 the cell at 3600 rpm and 700 mg/stroke holds 9.75: extrapolate the new columns from 625 there, or the hole spreads. [bin: ID41-328i, ID59, ID60-328i]
 - "Ignition Timing - Base 2" exists in ID41, ID43, ID42, ID60, ID85. Change it too: it holds stock timing. [dio: ID41/Ignition Timing - Base 2, ID43/Ignition Timing - Base 2, ID42/Ignition Timing - Base 2, ID60/Ignition Timing - Base 2, ID85/Ignition Timing - Base 2]
 - Knock thresholds above 501 mg/stroke come from the last column. Boost raises engine noise, so false knock at high load is likely until the axis and thresholds are redone [assumed: compare "knock voltage" channels with load].
-- Retard reaches at most `ip_iga_max_knk__n__maf` [assumed: the meaning is disputed, see [knock.md](knock.md)]. Its load axis ends at 523. [bin: ID60-328i] Do not count on it to rescue a map that is 10 degrees too early.
+- Retard reaches at most `ip_iga_max_knk__n__maf` ("Max. Knock Retard (Lambda) (new)") [assumed: the meaning is disputed, see [knock.md](knock.md)]. Its load axis ends at 523. [bin: ID60-328i] Do not count on it to rescue a map that is 10 degrees too early.
 - Intake temperature compensation matters more than before. Its load axis ends at 523 as well. [bin: ID60-328i] The sensor must sit after the intercooler.
 
 ## Sensor and air path

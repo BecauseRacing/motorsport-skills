@@ -54,7 +54,7 @@ The wiki's list names only the first four plus dead time and minimum time. [wiki
 
 [bin: ID60-328i, ID60-528i]
 
-- `ip_soi__n__ti` and `ip_soi_ivvt__n__ti` share the ms axis. Scale it once. [dio: ID60/Injection Timing - Angle (vs RPM/Injection Time) (new)]
+- `ip_soi__n__ti` and `ip_soi_ivvt__n__ti` ("Injection Timing - VANOS Correction (new)") share the ms axis. Scale it once. [dio: ID60/Injection Timing - Angle (vs RPM/Injection Time) (new)]
 - The angle values themselves stay. With the axis scaled, the same operating point finds the same start angle as before. That injection then ends earlier, because it is shorter.
 - Not in ms, but close by: `c_ti_cycnr_puc` ("Fuel - Overrun Exit Correction Counter Init (new)") is a number of cycles, 32 (ID12 45). Leave it. [bin: ID60-328i, ID12-M3]
 - `c_ti_dec_reac` is 0.0053 in the ID42-alpina image and 0.0693 in ID12-M3, `c_ti_inc_reac` is raw 2 in ID12-M3, `c_ti_lgrd_ast` 2.501 there. Read your own file. [bin: ID42-alpina, ID12-M3]
@@ -68,21 +68,21 @@ Holds for all families.
 Factors multiply the injection time, so they follow by themselves:
 
 - `ip_ti_fl__n` ("Fuel Injection - Open Loop Enrichment")
-- warm-up `ip_ti_wup__n__maf`, `ip_ti_tco_wup__tco__tco_st`
-- after-start `ip_ti_cast__tia__tco` and the decays `ip_ti_cr_cst__cyc__tco`, `ip_ti_cr_cast__cyc__tco` [wiki: Siemens MS41#Aftermarket Injector Scaling]
-- catalyst heating and catalyst protection (`ip_ti_ch__n__maf`, `ip_ti_cop__n__maf` and their weights)
+- warm-up `ip_ti_wup__n__maf` ("Fuel Injection - Warmup Enrichment"), `ip_ti_tco_wup__tco__tco_st` ("Fuel Injection - Warmup Enrichment (ECT Compensation)")
+- after-start `ip_ti_cast__tia__tco` ("Fuel Injection - After-Start Enrichment (ECT vs IAT) (new)") and the decays `ip_ti_cr_cst__cyc__tco` ("Fuel Injection - Cranking - Decay (vs ECT/Cranking Cycles) (new)"), `ip_ti_cr_cast__cyc__tco` ("Fuel Injection - After-Start Enrichment Decay (ECT at Start vs Cycles) (new)") [wiki: Siemens MS41#Aftermarket Injector Scaling]
+- catalyst heating and catalyst protection (`ip_ti_ch__n__maf` ("CH - Fuel Enrichment - Nominal"), `ip_ti_cop__n__maf` ("COP - Fuel Enrichment - Nominal") and their weights)
 - acceleration and deceleration factors (`ip_ti_fac_*`)
 - lambda controller maps, multiplicative adaptation and its limits
 - `ip_ti_cat_var__n__maf` ("Fuel Injection - Enleanment (No Lambda) (new)")
 
 These have the unit ms and nothing to do with fuel:
 
-- dwell: `ip_td__vb`, `ip_td_ign_mpl__vb`, `c_bd_ign_mpl`
-- `id_t_igcfb_min__n__maf` (spark duration)
+- dwell: `ip_td__vb`, `ip_td_ign_mpl__vb`, `c_bd_ign_mpl` ("Multi-Spark - Spark Off Time (new)")
+- `id_t_igcfb_min__n__maf` ("Ignition Feedback Diagnosis - Min. Spark Duration (vs RPM/Load) (new)") (spark duration)
 - the anti-jerk times and the ms/ms thresholds `ip_t_seg_grd_*`
 - "Engine Roughness - Reference (vs RPM/Load) (new)", in microseconds: segment time, not injection
 
-One item changes for the instrument cluster only: the consumption gauge factors `c_fco_fac` (0.75) and `c_fco_can_fac` (3) turn injection time into fuel used. Multiply by new flow / old flow if the gauge should stay right. [bin: ID60-328i] [assumed: direction follows from longer time = more fuel]
+One item changes for the instrument cluster only: the consumption gauge factors `c_fco_fac` ("Fuel Economy Gauge - Scaling Factor") (0.75) and `c_fco_can_fac` ("Fuel Economy Gauge - Scaling Factor 2") (3) turn injection time into fuel used. Multiply by new flow / old flow if the gauge should stay right. [bin: ID60-328i] [assumed: direction follows from longer time = more fuel]
 
 ## Dead time
 
@@ -97,7 +97,7 @@ Holds for all families.
 
 [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3]
 
-- **Factor 0.0426, not the wiki's 0.032.** The wiki's dead time page calls the factor of old definitions wrong and gives 0.032, end 8.16 ms. [wiki: Fuel Injector Deadtimes] Against it for MS41:
+- **Factor 0.0426, not the wiki's 0.032.** Not tested on a car. The wiki's dead time page calls the factor of old definitions wrong and gives 0.032, end 8.16 ms. [wiki: Fuel Injector Deadtimes] Against it for MS41:
   - All three definitions have 0.0426: x*0.04264, x*10.87/255. [xdf: ip_ti_add_dly__vb] [rr: ID41/Fuel Injector - Dead Time / Latency] [dio: */Fuel Injector - Dead Time / Latency] They may share ancestry.
   - All other injection times of MS41 count 0.005333 ms. 0.0426 is 8 of these counts, a plain shift; 0.032 would be 6. ms4x.net's MS42 definition counts 0.004 ms, and 8 x 0.004 = 0.032. So 0.032 belongs to that time base [assumed: arithmetic on the definitions, the MS42 one is not an MS41 source].
   - With 0.0426 the image curve lies on the wiki's M52TU curve from 6 to 14 V (3.58, 1.24, 0.85, 0.55 against 3.65, 1.23, 0.81, 0.55 ms).
@@ -242,7 +242,7 @@ ID60-328i at 6500 rpm and 475 mg/stroke: 10.72 x 1.2695 + 0.55 = 14.2 ms, 77 %. 
 - Later E39 cars (from 9/97) have the regulator in a valve under the floor. [train: 21-22] Check that the hose is there and reaches the manifold after a turbo build.
 - No calibration item describes fuel pressure. If pressure is not constant across the injector, no table can correct for it.
 - Estimate from the ID60 image: 700 mg air at lambda 1 needs 47.6 mg fuel in 16.3 ms = 2.9 mg/ms = 175 g/min. [assumed: 14.7 stoichiometric, base map exactly lambda 1; a plausibility check, not a flow specification]
-- `c_t_efp_prev` (fuel pump run at key-on) is 1.5 s, 2 s in ID12-M3, 2.5 s in ID59. [bin: ID60-328i, ID12-M3, ID59] A pump without check valve wants more. [wiki: Siemens MS41#Upgraded Fuel Pumps]
+- `c_t_efp_prev` ("Fuel Pump - Prime Time (Ignition On) (new)") (fuel pump run at key-on) is 1.5 s, 2 s in ID12-M3, 2.5 s in ID59. [bin: ID60-328i, ID12-M3, ID59] A pump without check valve wants more. [wiki: Siemens MS41#Upgraded Fuel Pumps]
 
 ## Order of work
 

@@ -201,7 +201,7 @@ The front sensors are titanium dioxide resistors on a 5 V supply, not the 0 to 1
 
 ## VANOS angle
 
-0xE9E6 is published as measured angle. On the logged car it read raw 50 (18.7 deg) with the engine off, at the start and in idle, and raw 0 in the memory reads at 90 deg C coolant on the first day. [log: car-koeo-live-all.jsonl, car-coldstart.csv, car-ram-dump.jsonl] The author saw 16 to 19 deg in blips. [repo: jjshoots/e36cli/data/profiles/ms41.0-1429373.toml] A value with the engine off cannot be measured at that moment, so it is a held value or not the position. The zero and the direction are open. Use the channel to see that something changes, not as an angle. How the camshaft is switched: [vanos.md](vanos.md).
+0xE9E6 is published as measured angle. On the logged car it read raw 50 (18.7 deg) with the engine off, at the start and in idle, and raw 0 in the memory reads at 90 deg C coolant on the first day. [log: car-koeo-live-all.jsonl, car-coldstart.csv, car-ram-dump.jsonl] On throttle blips in neutral the session note gives 16.1 to 17.6 deg. [repo: jjshoots/e36cli/car/research/session3-coldstart.md] The profile file rounds that to 16 to 19. [repo: jjshoots/e36cli/data/profiles/ms41.0-1429373.toml] A value with the engine off cannot be measured at that moment, so it is a held value or not the position. The zero and the direction are open. Use the channel to see that something changes, not as an angle. How the camshaft is switched: [vanos.md](vanos.md).
 
 ## Throttle, temperatures and voltages
 

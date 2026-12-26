@@ -25,7 +25,7 @@ MS41 is logged over the diagnosis line (K-line) with BMW's DS2 protocol. The sto
 
 | Tool | Gives | Note |
 | --- | --- | --- |
-| BimmerStein ECU Tool | CSV | channels for 1429861, 1437806, 1406464 and MS41.3; for other numbers only the shared ones [repo: CAATZ/BimmerStein-ECU-Tool/logger_definitions/BimmerStein MS41 Logger Definitions.xml] |
+| BimmerStein ECU Tool | CSV | its logger definition has all channels for 1429861, 1437806, 1406464 and MS41.3, only the shared ones for other numbers [repo: CAATZ/BimmerStein-ECU-Tool/logger_definitions/BimmerStein MS41 Logger Definitions.xml]. Its standard telegram list also records load, trims, battery and injection time for every other number, from a column that may be wrong [repo: CAATZ/BimmerStein-ECU-Tool/ds2.py]: see [log-channels.md](log-channels.md#channels-that-move-with-the-part-number) |
 | BimmerStein Tuning Suite | CSV | needs a logger definition from you [repo: CAATZ/bimmerstein-tuning-suite/manual/USER_MANUAL.md] |
 | e36cli | CSV or JSONL | profiles for nine part numbers and MS41.3; only the one for 1429373 was checked on a car, and only in part [repo: jjshoots/e36cli/README.md, jjshoots/e36cli/data/profiles/*] |
 | RomRaider Logger | not in the sources | supports DS2 [repo: jjshoots/e36cli/research/ds2-protocol.md]; the BimmerStein file has the layout of a RomRaider logger definition [assumed: from its elements / load it in RomRaider] |
@@ -159,7 +159,7 @@ Log few channels, and those that need the fewest requests. Always log engine spe
 | Injector change | injection time, battery voltage, trims at idle and at part load |
 
 - The stock front sensors are no wideband sensors. The front sensors switch around lambda 1, see [log-channels.md](log-channels.md). Log a wideband with its own recorder and align both files at a clear event, for example a lift from the throttle.
-- Alternatively read a spare voltage input: a rear lambda input on a car without rear sensors is only a voltage to the DME, 0 to 5 V in 1023 steps. [repo: jjshoots/e36cli/data/profiles/ms41.0.toml] What else the DME does with that input, and its input circuit, is not known here.
+- Alternatively read a spare voltage input: a rear lambda input on a car without rear sensors is only a voltage to the DME, 0 to 5 V in 1023 steps. [repo: jjshoots/e36cli/data/profiles/ms41.0.toml] The input is made for a titania sensor, so compare the logged voltage with the wideband's display at two points. Limits and monitors to change in ID42, ID60, ID12 and ID85: [lambda.md](lambda.md#wideband).
 
 Ask with every log: part number (from the identify reply or from the file at 0x6025), the bin that was in the DME, the tool with its version, the logger definition, and what is changed on the car.
 

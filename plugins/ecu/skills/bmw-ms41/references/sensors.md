@@ -23,7 +23,7 @@ All families unless a line says otherwise. The descriptions and test values from
 Hot film meter, powered from the DME relay, signal 1 to 5 V, not adjustable. The screens are part of its calibration. [train: 11, 17]
 
 - Curve: `id_maf_tab__v_maf_1__v_maf_2` ("MAF"), 256 words, kg/h = raw / 64, shown as 16 x 16 or 256 x 1 [xdf: id_maf_tab__v_maf*]. The top value is 725.1 kg/h in every image but ID42-alpina, which has 837.5 [bin: ID41-328i, ID59, ID60-328i, ID12-M3, ID42-alpina].
-- The cell index is the meter voltage x 51: the XDF labels cell 255 with 5.018 V [xdf: id_maf_tab__v_maf*]. The measured car agrees: 94 logged pairs above 5 kg/h fall on the ID59 image's curve with a median error under 2 % [log: car-coldstart.csv, car-b1fixed.csv] [bin: ID59]. The pairs cover only 0.70 to 1.34 V and 12.5 to 35 kg/h, and factors from 50 to 51.2 fit equally well. The upper curve is not checked by a log. The two channels are not sampled at the same instant.
+- The cell index is the logger's 10-bit count / 4, that is meter voltage x 51.15: 0.0196 V per cell, cell 255 = 4.98 V. The XDF labels cell 255 with 5.018 V, 0.8 % more [xdf: id_maf_tab__v_maf*]. The measured car agrees: 94 logged pairs above 5 kg/h fall on the ID59 image's curve with a median error under 2 % [log: car-coldstart.csv, car-b1fixed.csv] [bin: ID59]. The pairs cover only 0.70 to 1.34 V and 12.5 to 35 kg/h, and factors from 50 to 51.2 fit equally well. The upper curve is not checked by a log. The two channels are not sampled at the same instant.
 - Plausibility runs above `c_n_min_maf_diag` 1216 rpm, `c_thr_min_maf_diag` 5.2 deg throttle and `c_isapwm_maf_min_isa_diag` 13 % idle valve [xdf: c_n_min_maf_diag, c_thr_min_maf_diag, c_isapwm_maf_min_isa_diag] [bin: ID41-328i, ID12-M3, ID60-328i].
 - ID42, ID60, ID12 and ID85 add a load ratio check: "MAF/TPS Plausibility - Min Ratio (new)" 0.5 and "Max Ratio" 1.5 between 1504 and 3488 rpm and about 150 to 350 mg/stroke in the ID60-328i image. The ID42 image opens it to 0.0625 and 16. [dio: ID60/MAF/TPS Plausibility*] [bin: ID60-328i, ID42-alpina]
 - Failed meter: the DME runs on throttle angle and rpm, ignition goes to a conservative setting [train: 28, 51]. The load then comes from `ip_maf_diag_1__n__pvs_av` ("AlphaN - TPS"), 6 rpm x 8 throttle [assumed: title and the training text / unplug the meter and log load]. With the idle valve: `ip_maf_pvs_fac_diag_1__n__pvs_av` and `ip_maf_isapwm_diag_1__n__isapwm_mmv` [xdf: ip_maf_diag_1__n__pvs_av, ip_maf_pvs_fac_diag_1__n__pvs_av, ip_maf_isapwm_diag_1__n__isapwm_mmv].
@@ -87,7 +87,7 @@ The training document says a coolant fault gives a substitute of 80 C [train: 28
 
 ## Knock sensors
 
-Two piezo sensors on the intake side: cylinders 1 to 3 and 4 to 6, shorter cable on 4 to 6, 20 Nm. Swapping them retards the wrong cylinders. Knock control works above 35 C coolant and under load, 3 deg per step. A sensor fault stops knock control and sets a conservative timing. [train: 49, 55, 61]
+Two piezo sensors on the intake side: cylinders 1 to 3 and 4 to 6, shorter cable on 4 to 6, 20 Nm. Swapping them retards the wrong cylinders. The document has knock control work above 35 C coolant and under load, 3 deg per step; in the images the table asks for more load when cold instead of a fixed coolant limit, and strong knock steps 4.5 deg, see [knock.md](knock.md). A sensor fault stops knock control and sets a conservative timing. [train: 49, 55, 61]
 
 - `ip_gain_knk__n`: input gain by rpm, 8 points. About 0.05 to 0.40, ID60 up to 0.45. [xdf: ip_gain_knk__n] [bin: ID41-328i, ID12-M3, ID60-328i]
 - `c_n_min_knk_diag`: sensor check above 2496 rpm, ID60 2976 [xdf: c_n_min_knk_diag] [bin: ID41-328i, ID59, ID60-328i, ID12-M3].
@@ -134,12 +134,12 @@ Upstream sensors are titanium dioxide: a heated resistor fed from 5 V, not a vol
 - A MAF curve with a flat top or a step: load stops rising in the log before air does.
 - Temperature scaling edited to move corrections, or copied from coolant to intake.
 - Diagnosis limits widened until a dead sensor reads as valid (`c_tia_min_diag`, `c_tco_max_diag`, `c_vls_max_diag`).
-- Substitute values left at the stock values under a much changed engine: AlphaN tables no longer match the air flow, so a failed meter runs very lean or rich.
+- Substitute values left as they were under a much changed engine: AlphaN tables no longer match the air flow, so a failed meter runs very lean or rich.
 - A lambda converter wired as zirconia: the integrator runs to its limit at once.
 
 ## What a log shows
 
-- BimmerStein definition channels: "Mass Air Flow" and "MAF Sensor Voltage", "Throttle Position" (percent of the sensor range), "Coolant Temp", "Intake Air Temp", "Front O2 B1 Voltage" and "Front O2 B2 Voltage" [ldef: Mass Air Flow] [ldef: MAF Sensor Voltage] [ldef: Throttle Position] [ldef: Coolant Temp] [ldef: Intake Air Temp] [ldef: Front O2 B1 Voltage, Front O2 B2 Voltage]. Addresses differ per part number, [log-channels.md](log-channels.md).
+- BimmerStein definition channels: "Mass Air Flow" and "MAF Sensor Voltage", "Throttle Position" (percent of the byte: x 1.195 = degrees), "Coolant Temp", "Intake Air Temp", "Front O2 B1 Voltage" and "Front O2 B2 Voltage" [ldef: Mass Air Flow] [ldef: MAF Sensor Voltage] [ldef: Throttle Position] [ldef: Coolant Temp] [ldef: Intake Air Temp] [ldef: Front O2 B1 Voltage, Front O2 B2 Voltage]. Addresses differ per part number, [log-channels.md](log-channels.md).
 - Engine off: meter near 0.09 V, throttle 0.63 V, coolant and intake air within 1 count of each other after a cold soak (29.7 and 30.4 C) [log: car-coldstart.csv].
 - A front sensor pinned near 4.9 V with its trim frozen: dead, unplugged or cold. Pinned near 0.1 V: rich or shorted.
 - The measured car idles warm at 12 to 22 kg/h, 0.70 to 0.99 V [log: car-b1fixed.csv].

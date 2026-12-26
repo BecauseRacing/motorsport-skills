@@ -87,7 +87,7 @@ Holds for all families.
 
 [dio: ID41/MAF, ID43/MAF, ID59/MAF, ID42/MAF, ID60/MAF, ID85/MAF, ID12/MAF]
 
-The cell index is the sensor voltage in 256 steps: index = V x 256 / 5, 0.0195 V per cell, cell 255 = 4.98 V. With the logger's 10-bit count it is count / 4. [repo: CAATZ/bimmerstein-tuning-suite/ecueditor/core/maf_scaling/data/catalog-v1.json] Logged voltage and air mass of the ID59 car fit the curve of the ID59 image that way. [log: car-coldstart.csv, car-b1fixed.csv] [bin: ID59]
+The cell index is the sensor voltage in 256 steps: index = the logger's 10-bit count / 4 = V x 51.15, 0.0196 V per cell, cell 255 = 4.98 V. The XDF labels cell 255 with 5.018 V (x 50.8), the curve catalog uses x 51.2: under 1 % apart, and the log cannot tell them apart. [xdf: id_maf_tab__v_maf*] [repo: CAATZ/bimmerstein-tuning-suite/ecueditor/core/maf_scaling/data/catalog-v1.json] Logged voltage and air mass of the ID59 car fit the curve of the ID59 image that way. [log: car-coldstart.csv, car-b1fixed.csv] [bin: ID59]
 
 | Cell (V) | ID41, ID59, ID60, ID12 | ID42-alpina |
 | --- | --- | --- |
@@ -194,7 +194,7 @@ On the load axis:
 4. `ip_iga_ivvt__n__maf` ("Ignition Timing - Base - VANOS Correction")
 5. `ip_igab_cat_var__n__maf` ("Ignition Timing - Base 2"), which ID59 and ID12 do not have
 
-The 16 point rpm axis `ldpm_n_2_3` also carries `ip_ti_fl__n` ("Fuel Injection - Open Loop Enrichment") and `id_pvs_fl__n` ("Detection - Open Loop Enrichment").
+The 16 point rpm axis `ldpm_n_2_3` ("Y Axis - Engine Speed") also carries `ip_ti_fl__n` ("Fuel Injection - Open Loop Enrichment") and `id_pvs_fl__n` ("Detection - Open Loop Enrichment").
 
 Breakpoints in the images:
 

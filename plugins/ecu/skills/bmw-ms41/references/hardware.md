@@ -88,7 +88,7 @@ Every page of the training document was viewed, drawings included. It shows thes
 - CAN, traction control lines, vehicle speed input, EWS line.
 - Battery supply (KL30), ignition (KL15), diagnostic line, warning lamp.
 
-Pins 17 (TXD II), 15 (RXD) and 20 (TXD) on page 90 are pins of the round 20-pin diagnostic connector of the car, not of the DME [train: 90].
+Pins 17 (TXD II), 15 (RXD) and 20 (TXD) on page 90 are pins of the round 20-pin diagnostic connector of the car, not of the DME. The DME's line is on 17; 20 serves other modules [train: 90]. See `logging.md`.
 
 ALE (25), NMI (29) and RSTIN (27) in recovery instructions are CPU chip pins on the board, not connector pins [repo: CAATZ/MS41-BSL-Unbricker/README.md] [repo: CAATZ/MS41-BSL-Unbricker/bsl_unbrick.py].
 

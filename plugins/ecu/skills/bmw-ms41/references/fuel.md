@@ -30,7 +30,7 @@ Holds for all families.
 - Measured at the cold start of the same car: 1 + after-start part + warm-up part gives the rest of the factor, 1.43 calculated against 1.46 logged just after the start, 1.15 against 1.13 after 1000 segments, within 5 % over 47 rows. [log: car-coldstart.csv] [bin: ID59] So a factor table holds **the part added to 1**. Whether several enrichments add or multiply cannot be told from it, the two differ by less than the scatter.
 - For full load, catalyst protection and VANOS there is no capture; their place in the formula is [assumed: same kind of item].
 
-- Base and VANOS correction are ms. Enrichments count from 0: 0.20 means 20 % more fuel. Exceptions: the two "Additive" tables of catalyst heating and of the second warm-up set count around 1, see below. [dio: ID60/CH - Fuel Enrichment - Additive, ID60/Warm-up Enrichment - Additive (new)]
+- Base and VANOS correction are ms. Enrichments count from 0: 0.20 means 20 % more fuel. Exceptions: the two "Additive" tables of catalyst heating and of the second warm-up set count around 1, see below. "COP - Fuel Enrichment - Additive" is no exception: it counts from 0 and is signed. [dio: ID60/CH - Fuel Enrichment - Additive, ID60/Warm-up Enrichment - Additive (new)]
 - There is no lambda target table. The base map is the lambda 1 map, and every richer mixture is a factor on top. [assumed: no item with such a unit in any family]
 - Injector items and rescaling: [injectors.md](injectors.md). Load: [load.md](load.md).
 
@@ -175,7 +175,7 @@ Holds for all families unless noted.
 
 - Hot start factors work after a stop shorter than `c_t_max_rest` [assumed: from the titles].
 - `ip_ti_cast_rest__tco` ("Fuel Injection - After-Start Enrichment - Hot Start Factor (vs ECT) (new)") does not exist in ID59. [dio: ID60/Fuel Injection - After-Start Enrichment - Hot Start Factor (vs ECT) (new)]
-- First start pulse factor: `c_tipr_fac_st_es` in ID41 and ID43, "Fuel Injection - Cranking - First Start Pulse Factor (new)" in the others. 0.75, ID12-M3 0.949. [bin: ID41-328i, ID60-328i, ID12-M3]
+- First start pulse factor: `c_tipr_fac_st_es` ("Fuel Injection - Cranking - Initial Pulse Factor (new)") in ID41 and ID43, "Fuel Injection - Cranking - First Start Pulse Factor (new)" in the others. 0.75, ID12-M3 0.949. [bin: ID41-328i, ID60-328i, ID12-M3]
 - Injectors are fired in groups at start and in sequence afterwards. [train: 31-32]
 
 Starts, then dies: after-start factor or its decay. Does not fire at all: first pulse and cranking time.
@@ -186,7 +186,7 @@ Warm-up, all families: enrichment = `ip_ti_wup__n__maf` ("Fuel Injection - Warmu
 
 ID42, ID60, ID12 and ID85 have a second set: "Warm-up Enrichment - Nominal (new)", "Warm-up Enrichment - Multiplicative (Idle) (new)", "Warm-up Enrichment - Multiplicative (above Idle) (new)", "Warm-up Enrichment - Additive (new)", and "Fuel Enrichment - Additive Factor (Secondary Air Inactive) (new)" (0.25). [dio: ID60/Warm-up Enrichment - *] When the DME uses which set is not published [assumed: it depends on secondary air]. "Warm-up Enrichment - Additive (new)" counts around 1: 0.90 to 1.10 in the ID60 image, 0.78 to 0.98 in ID12-M3. Nominal x multiplicative + this gives the whole factor [assumed: like catalyst heating below]. [bin: ID60-328i, ID12-M3] If warm-up changes do nothing in these families, change the other set.
 
-Catalyst heating, all families: `ip_ti_ch__n__maf` ("CH - Fuel Enrichment - Nominal") x `ip_ti_tco_ch_is__tco` at idle or `ip_ti_tco_ch__tco` above idle, plus `ip_ti_fac_ch__tco__t_ast` ("CH - Fuel Enrichment - Additive"). [rr: ID60/CH - Fuel Enrichment - Nominal] The additive table counts around 1: Diolum shows 0.87 to 0.96 (ID12 1.0 to 1.13), Rustle shows the same bytes as -13 to -4 %. [dio: ID60/CH - Fuel Enrichment - Additive] [rr: ID60/CH - Fuel Enrichment - Additive] [bin: ID60-328i, ID12-M3] So 0.87 is 13 % **less** fuel, not 87 % more. Set to 0 it does not switch the function off, it cuts fuel. `ip_ti_wup__n__maf` and `ip_ti_ch__n__maf` share their axes. [dio: ID60/CH - Fuel Enrichment - Nominal]
+Catalyst heating, all families: `ip_ti_ch__n__maf` ("CH - Fuel Enrichment - Nominal") x `ip_ti_tco_ch_is__tco` ("CH - Fuel Enrichment - Multiplicative (Idle)") at idle or `ip_ti_tco_ch__tco` ("CH - Fuel Enrichment - Multiplicative (above Idle)") above idle, plus `ip_ti_fac_ch__tco__t_ast` ("CH - Fuel Enrichment - Additive"). [rr: ID60/CH - Fuel Enrichment - Nominal] The additive table counts around 1: Diolum shows 0.87 to 0.96 (ID12 1.0 to 1.13), Rustle shows the same bytes as -13 to -4 %. [dio: ID60/CH - Fuel Enrichment - Additive] [rr: ID60/CH - Fuel Enrichment - Additive] [bin: ID60-328i, ID12-M3] So 0.87 is 13 % **less** fuel, not 87 % more. Set to 0 it does not switch the function off, it cuts fuel. `ip_ti_wup__n__maf` and `ip_ti_ch__n__maf` share their axes. [dio: ID60/CH - Fuel Enrichment - Nominal]
 
 `ip_ti_is__n_dif_cor` ("Fuel Injection - Idle - ISR Correction (vs RPM Error) (new)") adds fuel at idle when rpm is off target: -6 to +15 % in the ID60 image, 0 to +14 % in ID12-M3. [bin: ID60-328i, ID12-M3] If the idle hunts after a cam change it takes part in it.
 
@@ -200,9 +200,9 @@ Holds for all families. All are factors; none changes with the injectors.
 | `id_maf_fac_pvs_ae__maf` ("Fuel Enrichment - Increasing TPS - Initial") | weight of it by load |
 | `ip_ti_fac_ae__n__maf` ("Fuel Enrichment - Increasing Load - Initial") | enrichment for rising load |
 | `ip_ti_fac_tra_ae__maf_quo__tco` ("Fuel Enrichment - Increasing Load - Nominal") | the same by load ratio and coolant |
-| `ip_ti_cycnr_ae__n__tco` | how long, in 120 degree segments, 225 to 1284 (ID12 230 to 1070) |
-| `ip_ti_fac_cr_ae_1__cyc`, `ip_ti_fac_cr_ae_2__cyc` | fade, cold and warm. Switch at `c_tco_cr_ae` 72.75 C (ID12 80.25) |
-| `ip_ti_fac_pur__n__maf`, `ip_ti_fac_tra_pur__maf_quo__tco` | less fuel on a closing throttle |
+| `ip_ti_cycnr_ae__n__tco` ("Fuel Enrichment - Increasing Load - Initial Session Denominator") | how long, in 120 degree segments, 225 to 1284 (ID12 230 to 1070) |
+| `ip_ti_fac_cr_ae_1__cyc` ("Fuel Enrichment - Increasing Load - Reduction Gradient (Low ECT)"), `ip_ti_fac_cr_ae_2__cyc` ("Fuel Enrichment - Increasing Load - Reduction Gradient (Normal ECT)") | fade, cold and warm. Switch at `c_tco_cr_ae` ("Fuel - Correction Table ECT Threshold (new)") 72.75 C (ID12 80.25) |
+| `ip_ti_fac_pur__n__maf` ("Fuel Enleanment - Decreasing TPS"), `ip_ti_fac_tra_pur__maf_quo__tco` ("Fuel Enleanment - Decreasing TPS - Multiplicative") | less fuel on a closing throttle |
 
 [bin: ID60-328i, ID12-M3]
 
@@ -224,12 +224,12 @@ Holds for all families.
 
 [bin: ID41-328i, ID59, ID60-328i, ID42-alpina, ID12-M3]
 
-Fuel returns at the restore speed. With the throttle closed the cut begins above restore speed plus hysteresis. Each cut starts the delay counter: while it runs the maximum applies, once it is 0 the minimum. [rr: ID60/Fuel Cut - RPM Hysteresis (Maximum), ID60/Fuel Cut - Hysteresis Delay Counter] ID60 warm: normally a cut above 1024 + 224 = 1248 rpm, but shortly after an earlier cut only above 1952. That is not a fault.
+Fuel returns at the restore speed. With the throttle closed the cut begins above restore speed plus hysteresis. Each cut starts the delay counter: while it runs the maximum applies, once it is 0 the minimum. [rr: ID60/Fuel Cut - RPM Hysteresis (Maximum), ID60/Fuel Cut - Hysteresis Delay Counter] ID60 warm: normally a cut above 1024 + 224 = 1248 rpm, but shortly after an earlier cut only above 1952. That is not a fault. The cut also needs rpm above `c_n_max_stall` ("Intercept - RPM"): 1248, ID12 2240. [rr: ID60/Fuel Cut - RPM Hysteresis (Maximum)] [bin: ID41-328i, ID59, ID60-328i, ID42-alpina, ID12-M3] More: [limits.md](limits.md#overrun-fuel-cut).
 
 - Cut off completely: raise the restore speed above the limiter. The table ends at 8160 rpm (one byte x 32).
-- After a start below 60.75 C coolant the "below ECT Threshold" value replaces the maximum. [rr: ID60/Fuel Cut - RPM Hysteresis (below ECT Threshold)] 5600 rpm on top of the restore speed means no cut on a cold ID60 engine while the delay counts (`c_cycnr_hys_puc_st`, 5500 segments, 9000 in the other families). [bin: ID60-328i, ID41-328i, ID59, ID42-alpina, ID12-M3]
+- After a start below 60.75 C coolant the "below ECT Threshold" value replaces the maximum. [rr: ID60/Fuel Cut - RPM Hysteresis (below ECT Threshold)] 5600 rpm on top of the restore speed means no cut on a cold ID60 engine while the delay counts (`c_cycnr_hys_puc_st` ("Fuel Cut - Hysteresis Delay Counter (below ECT Threshold)"), 5500 segments, 9000 in the other families). [bin: ID60-328i, ID41-328i, ID59, ID42-alpina, ID12-M3]
 - The restore speed must stay above idle target plus a margin, or the engine dips on the way to idle. See [idle.md](idle.md).
-- Four ms tables over coolant shape the return: `id_ti_add_stall__tco` when the DME catches a stall, `id_ti_add_rae__tco` on return with acceleration, `id_ti_add_rpl__tco` at part load, `id_ti_add_ris__tco` at idle. [xdf: id_ti_add_stall__tco, id_ti_add_rae__tco, id_ti_add_rpl__tco, id_ti_add_ris__tco] They follow the injectors.
+- Four ms tables over coolant shape the return: `id_ti_add_stall__tco` ("Fuel Injection - Overrun Exit Correction A (vs ECT) (new)") when the DME catches a stall, `id_ti_add_rae__tco` ("Fuel Injection - Overrun Exit Correction B (vs ECT) (new)") on return with acceleration, `id_ti_add_rpl__tco` ("Fuel Injection - Overrun Exit Correction C (vs ECT) (new)") at part load, `id_ti_add_ris__tco` ("Fuel Injection - Overrun Exit Correction D (vs ECT) (new)") at idle. [xdf: id_ti_add_stall__tco, id_ti_add_rae__tco, id_ti_add_rpl__tco, id_ti_add_ris__tco] They follow the injectors.
 
 ## Catalyst protection enrichment
 
@@ -238,9 +238,9 @@ Holds for all families. It is a second rich mixture, active **in closed loop ran
 - `ip_maf_min_cop__n__iga_dif` ("COP - Minimum Load"): active above this load. Axis is ignition retard against the base: more retard, earlier. [xdf: ip_maf_min_cop__n__iga_dif]
 - `c_iga_min_cop` ("COP - Minimum Ignition Correction") is 0 in all images. Rustle's text: with that value catalyst protection is active only while the ignition correction from knock control and ECT/IAT compensation is below 0. [rr: ID60/COP - Minimum Ignition Correction] [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3] That is the only source, and the tables also hold real values in the 0 degree column (below). If the comparison includes 0, protection starts by load alone. Treat "needs retard" as [assumed: one definition text / wideband on a pull with 0 correction above the 0 degree load].
 - `ip_ti_cop__n__maf` ("COP - Fuel Enrichment - Nominal"): factor over rpm and load.
-- `ip_ti_cop_iga__iga_dif` ("COP - Fuel Enrichment - Additive"): added, negative at small retard.
+- `ip_ti_cop_iga__iga_dif` ("COP - Fuel Enrichment - Additive"): added, counts from 0 (not around 1 like the two above), negative at small retard.
 - Result = nominal + additive, not below 0. [rr: ID60/COP - Fuel Enrichment - Additive]
-- `c_ti_inc_cop` 0.0117 per step, `c_maf_hys_cop` 27 mg/stroke (ID42, ID12 22). [bin: ID60-328i, ID42-alpina, ID12-M3]
+- `c_ti_inc_cop` ("COP - Fuel Enrichment - Step Size") 0.0117 per step, `c_maf_hys_cop` ("COP - Minimum Load Hystersis") 27 mg/stroke (ID42, ID12 22). [bin: ID60-328i, ID42-alpina, ID12-M3]
 
 ID60-328i:
 
@@ -263,7 +263,7 @@ Example, 6016 rpm, 577 mg/stroke: 3 degrees of retard gives 0.586 - 0.238 = 0.34
 
 Holds for all families.
 
-- `ip_soi__n__ti` ("Injection Timing - Angle (vs RPM/Injection Time) (new)"): start angle over rpm and ms, with corrections for VANOS (`ip_soi_ivvt__n__ti`) and coolant (`ip_soi_tco__tco`). Its ms axis ends at 45. [bin: ID60-328i]
+- `ip_soi__n__ti` ("Injection Timing - Angle (vs RPM/Injection Time) (new)"): start angle over rpm and ms, with corrections for VANOS (`ip_soi_ivvt__n__ti` ("Injection Timing - VANOS Correction (new)")) and coolant (`ip_soi_tco__tco` ("Injection Timing - ECT Correction (new)")). Its ms axis ends at 45. [bin: ID60-328i]
 - "Fuel Injection - Trim per Cylinder (new)": six cells, 100 = neutral, 100 in every image. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3] A place to correct one lean cylinder, if you measure per cylinder.
 - `c_ti_cor_cop` ("Rev Limiter - Catalyst Protection Fuel Factor (new)") 0.15 and `c_ti_cor_vs_max` ("Vehicle Speed Limiter - Fuel Factor (new)") 0.15 to 0.22: fuel factors of the limiters. [bin: ID60-328i, ID12-M3] See [limits.md](limits.md).
 
@@ -284,4 +284,4 @@ Holds for all families.
 - Fuel after a snap opening: the same sensor falls to 0.50 V at 2942 rpm and 27 % throttle (32 degrees). That is below the full load angle, so it is the throttle and load enrichment. [log: car-revtest.csv]
 - "Full Load" is a logger channel, but on the ID59 car it reads as set at idle, so it is no proof there. [ldef: Full Load] [log: car-b1fixed.csv] Tell full load from the front sensor (steady low), the controller (stops) and the injection time.
 - Controller still moving at high load: closed loop, lambda 1, no full load enrichment.
-- Cold log: warm-up factors hide the base map. Judge base cells only above 85 C coolant.
+- Cold log: warm-up factors hide the base map. Judge base cells only above 80 C coolant. The warm-up weight is 0 from 84.75 C; at 80 C up to 2 % is left at high load, under 0.5 % at light load. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3]

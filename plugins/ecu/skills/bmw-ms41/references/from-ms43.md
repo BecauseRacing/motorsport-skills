@@ -33,9 +33,9 @@ All MS41 families unless a line says otherwise. The MS43 column is a summary of 
 | Which map runs | `ip_ti_tco_*` base maps; `ip_tib__n__maf` is the VANOS fault map on 430069 (and the cold map on MS42) | `ip_tib__n__maf` is the base map [wiki: Siemens MS41#Base Injection Maps]. `ip_ti_ivvt__n__maf` is the VANOS deviation on top |
 | Load ceiling | 1389 mg/stroke, 1024 kg/h | the same two number formats; most axes end far earlier: [load.md](load.md) |
 | Load model | MAF, plus pressure model (VO) tables that cap injection load | no VO tables or pressure model in the definitions [dio: ID60/*]. MAF with AlphaN fallback |
-| MAF curve | 16 x 16 words, kg/h = raw / 64 | same shape and factor, stock top 725 kg/h (ID42 838) [xdf: id_maf_tab__v_maf*] [bin: ID41-328i, ID42-alpina] |
+| MAF curve | 16 x 16 words, kg/h = raw / 64 | same shape and factor, top cell 725 kg/h in the images (ID42 838) [xdf: id_maf_tab__v_maf*] [bin: ID41-328i, ID42-alpina] |
 | Full load enrichment | `ip_ti_fl__n`, triggered by pedal (`id_pvs_fl__n`) | `ip_ti_fl__n`, 16 rpm points, additive factor; `id_pvs_fl__n` is throttle angle [xdf: ip_ti_fl__n, id_pvs_fl__n] |
-| Dead time | `ip_ti_add_dly__vb`, factor not settled | `ip_ti_add_dly__vb`, 8 points, 0.0426 ms per count in all three definitions: [injectors.md](injectors.md) [xdf: ip_ti_add_dly__vb] [dio: ID41/Fuel Injector - Dead Time / Latency] [rr: ID41/Fuel Injector - Dead Time / Latency] |
+| Dead time | `ip_ti_add_dly__vb`, factor not settled | `ip_ti_add_dly__vb`, 8 points, 0.0426 ms per count in all three definitions, not tested on a car: [injectors.md](injectors.md) [xdf: ip_ti_add_dly__vb] [dio: ID41/Fuel Injector - Dead Time / Latency] [rr: ID41/Fuel Injector - Dead Time / Latency] |
 
 The MS42 pulse step of 0.004 ms does not apply here: compare in ms.
 
