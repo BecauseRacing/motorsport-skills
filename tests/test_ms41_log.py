@@ -96,7 +96,7 @@ def csv(rows, names, digits=5, keys=None, time="Time", stamp=False) -> str:
 class Definition:
     """A 24 KB partial of ID59 (or ID12) and its XDF: number of points before each axis, pointers before each table."""
 
-    def __init__(self, family="ID59", speeds=RPM, loads=LOAD, fuel=MS_PER_MG):
+    def __init__(self, family="ID59", speeds=RPM, loads=LOAD, fuel=MS_PER_MG, percent=False, trims_off=False):
         self.family = family
         self.data, self.items, self.at = bytearray(b"\xff" * 0x6000), [], 0x200
         self.data[0:2] = (0x100).to_bytes(2, "little")
@@ -108,7 +108,13 @@ class Definition:
         self.table("ip_igab__n__maf", [[20.0] * len(loads)] * len(speeds), 1, "(X*0.375)-23.625", 0.375, 63, rpm, load)
         self.table("ip_iga_ivvt__n__maf", [[2.25] * len(loads)] * len(speeds), 1, "(X-128)*0.375", 0.375, 128, rpm, load)
         self.table("ip_igab_is__n__maf", [[15.0] * len(loads)] * len(speeds), 1, "(X*0.375)-23.625", 0.375, 63, rpm, load)
-        self.table("ip_ti_fl__n", [[0.136]] * len(speeds), 1, "X/256", 1 / 256, 0, rpm)
+        if percent:                     # as Rustle's RomRaider file has it
+            self.table("ip_ti_fl__n", [[13.6]] * len(speeds), 1, "X*0.392", 0.392, 0, rpm, units="Enrichment (%)")
+        else:
+            self.table("ip_ti_fl__n", [[0.136]] * len(speeds), 1, "X/256", 1 / 256, 0, rpm)
+        if trims_off:
+            for name in ("c_lam_max", "c_lam_min", "c_ti_ad_fac_max", "c_ti_ad_fac_min", "c_ti_ad_add_max", "c_ti_ad_add_min"):
+                self.table(name, [[0]], 2, "(X-32768)*100/65535", 100 / 65535, 32768)
         self.table("id_pvs_fl__n", [[60.0]] * len(speeds), 1, "X*119.5/255", 119.5 / 255, 0, rpm)
         volts, warm = self.axis([6, 10, 14, 16], 1, "X*0.102"), self.axis([-30, 0, 60, 90], 1, "X*0.75-48")
         self.table("ip_ti_add_dly__vb", [[3.5], [1.0], [0.55], [0.4]], 1, "X*10.87/255", 10.87 / 255, 0, volts)
@@ -141,7 +147,7 @@ class Definition:
         head = self.put([len(points)] + [round(inverse(p)) for p in points], size)
         return head, len(points), size, equation
 
-    def table(self, name, rows, size, equation, slope, offset, y=None, x=None):
+    def table(self, name, rows, size, equation, slope, offset, y=None, x=None, units=""):
         for a in (x, y):
             if a:
                 self.put([a[0]], 2)
@@ -152,7 +158,7 @@ class Definition:
                 axes += (f'<XDFAXIS id="{key}"><EMBEDDEDDATA mmedaddress="0x{a[0] + a[2]:X}" mmedelementsizebits="{8 * a[2]}" mmedcolcount="{a[1]}"/>'
                          f'<MATH equation="{a[3]}"/></XDFAXIS>')
         self.items.append(f'<XDFTABLE uniqueid="0x{len(self.items) + 1:X}"><title>{name}</title>{axes}<XDFAXIS id="z"><EMBEDDEDDATA mmedaddress="0x{at:X}" '
-                          f'mmedelementsizebits="{8 * size}" mmedrowcount="{len(rows)}" mmedcolcount="{len(rows[0])}"/><MATH equation="{equation}"/></XDFAXIS></XDFTABLE>')
+                          f'mmedelementsizebits="{8 * size}" mmedrowcount="{len(rows)}" mmedcolcount="{len(rows[0])}"/><units>{units}</units><MATH equation="{equation}"/></XDFAXIS></XDFTABLE>')
 
     def write(self, folder: Path):
         (folder / "cal.bin").write_bytes(self.data)
@@ -399,6 +405,17 @@ class ChannelRules(LogTestCase):
         _, blob = self.data("fuel", csv(rows, BS, keys=NO_WB))
         self.assertFalse(said(blob, "long trim 1 is the total fuel factor", "corrected"))
         self.assertTrue(said(blob, "long trim 1 reads -100 % (raw 0)"))
+
+    def test_slow_adaptation_with_one_decimal_is_no_total_factor(self):
+        """9.1 to 9.6 % all pass for multiples of 1/4096, because 0.1 % is close to four of them."""
+        rows = drive(error=(12.0, 12.0)).rows
+        for i, r in enumerate(rows):
+            r["lt1"] = r["lt2"] = round(9.15 + 0.4 * i / len(rows), 1)
+        self.assertGreaterEqual(len({r["lt1"] for r in rows}), 4)
+        code, blob = self.data("fuel", csv(rows, BS, keys=NO_WB))
+        self.assertFalse(said(blob, "is the total fuel factor", "corrected"), blob["corrected"])
+        self.assertEqual((code, blob["withheld"]), (0, []))
+        self.assertTrue(blob["cells"])
 
     def test_channel_number_left_in_the_voltage(self):
         rows = [dict(r, o1=(round(r["o1"] * 204.6) + (6 << 12)) / 204.6) for r in drive().rows]
@@ -1304,6 +1321,38 @@ class WithImage(LogTestCase):
         self.assertAlmostEqual(over[20], 35, delta=1.5)
         self.assertAlmostEqual(over[60], 0, delta=1.0)
         self.assertAlmostEqual(blob["closed_loop_bank1"], 18, delta=1)
+
+
+class DefinitionsAndSwitchedOffTrims(LogTestCase):
+    def test_enrichment_in_percent_or_as_a_fraction(self):
+        text = csv(drive().hold(8, 5000, 590, 70, "full", lam=1 / 1.137).rows, BS)
+        for percent in (False, True):
+            image = Definition(percent=percent).write(self.dir)
+            code, blob = self.data("maps", text, *image)
+            self.assertFalse(said(blob, "off the map"), (percent, blob["problems"]))
+            full = [c for c in blob["cells"] if c["full_load"]]
+            self.assertTrue(full, percent)
+            self.assertTrue(all(abs(c["enrichment"] - 0.137) < 0.001 for c in full), full)
+            code, blob = self.data("fuel", text, "--source", "wideband", *image)
+            self.assertNotIn("no possible target", blob["excluded"])
+            self.assertTrue(blob["cells"], (percent, blob))
+
+    def test_limits_of_zero_are_no_limit_to_stand_at(self):
+        image = Definition(trims_off=True).write(self.dir)
+        for mode in ("adaptation", "total"):
+            rows = drive(error=(0, 0), adapted=(0, 0), mode=mode).rows
+            for r in rows:
+                r["st1"] = r["st2"] = r["lt1"] = r["lt2"] = 0.0
+            for args in ((), ("--lt", "total")):
+                _, blob = self.data("fuel", csv(rows, BS), "--target", "1.0lambda", *args, *image)
+                self.assertFalse(said(blob, "its limit"), (mode, args, blob["problems"]))
+                self.assertFalse(any("at its limit" in k for k in blob["excluded"]), blob["excluded"])
+
+    def test_dead_sensor_with_the_trims_switched_off(self):
+        image = Definition(trims_off=True).write(self.dir)
+        rows = [dict(r, st1=0.0, st2=0.0, lt1=0.0, lt2=0.0, o1=4.89) for r in drive().rows]
+        _, blob = self.data("summary", csv(rows, BS), *image)
+        self.assertTrue(said(blob, "open circuit") and not said(blob, "really off"), blob["problems"])
 
 
 class Output(LogTestCase):

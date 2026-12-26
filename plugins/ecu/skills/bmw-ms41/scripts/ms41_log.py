@@ -431,6 +431,8 @@ def runs(mask: Sequence[bool], breaks: Sequence[int] = ()) -> List[Tuple[int, in
 def on_grid(values: Sequence[float], step: float, offset: float = 0.0) -> bool:
     """Do at least four different values all sit on multiples of a step that is not finer than their rounding?"""
     seen = {v for v in values if math.isfinite(v) and abs(v) > 1e-9}
+    if step < 0.1 and all(abs(v - round(v, 1)) < 1e-6 for v in seen):
+        return False                    # logged with one decimal: too coarse to show the step
     return len(seen) >= 4 and all(abs((v - offset) / step - round((v - offset) / step)) < 0.1 + 0.0005 * max(1, abs(v)) / step for v in seen)
 
 
@@ -682,6 +684,11 @@ class Ecu:
         t = self.table(*names)
         return md.grid(*t, x, y) if t and not math.isnan(x + y) else NAN
 
+    def enrichment(self, rpm: float) -> float:
+        """The full load enrichment as a fraction. Rustle's RomRaider file gives it in percent."""
+        item = self.defs.only(*FULL_FUEL)
+        return self.at(0, rpm, *FULL_FUEL) / (100 if item and "%" in item.unit() else 1)
+
     def beside(self, y: float, *names: str) -> Col:
         """The cells of a curve at the breakpoints around y, one or two: for tables that may be read without interpolation."""
         t = self.table(*names)
@@ -757,10 +764,13 @@ class State:
         return rpm < self.args.th("overrun") and (self.shut[i] if self.shut is not None else rpm < 1000)
 
     def at_limit(self, bank: int, i: int) -> bool:
-        """The controller stands at an end of its range; the total factor then stands at the end of both."""
+        """The controller stands at an end of its range; the total factor then stands at the end of both.
+
+        Limits of 0 switch a trim off (wideband mapping): it has no end to stand at."""
         st, lt = self.log[f"st{bank}"][i], self.log[f"lt{bank}"][i]
-        return (st >= self.ctop - 0.5 or st <= self.clow + 0.5
-                or self.log.total[bank] and (lt >= self.top + self.ctop - 0.5 or lt <= self.low + self.clow + 0.5))
+        top, low = self.top + self.ctop, self.low + self.clow
+        return (self.ctop > self.clow and (st >= self.ctop - 0.5 or st <= self.clow + 0.5)
+                or self.log.total[bank] and top > low and (lt >= top - 0.5 or lt <= low + 0.5))
 
     def sensors(self) -> None:
         """A front sensor in closed loop switches between about 0.5 and 4.8 V. One that never does regulates nothing."""
@@ -871,7 +881,7 @@ class State:
             alone = [v for i, v in enumerate(lt) if math.isfinite(v) and (not total or (rest[i] or self.cut[i]) and warm[i])
                      and not (total and self.at_limit(bank, i))]
             value = median(alone)
-            if len(alone) >= 2 and (value >= self.top - 0.1 or value <= self.low + 0.1):
+            if self.top > self.low and len(alone) >= 2 and (value >= self.top - 0.1 or value <= self.low + 0.1):
                 self.adapted[bank] = f"adaptation of bank {bank} stands at {plus(value)} %, its limit: the error is at least this big, the rest is in the controller"
                 log.problems.append(self.adapted[bank])
 
@@ -992,7 +1002,7 @@ def target_of(state: State, args) -> Tuple[Callable[[int], float], str]:
     if "target" in log:
         return lambda i: scale(log["target"][i], log.target_unit, args), f"the log, {log.source['target']}"
     if ecu and ecu.table(*FULL_FUEL):
-        return lambda i: 1 / (1 + ecu.at(0, log["rpm"][i], *FULL_FUEL)), "1 / (1 + ip_ti_fl__n) of the image [assumed: the base map gives lambda 1]"
+        return lambda i: 1 / (1 + ecu.enrichment(log["rpm"][i])), "1 / (1 + ip_ti_fl__n) of the image [assumed: the base map gives lambda 1]"
     raise LogError("no target: give --target 0.87lambda, or --def and --bin for the full load table; --source trims leaves the wideband aside")
 
 
@@ -1951,7 +1961,7 @@ def fuel_notes(state: State, out: Out, records: List[dict], source: str, args, b
     limit = state.ecu.constant("c_ti_ad_add_max", default=0.5) if state.ecu else 0.5
     for b in (1, 2):
         shift = median(log[f"add{b}"][i] * (log["rpm"][i] / ADD_RPM if log.total[b] else 1) for i in range(log.n) if state.run[i])
-        if abs(shift) > limit - 0.01:
+        if limit > 0.01 and abs(shift) > limit - 0.01:
             log.problems.append(f"additive trim {b} stands at its limit ({plus(shift, 2)} ms): the error is at least this big")
         if source == "trims" and log.total[b] and f"lt{b}" in log and b not in state.adapted:
             log.notes.append(f"bank {b}: only the total factor is logged, so an adaptation at its limit (+12 or -8 %) cannot be seen here; the total still holds")
@@ -2000,7 +2010,7 @@ def cmd_maps(log: Log, args) -> int:
         rpm, load = log["rpm"][i], log["load"][i]
         base, cam = ecu.at(load, rpm, *BASE), ecu.at(load, rpm, *VANOS)
         full = log["tps"][i] * TPS_DEG >= ecu.at(0, rpm, *FULL_TPS)
-        rich = 1 + ecu.at(0, rpm, *FULL_FUEL) if full else 1.0
+        rich = 1 + ecu.enrichment(rpm) if full else 1.0
         f = log.factor(1, i)                                    # the pulse is that of bank 1
         known = math.isfinite(f)
         f = f if known else 1.0
