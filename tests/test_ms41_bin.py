@@ -302,6 +302,17 @@ class CheckTest(ToolCase):
         refit = self.put("ip_igab__n__maf", [r - 3 for r in self.raws("ip_igab__n__maf")])
         self.has(self.check(whole, refit, ref=True), "is shared. 1 table got new cells", "ip_tib__n__maf, at the old points")
 
+    def test_wrong_axis_address_beside_a_bad_point(self):
+        """An axis that runs back cannot prove the right address: the wrong axis item then overlaps that of the other tables."""
+        at, *rest = self.car.axes["ldp_maf"]
+        self.car.axes["ldp_off"] = (at - 2, *rest)
+        self.car.item("ip_tib__n__maf")["x"] = "ldp_off"
+        d = self.file("off.xdf", self.car.xdf())
+        self.assertNotIn("CONTRADICTION", self.ok("check", self.bin, "--def", d))
+        out = self.check((at + 4, self.car.cal[at:at + 2]), d=d, ref=True)
+        self.has(out, "does not run in one direction", "ldp_maf moved against car.bin, but these tables kept their cells",
+                 "axis ldp_off moved against car.bin: no table with a proven address uses it")
+
     def test_axis_of_switches_against_a_reference(self):
         self.car.axis("ldp_sw", [20, 60, 120, 203])
         self.car.add("switch", 4, 1, [0, 0, 1, 1], y="ldp_sw")
@@ -489,6 +500,9 @@ class ApplyTest(ToolCase):
         out = self.apply({"name": "Byte 7 - Test (new)", "bit": 4, "value": 1}, {"name": "Byte 7 - Test (new)", "bit": 3, "value": 0}, src=src, d=d)
         self.has(out, "bit 4: 0 -> 1  calibration check off (byte 0x09 -> 0x11)")
         self.assertEqual((self.dir / "out.bin").read_bytes()[self.car.spot["Byte 7 - Test (new)"]], 0x11)
+        for order in (range(8), reversed(range(8))):    # raw 9: bits 0 and 3 are set
+            changes = [{"name": "Byte 7 - Test (new)", "bit": b, "value": 0} for b in order]
+            self.has(self.apply(*changes, src=src, d=d, out=f"all{changes[0]['bit']}.bin"), "8 values requested, 2 changed; 6 already stored that way")
         self.has(self.apply({"name": "Byte 7 - Test (new)", "bit": 9, "value": 1}, src=src, d=d, out="o2.bin", code=2), "0 to 7")
 
     def test_refused_changes(self):

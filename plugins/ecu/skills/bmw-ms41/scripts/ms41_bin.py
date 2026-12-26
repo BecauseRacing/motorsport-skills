@@ -1447,7 +1447,9 @@ class Checker:
             moved += 1
             left, refitted, same, held = [], [], [], []
             points, count = d.values(source, self.mem), len(changed_cells(source, old, self.mem))
-            for u in d.axis_users(source):
+            # a table whose own axis item only overlaps this one is judged with that one
+            users = [u for u in d.axis_users(source) if u.fault or any(d.axis_source(u, k) is source for k, _, _ in u.dims())]
+            for u in users:
                 state, at = ("", []) if u.fault else refit(d, u, source, old, self.mem)
                 self.judged.add(u.spot)
                 if state == HELD:
@@ -1465,6 +1467,9 @@ class Checker:
                           f"switches or steps changes over at another place. Right only if that was meant")
                 continue
             if not left and held:
+                continue
+            if all(u.fault for u in users):
+                self.skipped.append(f"axis {source.name} moved against {ref.path.name}: no table with a proven address uses it")
                 continue
             if not left:
                 self.held.append(f"axis {source.name} moved, and the cells of its tables with it" if refitted else f"axis {source.name} moved; none of its tables varies along it")
@@ -1873,7 +1878,10 @@ def cmd_apply(args) -> int:
     edits = plan(d, img, changes) if d else []
     mem = write_values(d, img, edits) if d else bytearray(img.mem)
     report = apply_report(d, img, edits, bytes(mem)) if d else []
-    moved = sum(e.raw != e.item.read(img.mem, e.item.address + e.index * e.item.size) for e in edits)
+    moved = 0
+    for e in edits:
+        at, bits = e.item.address + e.index * e.item.size, 1 << e.bit if e.how == "bit" else -1     # other bits share the byte
+        moved += bool((e.item.read(img.mem, at) ^ e.item.read(mem, at)) & bits)
     before = md.checksums(img)
     sums = md.fix_checksums(mem, img, program=not edits)
     if not edits and mem == img.mem and not args.cal_only and kind == img.kind:

@@ -521,7 +521,7 @@ def settle_channels(log: Log, args) -> None:
     elif vb > 0:
         log.held.append(f"battery {fmt(vb, 1)} V running")
     for bank in (1, 2):
-        trim_rule(log, args, bank)
+        trim_rule(log, args, bank, run)
 
 
 def spark_rule(log: Log, args, run: Mask) -> None:
@@ -594,7 +594,26 @@ def load_rule(log: Log, args, run: Mask) -> None:
     log.corrected.append(f"load rebuilt as air mass x 5555.6 / rpm: {why}")
 
 
-def trim_rule(log: Log, args, bank: int) -> None:
+def drop_zero_factor(log: Log, bank: int, run: Mask) -> None:
+    """-100 % is raw 0 of the total factor: no value, and nothing can be divided by it."""
+    lt = f"lt{bank}"
+    gone = [v <= -99.9 for v in log[lt]]
+    if not any(gone):
+        return
+    left = [NAN if g else v for g, v in zip(gone, log[lt])]
+    if any(map(math.isfinite, left)):
+        log.cols[lt] = left
+    else:
+        log.cols.pop(lt)
+    running_rows = sum(g and on for g, on in zip(gone, run))
+    if running_rows:
+        log.problems.append(f"long trim {bank} reads -100 % (raw 0) in {running_rows} of {sum(run)} running rows: no value, a dead or wrong address. " +
+                            ("Left out there" if lt in log else "Not used"))
+    else:
+        log.corrected.append(f"long trim {bank} reads -100 % (raw 0) with the engine off: no value, left out")
+
+
+def trim_rule(log: Log, args, bank: int, run: Mask) -> None:
     st, lt, add = f"st{bank}", f"lt{bank}", f"add{bank}"
     if st in log:
         if max((abs(v) for v in log[st] if math.isfinite(v)), default=0) > 35:
@@ -602,6 +621,7 @@ def trim_rule(log: Log, args, bank: int) -> None:
             log.cols.pop(st)
         elif on_grid(log[st], 100 / 256):
             log.corrected.append(f"short trim {bank} was read as its high byte: steps of 0.39 %, always rounded down")
+    drop_zero_factor(log, bank, run)
     if lt in log:
         seen = [v for v in log[lt] if math.isfinite(v)]
         if args.lt != "adaptation" and -50 < median(seen) < -30:
@@ -609,6 +629,7 @@ def trim_rule(log: Log, args, bank: int) -> None:
             log.total[bank] = True
             log.corrected.append(f"long trim {bank} near {fmt(median(seen), 1)} %: the total fuel factor (1/4096) in the scale of the adaptation, as on a "
                                  "1429373. Rescaled")
+            drop_zero_factor(log, bank, run)        # raw 0 reads -50 % in the other scale
         elif args.lt != "auto":
             log.total[bank] = args.lt == "total"
         elif not log.total[bank]:           # the adaptation learns slowly, the total factor moves with the controller
@@ -2049,6 +2070,8 @@ def cmd_duty(log: Log, args) -> int:
     curve = bool(ecu and ecu.table("ip_ti_add_dly__vb") and "vb" in log and args.dead_time is None)
     fixed = 0.55 if args.dead_time is None else args.dead_time
     odd, stuck = [], state.frozen.get("ti", [False] * log.n)
+    usual = ecu.at(0, median(v for v, on in zip(log["vb"], state.run) if on), "ip_ti_add_dly__vb") if curve and ecu else NAN
+    usual, no_volts = usual if math.isfinite(usual) else fixed, 0
     for i in range(log.n):
         ti, rpm, load = log["ti"][i], log["rpm"][i], log["load"][i]
         reason = ("engine off or cranking" if not state.run[i] else "empty cell" if math.isnan(ti) else "frozen" if stuck[i]
@@ -2059,6 +2082,8 @@ def cmd_duty(log: Log, args) -> int:
         if not state.moving[i] and load > 60 and log["clt"][i] >= args.th("warm"):
             odd.append(ti / load)
         dead = ecu.at(0, log["vb"][i], "ip_ti_add_dly__vb") if curve and ecu else fixed
+        if math.isnan(dead):            # a NaN would hide the highest row of its band
+            dead, no_volts = usual, no_volts + 1
         bins.setdefault(int(rpm // 500) * 500, []).append((ti * rpm / 1200, (ti + dead) * rpm / 1200, ti, i))
     out.excluded(why, why.pop("", 0))
     if not bins:
@@ -2066,6 +2091,8 @@ def cmd_duty(log: Log, args) -> int:
         return out.finish()
     out.add("dead time is NOT in the logged value [measured on one 1429373]. Added here: " +
             ("ip_ti_add_dly__vb of the image at the logged battery voltage" if curve else f"{fmt(fixed)} ms" + (" [assumed: stock curve at 14 V; --dead-time]" if args.dead_time is None else "")))
+    if no_volts:
+        out.add(f"battery voltage missing in {no_volts} of the used rows: {fmt(usual)} ms used there, the dead time at the middle voltage of the log")
     out.add("duty % = (injection time + dead time) x rpm / 1200, highest row of each speed band")
     table, records = [], []
     for low in sorted(bins):

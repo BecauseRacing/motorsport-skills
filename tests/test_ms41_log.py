@@ -372,6 +372,34 @@ class ChannelRules(LogTestCase):
         self.assertTrue(said(blob, "byte order"))
         self.assertFalse(blob["cells"])
 
+    def test_total_factor_that_reads_raw_zero(self):
+        names = dict(BS, lt1="Lambda Integrator B1", lt2="Lambda Integrator B2")
+        image = Definition().write(self.dir)
+        commands = (("fuel",), ("fuel", "--by", "maf"), ("fuel", "--bank", "2"), ("fuel", *image), ("maps", *image), ("warmup", *image), ("duty",), ("idle",))
+        clean = drive(mode="total").rows
+        for dead in (range(len(clean)), range(60, 75), range(60, 160, 7), (62,)):
+            text = csv([dict(r, lt1=-100.0) if i in dead else r for i, r in enumerate(clean)], names, keys=NO_WB)
+            for command, *more in commands:
+                with self.subTest(command=command, more=more, dead=len(dead)):
+                    code, blob = self.data(command, text, *more)
+                    self.assertEqual(code, 1)
+                    self.assertTrue(said(blob, "long trim 1 reads -100 % (raw 0)"), blob["problems"])
+        for c in self.corrections(self.data("fuel", text)[1]):
+            self.assertAlmostEqual(c, 8, delta=0.4)
+
+    def test_raw_zero_with_the_engine_off_is_no_problem(self):
+        rows = Engine(mode="total").hold(3, 0, 0, 0, "off", lt1=-100.0).rows + drive(mode="total").rows
+        rows = [dict(r, t=i / Engine.HZ) for i, r in enumerate(rows)]
+        _, blob = self.data("duty", csv(rows, dict(BS, lt1="Lambda Integrator B1", lt2="Lambda Integrator B2")))
+        self.assertFalse(said(blob, "raw 0"))
+        self.assertTrue(said(blob, "with the engine off", "corrected"))
+
+    def test_raw_zero_spikes_do_not_make_an_adaptation_the_total_factor(self):
+        rows = [dict(r, lt1=-100.0) if i % 20 == 5 else r for i, r in enumerate(drive().rows)]
+        _, blob = self.data("fuel", csv(rows, BS, keys=NO_WB))
+        self.assertFalse(said(blob, "long trim 1 is the total fuel factor", "corrected"))
+        self.assertTrue(said(blob, "long trim 1 reads -100 % (raw 0)"))
+
     def test_channel_number_left_in_the_voltage(self):
         rows = [dict(r, o1=(round(r["o1"] * 204.6) + (6 << 12)) / 204.6) for r in drive().rows]
         _, blob = self.data("summary", csv(rows, BS, digits=8))
@@ -1241,6 +1269,21 @@ class WithImage(LogTestCase):
         self.assertTrue(said(blob, "duty "))
         self.assertEqual(self.data("duty", csv(drive().rows, BS), "--dead-time", "1")[1]["dead_time"], 1)
         self.assertIn("dead time is NOT in the logged value", self.run_log("duty", csv(rows, BS))[1])
+
+    def test_empty_battery_cell_does_not_hide_the_duty(self):
+        e = Engine().hold(8, 700, 110, 0).hold(10, 2000, 200, 10).hold(6, 5000, 500, 80, ti=lambda n, _: 20.0 + 0.01 * (n % 5))
+        first = next(i for i, r in enumerate(e.rows) if r["rpm"] >= 5000)
+        peak = max(range(len(e.rows)), key=lambda i: e.rows[i]["ti"] * e.rows[i]["rpm"])
+        want = max(b["duty"] for b in self.data("duty", csv(e.rows, BS), *self.image)[1]["bands"])
+        self.assertGreater(want, 85)
+        for empty in ({0}, {first}, {peak}, set(range(len(e.rows))) - {3}):
+            with self.subTest(empty=len(empty), row=min(empty)):
+                rows = [dict(r, vb=None) if i in empty else r for i, r in enumerate(e.rows)]
+                code, blob = self.data("duty", csv(rows, BS), *self.image)
+                self.assertEqual(code, 1)
+                self.assertTrue(said(blob, "duty "), blob["problems"])
+                self.assertAlmostEqual(max(b["duty"] for b in blob["bands"]), want, delta=0.1)
+        self.assertIn("battery voltage missing in", self.run_log("duty", csv(rows, BS), *self.image)[1])
 
     def test_idle_against_the_target(self):
         _, blob = self.data("idle", csv(drive().rows, BS), *self.image)
