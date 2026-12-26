@@ -1075,6 +1075,7 @@ NEVER_FLAT = ("ip_iga_bas_ron_98__n__maf", "ip_iga_bas_ron_91__n__maf", "ip_iga_
               "ip_eff_vol_slop_cam_vo", "ip_eff_vol_slop_cam_vo_vim", "ip_eff_vol_ofs", "ip_eff_vol_ofs_vim", "ip_mff_cst",
               "ip_cam_sp_1_in_pl__n__maf_ivvt", "ip_cam_sp_2_in_pl__n__maf_ivvt", "ip_cam_sp_1_ex_pl__n__maf_ivvt",
               "ip_cam_sp_2_ex_pl__n__maf_ivvt", "ip_lamb_fl__n", "ip_mff_cor_1", "ip_mff_cor_2")
+FLAT_TUNE = {"ip_lamb_fl__n": (0.6, 1.1)}     # one value in this range is a tune (one full load lambda for all speeds), not a wipe
 
 # axes without a length field in stock files: the definitions give them a wrong address
 KNOWN_FAULTS = ("fmy_id_", "ip_crlc_lam_mv_lpf_cp.", "ip_t_dly_raw_obd2_lsh_up.", "ip_tq_lim_a")
@@ -1094,7 +1095,11 @@ def wiped_regions(img: Image, d: Optional[Defs]) -> List[str]:
         raws = d.raws(hits[0], img.data) if hits else []
         if len(set(raws)) == 1:
             item = hits[0]
-            out.append(f"{d.label(item)}: all {item.cells} cells hold {fmt(d.values(item, img.data)[0], 3)} {item.unit()} (raw {raws[0]}); it "
+            value = d.values(item, img.data)[0]
+            low, high = FLAT_TUNE.get(name, (1, 0))
+            if value is not None and low <= value <= high:
+                continue
+            out.append(f"{d.label(item)}: all {item.cells} cells hold {fmt(value, 3)} {item.unit()} (raw {raws[0]}); it "
                        f"varies in every stock image: wiped or flattened")
     if img.family in ("4560BG20", "4570LG23"):
         return out                          # another layout with a large unused part

@@ -421,6 +421,15 @@ class ApplyTest(DemoCase):
         self.has(out, "wiped regions", "ip_lamb_fl__n: all 6 cells", "nothing was written")
         self.assertFalse((self.dir / "b2.bin").exists())
 
+    def test_one_full_load_lambda_for_all_speeds_is_a_tune(self):
+        data = bytearray(self.car.fill().image())
+        at = self.d_item("ip_lamb_fl__n", bytes(data)).offset(0, 0)
+        for raw, code in ((901, 0), (0, 2), (0xFFFF, 2), (300, 2)):
+            data[at:at + 12] = raw.to_bytes(2, "big") * 6       # the CRC stays wrong, as TunerPro leaves it
+            _, out = self.apply({"name": "c_n_lim_min", "value": 7300}, source=self.file(f"f{raw}.bin", bytes(data)), code=code, name=f"g{raw}.bin")
+            self.has(out, "ip_lamb_fl__n: all 6 cells" if code else "WARNING: the calibration CRC of the input was wrong")
+        self.assertNotIn("wiped or flattened", self.ok("check", self.dir / "g901.bin", "--def", self.xdf))
+
     def test_checksum_that_cannot_be_corrected_gives_exit_code_1(self):
         self.car.table("ip_tqi_ref_mon", [100, 200], at=0x300)
         self.xdf = self.file("s.xdf", self.car.xdf())

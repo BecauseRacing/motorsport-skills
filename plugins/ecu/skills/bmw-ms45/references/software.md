@@ -232,6 +232,7 @@ One XML covers seven families, each as a 116K and a 1024K entry. RomRaider picks
 
 - It uses English names. The XDF name of the same address is what other files of this skill use.
 - The wiki's copy of 11042023 is older: fewer tables and no `4570LN00` at all [wiki: Definition Files#RomRaider]. Take the repository version.
+- Older files (v0.1 to v0.3.1, 11042023, and Rustle333's v0.1 for MS45.1) put some items at wrong addresses. The scripts correct the known ones and print a note; RomRaider itself does not. "Fits" is judged by the family name and the axes, not by each address.
 - Car labels are partly wrong. Both entries of `4570LG23` and `4560BL00` and the full entry of `4560BL30` say E60, the base entry names a C167 processor. MS45 has an MPC555 [wiki: Siemens MS45 PCB Components].
 - **The air mass curve `id_maf_tab` is listed twice.** "MAF Sensor Scaling" (raw / 64, ends at 1024) and "MAF Sensor Scaling (2048 kg/hr)" (raw / 32) are the same bytes. A stock program needs raw / 64, as in the XDF [xdf450: id_maf_tab]; [xdf451: id_maf_tab]. The other view is only right after the matching program patch, see [flashing.md](flashing.md). A value typed into it on a stock program arrives as half the air mass. In the 116K entries of `4570LO00` and `4570LN00` the 2048 view stands first, so a script that takes the first match gets the wrong one.
 - The driver torque tables use 0.000031 too, so they read 1.6 % high as in the XDF [rr: 4570LO00/Requested torque at clutch from driver].

@@ -433,7 +433,16 @@ MISPLACED = {
                  ("ip_vol_im_is", "x", 0x5502, 0x550B, "the axis of ip_vol_im"), ("ip_vol_im_is_neg", "x", 0x5502, 0x550B, "the axis of ip_vol_im"),
                  ("ip_maf_mff_ad_fac_l_max", "x", 0x4D95, 0x4D96, "the number of points")),
     "4570LO00": ((CAM_PL, "y", 0x7EE8, 0x8A0C, COR_1), ("ip_mff_cor_2", "x", 0x7EE8, 0x7F0A, COR_1), ("ip_mff_cor_2", "y", 0x7C24, 0x7C3E, COR_1),
-                 ("ip_fac_thd_knk_[0-5]__n__maf", "y", 0x4C46, 0x5395, "the axis of id_maf_min_knk_ad_2__n_32")),
+                 ("ip_fac_thd_knk_[0-5]__n__maf", "y", 0x4C46, 0x5395, "the axis of id_maf_min_knk_ad_2__n_32"),
+                 # only in the XML of v0.2 and v0.3
+                 ("ip_lamb_bas_1", "", 0xE952, 0xE950, "the table from its second cell on"),
+                 ("ip_lamb_bas_2", "", 0xE9D2, 0xE9D0, "the table from its second cell on"),
+                 ("ip_lamb_bas_[12]", "x", 0x7D10, 0x8800, "the axis of ip_lamb_delta_bas_lam_adj_1"),
+                 # only in the "MS45.1 ECU Definitions v0.1" of Rustle333
+                 ("c_vs_max", "", 0x9D0, 0x1944, "a byte of no known item"), ("c_ti_min", "", 0x1A80, 0x5E0A, "part of id_fac_mff_tco_pos_wf"),
+                 ("lc_inh_cat_diag_man_deac", "", 0xF6E, 0x4998, "part of the axis of ip_fac_igc_diag_mis"),
+                 ("c_ti_as_cyl", "", 0x94E, 0x18AC, "part of ip_fac_gain_er_4_mt"),
+                 ("MAF Sensor Scaling", "", 0x8858, 0xB7E8, "part of the axis of ip_crlc_lamb_delta_i_lam_adj")),
     "4560BN00": (("ip_mff_cst", "", 0x6BE5, 0x6BE4, "half of one cell and half of the next"),
                  ("Fuel system monitoring supported", "", 0x16DF, 0x16DD, "another byte"),
                  (CAM_PL, "y", 0x7BE0, 0x8696, COR_1), ("ip_mff_cor_2", "x", 0x7BE0, 0x7C02, COR_1), ("ip_mff_cor_2", "y", 0x78E4, 0x78FE, COR_1),
@@ -442,7 +451,10 @@ MISPLACED = {
                  ("id_n_max_*", "x", 0x526F, 0x5251, "a gear axis of 13 points"),
                  ("id_fac_n_max_[ip]_*", "x", 0x526F, 0x5251, "a gear axis of 13 points"), ("ip_ti_add_dly", "x", 0x75A4, 0x7828, "part of another axis"),
                  # only in the XML of 11042023
-                 ("ip_lamb_bas_[12]", "x", 0x8458, 0x8482, "other data"), ("ip_lamb_bas_[12]", "y", 0x53A7, 0x5395, "other data")),
+                 ("ip_lamb_bas_[12]", "x", 0x8458, 0x8482, "other data"), ("ip_lamb_bas_[12]", "y", 0x53A7, 0x5395, "other data"),
+                 ("c_obd_state_1.*", "", 0x16DB, 0x16DD, "another byte"), ("c_obd_state_2.*", "", 0x16DC, 0x16DE, "another byte"),
+                 # only in the XML of v0.1 to v0.3.1
+                 ("c_ti_as_cyl", "", 0x1833, 0x1834, "the factor for all cylinders")),
     "4570LN00": (("id_n_max_at", "", 0x6014, 0x6012, "the table from its second cell on"),
                  ("id_n_max_h_at", "", 0x6038, 0x6036, "the table from its second cell on"),
                  ("ip_fac_thd_knk_2__n__maf", "", 0x29B4, 0x29BF, "part of cylinder 2"),

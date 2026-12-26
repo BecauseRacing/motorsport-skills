@@ -559,6 +559,27 @@ class FaultTest(unittest.TestCase):
             for name, key, said, right, what in rows:
                 self.assertTrue(name and what and key in ("", "x", "y") and said != right and max(said, right) < md.PARTIAL, (family, name))
 
+    def test_wrong_cells_in_older_romraider_files(self):
+        for family, name, title, right, given, raws, bits in (
+                (LO, "ip_lamb_bas_2", "Lambda 2", 0xE9D0, 0xE9D2, [900, 910, 920], 16), (LO, "c_vs_max", "Limiter", 0x1944, 0x9D0, [250], 8),
+                (LO, "", "MAF Sensor Scaling", 0xB7E8, 0x8858, [1, 2, 3], 16),
+                (BN, "c_ti_as_cyl", "Cylinders", 0x1834, 0x1833, [128, 129, 130], 8),
+                (BN, "c_obd_state_1.4", "Misfire monitoring status", 0x16DD, 0x16DB, [7], 8),
+                (BN, "c_obd_state_2.0", "Catalyst monitoring", 0x16DE, 0x16DC, [0x61], 8)):
+            car = Car(family, 0x10000)
+            car.table(name, raws, bits=bits, at=right, given=given, title=title)
+            symbol, _, bit = name.partition(".")
+            definition = roms(car)
+            if bit:                             # one bit of a byte, as RomRaider writes it
+                definition = definition.replace(b'type="2D"', b'type="BitwiseSwitch"').replace(
+                    f"<description>{name}</description>".encode(),
+                    f'<bit position="{bit}" name="Enabled"/><description>{symbol} bit {bit}</description>'.encode())
+            for full in (False, True):
+                img, d = bound(car, full, definition)
+                item = d.find(title)[0]
+                self.assertEqual((item.address - img.start, item.moved, d.raws(item, img.data)), (right, right - given, raws), title)
+                self.assertIn(f"the definition says +0x{given:X}", item.note)
+
     def test_corrected_axis_that_was_overwritten(self):
         car = Car(LO, 0x9000)
         car.table("ip_mff_cor_2", [1, 2, 3], car.axis("x", [1, 2, 3], 16, "X", at=0x7EE8))

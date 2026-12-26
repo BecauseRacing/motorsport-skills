@@ -73,7 +73,7 @@ The main MS45 article is much shorter than the MS43 one and has errors: it often
 - The markers mean the wiki's 1024K files. The copies in the repository (1024K files compared) have the same items, units, addresses and factors, but for three: `c_ti_min` and `c_ti_min_thd` are swapped in 457LO02S, and `c_vs_fac` has its full factor in both. See Contradictions.
 - Each XDF fits one family. There is no public XDF for E60 software; the wiki says so too. [wiki: Definition Files#Siemens MS45.0]
 - `aybGhzz/BMW_ECUs` has a folder `e60_XDFss`. Its `MS45.xdf` is no E60 definition: the image next to it is the prototype `45200D30S10000`. Not used.
-- Older RomRaider definitions are on the wiki (v0.1, v0.3, 11042023) and in the pazi88 repository (v0.1 to v0.3.1, and conversions of the 457LO XDF). They were not used.
+- Older RomRaider definitions are on the wiki (v0.1, v0.3, 11042023) and in the pazi88 repository (v0.1 to v0.3.1, and conversions of the 457LO XDF). No facts are taken from them; the scripts only correct their known wrong addresses.
 
 ## Log definitions
 
