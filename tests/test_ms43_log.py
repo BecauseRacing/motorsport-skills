@@ -278,6 +278,26 @@ class Formats(Base):
         self.assertAlmostEqual(log.time[-1], 0.95)
         self.assertEqual(sorted(log.keys), ["rpm", "time", "tps"])
 
+    def test_clock_stamps_are_seconds_at_any_step(self):
+        for name in ("Time", "Time (ms)"):
+            for step in (1, 10):
+                for day in ("", "2026-01-01T"):
+                    with self.subTest(name=name, step=step, day=day):
+                        lines = [f"{name},Engine Speed (rpm)"]
+                        lines += [f"{day}10:{i * step // 60:02d}:{i * step % 60:02d}.000,{2000 + i}" for i in range(60)]
+                        path = self.dir / "clock.csv"
+                        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                        log = ml.read_log(str(path))
+                        self.assertAlmostEqual(log.time[-1], 59 * step)
+                        self.assertNotIn("has no unit", " ".join(log.notes))
+
+    def test_iso_stamps_with_any_number_of_decimals(self):
+        whole = ml.parse_clock("2026-01-01T10:00:00")
+        for fraction in (".5", ".50", ".500", ".5000", ".50000", ".500000", ".5000000", ",5", ",5000000"):
+            for zone in ("", "Z", "+00:00"):
+                with self.subTest(fraction=fraction, zone=zone):
+                    self.assertAlmostEqual(ml.parse_clock("2026-01-01T10:00:00" + fraction + zone) - whole, 0.5, places=5)
+
     def test_ms43_tuner_iso_time_state_columns_and_text(self):
         data = [{"timestamp_utc": f"2026-03-01T10:00:00.{i:03d}0000+00:00", "sample_index": i, "RPM": 850,
                  "LAMBDA1%": -1.5, "LOADMG/STK": 90.0, "PUCSTATE": "", "faults": "none"} for i in range(0, 400, 40)]
@@ -902,6 +922,30 @@ class ConstantTarget(Base):
         found, notes = self.lambdas(rows(4), "--target-lambda", "0.85")
         self.assertEqual(len(found), 1)
         self.assertTrue(any("compared with every row" in n for n in notes))
+
+    def test_lambda_is_judged_in_a_slow_log(self):
+        """Rows further apart than the sensor delay and its allowance: lambda is read in the nearest row."""
+        for step in (0.6, 0.8, 1.2, 2.0):
+            for delay in ("0.2", "1"):
+                for lam, want in ((0.95, 1), (0.85, 0)):
+                    with self.subTest(step=step, delay=delay, lam=lam):
+                        data = chain({"seconds": 20, "hz": 1 / step}, {"seconds": 20, "hz": 1 / step, "PVS": 80.0, "Wideband": lam})
+                        for i, r in enumerate(data):
+                            r["Time"] = round(i * step, 3)
+                        found, notes = self.lambdas(data, "--target-lambda", "0.85", "--delay", delay)
+                        self.assertEqual(len(found), want, found)
+                        self.assertTrue(any("slow log" in n for n in notes))
+
+    def test_last_reading_counts_once(self):
+        """Rows whose lambda would come after the end of the log are not judged on its last row."""
+        for step, delay in ((0.4, "0.2"), (0.1, "0.5"), (0.6, "1")):
+            for bad in (-20, -1):
+                with self.subTest(step=step, delay=delay, bad=bad):
+                    data = chain({"seconds": 40, "hz": 1 / step, "PVS": 80.0, "Wideband": 0.85})
+                    for i, r in enumerate(data):
+                        r["Time"] = round(i * step, 3)
+                    data[bad]["Wideband"] = 1.0
+                    self.assertEqual(self.lambdas(data, "--target-lambda", "0.85", "--delay", delay)[0], [])
 
     def test_ve_does_not_book_closed_loop_rows_to_it(self):
         xdf, image = build_definition(self.dir)

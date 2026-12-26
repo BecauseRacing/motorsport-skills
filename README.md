@@ -28,6 +28,7 @@ The software comes without warranty. See [LICENSE](LICENSE).
 | Skill | Plugin | Covers | Status | Tested firmware |
 | --- | --- | --- | --- | --- |
 | [`bmw-ms43`](plugins/ecu/skills/bmw-ms43/SKILL.md) | `ecu` | Siemens MS43 and MS42, the factory ECUs of the BMW M54 and M52TU, with stock software, community patchlists or MS43X001: tune review, log analysis, fuel and VE correction, injectors, boost, swaps, flashing, trouble codes, CAN, pinouts | Draft, written from the MS4X wiki, community definition files and published images, not tested on a car | None |
+| [`bmw-ms45`](plugins/ecu/skills/bmw-ms45/SKILL.md) | `ecu` | Siemens MS45.0 and MS45.1, the factory ECUs of late BMW M54 and M56 (US E46 from 03/2003, E83, E85, E60): tune review, checksum correction, log analysis, MAF, injectors, lambda, torque model, spark, limits, boost, flashing, trouble codes, CAN, pinouts | Draft, written from the MS4X wiki, community definition files and published images, not tested on a car | None |
 | [`emu-black`](plugins/ecu/skills/emu-black/SKILL.md) | `ecu` | ECUMaster EMU Black (V3 and V2 software) and EMU Classic: project review, log analysis, V2 to V3 migration, base maps, triggers, motorsport functions, gear shift and DSG strategies, CAN | Draft, written from the vendor's definition files, help, manuals and base maps, not tested on hardware | None |
 | [`emu-pro`](plugins/ecu/skills/emu-pro/SKILL.md) | `ecu` | ECUMaster EMU PRO-8 and PRO-16 with GDI Driver: project review, log analysis, base maps, triggers, direct injection, motorsport functions, gear shift strategies, CAN | Draft, written from the vendor's help, manuals and definition files, not tested on hardware | None |
 | [`engine-tuning`](plugins/ecu/skills/engine-tuning/SKILL.md) | `ecu` | Any engine, any ECU: approach by aspiration, fuel and engine type, fuel, spark, knock, boost, protection, log analysis | Draft, written from published sources, not tested on an engine | Not device-specific |
@@ -117,6 +118,14 @@ software, and your log with the `.adx` that recorded it. Then ask, for example:
 - "I am fitting bigger injectors on 430069. Which tables have to change?"
 - "It limits at 5200 rpm after the swap into my E30. Why?"
 - "Should this turbo M54 stay on 430069 or move to MS43X001?"
+
+With the `bmw-ms45` skill, give the agent your full read (flash and MPC file) and the
+definition for its software: a TunerPro `.xdf`, or the RomRaider `.xml` for an E60. Then ask,
+for example:
+
+- "What was changed in this X3 3.0i file, and are both checksums right?"
+- "I am fitting a supercharger to my US 330i ZHP. Which tables, and in what order?"
+- "My E60 530i has no XDF. How far do I get with the RomRaider file?"
 
 The scripts run on your computer. They need Python 3.9 or later and nothing else,
 and they never connect to the ECU.

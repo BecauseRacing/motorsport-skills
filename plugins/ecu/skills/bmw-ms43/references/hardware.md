@@ -18,7 +18,7 @@ Contents (read only the section you need):
 | --- | --- | --- |
 | M54 (B22, B25, B30) | E46 incl. Compact, E39, E53, E36/7 Z3 | MS43 |
 | M52TU (B20, B24, B25, B28) | E46, E39, E38, E36/7 Z3 | MS42 |
-| M54 by date and market | some US E46 (from 03/2003), E83, E85, E60 | MS45, out of scope |
+| M54 by date and market | some US E46 (from 03/2003), E83, E85, E60 | MS45, see the `bmw-ms45` skill |
 
 [wiki: Firmware Files#Siemens MS43, Firmware Files#Siemens MS42, Firmware Files#457LO02S, Firmware Files#4560BN02S; wiki: First steps and requirements; wiki: Definition Files]
 

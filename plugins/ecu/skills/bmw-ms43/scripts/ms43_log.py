@@ -399,6 +399,7 @@ class Log:
         self.notes: List[str] = []
         self.keys: Dict[str, int] = {}
         self.used: set = set()
+        self.clocks: set = set()  # columns with clock or ISO cells, held in seconds
 
     @property
     def n(self) -> int:
@@ -440,7 +441,8 @@ def parse_clock(cell: str) -> float:
     if ":" not in s:
         return NAN
     if re.match(r"\d{4}-\d\d-\d\d[T ]", s):
-        s = re.sub(r"(\.\d{6})\d+", r"\1", s).replace("Z", "+00:00").replace(",", ".")
+        # before Python 3.11 fromisoformat takes a fraction of 3 or 6 digits only
+        s = re.sub(r"\.(\d+)", lambda m: "." + m.group(1)[:6].ljust(6, "0"), s.replace("Z", "+00:00").replace(",", "."))
         try:
             stamp = datetime.datetime.fromisoformat(s)
         except ValueError:
@@ -534,9 +536,13 @@ def parse_csv(log: Log, lines: Iterator[str]) -> None:
         if row[0].strip() == header[0] and [c.strip() for c in row[:width]] == header:
             log.notes.append(f"the header repeats at row {len(cols[0])}: two logs joined")
             continue
-        for col, cell in zip(cols, row):
+        for k, (col, cell) in enumerate(zip(cols, row)):
             v = parse_number(cell, sep)
-            col.append(v if math.isfinite(v) else parse_clock(cell))
+            if not math.isfinite(v):
+                v = parse_clock(cell)
+                if math.isfinite(v):
+                    log.clocks.add(k)
+            col.append(v)
     if bad:
         log.notes.append(f"{bad} rows with the wrong number of cells skipped")
     if any(quoted):
@@ -667,7 +673,7 @@ def build_time(log: Log, rate_hz: float) -> None:
     if n > 1 and not any(d > 0 for d, _ in pairs):
         raise LogError(f"{log.path}: time column {log.names[k]!r} holds no increasing values")
     step = percentile([d / rows for d, rows in pairs if d > 0], 50) if n > 1 else 1.0
-    unit = known_unit(log.units[k])
+    unit = "s" if k in log.clocks else known_unit(log.units[k])
     scale = {"ms": 0.001, "s": 1.0, "us": 1e-6, "min": 60.0}.get(unit, 1.0)
     if not unit and norm(log.names[k]) != "timestamp_utc":
         scale = 0.001 if step > 5 else 1.0
@@ -2009,6 +2015,20 @@ def load_limits(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[Tuple[str, flo
     return out, notes
 
 
+READ_S = 0.5  # s a lambda reading may come after the sensor delay; a log with longer row steps is slow [assumed]
+
+
+def lambda_rows(t: Sequence[float], delay: float) -> Tuple[List[int], float, List[str]]:
+    """(the row where each row's lambda is read, s it may come after the delay, notes): the first row after the delay, in a slow log
+    the one nearest to it, as the next row is too late there. The number of rows where the log ends before the reading."""
+    step, n = median_step(t), len(t)
+    late = [bisect.bisect_left(t, x + delay) for x in t]
+    if step <= READ_S:
+        return late, READ_S, []
+    late = [max(nearest(t, x + delay), i) if x + delay <= t[-1] + step / 2 else n for i, x in enumerate(t)]
+    return late, step, [f"slow log, {step:.2g} s per row: lambda is read in the row nearest to the {delay:g} s sensor delay [assumed]"]
+
+
 def find_events(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[dict], List[str]]:
     ev, notes = Events(log), []
     t, n = log.time, log.n
@@ -2027,7 +2047,7 @@ def find_events(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[dict], List[st
         target, target_source = target_lambda(log, args, xdf)
     except LogError as error:  # the other checks still run
         notes.append(str(error))
-    late = [bisect.bisect_left(t, x + args.delay) for x in t]  # the row where a row's lambda is read
+    late, slack, slow = lambda_rows(t, args.delay)
     stated = target
     if target is None:
         target, target_source = enrichment_lambda(log, xdf)
@@ -2087,13 +2107,13 @@ def find_events(log: Log, args, xdf: Optional[Xdf]) -> Tuple[List[dict], List[st
                  problem=True)
 
     if wb and target is not None:
-        notes.append(f"lambda target from {target_source}")
+        notes += [f"lambda target from {target_source}"] + slow
         last_cut, fired = -1e18, []  # the exhaust holds air for a moment after a fuel cut
         for x, c in zip(t, cut):
             last_cut = x if c else last_cut
             fired.append(x - last_cut > AFTER_CUT)
         for bank, lam in sorted(wb.items()):
-            bad = [run[i] and not cut[i] and j < n and fired[j] and t[j] - t[i] <= args.delay + 0.5
+            bad = [run[i] and not cut[i] and j < n and fired[j] and t[j] - t[i] <= args.delay + slack
                    and target[i] > 0 and abs(lam[j] / target[i] - 1) * 100 > args.lambda_tol for i, j in enumerate(late)]
             ev.where("lambda", bad, lambda a, b, lam=lam, bank=bank:
                      fallback(late[a], late[b]) +
@@ -2623,7 +2643,7 @@ def cmd_ve(log: Log, args) -> int:
             if closed is not None and not closed[i] or closed is None and (short is None or not short[i]):
                 return "open loop"
         else:
-            if j >= n or t[j] - t[i] > args.delay + 0.5 or not ok[j]:
+            if j >= n or t[j] - t[i] > args.delay + READ_S or not ok[j]:
                 return "no steady lambda after the delay"
             if not (all(finite(lam[j]) for lam in wb.values()) and target[i] > 0):
                 return "lambda or target missing or out of the wideband's range"

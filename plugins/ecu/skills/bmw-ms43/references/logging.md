@@ -182,7 +182,7 @@ python3 scripts/ms43_log.py ve log.xdl --adx ECU.adx --xdf ECU.xdf --bin car.bin
 - `ve` writes a changes file for `ms43_bin.py apply`. Read it before applying. Logged long-term trims are moved into VE, so clear adaptations after flashing or they are applied twice. [assumed: arithmetic of the correction / STFT plus LTFT near 0 in the next log]
 - `--target-lambda` is one value for one state. Under 0.97 it is compared at full load only, otherwise only outside full load. A note says how full load was recognised: the full load flag, pedal above `id_pvs_fl__n`, or throttle at 80 % of its highest value [assumed]. Without it and without a logged target, `events` takes 1/(1+x) of the file's own `ip_ti_fl__n`, says so in each event, and calls the target suspect under lambda 0.71. [xdf43: id_pvs_fl__n, ip_ti_fl__n]
 - `trims` marks cells at the controller limit with `!`. That table is not a correction: the true error is larger than shown. `ve --source trims` leaves such rows out.
-- `--delay` (0.2 s) stands for injection-to-sensor time. It is longer at idle and shorter at high flow. [assumed: transport delay / step the fuel at two rpm points and read the lag]
+- `--delay` (0.2 s) stands for injection-to-sensor time. It is longer at idle and shorter at high flow. [assumed: transport delay / step the fuel at two rpm points and read the lag] With rows over 0.5 s apart, `events` reads lambda in the row nearest to it; `ve` rejects rows whose next reading is over 0.5 s past the delay.
 
 ### MAP sensor fault on MS43X001 (load-fault)
 
