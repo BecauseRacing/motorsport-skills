@@ -14,6 +14,7 @@ Subcommands
   fuel      correction per cell of the base fuel map, or per meter voltage (--by maf), from the trims or from a wideband
   maps      logged injection time and spark against the maps of the image that was running (--def and --bin)
   duty      injector duty cycle by engine speed
+  limiter   where the fuel is cut at open throttle, by gear or road speed, against the limits of the image
   spark     ignition angle by cell and the correction channel
   idle      speed, load, spark and trims at idle, against the target table with --def and --bin
   warmup    injection time per mg of air, spark and lambda control by coolant temperature
@@ -36,7 +37,8 @@ gives no correction when only one bank is left or the banks disagree (--bank 1 o
 recordings disagree, when the controller was at its limit in part of a cell, or when the image does not fit the log.
 At steady throttle of 50 % and more (full_tps) a moving engine speed is no transient: a pull in one gear counts, with the number
 of such rows. Below that the speed must be steady too.
-A correction of +5 % means: multiply the cell by 1.05. It belongs in the fuel map or in the meter curve, not in both.
+A correction of +5 % means: multiply the cell by 1.05. fuel decides at each meter voltage whether an error is one of the meter curve
+or of map cells, and with --def and --bin prints start values for the curve. Curve first, then a new log, then the map.
 
 Every threshold is [assumed] and printed with the result: --set name=value changes it.
 Exit codes: 0 ok; 1 a problem was found or a result was withheld; 2 bad input; 3 internal error (a bug here).
@@ -54,8 +56,9 @@ import os
 import re
 import sys
 from collections import Counter
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, NamedTuple, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 sys.dont_write_bytecode = True  # set before ms41_defs is imported
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -66,6 +69,7 @@ MAX_LOG = 64 * 2 ** 20              # the lists of a log take about 40 times its
 NAN = math.nan
 ADD_RPM = 800                       # rpm at which the additive adaptation acts with its own size
 TPS_DEG = 1.195                     # degrees per % of the throttle byte: 100 % = 119.5 deg
+VOLTS_PER_CELL = 4 * 5 / 1023       # of the meter curve: 256 points over a 10 bit input
 Col = List[float]                   # one number per row, NaN where the log has none
 Mask = List[bool]
 
@@ -83,6 +87,9 @@ THRESHOLDS = {
     "load_fit": (15, "% between logged load and air mass / speed"), "full_tps": (50, "% throttle byte, above it is full load"),
     "wb_cut": (1.25, "lambda a wideband must pass in a fuel cut"), "wb_closed": (0.06, "lambda off 1 in closed loop"),
     "wb_off": (0.015, "lambda off 1 that is named"),
+    "curve_gap": (0.3, "V between two decided voltages that may be joined"),
+    "support": (0.15, "V within which a curve error seen at only two speeds must show again"),
+    "cut": (50, "% less injection time per load than just before counts as a cut"), "limit_fit": (100, "rpm around a limit that still fit it"),
     "map_diff": (8, "% injection time off the map"), "spark_diff": (3, "deg off the map"), "duty": (85, "% duty cycle"),
     "idle_rpm": (100, "rpm off the target")}
 
@@ -173,6 +180,7 @@ class Log:
         self.moving: Optional[Mask] = None  # filled by transient()
         self.blank: Sequence[float] = ()    # a channel that is not logged
         self.cols: Dict[str, Col] = {}
+        self.raw: Dict[str, Col] = {}       # the same as logged, before the channel rules
         self.source: Dict[str, str] = {}
         self.breaks: List[int] = [0]        # rows that start a new stretch: gaps and joined recordings
         self.joins: List[int] = []          # rows that start another recording
@@ -374,6 +382,7 @@ def match(log: Log, head: List[str], table: List[Col], args) -> None:
             log.target_unit = unit
         elif key[:2] == "lt" and name.startswith("lambda integrator"):
             log.total[int(key[2])] = True
+    log.raw = dict(log.cols)
     log.unused = [c for i, c in enumerate(head) if i and i not in used and c != "Datetime"]
     log.empty = sum(all(math.isnan(v) for v in r[1:]) for r in table)
     if "rpm" not in log:
@@ -538,7 +547,9 @@ def spark_rule(log: Log, args, run: Mask) -> None:
         raise LogError(f"--spark {choice}: the log has no such channel")
     if choice:
         log.cols["spark"] = b if choice == "e98d" else a
-        log.corrected.append(f"ignition angle taken from 0x{choice.upper()} ({why})")
+        retard = choice == "e98d" and "knock" in log.source["e98d"].lower()
+        log.corrected.append(f"ignition angle taken from 0x{choice.upper()} ({why})" + (
+            f": the column {log.source['e98d'].split(' [')[0]!r} is the ignition angle, as on a 1429373. This log holds no knock retard" if retard else ""))
         if choice == "e98d" and "e989" in log:                   # (raw - 128) x 0.375
             log.cols["corr"] = [(round((v + 23.6) / 0.373) - 128) * 0.375 if math.isfinite(v) else NAN for v in a]
         elif choice == "e989" and "e98d" in log:
@@ -622,11 +633,8 @@ class Ecu:
         if ok is False:
             raise LogError(f"{definition} does not fit {image}: {reason}")
         self.fit = reason
-        self.notes = [f"the fit of definition and image is not proven: {reason}"] if ok is None else []
-        if self.image.community and self.defs.family != self.image.community:
-            self.notes.append(f"the image is {self.image.community} (MS41.3, community firmware), the definition is for {self.defs.family}: items that firmware changed may read wrong")
-        self.notes += self.defs.notes
         self.cache: Dict[Tuple[str, ...], Optional[Tuple[Col, Col, Col]]] = {}
+        self.meter: Optional[Tuple[Optional[md.Item], Col]] = None
 
     def __str__(self) -> str:
         return f"{self.image.path.name}: {self.image.family} {self.image.variant}, definition {self.fit}"
@@ -651,23 +659,36 @@ class Ecu:
         t = self.table(*names)
         return md.grid(*t, x, y) if t and not math.isnan(x + y) else NAN
 
+    def beside(self, y: float, *names: str) -> Col:
+        """The cells of a curve at the breakpoints around y, one or two: for tables that may be read without interpolation."""
+        t = self.table(*names)
+        if not t or math.isnan(y) and len(t[1]) > 1:
+            return []
+        return [t[2][j] for j, _ in md.weights(t[1], y)]
+
     def constant(self, name: str, default: float) -> float:
         t = self.table(name)
         return t[2][0] if t else default
 
+    def curve(self) -> Tuple[Optional[md.Item], Col]:
+        """The meter curve: its item and 256 values."""
+        if self.meter is None:
+            item = self.defs.only(md.MAF_CURVE) or self.defs.only("MAF")
+            self.meter = (item, self.defs.values(item, self.image.mem)) if item and item.cells == 256 else (None, [])
+        return self.meter
+
     def air(self, volts: float) -> float:
-        item = self.defs.only(md.MAF_CURVE) or self.defs.only("MAF")
-        if not item or item.cells != 256 or math.isnan(volts):
-            return NAN
-        if ("air",) not in self.cache:
-            self.cache[("air",)] = ([], [], self.defs.values(item, self.image.mem))
-        at = min(max(volts, 0) * 1023 / 5 / 4, 255)
-        cells, k = self.cache[("air",)][2], min(int(at), 254)
-        return cells[k] + (at - k) * (cells[k + 1] - cells[k])
+        cells = self.curve()[1]
+        return md.grid(range(256), [0.0], cells, volts / VOLTS_PER_CELL, 0) if cells and not math.isnan(volts) else NAN
 
 
+LIMITS = (("", ("c_n_max",), ("c_n_max_max",)),
+          ("manual", ("Engine Speed Limiter (Hard Limiter) vs Vehicle Speed - Manual (new)", "Engine Speed Limiter (MT)"),
+           ("Engine Speed Limiter (Immediate) vs Vehicle Speed - Manual (new)", "Engine Speed Limiter (MT) (High Load)")),
+          ("automatic", ("Engine Speed Limiter (Hard Limiter) vs Vehicle Speed - Automatic (new)", "Engine Speed Limiter (AT)"),
+           ("Engine Speed Limiter (Immediate) vs Vehicle Speed - Automatic (new)", "Engine Speed Limiter (AT) (High Load)")))     # gearbox, hard, immediate
 BASE, VANOS = ("ip_tib__n__maf",), ("ip_ti_ivvt__n__maf",)
-FULL_FUEL, FULL_TPS = ("ip_ti_fl__n",), ("id_pvs_fl__n", "Detection - Open Loop Enrichment")
+FULL_FUEL, FULL_TPS = ("ip_ti_fl__n",), ("id_pvs_fl__n",)
 SPARK, IDLE_SPARK, SPARK_VANOS = ("ip_igab__n__maf",), ("ip_igab_is__n__maf",), ("ip_iga_ivvt__n__maf",)
 
 
@@ -677,7 +698,7 @@ def open_ecu(log: Log, args, need: bool = False) -> Optional[Ecu]:
     if not args.bin:
         return None
     ecu = Ecu(args.defs, args.bin)
-    log.notes += ecu.notes
+    log.notes += ecu.defs.cautions()
     return ecu
 
 
@@ -697,7 +718,7 @@ class State:
         self.run = running(log, args)
         self.moving = transient(log, args)
         self.sweeping = [p and v for p, v in zip(pulling(log, args), unsteady(log, "rpm", log["rpm"], args.th("steady_rpm")))]
-        self.top, self.low, self.ctop, self.clow = (ecu.constant(k, d) if ecu else d for k, d in (
+        self.top, self.low, self.ctop, self.clow = (ecu.constant(k, default=d) if ecu else d for k, d in (
             ("c_ti_ad_fac_max", 12.0), ("c_ti_ad_fac_min", -8.0), ("c_lam_max", 28.0), ("c_lam_min", -28.0)))
         self.closed_throttle()
         self.sensors()
@@ -1009,11 +1030,14 @@ def clean(o):
 def cmd_summary(log: Log, args) -> int:
     ecu = open_ecu(log, args)
     out, state = Out(log, args, ecu), State(log, args, ecu)
+    learning(state)
     rows, facts = [], {}
     for key in [*CHANNELS, "spark"]:
         if key not in log:
             continue
-        col = log.cols["load_logged"] if key == "load" and "load_logged" in log else log[key]
+        col, raw = log[key], log.raw.get(key, ())
+        changed = raw is not col and any(a != b for a, b in zip(col, raw) if math.isfinite(a) and math.isfinite(b))
+        was = [v for v in raw if math.isfinite(v)] if changed else []
         seen = [v for v in col if math.isfinite(v)]
         live = [v for v, on in zip(col, state.run) if on and math.isfinite(v)]
         constant = len(live) >= 5 and max(live) == min(live)
@@ -1022,10 +1046,12 @@ def cmd_summary(log: Log, args) -> int:
             (log.notes if doubtful else log.problems).append(f"{CHANNELS[key].text} never changes with the engine running ({fmt(live[0])}): " +
                                                              ("meaning open, do not use it as a measurement" if doubtful else "dead or wrong address"))
         rows.append([key, "chosen above" if key == "spark" else log.source.get(key, "rebuilt"), *(fmt(f(seen), 2) if seen else "-" for f in (min, median, max)),
-                     str(log.n - len(seen)), "constant" if constant else ""])
+                     str(log.n - len(seen)), ", ".join(filter(None, ("constant" if constant else "", f"corrected, logged {fmt(min(was), 2)} to {fmt(max(was), 2)}" if changed else "")))])
         facts[key] = {"column": log.source.get(key, ""), "min": min(seen, default=NAN), "median": median(seen), "max": max(seen, default=NAN), "missing": log.n - len(seen),
-                      "constant": constant}
+                      "constant": constant, "logged": [min(was), median(was), max(was)] if changed else None}
     out.table(["key", "column", "min", "median", "max", "missing", ""], rows)
+    out.add("the values are those used in every calculation; corrected = the channel rules below changed what was logged")
+    full_throttle(state, out)
     if log.unused:
         out.add(f"columns without a use here: {', '.join(log.unused)}")
     out.add(f"\nengine running in {sum(state.run)} rows; gaps {len(log.gaps)}; joined recordings {log.joined}; unreadable rows dropped {log.dropped}; "
@@ -1047,7 +1073,7 @@ def cmd_summary(log: Log, args) -> int:
             out.add(f"bank {bank}: closed loop in {loop} of {len(live)} running rows; lambda sensor {state.sensor[bank]}")
             facts[f"bank{bank}"] = {"closed_loop_rows": loop, "running_rows": len(live), "sensor": state.sensor[bank]}
     check_curve(state)
-    out.data = {"channels": facts, "gaps": log.gaps, "joined": log.joined, "dropped": log.dropped, "empty": log.empty, "unused": log.unused}
+    out.data.update({"channels": facts, "gaps": log.gaps, "joined": log.joined, "dropped": log.dropped, "empty": log.empty, "unused": log.unused})
     return out.finish()
 
 
@@ -1097,6 +1123,44 @@ def check_pulse(state: State) -> bool:
     return True
 
 
+def full_throttle(state: State, out: Out) -> None:
+    """How far the throttle opens, whether it stands there, and what the full load detection of the image makes of it."""
+    log, ecu = state.log, state.ecu
+    top = max((v for v, on in zip(log["tps"], state.run) if on and math.isfinite(v)), default=NAN)
+    if math.isnan(top):
+        return
+    there = [on and v >= top - 1 for v, on in zip(log["tps"], state.run)]
+    held = max(runs(there, log.breaks), key=lambda r: log.t[r[1] - 1] - log.t[r[0]])
+    time = log.t[held[1] - 1] - log.t[held[0]]
+    plateau = top >= state.args.th("full_tps") and held[1] - held[0] >= 3 and time >= 0.5
+    facts = {"max_percent": top, "max_deg": top * TPS_DEG, "rows": sum(there), "longest": time, "plateau": plateau}
+    out.add(f"throttle: highest {fmt(top, 1)} % = {fmt(top * TPS_DEG, 1)} deg (x {TPS_DEG})" + (
+        ". The throttle is never wide open in this log" if top < state.args.th("full_tps") else f", {sum(there)} rows within 1 % of it, longest stretch {fmt(time, 1)} s" + (
+            ". A plateau: the plate is fully open there [assumed: the end of the sensor lies below 100 %]" if plateau else "; no plateau")))
+    if ecu and ecu.table(*FULL_TPS):
+        coolant, speed = (ecu.constant(name, default=NAN) for name in ("c_tco_min_fl", "c_vs_min_fl"))
+        above = between = ready = open_question = 0
+        for i in range(log.n):
+            need = ecu.beside(log["rpm"][i], *FULL_TPS) if state.run[i] else []
+            angle = log["tps"][i] * TPS_DEG
+            if not need or not angle >= min(need):
+                continue
+            if angle < max(need):
+                between += 1
+                continue
+            above += 1
+            # below the coolant limit the road speed must be passed, above it the speed does not matter
+            warm, fast = log["clt"][i] >= coolant, log["vs"][i] >= speed or speed == 0
+            ready += warm or fast
+            open_question += not (warm or fast) and math.isnan(log["clt"][i] + log["vs"][i] + coolant + speed)
+        facts.update(above_table=above, between_points=between, coolant_or_speed_met=ready, coolant_or_speed_unknown=open_question)
+        out.add(f"full load detection of the image: {above} running rows above the angle for their speed" + (
+            f", {between} more only above one of the two breakpoints beside them" if between else "") + (
+            f"; the other condition (coolant from {fmt(coolant)} C or road speed from {fmt(speed)} km/h) holds in {ready} of them" + (
+                f", cannot be tested in {open_question}" if open_question else "") if above and math.isfinite(coolant + speed) else ""))
+    out.data["throttle"] = facts
+
+
 def cmd_show(log: Log, args) -> int:
     out = Out(log, args)
     keys = [k.strip() for k in args.channels.split(",")] if args.channels else [k for k in ("rpm", "load", "maf", "tps", "clt", "ti", "spark", "st1", "lt1", "st2", "lt2",
@@ -1122,9 +1186,12 @@ class Cells:
         self.x, self.y = (t[0], t[1]) if t else ([50.0 * k for k in range(1, 29)], [500.0 * k for k in range(1, 15)])
         self.log, self.over = log, 0
 
+    def beyond(self, i: int) -> bool:
+        return self.log["load"][i] > self.x[-1] or self.log["rpm"][i] > self.y[-1]
+
     def of(self, i: int) -> Tuple[int, int]:
         load, rpm = self.log["load"][i], self.log["rpm"][i]
-        self.over += load > self.x[-1] or rpm > self.y[-1]
+        self.over += self.beyond(i)
         return tuple(min(range(len(a)), key=lambda k: abs(a[k] - v)) for a, v in ((self.y, rpm), (self.x, load)))
 
     def label(self, cell: Tuple[int, int]) -> List[str]:
@@ -1147,6 +1214,7 @@ def cmd_fuel(log: Log, args) -> int:
     ecu = open_ecu(log, args)
     state = State(log, args, ecu)
     out = Out(log, args, ecu)
+    learning(state)
     source = args.source if args.source != "auto" else "wideband" if "wb" in log else "trims"
     if args.by == "maf" and "mafv" not in log:
         raise LogError("--by maf needs the meter voltage (mafv)")
@@ -1163,11 +1231,13 @@ def cmd_fuel(log: Log, args) -> int:
     else:
         out.add("correction from the fuel trims")
     banks = (args.bank,) if args.bank else (1, 2)
+    out.add(sign_line(log, source, banks))
     why: Counter = Counter()
     lone: Counter = Counter()
     capped: Counter = Counter()
     cells: Dict[object, List[Tuple[int, Dict[int, float], float]]] = {}
-    foreign = bool(grid.name) and args.by == "map" and any([check_curve(state), check_pulse(state)])
+    other_image = bool(ecu) and any([check_curve(state), check_pulse(state)])
+    foreign = bool(grid.name) and args.by == "map" and other_image
     for i in range(log.n):
         reason = state.reason(i)
         key = None if reason else round(log["mafv"][i] * 10) if args.by == "maf" and math.isfinite(log["mafv"][i]) else grid.of(i) if args.by == "map" else None
@@ -1248,8 +1318,27 @@ def cmd_fuel(log: Log, args) -> int:
         out.data["moving_rpm_rows"] = len(sweep)
         out.add(f"{len(sweep)} of {used} used rows come from a moving engine speed (a pull, about {fmt(rate, 0)} rpm/s): within one row the engine moves "
                 f"{fmt(rate * log.step, 0)} rpm" + (f", and {fmt(rate * args.delay, 0)} rpm until the gas is measured (--delay {fmt(args.delay)}, allowed for)" if source == "wideband" else ""))
-    if records and explain(state, out, everything, args) == "map" and args.by == "maf":
-        log.problems.append("the error follows map cells, not the meter voltage: do not put these numbers into the meter curve")
+    found = decide(log, Cells(log, ecu, BASE), everything, args) if records and "mafv" in log else None
+    if found:
+        explain(out, found, grid)
+        open_at = sorted({v for v, _ in [*found.lonely, *found.alone, *found.unsettled]} - set(found.not_curve))
+        for bad, text in ((found.not_curve, "map cells are wrong"), (open_at, "curve or map cells is undecided")) if args.by == "maf" else ():
+            if bad:
+                log.problems.append(f"{text} at {', '.join(fmt(v, 2) for v in bad[:8])}{' and more' if len(bad) > 8 else ''} V: do not put the numbers of these voltages into the meter curve")
+        if ecu and found.meter:
+            both = [mean(r[1][b] for v in cells.values() for r in v) for b in banks]
+            doubts = [text for bad, text in (
+                (args.bank, "one bank alone does not show an error of the meter"),
+                (other_image, "the log does not fit the image"),
+                (log.disputed, "load and air mass disagree"),
+                (max(both) - min(both) > args.th("bank_diff"), "the banks disagree"),
+                (any(n > 0.1 * len(cells.get(key, ())) for key, n in capped.items()), "the controller was at its limit, so part of the error is not seen"),
+                (log.joins and not compared, "the joined recordings share no cell"),
+                (out.withheld, "a part of the result above is withheld")) if bad]
+            if doubts:
+                out.withheld.append("start values for the meter curve: " + "; ".join(doubts))
+            else:
+                curve_start(state, out, found.curve, args)
     if log.joins and table:
         (log.notes if compared else log.problems).append(
             f"{len(log.joins) + 1} joined recordings" + (f" agree in {compared} common cells" if compared and not any("joined" in w for w in out.withheld) else
@@ -1260,6 +1349,27 @@ def cmd_fuel(log: Log, args) -> int:
             log.notes.append(f"tank vent open in {open_rows} of {used} used rows: its vapour is in the trims, compare with a drive with the hose clamped")
     fuel_notes(state, out, records, source, args, grid)
     return out.finish()
+
+
+def learning(state: State) -> None:
+    """A long trim that never changes over a log with closed loop."""
+    log = state.log
+    for bank in (1, 2):
+        seen = {v for v in log[f"lt{bank}"] if math.isfinite(v)}
+        rows = [i for i in range(log.n) if state.run[i] and not state.open[bank][i] and not state.over[i]]
+        if not log.total[bank] and len(seen) == 1 and len(rows) > 4 and seconds(log, rows) >= 10:
+            log.notes.append(f"long trim {bank} stands at exactly {plus(seen.pop(), 2)} % over {fmt(seconds(log, rows), 0)} s of closed loop: no learning seen in this log. That does not prove it is switched off")
+
+
+def sign_line(log: Log, source: str, banks: Sequence[int]) -> str:
+    """What a positive number means and which trims are in it."""
+    if source == "trims":
+        held = "is in the number (the logged total factor holds it)" if all(log.total[b] for b in banks) else "is in the number (short + long)"
+        text = "the DME adds fuel to its map"
+    else:
+        held = ("is in the number (it still acts in open loop)" if all(f"lt{b}" in log for b in banks) else "is not logged for every bank: what it adds is missing from the number")
+        text = "leaner than the target, the map needs more fuel"
+    return f"positive = {text}; factor for the map = 1 + correction / 100. The long trim {held}"
 
 
 def scales(out: Out, log: Log, args) -> None:
@@ -1282,40 +1392,332 @@ def scales(out: Out, log: Log, args) -> None:
         out.add(text + f"With {fmt(other)} (E10 14.1, petrol 14.7) every factor 1 + correction would be {plus(change)} % different")
 
 
-def explain(state: State, out: Out, rows: Sequence[Tuple[int, float]], args) -> str:
-    """Is an error one of the meter curve (the same at one voltage, whatever the speed) or of map cells? 'meter', 'map' or ''."""
-    log, grid = state.log, Cells(state.log, state.ecu, BASE)
-    if "mafv" not in log:
-        return ""
-    both: Dict[Tuple[int, Tuple[int, int]], Col] = {}
+class Spot(NamedTuple):
+    """One map cell at one step of the meter voltage."""
+    cell: Tuple[int, int]
+    speed: int                      # equal for cells that were held at nearly the same rpm
+    volts: float
+    error: float
+
+
+@dataclass
+class Verdict:
+    """What decide() found; every number in % and V."""
+    seen: int = 0                   # steps of 0.1 V, and how many of them were held at two speeds
+    shared: int = 0
+    curve: List[Tuple[float, float, int]] = field(default_factory=list)     # (volts, error, speeds) of every decided voltage
+    factor: Optional[float] = None  # the same error at every decided voltage
+    meter: List[dict] = field(default_factory=list)
+    cells: List[dict] = field(default_factory=list)
+    blocks: List[dict] = field(default_factory=list)
+    lonely: List[Tuple[float, float]] = field(default_factory=list)         # two speeds agree, nothing beside confirms it
+    alone: List[Tuple[float, float]] = field(default_factory=list)          # one speed only
+    unsettled: List[Tuple[float, Col]] = field(default_factory=list)        # the speeds disagree
+    not_curve: List[float] = field(default_factory=list)                    # voltages whose error is one of map cells
+
+    @property
+    def kind(self) -> Optional[str]:
+        """'meter', 'map', 'both' or None."""
+        curve, cells = bool(self.meter), bool(self.cells or self.blocks)
+        return "both" if curve and cells else "meter" if curve else "map" if cells else None
+
+
+def speeds(spots: Iterable[Spot]) -> int:
+    return len({s.speed for s in spots})
+
+
+def spots_of(log: Log, grid: Cells, rows: Sequence[Tuple[int, float]], least: float) -> Dict[int, List[Spot]]:
+    """The means per 0.1 V and map cell. Two rows of the map are two speeds only when half their distance lies between the rpm:
+    one speed in the middle between two rows falls into both."""
+    seen: Dict[int, Dict[Tuple[int, int], List[Tuple[float, float, float]]]] = {}
     for i, value in rows:
-        if math.isfinite(log["mafv"][i]):
-            both.setdefault((round(log["mafv"][i] * 10), grid.of(i)), []).append(value)
-    means = {k: mean(v) for k, v in both.items() if len(v) >= args.th("min_rows")}
-    if len(means) < 2 or max(means.values()) - min(means.values()) < args.th("split"):
-        return ""                       # the same everywhere: a factor, neither of the two
-    volts: Dict[int, Dict[int, Col]] = {}       # voltage -> speed row of the map -> errors
-    inside: Dict[Tuple[int, int], Col] = {}
-    for (v, cell), value in means.items():
-        volts.setdefault(v, {}).setdefault(cell[0], []).append(value)
-        inside.setdefault(cell, []).append(value)
-    shared = [[mean(c) for c in speeds.values()] for speeds in volts.values() if len(speeds) > 1]
+        volts = log["mafv"][i]
+        if math.isfinite(volts):
+            seen.setdefault(round(volts * 10), {}).setdefault(grid.of(i), []).append((log["rpm"][i], volts, value))
+    out = {}
+    for k in sorted(seen):
+        found = sorted((mean(p[0] for p in v), c, mean(p[1] for p in v), mean(p[2] for p in v)) for c, v in seen[k].items() if len(v) >= least)
+        spots, first, speed = [], None, 0
+        for rpm, cell, volts, error in found:
+            if first is None:
+                first = (rpm, cell[0])
+            elif cell[0] != first[1] and rpm - first[0] >= abs(grid.y[cell[0]] - grid.y[first[1]]) / 2:
+                first, speed = (rpm, cell[0]), speed + 1
+            spots.append(Spot(cell, speed, volts, error))
+        if spots:
+            out[k] = spots
+    return out
+
+
+def between(levels: Dict[int, float], volts: Dict[int, float], k: int, near: float) -> Tuple[Optional[int], Optional[int], float]:
+    """(decided voltage below, above, error interpolated between them) of voltage k; NaN when one side has none near enough."""
+    low = max((j for j in levels if j < k and volts[k] - volts[j] <= near), default=None)
+    high = min((j for j in levels if j > k and volts[j] - volts[k] <= near), default=None)
+    if low is None or high is None:
+        return low, high, NAN
+    return low, high, levels[low] + (levels[high] - levels[low]) * (volts[k] - volts[low]) / (volts[high] - volts[low])
+
+
+def steepest(levels: Dict[int, float], volts: Dict[int, float], k: int, near: float) -> float:
+    """The largest change of the error per volt from voltage k to those beside it."""
+    return max((abs(levels[j] - levels[k]) / abs(volts[j] - volts[k]) for j in levels if j != k and abs(volts[j] - volts[k]) <= near), default=0.0)
+
+
+def shared_error(spots: Sequence[Spot], limit: float) -> List[Spot]:
+    """The largest group of speeds that agree at one voltage; empty without a majority of at least two."""
+    spots, best, a = sorted(spots, key=lambda s: s.error), [], 0
+    for b in range(len(spots)):
+        while spots[b].error - spots[a].error > limit:
+            a += 1
+        if speeds(spots[a:b + 1]) > speeds(best):
+            best = spots[a:b + 1]
+    inside = {s.speed for s in best}
+    return best if len(inside) > max(1, len({s.speed for s in spots} - inside)) else []
+
+
+def weak_support(at: Dict[int, List[Spot]], volts: Dict[int, float], agreed: Dict[int, List[Spot]], torn: Iterable[int], curve: Dict[int, Tuple[float, int]],
+                 limit: float, beside: float) -> Tuple[Set[int], Set[int]]:
+    """Voltages whose error only two speeds show and nothing beside them confirms: (more likely a block of map cells, open).
+    A sensor curve is smooth: its error does not stand at one voltage alone. Two neighbouring rows of the map that are wrong by one
+    amount give such a voltage, or a few in a row, beside which the speeds disagree."""
+    weak = {k: e for k, (e, n) in curve.items() if n == 2 and abs(e) >= limit}
+    weak.update({k: mean(s.error for s in agreed[k]) for k in torn if speeds(agreed[k]) == 2})
+    hit = {k: [s for s in at[k] if abs(s.error - weak[k]) <= limit] for k in weak}
+    near = {k: [j for j in at if j != k and abs(volts[j] - volts[k]) <= beside and speeds(at[j]) > 1] for k in weak}
+
+    middle = {k: mean(s.error for s in spots) for k, spots in at.items()}
+
+    def alike(a: float, b: float) -> bool:
+        return a * b > 0 and abs(b) >= limit and abs(a - b) <= max(limit, max(abs(a), abs(b)) / 2)
+
+    def disagree(j: int) -> Tuple[bool, bool]:
+        """(more than the slope of the errors around j explains, at all): on a flank two speeds 0.05 V apart differ on a right map too."""
+        slope = steepest(middle, volts, j, beside)
+        apart = [(abs(p.error - q.error), abs(p.volts - q.volts)) for p in at[j] for q in at[j]]
+        return any(e - slope * v >= limit for e, v in apart), any(e >= limit for e, _ in apart)
+
+    block, open_ = set(), set()
+    left = set(weak)
+    while left:
+        chain, new = set(), {left.pop()}
+        while new:                      # weak voltages that hold each other up
+            chain |= new
+            new = {j for k in new for j in near[k] if j in left and alike(weak[k], weak[j])}
+            left -= new
+        around = {j for k in chain for j in near[k]} - chain
+        # confirmed by an error of about its size beside it, or as the flank of a larger one
+        if any(j in curve and weak[k] * curve[j][0] > 0 and (alike(weak[k], curve[j][0]) or abs(curve[j][0]) > abs(weak[k])) for k in chain for j in near[k] if j in around):
+            continue
+        rows = {s.cell[0] for k in chain for s in hit[k]}
+        doubt = {j: disagree(j) for j in around}
+        split = any(real for real, _ in doubt.values())
+        flank = any(not real and (some or all(s.error * weak[k] > 0 and abs(s.error) >= limit for s in at[j])) for k in chain for j, (real, some) in doubt.items())
+        pair = max(rows) - min(rows) == 1
+        if pair and (split or len(chain) == 1 and around and not flank):
+            block |= chain
+        elif len(chain) == 1 or all(k in torn for k in chain):
+            open_ |= chain
+    return block, open_
+
+
+def decide(log: Log, grid: Cells, rows: Sequence[Tuple[int, float]], args) -> Optional[Verdict]:
+    """Is an error one of the meter curve or of map cells? Decided at each meter voltage: a wrong curve hits every speed there, a wrong
+    map cell differs from the other speeds. None when there is nothing to separate."""
+    limit, near = args.th("split"), args.th("curve_gap")
+    at = spots_of(log, grid, rows, args.th("min_rows"))
+    every = [s.error for spots in at.values() for s in spots]
+    if len(every) < 2 or max(every) - min(every) < limit:
+        return None                     # the same everywhere: a factor, neither of the two
+    shared = [k for k in at if speeds(at[k]) > 1]
     if not shared:
+        return Verdict(seen=len(at))
+    volts = {k: mean(s.volts for s in spots) for k, spots in at.items()}
+    agreed = {k: shared_error(at[k], limit) for k in shared}
+    # speeds that agree on an error while another one is right: two wrong cells, or a wrong curve and a cell that hides it
+    torn = {k for k in shared if agreed[k] and abs(mean(s.error for s in agreed[k])) >= limit and any(abs(s.error) < limit and s not in agreed[k] for s in at[k])}
+
+    def settle(doubted: Set[int]) -> Tuple[Dict[int, Tuple[float, int]], Dict[int, float]]:
+        """(error of the curve and number of speeds that show it, the error against which the cells are judged) per decided voltage."""
+        curve = {k: (mean(s.error for s in agreed[k]), speeds(agreed[k])) for k in shared if agreed[k] and k not in torn and k not in doubted}
+        base = {k: v[0] for k, v in curve.items()}
+        before = -1
+        while len(base) > before:       # a tie goes to the speeds that continue the decided voltages beside it
+            before = len(base)
+            for k in [k for k in shared if k not in base and k not in doubted]:
+                low, high, value = between(base, volts, k, near)
+                right = any(abs(s.error) < limit for s in at[k])
+                if math.isnan(value):
+                    side = base[high if low is None else low] if low is not None or high is not None else NAN
+                    if math.isfinite(side) and not (right and abs(side) >= limit):
+                        value = side
+                    elif math.isnan(side) and k not in torn:
+                        value = 0.0     # one speed is right
+                fits = [s for s in at[k] if abs(s.error - value) < limit]
+                if fits:
+                    base[k] = mean(s.error for s in fits)
+                    if speeds(fits) > 1:
+                        curve[k] = (base[k], speeds(fits))
+        return curve, base
+
+    blocks: Set[int] = set()
+    lonely: Set[int] = set()
+    while True:
+        curve, base = settle(blocks | lonely)
+        block, open_ = weak_support(at, volts, agreed, [k for k in torn if k not in base and k not in blocks | lonely], curve, limit, args.th("support"))
+        if not block | open_:
+            break
+        blocks |= block
+        lonely |= open_
+    decided = {k: v[0] for k, v in curve.items()}
+    for k in blocks:                    # against the curve as the voltages beside it show it
+        value = between(decided, volts, k, near)[2]
+        base[k] = 0.0 if math.isnan(value) else value
+
+    off: Dict[Tuple[int, int], Dict[int, float]] = {}
+    sound: Counter = Counter()
+    steep: Set[int] = set()             # a difference that only the change towards undecided voltages explains
+    means = {k: mean(s.error for s in spots) for k, spots in at.items()}
+    for k, level_there in base.items():
+        slope, slope_all = steepest(base, volts, k, near), steepest(means, volts, k, args.th("support"))
+        fitting = [s.volts for s in at[k] if abs(s.error - level_there) < limit] or [volts[k]]
+        for s in at[k]:
+            rest = ((1 + s.error / 100) / (1 + level_there / 100) - 1) * 100
+            if abs(rest) < limit:
+                sound[s.cell] += 1
+            elif abs(rest) - slope * abs(s.volts - mean(fitting)) >= limit:     # on a flank of the curve other volts are another error
+                if abs(rest) - slope_all * abs(s.volts - mean(fitting)) >= limit:
+                    off.setdefault(s.cell, {})[k] = rest
+                else:
+                    steep.add(k)
+    wrong = {c: v for c, v in off.items() if len(v) > sound[c]}
+
+    out = Verdict(seen=len(at), shared=len(shared), lonely=[(volts[k], mean(s.error for s in agreed[k])) for k in sorted(lonely)])
+    middle = median(decided.values())
+    if len(decided) > 2 and abs(middle) >= limit > max(abs(v - middle) for v in decided.values()):
+        out.factor = middle
+    else:
+        out.curve = [(volts[k], *curve[k]) for k in sorted(curve)]
+        out.meter = curve_ranges(out.curve, limit, near)
+    out.cells = [{**({"row": c[0], "col": c[1]} if grid.name else {}), "rpm": grid.y[c[0]], "load": grid.x[c[1]], "error": mean(v.values()), "low": min(v.values()), "high": max(v.values()),
+                  "volts": [volts[k] for k in v], "only_in_block": blocks.issuperset(v)} for c, v in sorted(wrong.items())]
+    out.blocks = map_blocks({k: agreed[k] for k in sorted(blocks)}, volts, grid, near)
+    # what a known wrong cell explains at a voltage of one speed is not open any more
+    known = {c: mean(v.values()) for c, v in wrong.items()}
+    out.alone = [(volts[k], s.error) for k in at if k not in shared for s in at[k] if abs(((1 + s.error / 100) / (1 + known.get(s.cell, 0.0) / 100) - 1) * 100) >= limit]
+    out.unsettled = [(volts[k], [s.error for s in at[k]]) for k in shared if k not in blocks | lonely and (k not in base or k in steep or any(k in v for c, v in off.items() if c not in wrong))]
+    out.not_curve = sorted(volts[k] for k in blocks | {k for v in wrong.values() for k in v})
+    return out
+
+
+def curve_ranges(curve: Sequence[Tuple[float, float, int]], limit: float, near: float) -> List[dict]:
+    """Decided voltages side by side with an error of one sign."""
+    out, last = [], None
+    for v, e, n in curve:
+        if abs(e) < limit:
+            last = None
+            continue
+        if last and v - last["to"] <= near and e * last["low"] > 0:
+            last.update(to=v, low=min(last["low"], e), high=max(last["high"], e), voltages=last["voltages"] + 1, speeds=min(last["speeds"], n))
+        else:
+            last = {"from": v, "to": v, "low": e, "high": e, "voltages": 1, "speeds": n}
+            out.append(last)
+    return out
+
+
+def map_blocks(found: Dict[int, List[Spot]], volts: Dict[int, float], grid: Cells, near: float) -> List[dict]:
+    """Voltages of the same two rows side by side are one block."""
+    parts: List[Tuple[List[int], Set[Tuple[int, int]], Col]] = []
+    for k, spots in found.items():
+        cells = {s.cell for s in spots}
+        if parts and volts[k] - volts[parts[-1][0][-1]] <= near and {c[0] for c in parts[-1][1]} == {c[0] for c in cells}:
+            parts[-1][0].append(k)
+            parts[-1][1].update(cells)
+            parts[-1][2].extend(s.error for s in spots)
+        else:
+            parts.append(([k], cells, [s.error for s in spots]))
+    return [{"from": volts[at[0]], "to": volts[at[-1]], "error": mean(errors), "rpm": sorted({grid.y[c[0]] for c in cells}), "load": sorted({grid.x[c[1]] for c in cells}),
+             "cells": [{"row": c[0], "col": c[1]} for c in sorted(cells)] if grid.name else []} for at, cells, errors in parts]
+
+
+def explain(out: Out, found: Verdict, grid: Cells) -> None:
+    """Prints a verdict and puts it into the JSON."""
+    if not found.shared:
         out.add("meter curve or map cells? The log cannot separate them: no meter voltage was held at two speeds. Hold the same voltage at another speed")
-        return ""
-    across = max(max(v) - min(v) for v in shared)
-    within = max((max(v) - min(v) for v in inside.values() if len(v) > 1), default=0.0)
-    centres = [mean(v) for v in shared]
-    out.data["meter_or_map"] = {"voltages_at_two_speeds": len(shared), "across_speed": across, "inside_cell": within}
-    said = (f"meter curve or map cells? At one meter voltage the error differs by up to {fmt(across, 1)} % between speeds ({len(shared)} voltages seen at two or more), "
-            f"inside one map cell by up to {fmt(within, 1)} %: ")
-    limit = args.th("split")
-    kind = "map" if across >= limit and across > 1.5 * within else "meter" if across < limit <= max(centres) - min(centres) else ""
-    out.add(said + {"map": "map cells fit better. A change of the meter curve would spoil the other speeds",
-                    "meter": "the meter curve fits better. Look with --by maf and leave the map",
-                    "": "the log cannot separate them"}[kind])
-    out.data["meter_or_map"]["fits"] = kind or None
-    return kind
+        return
+
+    def list_of(items: Sequence[Tuple[float, object]], n: int = 8) -> str:
+        texts = [f"{fmt(v, 2)} V ({' / '.join(map(plus, e)) if isinstance(e, list) else plus(e)} %)" for v, e in items]
+        return ", ".join(texts[:n]) + (f" and {len(texts) - n} more" if len(texts) > n else "")
+
+    out.data["meter_or_map"] = {
+        "fits": found.kind, "factor": found.factor, "meter": found.meter, "map": found.cells, "map_block": found.blocks,
+        "unconfirmed": [{"volts": v, "error": e} for v, e in found.lonely], "one_speed": [{"volts": v, "error": e} for v, e in found.alone],
+        "undecided": [{"volts": v, "errors": e} for v, e in found.unsettled]}
+    out.add(f"meter curve or map cells? Decided at each meter voltage; {found.shared} of {found.seen} were held at two speeds or more:")
+    lines = []
+    if found.factor is not None:
+        lines.append(f"a factor: {plus(found.factor)} % at all decided voltages. Look at fuel pressure, injectors and the scale of the meter, not at single points of the curve")
+    for r in found.meter:
+        place = f"{fmt(r['from'], 2)} V" if r["voltages"] == 1 else f"{fmt(r['from'], 2)} to {fmt(r['to'], 2)} V"
+        lines.append(f"meter curve, {place}: {plus(r['low'])}{' to ' + plus(r['high']) if r['high'] - r['low'] >= 0.1 else ''} %, the same at {r['speeds']} speeds"
+                     + (" or more" if r["voltages"] > 1 else "") + (". Two speeds are weak support: two map cells wrong by the same amount look like this" if r["speeds"] == 2 else ""))
+    for r in found.blocks:
+        lines.append(f"map block more likely than the curve, {fmt(r['from'], 2)}{' to ' + fmt(r['to'], 2) if r['to'] > r['from'] else ''} V: {' and '.join(fmt(v, 0) for v in r['rpm'])} rpm, "
+                     f"{fmt(r['load'][0], 0)}{' to ' + fmt(r['load'][-1], 0) if len(r['load']) > 1 else ''} mg/stk, {plus(r['error'])} %. Only these two neighbouring rows show it, "
+                     "and the voltages beside it do not confirm it as a smooth curve would")
+    named = [r for r in found.cells if not r["only_in_block"]]      # the others stand in the lines above
+    for r in named[:12]:
+        lines.append(f"map cell {'r%d c%d, ' % (r['row'], r['col']) if grid.name else ''}{fmt(r['rpm'], 0)} rpm, {fmt(r['load'], 0)} mg/stk: {plus(r['error'])} % against the other speeds at "
+                     + ", ".join(fmt(v, 2) for v in r["volts"][:4]) + " V")
+    if len(named) > 12:
+        lines.append(f"... {len(named) - 12} more map cells (--json)")
+    if found.alone:
+        lines.append(f"undecided, seen at one speed only: {list_of(found.alone, 10)}. Hold these voltages at another speed")
+    if found.unsettled:
+        lines.append(f"undecided, the speeds disagree and none stands out: {list_of(found.unsettled)}")
+    if found.lonely:
+        lines.append(f"undecided, two speeds agree and no voltage beside them confirms it: {list_of(found.lonely)}. Log the voltages beside it, or a third speed")
+    for text in lines or ["no error of the curve or of a cell at these voltages"]:
+        out.add("  " + text)
+
+
+def curve_start(state: State, out: Out, curve: Sequence[Tuple[float, float, int]], args) -> None:
+    """Start values for the meter curve of the image between the decided voltages."""
+    ecu, limit = state.ecu, args.th("split")
+    item, old = ecu.curve()
+    if not item:
+        out.add("no start values: the definition has no meter curve of 256 points")
+        return
+    new, cells = list(old), []
+    for (v0, e0, n0), (v1, e1, n1) in zip(curve, curve[1:]):
+        if v1 - v0 > args.th("curve_gap") or max(abs(e0), abs(e1)) < limit:
+            continue
+        for k in range(math.ceil(v0 / VOLTS_PER_CELL), min(math.floor(v1 / VOLTS_PER_CELL), 255) + 1):
+            if new[k] == old[k]:
+                change = e0 + (e1 - e0) * (k * VOLTS_PER_CELL - v0) / (v1 - v0)
+                new[k] = old[k] * (1 + change / 100)
+                cells.append({"row": k // item.cols, "col": k % item.cols, "volts": k * VOLTS_PER_CELL, "old": old[k], "value": round(new[k], 3), "support": min(n0, n1)})
+    if not cells:
+        out.add(f"no start values for the curve: they need two decided voltages not more than {fmt(args.th('curve_gap'))} V apart")
+        return
+    change = {"changes": [{"name": item.name, "cells": [{k: c[k] for k in ("row", "col", "value")} for c in cells]}]}
+    falls = [k * VOLTS_PER_CELL for k in range(1, 256) if new[k] < new[k - 1] and old[k] >= old[k - 1]]
+    out.data["curve_start"] = {"item": item.name, "cells": cells, "falls_at": falls, **({} if falls else change)}
+    out.add(f"\nstart values for the active meter curve \"{item.name}\", kg/h as the definition shows it" + (" (the program runs in 2048 kg/h mode: twice that)" if ecu.image.maf_scale == 2048 else "")
+            + "; interpolated between the decided voltages, nothing outside them; support = speeds that show it, 2 is weak:")
+    out.table(["row", "col", "volts", "old", "new", "%", "support"], [[str(c["row"]), str(c["col"]), fmt(c["volts"], 3), fmt(c["old"], 2), fmt(c["value"], 2), plus((c["value"] / c["old"] - 1) * 100) if c["old"] else "-",
+                                                                     f"{c['support']} weak" if c["support"] == 2 else str(c["support"])]
+                                                          for c in cells])
+    if falls:
+        out.withheld.append(f"the line for ms41_bin.py apply: with these values the curve falls at {', '.join(fmt(v, 2) for v in falls[:8])}{' and more' if len(falls) > 8 else ''} V, "
+                            "a meter curve must rise. Measure more voltages there, or smooth it by hand")
+    else:
+        out.add("for a changes file of ms41_bin.py apply:\n" + json.dumps(change))
+    ends = [f"{fmt(v, 2)} V ({plus(e)} %)" for v, e, _ in curve if abs(e) >= limit and not (any(0 < w - v <= args.th("curve_gap") for w, _, _ in curve)
+                                                                                         and any(0 < v - w <= args.th("curve_gap") for w, _, _ in curve))]
+    if ends:
+        out.add(f"the error does not end inside the measured range: at {', '.join(ends)} the new curve steps back to the old one. Measure beyond, or blend by hand")
+    out.add("Order: 1. the curve, 2. a new log, 3. the map. The cell corrections of this log hold the error of the curve too, and a changed curve moves the load, so other cells are read")
 
 
 def hint(state: State, source: str, why: Counter) -> str:
@@ -1376,7 +1778,7 @@ def fuel_notes(state: State, out: Out, records: List[dict], source: str, args, g
     if records and args.th("warm") < THRESHOLDS["warm"][0]:
         log.problems.append("the coolant limit was lowered: warm-up fuel (to about 85 C in the stock maps) may be inside these numbers" if "clt" in log
                             else "coolant is not logged and not tested: warm-up fuel may be inside these numbers")
-    limit = state.ecu.constant("c_ti_ad_add_max", 0.5) if state.ecu else 0.5
+    limit = state.ecu.constant("c_ti_ad_add_max", default=0.5) if state.ecu else 0.5
     for b in (1, 2):
         shift = median(log[f"add{b}"][i] * (log["rpm"][i] / ADD_RPM if log.total[b] else 1) for i in range(log.n) if state.run[i])
         if abs(shift) > limit - 0.01:
@@ -1416,6 +1818,7 @@ def cmd_maps(log: Log, args) -> int:
     if not grid.name:
         raise LogError("the definition has no readable base fuel map (ip_tib__n__maf)")
     why: Counter = Counter()
+    beyond: List[Tuple[int, float, float]] = []
     cells: Dict[Tuple[int, int, bool], List[dict]] = {}
     for i in range(log.n):
         reason = state.reason(i)
@@ -1433,9 +1836,12 @@ def cmd_maps(log: Log, args) -> int:
         idle = bool(state.shut and state.shut[i]) and rpm < args.th("overrun")
         angle = ecu.at(load, rpm, *(IDLE_SPARK if idle else SPARK))
         turn = ecu.at(load, rpm, *SPARK_VANOS)
-        cells.setdefault((*grid.of(i), full), []).append({
+        there = {
             "ti": log["ti"][i], "map": base * rich * f + add, "with_cam": (base + cam) * rich * f + add, "enrichment": rich, "idle": idle,
-            "spark": log["spark"][i], "angle": angle, "angle_cam": angle + turn, "known": known})
+            "spark": log["spark"][i], "angle": angle, "angle_cam": angle + turn, "known": known}
+        cells.setdefault((*grid.of(i), full), []).append(there)
+        if grid.beyond(i):
+            beyond.append((i, there["ti"] / there["map"], there["ti"] / there["with_cam"]))
     out.excluded(why, why.pop("", 0))
     records, table = [], []
     for key in sorted(cells):
@@ -1471,8 +1877,11 @@ def cmd_maps(log: Log, args) -> int:
             out.add("the full load enrichment was not reached in a cell with enough rows")
         if all(r["idle_map"] for r in records):
             log.problems.append("only idle cells: stock images of several families are alike there, so a fit does not prove that this image was running")
-        if grid.over:
-            log.problems.append(f"{grid.over} rows lie beyond the last breakpoint: the DME holds the edge cell there")
+        if beyond:
+            ratio = min((median(v) for v in list(zip(*beyond))[1:]), key=lambda v: abs(v - 1))
+            log.problems.append(f"{len(beyond)} rows lie beyond the last breakpoint, up to {fmt(max(log['load'][i] for i, _, _ in beyond), 0)} mg/stk and "
+                                f"{fmt(max(log['rpm'][i] for i, _, _ in beyond), 0)} rpm. Measured there: the injection time is {fmt(ratio, 2)} times the edge cell x trims, so it "
+                                f"{'fits' if abs(ratio - 1) * 100 <= args.th('map_diff') else 'does not fit'} the edge cell; no more than that")
     else:
         out.withheld.append("no cell has enough steady, warm rows")
     out.data["cells"] = records
@@ -1528,6 +1937,194 @@ def cmd_duty(log: Log, args) -> int:
     elif odd:
         log.held.append(f"injection time per load {fmt(median(odd), 4)} ms per mg/stk, in the range of the stock maps (0.024)")
     return out.finish()
+
+
+def gears(log: Log, state: State) -> Tuple[List[Optional[int]], Col]:
+    """(number of the gear per row, rpm per km/h of each): speeds and rpm in one ratio within 5 %, at least 5 rows, highest first."""
+    ratio = [math.log(r / v) if on and v >= 20 and not (state.shut and state.shut[i]) else NAN
+             for i, (r, v, on) in enumerate(zip(log["rpm"], log["vs"], state.run))]
+    left, found = sorted(v for v in ratio if math.isfinite(v)), []
+    while len(left) >= 5 and len(found) < 10:
+        a, best = 0, (0, 0)
+        for b in range(len(left)):
+            while left[b] - left[a] > 0.1:
+                a += 1
+            best = max(best, (b + 1 - a, a))
+        if best[0] < 5:
+            break
+        group = left[best[1]:best[1] + best[0]]
+        mid = median(group)
+        if all(abs(mid - other) > 0.14 for other in found):         # what is nearer is a shift or a slipping clutch
+            found.append(mid)
+        left = left[:best[1]] + left[best[1] + best[0]:]
+    found.sort(reverse=True)
+    return [next((k for k, mid in enumerate(found) if abs(v - mid) <= 0.05), None) for v in ratio], [math.exp(v) for v in found]
+
+
+def cuts(log: Log, state: State, args) -> Tuple[Mask, List[Tuple[int, int]], int]:
+    """(rows at open throttle, stretches [a, b) of them in which the fuel went away, how many were only a throttle that just opened or closed).
+    The channels of a row are read one after the other: beside a throttle movement an injection time of 0 belongs to the closed throttle."""
+    high = [on and v >= args.th("full_tps") for v, on in zip(log["tps"], state.run)]
+    cut, starts, last, share = [False] * log.n, set(log.breaks), [], 1 - args.th("cut") / 100
+    for i, (ti, load) in enumerate(zip(log["ti"], log["load"])):
+        if not high[i] or i in starts:
+            last = []
+        if high[i] and math.isfinite(ti):
+            pulse = ti / load if load > 0 else NAN
+            # both the time itself and the time per load: when the throttle opens, the load of a row may be older than its pulse
+            cut[i] = ti <= 0.01 or bool(last) and ti < share * median(t for t, _ in last) and not pulse >= share * median(p for _, p in last)
+            if not cut[i]:
+                last = [*last[-4:], (ti, pulse)]
+    events, moved = [], 0
+    for a, b in runs(cut, log.breaks):
+        fed = a not in starts and high[a - 1]
+        if fed and (b - a > 1 or b < log.n and high[b] and b not in starts):
+            events.append((a, b))
+        else:
+            moved += 1
+    return high, events, moved
+
+
+def reach(values: Iterable[float]) -> Tuple[float, float]:
+    seen = [v for v in values if math.isfinite(v)]
+    return min(seen, default=NAN), max(seen, default=NAN)
+
+
+def cut_levels(log: Log, events: Sequence[Tuple[int, int]], fit: float) -> List[List[Tuple[int, int, float]]]:
+    """Cuts [a, b) with the rpm at which each starts, split where these lie further apart than one row can explain.
+    A cut starts between the last row with fuel and the first without: the higher of the two counts, since rpm falls in a cut."""
+    room = max(fit, median(abs(log["rpm"][a] - log["rpm"][a - 1]) for a, _ in events)) if events else fit
+    out: List[List[Tuple[int, int, float]]] = []
+    for rpm, a, b in sorted((max(log["rpm"][a - 1:a + 1]), a, b) for a, b in events):
+        if out and rpm - out[-1][-1][2] <= room:
+            out[-1].append((a, b, rpm))
+        else:
+            out.append([(a, b, rpm)])
+    return out
+
+
+def cut_start(log: Log, ecu: Optional[Ecu], cuts_: Sequence[Tuple[int, int, float]]) -> dict:
+    low, high = reach(log["vs"][a] for a, _, _ in cuts_)
+    return {"rpm": cuts_[(len(cuts_) - 1) // 2][2], "lowest": cuts_[0][2], "highest": cuts_[-1][2], "cuts": len(cuts_), "cut_rows": sum(b - a for a, b, _ in cuts_),
+            "row_step": median(abs(log["rpm"][a] - log["rpm"][a - 1]) for a, _, _ in cuts_), "speed_from": low, "speed_to": high,
+            "limits": limits_at(ecu, low, high) if ecu else []}
+
+
+def cmd_limiter(log: Log, args) -> int:
+    ecu = open_ecu(log, args)
+    state, out = State(log, args, ecu), Out(log, args, ecu)
+    for key in ("ti", "tps"):
+        if key not in log:
+            raise LogError(f"no {CHANNELS[key].text} in this log: a fuel cut at open throttle cannot be seen")
+    high, events, moved = cuts(log, state, args)
+    gear, ratios = gears(log, state)
+
+    def group(i: int) -> Tuple[int, float]:
+        v = log["vs"][i]
+        return (0, gear[i]) if gear[i] is not None else (2, 0) if math.isnan(v) else (1, v // 20 * 20)
+
+    rows: Dict[Tuple[int, float], List[int]] = {}
+    for i in range(log.n):
+        if high[i]:
+            rows.setdefault(group(i), []).append(i)
+    if not rows:
+        out.withheld.append(f"no running row with {fmt(args.th('full_tps'))} % throttle or more")
+        return out.finish()
+    begun: Dict[Tuple[int, float], List[Tuple[int, int]]] = {}
+    for a, b in events:
+        begun.setdefault(group(a), []).append((a, b))
+    cutting = {i for a, b in events for i in range(a, b)}
+    records, table = [], []
+    for key in sorted(rows):
+        starts = [cut_start(log, ecu, part) for part in cut_levels(log, begun.get(key, []), args.th("limit_fit"))]
+        r = {"gear_ratio": ratios[int(key[1])] if key[0] == 0 else None, "rows": len(rows[key]), "cuts": len(begun.get(key, [])), "starts": starts,
+             "fuel_to": max((log["rpm"][i] for i in rows[key] if i not in cutting), default=NAN), "highest": max(log["rpm"][i] for i in rows[key]),
+             "limits": limits_at(ecu, *reach(log["vs"][i] for i in rows[key])) if ecu else []}
+        records.append(r)
+        first = [fmt(r["gear_ratio"], 1), str(r["rows"]), fmt(r["fuel_to"], 0), fmt(r["highest"], 0)]
+        for x in starts or [{}]:
+            low, high = (x["speed_from"], x["speed_to"]) if x else reach(log["vs"][i] for i in rows[key])
+            table.append([*first, fmt(low, 0) if low == high or math.isnan(low) else f"{fmt(low, 0)}-{fmt(high, 0)}", str(x.get("cuts", 0)), str(x.get("cut_rows", 0)), fmt(x.get("rpm"), 0),
+                          *(["; ".join(map(limit_text, x.get("limits", r["limits"]))) or "-"] if ecu else [])])
+            first = [""] * 4
+    out.add(f"rows at {fmt(args.th('full_tps'))} % throttle and more; a cut = injection time 0 or {fmt(args.th('cut'))} % less per load than just before")
+    out.table(["rpm per km/h", "rows", "fuel up to", "highest rpm", "km/h", "cuts", "cut rows", "cut from rpm", *(["limits hard/immediate"] if ecu else [])], table)
+    out.add("one block per gear (a fixed rpm per km/h), else per 20 km/h; one line per speed at which cuts begin: cut from = the middle one of them, km/h = where they begin")
+    if moved:
+        out.add(f"{moved} times no fuel in the moment the throttle opens or closes: not counted")
+    out.data.update(groups=records, throttle_moved=moved)
+    judge_cuts(state, out, records, args)
+    if log.step > 0.3:
+        log.notes.append(f"a row every {fmt(log.step, 2)} s: the start of a cut is only known between two rows")
+    return out.finish()
+
+
+def limits_at(ecu: Ecu, low: float, high: float) -> List[dict]:
+    """Hard and immediate limit of each gearbox the image knows, as (lowest, highest) cell from one road speed to another."""
+    out = []
+    for box, hard, now in LIMITS:
+        found = []
+        for names in (hard, now):
+            t = ecu.table(*names)
+            values = [] if not t else [*ecu.beside(low, *names), *ecu.beside(high, *names), *(c for y, c in zip(t[1], t[2]) if low < y < high)]
+            found.append([min(values), max(values)] if values else None)
+        if all(found):
+            out.append({"gearbox": box, "hard": found[0], "immediate": found[1]})
+    return out
+
+
+def limit_text(x: dict) -> str:
+    return "/".join(fmt(a, 0) if a == b else f"{fmt(a, 0)}..{fmt(b, 0)}" for a, b in (x["hard"], x["immediate"])) + (f" {x['gearbox']}" if x["gearbox"] else "")
+
+
+def judge_cuts(state: State, out: Out, records: List[dict], args) -> None:
+    log, ecu, fit = state.log, state.ecu, args.th("limit_fit")
+    cut = [r for r in records if r["cuts"]]
+    if not cut:
+        out.add(f"no cut seen; highest speed at open throttle {fmt(max(r['highest'] for r in records), 0)} rpm")
+        if any(x["hard"][1] + fit < r["highest"] for r in records for x in r["limits"][:1]):
+            log.problems.append("the engine passes the hard limit of the image and the logged injection time shows no cut: another image was running, or single cylinders were cut, which this "
+                                "channel need not show [assumed]")
+        return
+    in_gear = sorted((x["rpm"], n) for n, r in enumerate(cut) if r["gear_ratio"] for x in r["starts"])
+    if len({n for _, n in in_gear}) > 1:
+        levels: List[List[Tuple[float, int]]] = []
+        for rpm, n in in_gear:
+            if levels and rpm - levels[-1][0][0] <= fit:
+                levels[-1].append((rpm, n))
+            else:
+                levels.append([(rpm, n)])
+        common = [v for v in levels if len({n for _, n in v}) > 1]
+        out.data["same_rpm_in_gears"] = bool(common)
+        for v in common:
+            out.add(f"a cut starts at the same rpm in {len({n for _, n in v})} gears ({fmt(v[0][0], 0)} to {fmt(v[-1][0], 0)} rpm): a limit of engine speed, not of road speed")
+        if not common:
+            out.add(f"the cuts start at different rpm in {len({n for _, n in in_gear})} gears ({', '.join(fmt(rpm, 0) for rpm, _ in in_gear[:8])})")
+    elif not ecu:
+        out.add("a cut in one gear alone does not tell a limit of engine speed from one of road speed or a fault: log a second gear, or give --def and --bin")
+    top_speed = ecu.constant("c_vs_max", default=NAN) if ecu else NAN
+    fault = ecu.constant("c_n_max_vs_diag", default=NAN) if ecu else NAN
+    for r in [x for r in cut for x in r["starts"]] if ecu else ():
+        at = f"{fmt(r['rpm'], 0)} rpm" + (f" at {fmt(r['speed_to'], 0)} km/h" if math.isfinite(r["speed_to"]) else "")
+        if not r["limits"]:
+            log.problems.append(f"cut from {at}: no speed limit of the image can be read for it (road speed not logged, or not in the definition)")
+            continue
+        room = max(fit, r["row_step"])          # the engine moves that far between two rows
+        fits = [x for x in r["limits"] if x["hard"][0] - room <= r["rpm"] <= x["immediate"][1] + room]
+        if fits:
+            log.held.append(f"cut from {at}: fits the limits of the image, {'; '.join(map(limit_text, fits))}")
+            continue
+        off = min((r["rpm"] - (x["hard"][0] if r["rpm"] < x["hard"][0] else x["immediate"][1]) for x in r["limits"]), key=abs)
+        why = " above the immediate limit: another image was running" if off > 0 else " below the hard limit"
+        if off < 0:
+            still = [v for v, on in zip(log["vs"], state.run) if on and math.isfinite(v)]
+            if top_speed < 255 and r["speed_to"] >= top_speed - 5:
+                why += f"; the road speed is at the limit of the image (c_vs_max {fmt(top_speed)} km/h)"
+            elif abs(r["rpm"] - fault) <= room and still and max(still) < 5:
+                why += f"; it is the limit for a speed signal fault (c_n_max_vs_diag {fmt(fault, 0)} rpm), and the logged road speed stays at 0"
+            else:
+                why += ". This log does not say why"
+        log.problems.append(f"cut from {at}: {fmt(abs(off), 0)} rpm{why}")
 
 
 def cmd_spark(log: Log, args) -> int:
@@ -1728,6 +2325,7 @@ def build_parser() -> argparse.ArgumentParser:
     command("maps", cmd_maps, "injection time and spark against the maps of the image")
     p = command("duty", cmd_duty, "injector duty cycle")
     p.add_argument("--dead-time", type=positive, metavar="MS", help="instead of the curve of the image or 0.55")
+    command("limiter", cmd_limiter, "fuel cut at open throttle against the speed limits")
     command("spark", cmd_spark, "ignition angle and corrections")
     command("idle", cmd_idle, "idle by coolant temperature")
     command("warmup", cmd_warmup, "warm-up by coolant temperature")

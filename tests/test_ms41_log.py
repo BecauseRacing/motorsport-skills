@@ -24,6 +24,7 @@ sys.dont_write_bytecode = True
 SCRIPTS = Path(__file__).resolve().parent.parent / "plugins/ecu/skills/bmw-ms41/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
+import ms41_bin  # noqa: E402
 import ms41_log as ml  # noqa: E402
 
 BS = {"rpm": "Engine RPM", "maf": "Mass Air Flow", "mafv": "MAF Sensor Voltage", "load": "Engine Load", "tps": "Throttle Position", "clt": "Coolant Temp",
@@ -33,6 +34,7 @@ BS = {"rpm": "Engine RPM", "maf": "Mass Air Flow", "mafv": "MAF Sensor Voltage",
 E36 = {"rpm": "rpm", "maf": "maf", "mafv": "maf_volts?", "load": "load?", "tps": "tps", "clt": "coolant_temp", "vs": "vss", "vb": "battery", "ti": "inj_pw?",
        "st1": "stft_b1?", "st2": "stft_b2?", "lt1": "ltft_b1?", "lt2": "ltft_b2?", "add1": "add_b1?", "add2": "add_b2?", "o1": "o2_front_b1?",
        "o2": "o2_front_b2?", "e989": "ignition_advance", "e98d": "knock_retard?", "e9d9": "knock_retard_global?"}
+NO_WB = [k for k in BS if k != "wb"]
 RPM, LOAD = [640, 1120, 2016, 3008, 4000, 6016], [100, 200, 300, 400, 600]
 MS_PER_MG = 0.024
 STEP = 1389 / 65535
@@ -92,24 +94,38 @@ def csv(rows, names, digits=5, keys=None, time="Time", stamp=False) -> str:
 
 
 class Definition:
-    """A 24 KB partial of ID59 and its XDF: number of points before each axis, pointers before each table."""
+    """A 24 KB partial of ID59 (or ID12) and its XDF: number of points before each axis, pointers before each table."""
 
-    def __init__(self):
+    def __init__(self, family="ID59", speeds=RPM, loads=LOAD):
+        self.family = family
         self.data, self.items, self.at = bytearray(b"\xff" * 0x6000), [], 0x200
         self.data[0:2] = (0x100).to_bytes(2, "little")
-        self.data[0x0C:0x12] = b"065901"
-        rpm, load = self.axis(RPM, 1, "X*32"), self.axis(LOAD, 2, f"X*{STEP}")
-        base = [[v * MS_PER_MG for v in LOAD] for _ in RPM]
+        self.data[0x0C:0x12] = b"065901" if family == "ID59" else b"091201"
+        rpm, load = self.axis(speeds, 1, "X*32"), self.axis(loads, 2, f"X*{STEP}")
+        base = [[v * MS_PER_MG for v in loads] for _ in speeds]
         self.table("ip_tib__n__maf", base, 2, "X*349.52/65535", 349.52 / 65535, 0, rpm, load)
-        self.table("ip_ti_ivvt__n__maf", [[0.0] * 5] * 6, 2, "(X-32768)*349.52/65535", 349.52 / 65535, 32768, rpm, load)
-        self.table("ip_igab__n__maf", [[20.0] * 5] * 6, 1, "(X*0.375)-23.625", 0.375, 63, rpm, load)
-        self.table("ip_iga_ivvt__n__maf", [[2.25] * 5] * 6, 1, "(X-128)*0.375", 0.375, 128, rpm, load)
-        self.table("ip_igab_is__n__maf", [[15.0] * 5] * 6, 1, "(X*0.375)-23.625", 0.375, 63, rpm, load)
-        self.table("ip_ti_fl__n", [[0.136]] * 6, 1, "X/256", 1 / 256, 0, rpm)
-        self.table("id_pvs_fl__n", [[60.0]] * 6, 1, "X*119.5/255", 119.5 / 255, 0, rpm)
+        self.table("ip_ti_ivvt__n__maf", [[0.0] * len(loads)] * len(speeds), 2, "(X-32768)*349.52/65535", 349.52 / 65535, 32768, rpm, load)
+        self.table("ip_igab__n__maf", [[20.0] * len(loads)] * len(speeds), 1, "(X*0.375)-23.625", 0.375, 63, rpm, load)
+        self.table("ip_iga_ivvt__n__maf", [[2.25] * len(loads)] * len(speeds), 1, "(X-128)*0.375", 0.375, 128, rpm, load)
+        self.table("ip_igab_is__n__maf", [[15.0] * len(loads)] * len(speeds), 1, "(X*0.375)-23.625", 0.375, 63, rpm, load)
+        self.table("ip_ti_fl__n", [[0.136]] * len(speeds), 1, "X/256", 1 / 256, 0, rpm)
+        self.table("id_pvs_fl__n", [[60.0]] * len(speeds), 1, "X*119.5/255", 119.5 / 255, 0, rpm)
         volts, warm = self.axis([6, 10, 14, 16], 1, "X*0.102"), self.axis([-30, 0, 60, 90], 1, "X*0.75-48")
         self.table("ip_ti_add_dly__vb", [[3.5], [1.0], [0.55], [0.4]], 1, "X*10.87/255", 10.87 / 255, 0, volts)
         self.table("ip_n_sp_is__tco", [[1120], [800], [720], [700]], 1, "X*10", 10, 0, warm)
+        kmh = self.axis([10, 40, 90, 110, 120], 1, "X")
+        if family == "ID12":
+            for box, last in (("Manual", 6496), ("Automatic", 6496)):
+                for kind, more in (("Hard Limiter", 0), ("Immediate", 96)):
+                    self.table(f"Engine Speed Limiter ({kind}) vs Vehicle Speed - {box} (new)",
+                               [[(6720 if box == "Manual" else 6496) + more]] * 4 + [[last + more]], 1, "X*32", 32, 0, kmh)
+        else:
+            self.table("c_n_max", [[6496]], 1, "X*32", 32, 0)
+            self.table("c_n_max_max", [[6592]], 1, "X*32", 32, 0)
+        self.table("c_n_max_vs_diag", [[5248]], 1, "X*32", 32, 0)
+        self.table("c_vs_max", [[210]], 1, "X", 1, 0)
+        self.table("c_tco_min_fl", [[75]], 1, "X*0.75-48", 0.75, 64)
+        self.table("c_vs_min_fl", [[120]], 1, "X", 1, 0)
         self.table(ml.md.MAF_CURVE, [[curve(k * 4 * 5 / 1023) for k in range(256)]], 2, "X/64", 1 / 64, 0)
 
     def put(self, values, size) -> int:
@@ -120,7 +136,7 @@ class Definition:
         return at
 
     def axis(self, points, size, equation):
-        inverse = {"X*32": lambda v: v / 32, f"X*{STEP}": lambda v: v / STEP, "X*0.102": lambda v: v / 0.102, "X*0.75-48": lambda v: (v + 48) / 0.75}[equation]
+        inverse = {"X*32": lambda v: v / 32, f"X*{STEP}": lambda v: v / STEP, "X*0.102": lambda v: v / 0.102, "X": lambda v: v, "X*0.75-48": lambda v: (v + 48) / 0.75}[equation]
         self.at += size % 2
         head = self.put([len(points)] + [round(inverse(p)) for p in points], size)
         return head, len(points), size, equation
@@ -140,7 +156,7 @@ class Definition:
 
     def write(self, folder: Path):
         (folder / "cal.bin").write_bytes(self.data)
-        (folder / "cal.xdf").write_text('<XDFFORMAT><XDFHEADER><deftitle>Siemens MS41 ID59</deftitle></XDFHEADER>' + "".join(self.items) + "</XDFFORMAT>", encoding="utf-8")
+        (folder / "cal.xdf").write_text('<XDFFORMAT><XDFHEADER><deftitle>Siemens MS41 ' + self.family + '</deftitle></XDFHEADER>' + "".join(self.items) + "</XDFFORMAT>", encoding="utf-8")
         return ["--def", str(folder / "cal.xdf"), "--bin", str(folder / "cal.bin")]
 
 
@@ -280,6 +296,22 @@ class ChannelRules(LogTestCase):
         _, blob = self.data("spark", csv(rows, BS))
         self.assertGreater(min(c["min"] for c in blob["cells"]), 0)
 
+    def test_summary_shows_the_values_in_use(self):
+        rows = [dict(r, load=r["maf"] * 0.08478) for r in drive(mode="total").rows]
+        _, blob = self.data("summary", csv(rows, BS))
+        load = blob["channels"]["load"]
+        self.assertGreater(load["max"], 300)
+        self.assertLess(load["logged"][2], 40)
+        self.assertIsNone(blob["channels"]["maf"]["logged"])
+        out = self.run_log("summary", csv(rows, BS))[1]
+        self.assertRegex(next(t for t in out.splitlines() if t.split()[:1] == ["load"]), r"corrected, logged [\d.]+ to [\d.]+$")
+
+    def test_knock_retard_column_that_is_the_angle(self):
+        text = "'Knock Retard' is the ignition angle, as on a 1429373. This log holds no knock retard"
+        self.assertTrue(said(self.data("summary", csv(drive().rows, BS))[1], text, "corrected"))
+        rows = [dict(r, e989=20 + (i % 5), e98d=0.0) for i, r in enumerate(drive().rows)]
+        self.assertFalse(said(self.data("summary", csv(rows, BS))[1], "holds no knock retard", "corrected"))
+
     def test_load_with_the_wrong_address_is_rebuilt(self):
         for factor in (0.25 ** -1 * 0.021195, 7.0):
             rows = [dict(r, load=r["maf"] * factor) for r in drive().rows]
@@ -292,7 +324,7 @@ class ChannelRules(LogTestCase):
     def test_load_off_by_a_plain_factor_is_not_decided(self):
         """2048 kg/h mode (2) or g/s taken for kg/h (3.6): the air mass is wrong, not the load."""
         for factor in (2, 3.6):
-            text = csv([dict(r, maf=r["maf"] / factor) for r in drive().rows], BS, keys=[k for k in BS if k != "wb"])
+            text = csv([dict(r, maf=r["maf"] / factor) for r in drive().rows], BS, keys=NO_WB)
             code, blob = self.data("fuel", text)
             self.assertEqual((code, set(self.corrections(blob))), (1, {None}))
             self.assertTrue(said(blob, f"{factor} times air mass / speed at every load") and said(blob, "--load log", "withheld"))
@@ -315,7 +347,7 @@ class ChannelRules(LogTestCase):
                 r["lt" + b] = (round((r["lt" + b] + 100) * 40.96) - 32768) / 655.35
                 r["add" + b] = (0 - 32768) * 0.00534
             rows.append(r)
-        _, blob = self.data("fuel", csv(rows, BS, digits=8, keys=[k for k in BS if k != "wb"]))
+        _, blob = self.data("fuel", csv(rows, BS, digits=8, keys=NO_WB))
         for text in ("total fuel factor", "a value without offset", "0xFB45 is right", "load rebuilt"):
             self.assertTrue(said(blob, text, "corrected"), text)
         self.assertTrue(blob["cells"])
@@ -336,7 +368,7 @@ class ChannelRules(LogTestCase):
 
     def test_swapped_bytes_of_a_trim_are_refused(self):
         rows = [dict(r, st1=[-43.0, 12.0, 47.0][i % 3]) for i, r in enumerate(drive().rows)]
-        _, blob = self.data("fuel", csv(rows, BS, keys=[k for k in BS if k != "wb"]))
+        _, blob = self.data("fuel", csv(rows, BS, keys=NO_WB))
         self.assertTrue(said(blob, "byte order"))
         self.assertFalse(blob["cells"])
 
@@ -365,7 +397,7 @@ class ChannelRules(LogTestCase):
 
 
 class Fuel(LogTestCase):
-    trims = [k for k in BS if k != "wb"]
+    trims = NO_WB
 
     def fuel(self, rows, *args, keys=None):
         return self.data("fuel", csv(rows, BS, keys=keys or self.trims), *args)
@@ -451,10 +483,70 @@ class Fuel(LogTestCase):
             for error, fits in ((lambda rpm, load: 14 - rpm * load / 5e4, "meter"), (lambda rpm, load: 9 if rpm == 3000 else 1, "map"), (lambda rpm, load: 8, None)):
                 code, blob = self.fuel(log(error), "--by", by)
                 self.assertEqual(blob.get("meter_or_map", {}).get("fits"), fits, (by, blob.get("meter_or_map")))
-                self.assertEqual(said(blob, "do not put these numbers into the meter curve"), (by, fits) == ("maf", "map"))
+                self.assertEqual(said(blob, "into the meter curve"), (by, fits) == ("maf", "map"))
         e = Engine(error=(2, 2)).hold(8, 2000, 200, 10)
         e.error = (9, 9)
         self.assertIn("no meter voltage was held at two speeds", self.run_log("fuel", csv(e.hold(8, 3000, 300, 20).rows, BS, keys=self.trims))[1])
+
+    @staticmethod
+    def spots(error, places):
+        """Steady points (rpm, volts); error(rpm, load, volts) in %."""
+        e = Engine()
+        for rpm, volts in places:
+            load = (volts / 5) ** 2 * 1000 * 5555.6 / rpm
+            e.error = (error(rpm, load, volts),) * 2
+            e.hold(6, rpm, load, 10)
+        return e.rows
+
+    PLACES = [(rpm, volts) for volts in (1.4, 1.5, 1.6, 1.7) for rpm in (2016, 3008, 4000)]
+
+    def test_dip_of_the_curve_and_a_low_cell_in_one_log(self):
+        def error(rpm, load, volts):
+            return ((1.08 if volts in (1.5, 1.6) else 1.0) * (1.07 if rpm == 3008 and volts in (1.6, 1.7) else 1.0) - 1) * 100
+        found = self.fuel(self.spots(error, self.PLACES))[1]["meter_or_map"]
+        self.assertEqual((found["fits"], len(found["meter"]), found["undecided"], found["one_speed"]), ("both", 1, [], []), found)
+        dip = found["meter"][0]
+        self.assertAlmostEqual(dip["low"], 8, delta=0.5)
+        self.assertAlmostEqual(dip["high"], 8, delta=0.5)
+        self.assertEqual((round(dip["from"], 1), round(dip["to"], 1), dip["speeds"]), (1.5, 1.6, 2))
+        self.assertEqual({r["rpm"] for r in found["map"]}, {3000})
+        for r in found["map"]:
+            self.assertAlmostEqual(r["error"], 7, delta=0.6)
+
+    def test_wrong_cells_at_every_speed_of_a_voltage(self):
+        """This cannot be told from a wrong curve: the number of speeds is stated, with a warning when it is two."""
+        text = csv(self.spots(lambda rpm, load, volts: 8 if volts in (1.5, 1.6) else 0, [p for p in self.PLACES if p[0] < 4000]), BS, keys=self.trims)
+        self.assertIn("the same at 2 speeds or more. Two speeds are weak support", self.run_log("fuel", text)[1])
+
+    def test_voltage_at_one_speed_or_without_majority_stays_open(self):
+        found = self.fuel(self.spots(lambda rpm, load, volts: 8 if volts == 1.8 else 0, [(2016, 1.4), (3008, 1.4), (3008, 1.8)]))[1]["meter_or_map"]
+        self.assertEqual((found["fits"], len(found["one_speed"]), found["meter"], found["map"]), (None, 1, [], []))
+        self.assertAlmostEqual(found["one_speed"][0]["volts"], 1.8, delta=0.02)
+        found = self.fuel(self.spots(lambda rpm, load, volts: {2016: 5, 3008: 10}[rpm], [(2016, 1.8), (3008, 1.8)]))[1]["meter_or_map"]
+        self.assertEqual((found["fits"], len(found["undecided"])), (None, 1))
+        # two speeds agree on an error, the third is right: two wrong cells, or a wrong curve and a cell that hides it
+        found = self.fuel(self.spots(lambda rpm, load, volts: 0 if rpm == 4000 else 8, [p for p in self.PLACES if p[1] == 1.6]))[1]["meter_or_map"]
+        self.assertEqual((found["fits"], len(found["unconfirmed"]), found["map_block"]), (None, 1, []))
+
+    def test_one_factor_everywhere_and_one_cell(self):
+        found = self.fuel(self.spots(lambda rpm, load, volts: 13 if rpm == 3008 and volts > 1.55 else 6, self.PLACES))[1]["meter_or_map"]
+        self.assertAlmostEqual(found["factor"], 6, delta=0.5)
+        self.assertEqual((found["fits"], found["meter"], len(found["map"])), ("map", [], 1))
+
+    def test_line_about_the_sign(self):
+        for mode, text in (("adaptation", "short + long"), ("total", "the logged total factor holds it")):
+            out = self.run_log("fuel", csv(drive(mode=mode).rows, BS, keys=self.trims))[1]
+            line = next(t for t in out.splitlines() if t.startswith("positive = "))
+            self.assertTrue("the DME adds fuel" in line and "1 + correction / 100" in line and text in line, line)
+
+    def test_long_trim_that_never_moves(self):
+        for command in ("summary", "fuel"):
+            _, blob = self.data(command, csv(drive().rows, BS, keys=self.trims))
+            self.assertTrue(said(blob, "long trim 1 stands at exactly +3 %", "notes") or said(blob, "long trim 1 stands at exactly +3.00 %", "notes"), blob["notes"])
+            self.assertTrue(said(blob, "does not prove it is switched off", "notes"))
+        moving = [dict(r, lt1=3 + 0.1 * (i // 40), lt2=3 + 0.1 * (i // 40)) for i, r in enumerate(drive().rows)]
+        self.assertFalse(said(self.fuel(moving)[1], "stands at exactly", "notes"))
+        self.assertFalse(said(self.fuel([dict(r, st1=0.0, st2=0.0) for r in drive().rows])[1], "stands at exactly", "notes"))    # open loop
 
     def test_small_additive_part_gets_no_cause(self):
         for ms, part in ((0.03, "says nothing about a cause"), (0.3, "air behind the meter"), (-0.3, "Too much fuel at idle")):
@@ -665,6 +757,98 @@ class Wideband(LogTestCase):
         self.assertTrue(said(blob, "not proven"))
 
 
+def gears_to(limit, kmh_per_rpm=(1 / 60, 1 / 40), full=70.0, **more):
+    """A pull in each gear from 4000 rpm; at the limit injection time 0 and an engine that hangs there."""
+    e = drive()
+    for ratio in kmh_per_rpm:
+        for k in range(60):
+            rpm = min(4000 + 60 * k, limit(ratio) + 40 * (k % 2) - 10)
+            load, cut = 480, rpm >= limit(ratio)
+            e.hold(0.2, rpm, load, full, "cut" if cut else "full", vs=rpm * ratio, **more)
+        e.hold(4, 2000, 60, 0, "cut")
+    for r in e.rows:
+        if r["tps"] == full:
+            r["rpm"] = round(r["rpm"])
+    return e.rows
+
+
+class Limiter(LogTestCase):
+    def limiter(self, rows, *args, keys=None):
+        return self.data("limiter", csv(rows, BS, keys=keys or NO_WB), *args)
+
+    def test_same_speed_in_two_gears(self):
+        rows = gears_to(lambda ratio: 6500)
+        code, blob = self.limiter(rows)
+        self.assertEqual((code, blob["same_rpm_in_gears"], len(blob["groups"])), (0, True, 2), blob)
+        for r, ratio in zip(blob["groups"], (60, 40)):
+            self.assertAlmostEqual(r["gear_ratio"], ratio, delta=1)
+            self.assertAlmostEqual(r["starts"][0]["rpm"], 6530, delta=15)
+        code, blob = self.limiter(rows, *Definition().write(self.dir))
+        self.assertEqual((code, blob["problems"]), (0, []))
+        self.assertTrue(said(blob, "fits the limits of the image, 6496/6592", "held"))
+
+    def test_one_early_cut_beside_normal_ones(self):
+        rows = gears_to(lambda ratio: 6500)
+        early = next(i for i, r in enumerate(rows) if r["tps"] == 70 and r["rpm"] >= 4480)
+        rows = [dict(r, ti=0.0) if i == early else r for i, r in enumerate(rows)]
+        code, blob = self.limiter(rows, *Definition().write(self.dir))
+        logged = {r["rpm"] for r in rows}
+        starts = [[round(x["rpm"]) for x in r["starts"]] for r in blob["groups"]]
+        self.assertEqual(([len(s) for s in starts], blob["same_rpm_in_gears"], code), ([2, 1], True, 1), starts)
+        self.assertTrue({v for s in starts for v in s} <= logged, starts)
+        self.assertTrue(said(blob, f"cut from {starts[0][0]} rpm") and said(blob, "fits the limits", "held"), blob["problems"])
+        early_too = [i for i, r in enumerate(rows) if r["tps"] == 70 and 4480 <= r["rpm"] <= 4600]
+        self.assertTrue(early_too)
+        # one start each at 4480 and 6530: never a value in between
+        few = [r for r in rows if not (r["tps"] == 70 and r["rpm"] > 6540)]
+        self.assertTrue({round(x["rpm"]) for g in self.limiter(few)[1]["groups"] for x in g["starts"]} <= logged)
+
+    def test_cut_below_the_limit_is_a_number(self):
+        code, blob = self.limiter(gears_to(lambda ratio: 5900), *Definition().write(self.dir))
+        self.assertEqual(code, 1)
+        self.assertTrue(said(blob, "rpm below the hard limit. This log does not say why"), blob["problems"])
+
+    def test_cut_below_the_limit_that_the_log_explains(self):
+        image = Definition().write(self.dir)
+        _, blob = self.limiter([dict(r, vs=0) for r in gears_to(lambda ratio: 5250)], *image)
+        self.assertTrue(said(blob, "limit for a speed signal fault"), blob["problems"])
+        _, blob = self.limiter(gears_to(lambda ratio: 5250), *image)
+        self.assertFalse(said(blob, "speed signal fault"))
+        _, blob = self.limiter(gears_to(lambda ratio: 210 / ratio, (1 / 28,)), *image)
+        self.assertTrue(said(blob, "c_vs_max 210 km/h"), blob["problems"])
+
+    def test_curves_over_road_speed(self):
+        """ID12: 6720 rpm in the low gear, 6496 from 120 km/h in the manual car."""
+        image = Definition("ID12").write(self.dir)
+        code, blob = self.limiter(gears_to(lambda ratio: 6720 if ratio < 1 / 64 else 6496, (1 / 80, 1 / 40)), *image)
+        self.assertEqual((code, blob["same_rpm_in_gears"]), (0, False), blob["problems"])
+        self.assertTrue(said(blob, "6720/6816 manual", "held") and said(blob, "6496/6592 manual", "held"), blob["held"])
+
+    def test_no_cut_and_no_throttle(self):
+        code, blob = self.limiter(pull().rows)
+        self.assertEqual((code, [r["cuts"] for r in blob["groups"]]), (0, [0]))
+        self.assertIn("no cut seen", self.run_log("limiter", csv(pull().rows, BS))[1])
+        code, blob = self.limiter(drive().rows)
+        self.assertEqual((code, len(blob["withheld"])), (1, 1))
+        self.assertIn("no injection time", self.refuse("limiter", csv(drive().rows, BS, keys=[k for k in NO_WB if k != "ti"])))
+
+    def test_lifting_the_throttle_is_no_cut(self):
+        rows = pull().rows
+        last = max(i for i, r in enumerate(rows) if r["tps"] >= 50)
+        rows = [dict(r, ti=0.0) if i == last else r for i, r in enumerate(rows)]
+        code, blob = self.limiter(rows)
+        self.assertEqual((code, blob["throttle_moved"], sum(r["cuts"] for r in blob["groups"])), (0, 1, 0))
+
+    def test_opening_the_throttle_out_of_overrun_is_no_cut(self):
+        """The first rows of the pull still carry the injection time and the load of the closed throttle."""
+        rows = pull().hold(3, 2500, 60, 0, "cut").hold(6, 4000, 450, 70, "full", vs=100).rows
+        first = max(i for i, r in enumerate(rows) if r["tps"] == 0) + 1
+        rows[first] = dict(rows[first], ti=0.0, load=60)
+        rows[first + 1] = dict(rows[first + 1], load=60)
+        code, blob = self.limiter(rows, "--load", "log")
+        self.assertEqual((code, blob["throttle_moved"], sum(r["cuts"] for r in blob["groups"])), (0, 1, 0), blob)
+
+
 class WithImage(LogTestCase):
     def setUp(self):
         super().setUp()
@@ -681,13 +865,174 @@ class WithImage(LogTestCase):
         self.assertEqual((idle["spark"], idle["spark_map_vanos"]), (17.25, 17.25))
 
     def test_fuel_with_the_image_of_another_car(self):
-        rows, trims = drive().rows, [k for k in BS if k != "wb"]
+        rows, trims = drive().rows, NO_WB
         self.assertEqual(self.data("fuel", csv(rows, BS, keys=trims), *self.image)[1]["withheld"], [])
         for change, text in ((dict(mafv=0.85), "another curve"), (dict(ti=0.6), "times the fuel map of the image")):
             other = csv([dict(r, **{k: r[k] * f for k, f in change.items()}) for r in rows], BS, keys=trims)
             code, blob = self.data("fuel", other, *self.image)
             self.assertEqual((code, set(self.corrections(blob))), (1, {None}))
             self.assertTrue(said(blob, text) and said(blob, "does not fit the image", "withheld"))
+
+    def test_start_values_for_the_curve(self):
+        """Interpolated between the measured voltages, nothing outside, and in the form ms41_bin.py apply takes."""
+        rows = Fuel.spots(lambda rpm, load, volts: {1.4: 0, 1.5: 6, 1.6: 10, 1.7: 0}[volts], Fuel.PLACES)
+        code, blob = self.data("fuel", csv(rows, BS, keys=NO_WB), *self.image)
+        start = blob["curve_start"]
+        volts = [c["volts"] for c in start["cells"]]
+        self.assertTrue(1.39 < min(volts) and max(volts) < 1.72 and len(volts) > 13, volts)
+        for c in start["cells"]:
+            change = (c["value"] / c["old"] - 1) * 100
+            want = 60 * (c["volts"] - 1.4) if c["volts"] < 1.5 else 6 + 40 * (c["volts"] - 1.5) if c["volts"] < 1.6 else 10 - 100 * (c["volts"] - 1.6)
+            self.assertAlmostEqual(change, want, delta=0.9)
+        ecu = ml.Ecu(self.image[1], self.image[3])
+        edits = ms41_bin.plan(ecu.defs, ecu.image, start["changes"])
+        self.assertEqual(len(edits), len(volts))
+        old, ecu.image.mem, ecu.meter = ecu.air(1.5), bytes(ms41_bin.write_values(ecu.defs, ecu.image, edits)), None
+        self.assertAlmostEqual(ecu.air(1.5) / old, 1.06, delta=0.01)
+        out = self.run_log("fuel", csv(rows, BS, keys=NO_WB), *self.image)[1]
+        self.assertTrue('{"changes": [{"name": ' in out and "Order: 1. the curve, 2. a new log, 3. the map" in out)
+        self.assertNotIn("curve_start", self.data("fuel", csv(rows, BS, keys=NO_WB))[1])
+        other = [dict(r, mafv=r["mafv"] * 0.9) for r in rows]
+        self.assertNotIn("curve_start", self.data("fuel", csv(other, BS, keys=NO_WB), *self.image)[1])
+
+    SPEEDS, LOADS = [640, 1120, 1600, 2112, 2592, 3104, 3616, 4096, 5024, 6016], [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
+
+    def curve_and_block(self, dip, volts, speeds):
+        """Two map rows (3104 and 3616 rpm) at 600 to 800 mg/stk are 11.7 % low, with the DME interpolating between the cells; the
+        meter curve reads up to 9 % low from 1.7 to 2.4 V, with flanks."""
+        def share(v, points):               # weight of the wrong breakpoints beside v
+            k = max(j for j, p in enumerate(points) if p <= v)
+            w = (v - points[k]) / (points[k + 1] - points[k])
+            return lambda bad: (1 - w) * (points[k] in bad) + w * (points[k + 1] in bad)
+
+        def error(rpm, load, v):
+            cell = 11.7 * share(rpm, self.SPEEDS)((3104, 3616)) * share(load, self.LOADS)((600, 700, 800))
+            meter = dip * max(0, min(1, (v - 1.6) / 0.15, (2.45 - v) / 0.15))
+            return ((1 + cell / 100) * (1 + meter / 100) - 1) * 100
+        places = [(rpm, v) for v in volts for rpm in ((2112, 2592, 3104, 3616, 4096) if v < 2.65 else speeds) if 90 < (v / 5) ** 2 * 1000 * 5555.6 / rpm < 900]
+        image = Definition(speeds=self.SPEEDS, loads=self.LOADS).write(self.dir)
+        text = csv(Fuel.spots(error, places), BS, keys=NO_WB)
+        return self.data("fuel", text, *image)[1], self.run_log("fuel", text, *image)[1]
+
+    def test_dip_of_the_curve_and_a_block_of_the_map(self):
+        blob, out = self.curve_and_block(9, [k / 10 for k in range(14, 37)], (3104, 3616))
+        found = blob["meter_or_map"]
+        self.assertEqual((found["fits"], len(found["meter"])), ("both", 1), found)
+        self.assertTrue(1.6 <= found["meter"][0]["from"] and found["meter"][0]["to"] <= 2.45, found["meter"])
+        self.assertTrue(found["map_block"], found)
+        self.assertEqual({r for b in found["map_block"] for r in b["rpm"]}, {3104, 3616})
+        self.assertTrue({c["rpm"] for c in found["map"]} >= {3104, 3616}, found["map"])
+        self.assertLess(max(c["volts"] for c in blob["curve_start"]["cells"]), 2.6)
+        self.assertIn("map block more likely than the curve", out)
+        self.assertNotIn("steps back", out)
+
+    def test_block_of_the_map_alone(self):
+        """With two speeds, with a third that is right or a fourth, and over a few voltages only."""
+        long = [k / 10 for k in range(14, 37)]
+        for volts, speeds in ((long, (3104, 3616)), (long, (3104, 3616, 4096)), (long, (2592, 3104, 3616, 4096)), ([2.8, 2.9, 3.0, 3.1, 3.2, 3.3, 3.4], (3104, 3616))):
+            blob, out = self.curve_and_block(0, volts, speeds)
+            self.assertEqual((blob["meter_or_map"]["fits"], blob["meter_or_map"]["meter"]), ("map", []), blob["meter_or_map"])
+            self.assertNotIn("curve_start", blob)
+            self.assertNotIn("steps back", out)
+
+    def test_two_speeds_at_one_voltage_between_good_ones(self):
+        rows = Fuel.spots(lambda rpm, load, v: 11.7 if v == 1.6 else 0, [(rpm, v) for v in (1.4, 1.5, 1.6, 1.7, 1.8) for rpm in (2016, 3008)])
+        blob = self.data("fuel", csv(rows, BS, keys=NO_WB), *self.image)[1]
+        self.assertEqual(([b["rpm"] for b in blob["meter_or_map"]["map_block"]], blob["meter_or_map"]["meter"]), ([[2016, 3008]], []), blob["meter_or_map"])
+        self.assertNotIn("curve_start", blob)
+
+    def dip(self, change=lambda i, r: r, errors=(0, 6, 9, 6, 0), speeds=(2016, 3008, 4000), args=(), image=True, first=1.4):
+        """fuel on steady points every 0.1 V, all speeds with the same error of the curve."""
+        volts = [round(first + k / 10, 1) for k in range(len(errors))]
+        rows = Fuel.spots(lambda rpm, load, v: errors[volts.index(v)], [(r, v) for v in volts for r in speeds])
+        text = csv([change(i, r) for i, r in enumerate(rows)], BS, keys=NO_WB)
+        args = [*args, *(self.image if image else [])]
+        return self.data("fuel", text, *args)[1], self.run_log("fuel", text, *args)[1]
+
+    def test_no_start_values_when_the_result_is_in_doubt(self):
+        def limited(i, r):          # a third of the rows of one voltage
+            return dict(r, st1=28.0, st2=28.0) if 1.58 < r["mafv"] < 1.62 and i % 3 == 0 else r
+        for by in ("map", "maf"):
+            blob, out = self.dip(args=("--by", by))
+            self.assertTrue("curve_start" in blob and '{"changes"' in out, by)
+            for change, args, why in ((lambda i, r: dict(r, st2=r["st2"] + 14), (), "the banks disagree"), (lambda i, r: r, ("--bank", "1"), "one bank alone"),
+                                      (lambda i, r: dict(r, ti=r["ti"] * 1.4), (), "does not fit the image"), (limited, (), "at its limit")):
+                blob, out = self.dip(change, args=("--by", by, *args))
+                self.assertNotIn("curve_start", blob, (by, why))
+                self.assertNotIn('{"changes"', out)
+                self.assertTrue(any("start values" in w and why in w for w in blob["withheld"]), (by, why, blob["withheld"]))
+
+    def test_one_speed_between_two_rows_is_one_speed(self):
+        """2512 rpm is the middle of the rows 2016 and 3008."""
+        blob, _ = self.dip(speeds=(2508, 2514))
+        self.assertNotIn("curve_start", blob)
+        self.assertEqual(blob.get("meter_or_map", {}).get("meter", []), [])
+        blob, _ = self.dip(speeds=(2300, 2900))
+        self.assertEqual(blob["meter_or_map"]["fits"], "meter")
+
+    def test_flank_with_speeds_a_little_apart(self):
+        """A true dip of the curve: beside its flanks two speeds a few hundredths of a volt apart differ, and that is no block."""
+        for apart in (0.01, 0.02, 0.03, 0.04):
+            for top in ((1.6, 1.8), (1.6, 1.6), (1.6, 1.7)):
+                def error(rpm, load, v):
+                    return 9 * max(0, min(1, (v - top[0] + 0.15) / 0.15, (top[1] + 0.15 - v) / 0.15))
+                places = [(rpm, k / 10 + s * apart) for k in range(13, 21) for rpm, s in ((2016, -1), (3008, 1))]
+                for sign in (1, -1):
+                    rows = Fuel.spots(error, [(r, v if sign > 0 else 2 * round(v, 1) - v) for r, v in places])
+                    found = self.data("fuel", csv(rows, BS, keys=NO_WB), *self.image)[1]["meter_or_map"]
+                    self.assertEqual((found["map_block"], found["map"]), ([], []), (apart, top, sign, found))
+
+    def test_falling_curve_is_not_offered(self):
+        blob, out = self.dip(errors=(0, 15, 0, 0), first=2.4)
+        self.assertGreater(len(blob["curve_start"]["falls_at"]), 2)
+        self.assertNotIn("changes", blob["curve_start"])
+        self.assertNotIn('{"changes"', out)
+        self.assertTrue(any("a meter curve must rise" in w for w in blob["withheld"]))
+        blob, out = self.dip(errors=(12, 12, 12, 12))           # the same everywhere is no error of the curve
+        self.assertNotIn("curve_start", blob)
+        blob, out = self.dip(errors=(0, 6, 12, 12))             # the range ends inside the error: the step back is a fall
+        self.assertTrue(blob["curve_start"]["falls_at"] and "steps back" in out and '{"changes"' not in out)
+
+    def test_blocks_and_open_voltages_in_the_text(self):
+        pair = dict(speeds=(2016, 3008), errors=(0, 0, 11.7, 0, 0))
+        blob, out = self.dip(**pair)
+        self.assertTrue(blob["meter_or_map"]["map_block"])
+        self.assertNotIn("no error of the curve or of a cell", out)
+        blob, _ = self.dip(**pair, args=("--by", "maf"))
+        self.assertTrue(said(blob, "map cells are wrong at 1.6 V: do not put"), blob["problems"])
+        blob, out = self.dip(speeds=(2016, 4000), errors=(0, 0, 11.7, 0, 0), args=("--by", "maf"))
+        self.assertTrue(said(blob, "undecided at 1.6 V: do not put"), (blob["problems"], blob["meter_or_map"]))
+        self.assertNotIn("no error of the curve or of a cell", out)
+
+    def test_support_in_the_start_values(self):
+        for rpm, weak in (((2016, 3008, 4000), False), ((2016, 3008), True)):
+            rows = Fuel.spots(lambda r, load, v: {1.4: 0, 1.5: 6, 1.6: 6, 1.7: 0}[v], [p for p in ((r, v) for v in (1.4, 1.5, 1.6, 1.7) for r in rpm)])
+            text = csv(rows, BS, keys=NO_WB)
+            self.assertEqual({c["support"] for c in self.data("fuel", text, *self.image)[1]["curve_start"]["cells"]}, {len(rpm)})
+            self.assertEqual("2 weak" in self.run_log("fuel", text, *self.image)[1], weak)
+
+    def test_full_throttle_in_the_summary(self):
+        rows = pull(lam=0.9).rows
+        throttle = self.data("summary", csv(rows, BS), *self.image)[1]["throttle"]
+        full = sum(r["tps"] == 70 for r in rows)
+        self.assertAlmostEqual(throttle["max_deg"], 70 * 1.195, delta=0.01)
+        self.assertEqual((throttle["plateau"], throttle["above_table"], throttle["coolant_or_speed_met"]), (True, full, full))
+        cold = self.data("summary", csv([dict(r, clt=60.0, vs=80) for r in rows], BS), *self.image)[1]["throttle"]
+        self.assertEqual((cold["above_table"], cold["coolant_or_speed_met"], cold["coolant_or_speed_unknown"]), (full, 0, 0))
+        fast = self.data("summary", csv([dict(r, clt=60.0, vs=130) for r in rows], BS), *self.image)[1]["throttle"]
+        self.assertEqual(fast["coolant_or_speed_met"], full)
+        out = self.run_log("summary", csv(rows, BS))[1]
+        self.assertIn("highest 70 % = 83.7 deg", out)
+        self.assertIn("[assumed: the end of the sensor lies below 100 %]", out)
+        self.assertIn("never wide open in this log", self.run_log("summary", csv(drive().rows, BS))[1])
+
+    def test_rows_beyond_the_map(self):
+        """What is measured is that the injection time fits the edge cell, not how the DME reads beyond the axis."""
+        for pulse, text in ((1.0, "so it fits the edge cell"), (1.2, "so it does not fit the edge cell")):
+            rows = drive().hold(10, 3008, 700, 40).rows
+            rows = [dict(r, ti=r["ti"] * 600 / 700 * pulse) if r["load"] == 700 else r for r in rows]
+            _, blob = self.data("maps", csv(rows, BS), *self.image)
+            self.assertTrue(said(blob, text) and not said(blob, "the DME holds"), blob["problems"])
 
     def test_curve_and_the_2048_mode(self):
         """The definition shows the curve in the 1024 kg/h format; the mode byte of the program says whether that is the real one."""
@@ -749,7 +1094,7 @@ class WithImage(LogTestCase):
         for clt in range(20, 90, 10):
             e.clt = clt
             e.hold(6, 800, 120, 0, "closed" if clt >= 50 else "full", lam=1 / (1 + (90 - clt) / 200))
-        code, blob = self.data("warmup", csv(e.rows, BS, keys=[k for k in BS if k != "wb"]), *self.image)
+        code, blob = self.data("warmup", csv(e.rows, BS, keys=NO_WB), *self.image)
         over = {b["coolant"]: b["over_map"] for b in blob["bands"]}
         self.assertAlmostEqual(over[20], 35, delta=1.5)
         self.assertAlmostEqual(over[60], 0, delta=1.0)
@@ -760,7 +1105,7 @@ class Output(LogTestCase):
     def test_text_output(self):
         rows = drive().rows
         for command in ("summary", "show", "fuel", "duty", "spark", "idle", "warmup"):
-            code, out, _ = self.run_log(command, csv(rows, BS, keys=[k for k in BS if k != "wb"]))
+            code, out, _ = self.run_log(command, csv(rows, BS, keys=NO_WB))
             self.assertIn("checked and held", out, command)
             self.assertIn("thresholds [assumed]", out)
             self.assertNotIn("nan", out.lower())
@@ -778,7 +1123,7 @@ class Output(LogTestCase):
     def test_long_log_is_not_quadratic(self):
         cpu = time.process_time()
         rows = [dict(r, t=i / 5) for i, r in enumerate(drive().rows * 60)]
-        self.assertTrue(self.data("fuel", csv(rows, BS, keys=[k for k in BS if k != "wb"]))[1]["cells"])
+        self.assertTrue(self.data("fuel", csv(rows, BS, keys=NO_WB))[1]["cells"])
         self.assertLess(time.process_time() - cpu, 15)
 
     def test_channels_that_are_not_logged_cost_nothing(self):

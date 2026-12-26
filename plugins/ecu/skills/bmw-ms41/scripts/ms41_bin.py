@@ -105,7 +105,11 @@ def needed(img: Image) -> str:
     """Which definition a file needs."""
     if img.text[:4] not in md.FAMILIES:
         return f"no published definition for {img.text} is known"
-    return f"a definition that holds {img.family}: a RomRaider file" + (" or the XDF for 1429861" if img.family == "ID41" else "")
+    few = " (few tables for this family)" if img.family in ("ID42", "ID59", "ID85") else ""
+    version = [name for name, v, _ in md.FAMILIES.values() if v == img.variant]
+    return (f"a definition that holds {img.family}: MS41_Diolum_Definitions.xml (Diolum/Siemens-MS41-definitive-definitions) or \"MS41 ECU Definitions.xml\" "
+            f"(Rustle333/Siemens-MS41){few}, both RomRaider" + (", or the XDF for 1429861 (ms4x-net/ms41)" if img.family == "ID41" else "")
+            + (f". {img.variant} alone says too little: it is {' and '.join((', '.join(version[:-1]), version[-1]))}, each with addresses of its own" if len(version) > 1 else ""))
 
 
 def pair(img: Image, def_path, strict: bool = False) -> Defs:
@@ -114,12 +118,7 @@ def pair(img: Image, def_path, strict: bool = False) -> Defs:
     ok, why = d.fit()
     if ok is False or (ok is None and strict):
         die(f"{d.path} does not fit {img.path}: {why}. Needed: {needed(img)}")
-    if ok is None:
-        print(f"note: the fit is not proven: {why}", file=sys.stderr)
-    if img.community and d.family != img.community:
-        print(f"note: {img.path} is {img.community} (MS41.3, community firmware); this definition is for {d.family}. Items that firmware changed "
-              f"may read wrong", file=sys.stderr)
-    for n in d.notes:
+    for n in d.cautions():
         print(f"note: {n}", file=sys.stderr)
     return d
 
@@ -250,6 +249,45 @@ def behind(img: Image) -> List[int]:
     return [a for a in range(found[-1][1] + 4, CAL + 0x5DFE) if img.mem[a] != 0xFF] if ended else []
 
 
+def strays(img: Image) -> List[Tuple[int, int]]:
+    """(first, end) of the runs of used bytes where all known images are empty: behind the last segment, and in the 8 KB behind
+    the calibration."""
+    out: List[Tuple[int, int]] = []
+    for a in behind(img) + [a for a in range(md.CAL_END, 0x18000) if img.full and img.mem[a] != 0xFF]:
+        if out and out[-1][1] == a:
+            out[-1] = out[-1][0], a + 1
+        else:
+            out.append((a, a + 1))
+    return out
+
+
+def stray_lines(img: Image, runs: Sequence[Tuple[int, int]], n: int = 8) -> List[str]:
+    out = []
+    for a, b in runs[:n]:
+        size = "" if b - a == 1 else f" ({b - a} bytes)"
+        out.append(f"  {place(img, a)}{size}: {img.mem[a:min(b, a + 16)].hex(' ').upper()}{' ...' if b - a > 16 else ''}")
+    return out + ([f"  ... and {len(runs) - n} more places"] if len(runs) > n else [])
+
+
+def other_order_lines(d: Defs, runs: Sequence[Tuple[int, int]], n: int = 12) -> List[str]:
+    """The known items that a position of these bytes means in the other order of a 256 KB file."""
+    img, out = d.image, []
+    other, stray = md.swapped(img.mem), {at ^ md.SWAP for a, b in runs for at in range(a, b)}
+    for item in d.items + d.axes:
+        if item.problem or item.fault or not item.in_cal:
+            continue
+        hit = [at for at in range(item.address, item.end, item.size) if any(k in stray for k in range(at, at + item.size))]
+        if not hit:
+            continue
+        text = f"  {place(img, hit[0] ^ md.SWAP)} is the place of {d.label(item)} ({place(img, hit[0])}) in the other order"
+        if item.cells == 1 and item.kind != "bits":
+            text += f": as that item the stray bytes read {value_text(d, item, other)}, the item itself holds {value_text(d, item, img.mem)}"
+        else:
+            text += f": {plural(len(hit), 'cell')} of {item.cells}"
+        out.append(text)
+    return out[:n] + ([f"  ... and {len(out) - n} more items"] if len(out) > n else [])
+
+
 def switch_lines(img: Image) -> List[str]:
     """The published switches that turn the check of the sums off."""
     out = []
@@ -270,6 +308,10 @@ def cmd_info(args) -> int:
     print(f"kind: {img.kind}, calibration at 0x{img.place(CAL):X}")
     if img.kind == md.CPU_ORDER:
         print("  WARNING: a flash tool expects the order of a full file, in which each pair of 16 KB blocks is exchanged. Convert with apply --order file")
+    if img.full:
+        mine, other = ("a memory read", "a full file") if img.kind == md.CPU_ORDER else ("a full file", "a memory read")
+        print(f"  in TunerPro or RomRaider take the definition entry for {mine}: with the one for {other} nearly every calibration address falls on empty "
+              f"flash and reads FF (8160 rpm, 349.52 ms, 72 °CRK)")
     print(f"family: {img.family}" + (f", {known[1]}, DME part number of this family {known[2]}" if known else ": not one of the supported families")
           + (" (no image of it was at hand: addresses untested)" if img.family in md.UNTESTED else ""))
     print(f"calibration text: {img.text} at {place(img, md.TEXT_AT)}")
@@ -290,12 +332,14 @@ def cmd_info(args) -> int:
         print("  WRONG SUMS: " + wrong_sums(sums))
     for line in switch_lines(img):
         print(f"  {line}")
-    used = behind(img)
-    if used:
-        print(f"unknown bytes: {len(used)} behind the last calibration segment are not FF, first {place(img, used[0])}, last {place(img, used[-1])}: no checksum and no "
-              f"known item covers them; in the six images this area is empty")
+    runs = strays(img)
+    if runs:
+        print(f"unknown bytes: {sum(b - a for a, b in runs)} behind the last calibration segment are not FF; no checksum and no known item covers them, and in the images "
+              f"at hand this area is empty:")
+        print("\n".join(stray_lines(img, runs)))
     if not args.definition:
         print(f"definition needed: {needed(img)}; give --def to test one")
+    fits = False
     for path in args.definition or ():
         try:
             d = md.load_defs(path, img)
@@ -303,10 +347,15 @@ def cmd_info(args) -> int:
             print(f"does not fit: {e}")
             continue
         ok, why = d.fit()
+        fits |= bool(ok)
         print(f"{path}: {d.kind}, {d.count} items: {'fits' if ok else 'does not fit' if ok is False else 'cannot tell'} ({why})")
         if ok:
+            for line in other_order_lines(d, runs) if img.full and runs else ():
+                print(line)
             for item in d.corrected + [i for i in d.items if i.problem or i.doubt and i not in d.corrected]:
                 print(f"  wrong entry: {item.name}: " + "; ".join([item.problem] if item.problem else notes_of(item)))
+    if args.definition and not fits:
+        print(f"needed: {needed(img)}")
     return 0
 
 
@@ -774,6 +823,7 @@ TIMES = (VANOS_FUEL, "ip_ti_cst__n__tco", "ip_tipr_cst__tco")               # la
 SMALL_TIMES = ("id_ti_add_stall__tco", "id_ti_add_rae__tco", "id_ti_add_rpl__tco", "id_ti_add_ris__tco", "c_ti_dec_reac", "c_ti_lgrd_ast",
                "ip_soi__n__ti.x", "ip_soi_st__n__ti.x")                     # small ones and axes in ms: the same factor
 MS_AXES = ("ip_soi__n__ti.x", "ip_soi_st__n__ti.x", "Adaptation Additive - Warm-up Compensation.x")
+KNOCK_LOAD = "ldpm_maf_1_9"
 LEARNED = ("c_ti_ad_add_min", "c_ti_ad_add_max")                            # the factor, or left as they are
 INJECTOR = ("ip_ti_add_dly__vb", "c_ti_min_iv")                             # data of the injector, never the factor
 FACTORS = ("ip_ti_fl__n", "ip_ti_wup__n__maf", "ip_ti_cast__tia__tco")      # multiply the time: they follow by themselves
@@ -815,12 +865,18 @@ def follows(old: Sequence[float], new: Sequence[float], step: float, ratio: floa
     return sum(abs(q - p * ratio) <= max(2 * step, 0.05 * abs(p * ratio)) for p, q in zip(old, new)) >= 0.9 * len(old)
 
 
-def slope_dips(raws: Sequence[int], start: int) -> List[Tuple[float, int]]:
-    """(how far the slope lies below the steepest one in the 24 points on either side, point) along a rising curve."""
+def slope_dips(raws: Sequence[int], start: int) -> List[Tuple[float, int, int, int]]:
+    """(how far the slope lies below that on both sides, point, points of the slopes compared with) along a rising curve. A
+    slope is the rise over three points. Each side stands for its 24 points by the slope that four fifths of them do not
+    exceed: a single jump in the curve is no slope to measure by."""
     s = [raws[k + 3] - raws[k] for k in range(len(raws) - 3)]
     first = start + 6                   # the curve starts with a jump
-    both = ((k, min(max(s[max(first, k - 24):k + 1]), max(s[k:k + 25]))) for k in range(first, len(s)))
-    return [(1 - s[k] / steep, k) for k, steep in both if steep > 0]
+
+    def steep(a: int, b: int) -> int:
+        return sorted(range(a, min(b, len(s))), key=s.__getitem__)[int(0.8 * (min(b, len(s)) - a - 1))]
+
+    sides = ((k, steep(max(first, k - 24), k + 1), steep(k, k + 25)) for k in range(first, len(s)))
+    return [(1 - s[k] / min(s[i], s[j]), k, i, j) for k, i, j in sides if min(s[i], s[j]) > 0]
 
 
 def block_steps(v: Sequence[float], rows: int, cols: int) -> List[Tuple[float, Tuple[int, int, int, int]]]:
@@ -1074,12 +1130,15 @@ class Checker:
         level = [i for i in range(start, first + 1) if raws[i] == raws[i - 1]]
         if len(level) >= 4:
             self.bad(f"MAF curve does not rise at {len(level)} points, first at {volts(level[0])}: {fmt(v[level[0]], 2)} kg/h twice (none in the six images)")
-        dip, at = max(slope_dips(raws, start), default=(0.0, 0))
-        if dip > 0.2 and not falls:
-            self.note(f"MAF curve bends at {volts(at)}: the slope there is {100 * dip:.0f} % below that on both sides (under 1 % in the six images). Right for a correction "
-                      f"measured at that flow, wrong for the curve of a sensor")
+        dip, at, before, after = max(slope_dips(raws, start), default=(0.0, 0, 0, 0), key=lambda t: t[0])
+        spot = lambda i: f"r{i // item.cols} c{i % item.cols}"
+        rise = lambda i: f"{spot(i)} to {spot(i + 3)}, {fmt(v[i], 3)} to {fmt(v[i + 3], 3)} kg/h = {(v[i + 3] - v[i]) / 3:.3f} per point"
+        if dip > 0.15 and not falls:
+            self.note(f"MAF curve bends at {volts(at)}: \"{item.name}\" rises from {rise(at)}. That is {100 * dip:.0f} % less than the smaller of the slopes before it "
+                      f"({rise(before)}) and after it ({rise(after)}); under 1 % in the six images. Right for a correction measured at that flow, wrong for the curve "
+                      f"of a sensor")
         elif not falls:
-            self.held.append("the slope of the MAF curve has no local dip")
+            self.held.append("the slope of the MAF curve has no local dip of 15 % or more")
         if not falls and len(level) < 4 and not capped:
             self.held.append(f"MAF curve rises to its last point, {v[255]:.0f} kg/h with x/64 (its bytes end at 1024 there)")
 
@@ -1124,8 +1183,8 @@ class Checker:
         else:
             self.held.append(f"load axis of the fuel and ignition maps ends at {fmt(top, 0)} mg/stroke, below the ceiling of {md.LOAD_TOP}")
         fuel, maf = self.values(BASE), self.values(md.MAF_CURVE)
+        flow = max(maf or [0]) * (2 if self.img.maf_scale == 2048 else 1)
         if maf and top > 0:
-            flow = max(maf) * (2 if self.img.maf_scale == 2048 else 1)
             self.values_read.append(f"the MAF curve ends at {flow:.0f} kg/h: the last load column, {fmt(top, 0)} mg/stroke, is reached up to {flow * md.STROKE / top:.0f} rpm")
         if fuel and len(v) == base.cols:
             level = [c for c in range(1, base.cols) if v[c] > 1.03 * v[c - 1]
@@ -1142,6 +1201,9 @@ class Checker:
                 self.held.append("base fuel rises with load in every column")
         if not self.lacks("load axis against the MAF fault threshold", "c_maf_max_diag"):
             most = self.values("c_maf_max_diag")[0]
+            if maf and most > 0:
+                self.values_read.append(f"{self.label('c_maf_max_diag')}, {most:.0f} mg/stroke, can be reached up to {flow * md.STROKE / most:.0f} rpm: above that the end of the "
+                                        f"MAF curve, {flow:.0f} kg/h, is less load")
             if top > most:
                 self.bad(f"the load axis of ip_tib__n__maf goes up to {fmt(top, 0)} mg/stroke, but above {self.label('c_maf_max_diag')}, {most:.0f}, the sensor counts "
                          f"as shorted to battery [xdf: c_maf_max_diag]. With forced induction it is set to 1389 [rr: ID12/Maximum Mass Air Threshold for MAF Error]")
@@ -1204,19 +1266,34 @@ class Checker:
         else:
             self.held.append(f"shortest base time {fmt(min(base), 3)} ms is above the minimum injection time {fmt(shortest, 3)} ms")
 
+    def pair_of(self, name: str, ref: Image) -> Optional[Tuple[List[float], List[float], float]]:
+        """(old values, new values, step) of an item at the same operating points."""
+        d = self.d
+        old, new, item = self.values(name, ref.mem), self.values(name), self.item(name)
+        if not old or not new:
+            return None
+        step = d.step(item) or 0.0
+        if old == new or item.kind == "axis" or not moved_axes(d, item, ref.mem, self.mem):
+            return old, new, step
+        (xa, xb), (ya, yb) = axis_points(d, item, ref.mem, self.mem)
+        if not (md.steady(xa) and md.steady(ya) and xa[0] <= xa[-1] and ya[0] <= ya[-1]):
+            return old, new, step
+        # the axes moved: the old table read at the new points, as far as it reaches
+        both = [(md.grid(xa, ya, old, x, y), new[r * item.cols + c]) for r, y in enumerate(yb) for c, x in enumerate(xb)
+                if xa[0] <= x <= xa[-1] and ya[0] <= y <= ya[-1]]
+        if not both:
+            return old, new, step
+        return [p for p, _ in both], [q for _, q in both], max(step, 0.02 * max(abs(p) for p, _ in both))
+
     def injectors_against(self, ref: Image) -> None:
         d = self.d
 
-        def pair_of(name: str) -> Optional[Tuple[List[float], List[float], float]]:
-            old, new = self.values(name, ref.mem), self.values(name)
-            return (old, new, d.step(self.item(name)) or 0.0) if old and new else None
-
         self.lacks("factor of the items in ms", *TIMES, *SMALL_TIMES, *INJECTOR)
-        base, whole = one_ratio(*pair_of(BASE))
+        base, whole = one_ratio(*self.pair_of(BASE, ref))
         text = f"against {ref.path.name}, Fuel Injection - Base was multiplied by {base:.3f}"
         small = abs(base - 1) < 0.15            # a correction of the fuel looks the same as a slightly other injector
-        have = {n: p for n in (*TIMES, *SMALL_TIMES, *LEARNED, *INJECTOR, *FACTORS) for p in (pair_of(n),) if p}
-        same = {n for n, (old, new, _) in have.items() if old == new}
+        have = {n: p for n in (*TIMES, *SMALL_TIMES, *LEARNED, *INJECTOR, *FACTORS) for p in (self.pair_of(n, ref),) if p}
+        same = {n for n in have if self.values(n) == self.values(n, ref.mem)}
 
         def shown(n: str) -> str:
             ratio, whole = one_ratio(*have[n])
@@ -1248,6 +1325,13 @@ class Checker:
         if kept:
             self.note(f"{text}; unchanged data of the injector: {self.labels(kept)}. Right only if the new injectors have the same {SCALING}")
         along = [n for n in INJECTOR if n in have and n not in same and follows(*have[n], base) and one_ratio(*have[n])[0] != 1]
+        dead = INJECTOR[0]
+        if dead in along:
+            old, new, step = have[dead]
+            if all(abs(q - p * base) <= 1.001 * step for p, q in zip(old, new)):
+                along.remove(dead)
+                self.bad(f"{text}, and so was every cell of {self.label(dead)}. The dead time is a value of the new injector over battery voltage and does not scale with its "
+                         f"flow {SCALING}")
         if along:
             self.note(f"{text}, and so was {self.labels(along)}: that is data of the new injector, not a time that takes the factor")
         wrong = [n for n in FACTORS if n in have and n not in same and follows(*have[n], base)]
@@ -1361,8 +1445,7 @@ class Checker:
     def against(self, ref: Image) -> None:
         """Axes that moved against another read of the same calibration while their table kept its numbers."""
         d, old = self.d, ref.mem
-        moved, base = 0, self.item(BASE)
-        fuel = (d.values(base, old), d.values(base, self.mem), d.step(base) or 0.0) if base else ((0.0,), (1.0,), 0.0)
+        moved, fuel = 0, self.pair_of(BASE, ref) or ((0.0,), (1.0,), 0.0)
         in_ms = [self.item(n) for n in MS_AXES]
         for source in d.axes:
             if not changed_cells(source, old, self.mem):
@@ -1408,6 +1491,15 @@ class Checker:
         if not moved:
             self.held.append(f"no axis differs from {ref.path.name}")
 
+    def knock_axis(self, ref: Image) -> None:
+        """Stock ends the knock tables below the base maps (501 or 550 against 700), so only a moved base axis tells."""
+        if self.lacks("end of the knock load axis", BASE + ".x", KNOCK_LOAD):
+            return
+        (base, base_now), (knock, knock_now) = ([(self.values(n, mem) or [0.0])[-1] for mem in (ref.mem, self.mem)] for n in (BASE + ".x", KNOCK_LOAD))
+        if base_now > 1.03 * base and knock_now <= 1.03 * knock:
+            self.note(f"against {ref.path.name}, the load axis of the fuel and ignition maps was extended from {base:.0f} to {base_now:.0f} mg/stroke, the load axis of the "
+                      f"knock tables, {self.label(KNOCK_LOAD)}, was not: {knock:.0f} before, {knock_now:.0f} now. Above it the knock windows and thresholds have no points of their own")
+
     def rest(self, ref: Image) -> None:
         """Changed items no rule has looked at. Items on the same bytes count once."""
         d, seen, groups = self.d, [], {}
@@ -1434,6 +1526,7 @@ class Checker:
         if ref:
             self.gearboxes(ref)
             self.against(ref)
+            self.knock_axis(ref)
             self.rest(ref)
         else:
             self.skipped.append("axes that moved while their table did not, and edits of one gearbox only: give an earlier read of this car as --ref")
@@ -1873,7 +1966,7 @@ def build_parser() -> argparse.ArgumentParser:
                 "example: ms41_bin.py explain --def D --bin car.bin ip_igab__n__maf\n--bin checks the entry on the bytes and adds the values.")
     s.add_argument("names", nargs="+", metavar="NAME", help=name_help)
     s.add_argument("--bin", metavar="BIN", help="also show the values of this file")
-    s.add_argument("--family", default="", metavar="F", help="family in a RomRaider file when no BIN is given, e.g. ID12")
+    s.add_argument("--family", default="", metavar="F", help="family in a RomRaider file when no BIN is given with --bin, e.g. ID12")
     s.add_argument("--limit", type=int, default=10, help="most items to print (default 10)")
     s = command("list", cmd_list, "items by words in name, description and category",
                 "example: ms41_bin.py list --def D --family ID60 speed limiter\nEvery word must occur; hits in the name come first.", aliases=("search",))
@@ -1914,7 +2007,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--def", "--xdf", dest="definition", metavar="D", help="TunerPro XDF or RomRaider XML that holds the family of BIN")
     s.add_argument("bin", metavar="BIN")
     s.add_argument("changes", metavar="CHANGES")
-    s.add_argument("--cal-only", action="store_true", help="BIN is a 256 KB file: write only its calibration, as a partial of 24,576 bytes")
+    s.add_argument("--cal-only", action="store_true", help="BIN is a 256 KB file: write only its calibration, as a partial of 24,576 bytes. Not for a partial: "
+                                                              "apply writes that as a partial anyway")
     s.add_argument("--order", choices=("file", "cpu"), help="BIN is a 256 KB file: write it in the order of a flash programmer (file) or of a memory read (cpu)")
     s.add_argument("-o", "--output", required=True, metavar="OUT", help="new .bin or .mem file; must not exist")
     return ap

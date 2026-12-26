@@ -66,6 +66,8 @@ class InfoTest(ToolCase):
         self.has(out, "256 KB full file, calibration at 0x14000", "ID60, MS41.1", "1437806", "096001", "096002 at 0x6007", "3 of 3 segments match",
                  "car.xdf: XDF", "car.xml: RomRaider", "does not fit (made for ID12")
         self.assertEqual(out.count(": fits"), 2)
+        self.assertNotIn("needed: ", out)
+        self.has(self.ok("info", self.full, "--def", other), "does not fit", "needed: a definition that holds ID60")
 
     def test_kinds_and_marks(self):
         self.has(self.ok("info", self.bin), "24 KB partial, calibration at 0x0", "definition needed")
@@ -118,6 +120,23 @@ class ShowTest(ToolCase):
         for name in ("list", "search"):
             self.has(self.ok(name, "--def", self.xdf, "hard", "limiter"), "c_n_max")
         self.ok("list", "--def", self.xdf, "warpdrive", code=1)
+
+
+    def test_names_as_printed(self):
+        name = "Fuel Injection - Base (ip_tib__n__maf)"
+        for d in (self.xdf, self.xml):
+            self.has(self.ok("show", self.bin, "--def", d, name), "4x4 (rows x columns)")
+            self.ok("explain", "--def", d, "--family", "ID60", name)
+            self.apply({"name": "Engine Speed Limiter (Hard Limiter) (c_n_max)", "value": 6400}, d=d, out=f"{Path(d).suffix}.bin")
+        self.has(self.ok("show", self.bin, "--def", self.xdf, "Fuel Injection - Base (ip_igab__n__maf)", code=1), "no item of this name", "ip_tib__n__maf")
+        self.has(self.ok("show", self.bin, "--def", self.xdf, "Fuel Injektion Base", code=1), "similar: ", "ip_tib__n__maf")
+
+    def test_json_axes(self):
+        """Every table names both axes with unit and points."""
+        for d in (self.xdf, self.xml):
+            item = json.loads(self.ok("show", self.bin, "--def", d, "--json", CRANK))["items"][0]
+            self.assertEqual([(len(item[k]["values"]), item[k]["unit"]) for k in "xy"], [(4, "°C"), (2, "rpm")])
+            self.assertTrue(item["x"]["name"] and item["y"]["name"])
 
 
 class DiffTest(ToolCase):
@@ -328,8 +347,55 @@ class CheckTest(ToolCase):
         curve = [round(0.5 * n * n) if n > 9 else 0 for n in range(256)]
         put = lambda f: self.check(self.put(md.MAF_CURVE, [round(f(i) * v) for i, v in enumerate(curve)], 2), code=0)
         self.has(put(lambda i: 0.985 if 120 <= i < 140 else 1.0), "MAF curve bends at point")
-        self.has(put(lambda i: 1.3), "has no local dip")
-        self.has(put(lambda i: 1 + 0.03 * max(0, 1 - abs(i - 130) / 30)), "has no local dip")
+        self.has(put(lambda i: 1.3), "has no local dip of 15 % or more")
+        self.has(put(lambda i: 1 + 0.03 * max(0, 1 - abs(i - 130) / 30)), "has no local dip of 15 % or more")
+
+    def test_factor_after_a_resampled_axis(self):
+        """The load axis moved and the maps were resampled and scaled: no other factor. One that was left out is still seen."""
+        load, old = (100, 330, 560, 700), (100, 300, 500, 700)
+        axis = (self.car.axes["ldp_maf"][0], b"".join(round(v / 0.0211945).to_bytes(2, "little") for v in load))
+        def moved(name, size, k=1.0, zero=0):
+            raws = self.raws(name)
+            return self.put(name, [round((md.grid(old, [0], raws[4 * r:4 * r + 4], v, 0) - zero) * k + zero) for r in range(4) for v in load], size)
+        iga = [moved(n, 1) for n in ("ip_igab__n__maf", "ip_igab_cat_var__n__maf", "ip_iga_ivvt__n__maf")]
+        rest = [axis, moved(BASE, 2, 0.6), *self.scaled(0.6, CRANK, FIRST), *iga]
+        self.has(self.check(*rest, moved(VANOS, 2, 0.6, 32768), ref=True, code=0), "multiplied by 0.600, and so were")
+        self.has(self.check(*rest, moved(VANOS, 2, 1.0, 32768), ref=True), "but not by the same factor: ip_ti_ivvt__n__maf")
+
+    def test_dead_time_with_the_factor(self):
+        fuel, dead = self.scaled(0.6, BASE, CRANK, FIRST, VANOS), "ip_ti_add_dly__vb"
+        put = lambda k: self.put(dead, [round(k * r) for r in self.raws(dead)])
+        self.has(self.check(*fuel, put(0.6), ref=True), "CONTRADICTION: ", "so was every cell of ip_ti_add_dly__vb")
+        self.assertNotIn("every cell of", self.check(*fuel, put(0.7), ref=True, code=0))
+        self.assertNotIn("every cell of", self.check(*fuel, ref=True, code=0))
+
+    def test_end_of_the_knock_axis(self):
+        self.car.axis("ldpm_maf_1_9", [41, 60, 78, 92], eq="X*5.447", units="mg/stroke")
+        self.car.add("knock", 4, 4, [1 + c for r in range(4) for c in range(4)], x="ldpm_maf_1_9", y="ldp_n")
+        self.bin, d = self.file("car.bin", self.car.partial()), self.file("s.xdf", self.car.xdf())
+        end = (self.car.axes["ldp_maf"][0] + 6, round(900 / 0.0211945).to_bytes(2, "little"))
+        knock = (self.car.axes["ldpm_maf_1_9"][0] + 3, b"\x90")
+        text = "was extended from 700 to 900 mg/stroke, the load axis of the knock tables, ldpm_maf_1_9, was not: 501 before, 501 now"
+        self.has(self.check(end, d=d, ref=True), text)
+        for put, ref in (((end, knock), True), ((), True), ((end,), False)):
+            out = self.ok("check", self.file("b.bin", self.car.partial(*put)), "--def", d, *(["--ref", self.bin] if ref else []), code=1 if put and ref else 0)
+            self.assertNotIn("knock tables", out)
+
+    def test_reach_of_the_maf_threshold(self):
+        top = self.raws(md.MAF_CURVE)[-1] / 64
+        self.has(self.check(code=0), f"1002 mg/stroke, can be reached up to {top * 1e6 / 180 / (184 * 5.447):.0f} rpm")
+
+    def test_slope_is_measured_on_the_curve(self):
+        curve = [20 * n for n in range(256)]
+        low = list(curve)
+        for i in range(120, 256):
+            low[i] -= 5 * min(i - 119, 6)      # six points rise by 15 instead of 20
+        dips = tool.slope_dips(low, 1)
+        self.assertEqual(max(dips, key=lambda t: t[0])[:2], (0.25, 119))
+        out = self.check(self.put(md.MAF_CURVE, [0] * 10 + low[10:], 2), code=0)
+        self.has(out, "rises from r7 c7 to r7 c10, 37.188 to 37.891 kg/h = 0.234 per point. That is 25 % less", "= 0.312 per point)")
+        steps = [v + 60 * (i >= 120) + 60 * (i >= 132) for i, v in enumerate(curve)]    # between two jumps the slope is that of the rest
+        self.assertLess(max(tool.slope_dips(steps, 1))[0], 0.01)
 
     def test_injection_axes_take_the_factor(self):
         self.car.axis("ldp_ti", [328, 1000, 3000, 8000], 2, MS, "ms")
@@ -479,6 +545,24 @@ class ApplyTest(ToolCase):
         self.assertTrue(all(c.ok for c in md.checksums(md.open_image(self.dir / "o.mem"))))
         out = self.apply({"name": "c_n_max", "value": 6400}, src=str(self.dir / "bad.mem"), code=1)
         self.has(out, "program at 0x2050: WRONG, NOT corrected", "exit code 1")
+
+    def test_a_write_to_the_place_of_the_other_order(self):
+        at = self.car.spot["c_n_max"]
+        data = {"wrong.bin": bytearray(self.car.full()), "wrong.mem": bytearray(self.car.memory())}
+        data["wrong.bin"][0x10000 + at], data["wrong.mem"][0x14000 + at] = 0xD8, 0xD8
+        for name in data:
+            out = self.ok("info", self.file(name, bytes(data[name])), "--def", self.xdf)
+            self.has(out, "unknown bytes: 1 behind", ": D8\n", "is the place of c_n_max", "the stray bytes read 6912 rpm", "the item itself holds 6496 rpm")
+            self.assertNotIn("is the place of", self.ok("info", self.dir / name))
+        far = bytearray(self.car.full())
+        far[0x12100] = 1                        # CPU 0x16100: behind the calibration
+        self.has(self.ok("info", self.file("far.bin", bytes(far))), "unknown bytes: 1 behind", "0x12100: 01")
+
+    def test_info_names_a_definition(self):
+        self.has(self.ok("info", self.full), "MS41_Diolum_Definitions.xml", "MS41 ECU Definitions.xml", "it is ID42, ID60 and ID85, each with",
+                 "entry for a full file", "8160 rpm")
+        self.has(self.ok("info", self.file("m.bin", demo("091201").partial())), "Definitions.xml")
+        self.assertNotIn("alone says too little", self.ok("info", self.dir / "m.bin"))
 
     def test_order_of_the_blocks(self):
         empty, mem = self.file("c.json", '{"changes": []}'), self.file("car.mem", self.car.memory())

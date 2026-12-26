@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import bisect
 import copy
+import difflib
 import fnmatch
 import math
 import re
@@ -267,7 +268,9 @@ ALIASES = {
     "ip_maf_diag_1__n__pvs_av": "AlphaN - TPS", "c_n_min_dhp": "Dashpot - Min. RPM (new)",
     "c_ti_dec_reac": "Fuel - Overrun Exit Correction Step (new)", "c_ti_lgrd_ast": "Fuel - Injection Time Decrement Limit (new)",
     "ip_soi__n__ti": "Injection Timing - Angle (vs RPM/Injection Time) (new)", "ip_soi_st__n__ti": "Injection Timing - Angle (Cranking) (new)",
-    "ip_ti_cast__tia__tco": "Fuel Injection - After-Start Enrichment (ECT vs IAT) (new)"}
+    "ip_ti_cast__tia__tco": "Fuel Injection - After-Start Enrichment (ECT vs IAT) (new)",
+    "ldpm_maf_1_9": "Knock Tables X Axis (Load)", "id_pvs_fl__n": "Detection - Open Loop Enrichment",
+    "c_tco_min_fl": "Full Load Detection - Min. ECT (new)", "c_vs_min_fl": "Full Load Detection - Min. Vehicle Speed (new)"}
 TITLES = {v.lower(): k for k, v in ALIASES.items()}
 MAF_CURVE = "id_maf_tab__v_maf_1__v_maf_2 (1x256)"
 
@@ -583,6 +586,14 @@ class Defs:
             return False, f"{made}the calibration text says {img.text} ({img.family}); {self.score_text()}, in a fitting pair nearly all do"
         return True, made + self.score_text()
 
+    def cautions(self) -> List[str]:
+        """What to know before trusting the readings of this pair of definition and image; each a text of its own."""
+        img, (ok, why) = self.image, self.fit()
+        out = [f"the fit of definition and image is not proven: {why}"] if img and ok is None else []
+        if img and img.community and self.family != img.community:
+            out.append(f"{img.path} is {img.community} (MS41.3, community firmware); this definition is for {self.family}. Items that firmware changed may read wrong")
+        return out + self.notes
+
     # -- lookup
 
     def only(self, name: str) -> Optional[Item]:
@@ -597,6 +608,12 @@ class Defs:
         hits = self.by_name.get(key, [])
         if hits:
             return hits
+        if key.endswith(")"):                   # as the tools print it: 'Title (siemens_name)'
+            for i in range(1, len(key)):
+                if key.startswith(" (", i):
+                    both = [t for t in self.find(key[:i]) if t in self.by_name.get(key[i + 2:-1], [])]
+                    if both:
+                        return both
         text, _, at = key.rpartition("@")
         if text:
             return [i for i in self.find(text) if integer(at) in (i.address - CAL, i.address ^ SWAP, i.address)]
@@ -614,7 +631,10 @@ class Defs:
         if name[-2:].lower() in (".x", ".y") and self.find(name[:-2]):
             return f"{name}: this axis has no usable address in {self.path.name}"
         key = name.strip().lower()
-        near = [self.label(i) for i in self.items if any(key in n.lower() for n in self.names_of(i))][:6]
+        near = [self.label(i) for i in self.items if any(key in n.lower() for n in self.names_of(i))]
+        for part in dict.fromkeys((key, key.partition(" (")[0])) if not near else ():
+            near += [self.label(self.by_name[n][0]) for n in difflib.get_close_matches(part, self.by_name, 6)]
+        near = list(dict.fromkeys(near))[:6]
         return f"{name}: no item of this name in {self.path.name}" + (f"; similar: {', '.join(near)}" if near else "")
 
     def ambiguous(self, hits: Sequence[Item]) -> str:
@@ -1072,7 +1092,7 @@ def defs_of_roms(root: ET.Element, path, image: Optional["Image"], family: str) 
         want = image.family
         mine = [b for b in blocks if b.family == want]
     if not mine:
-        raise DefsError(f"{path}: holds {', '.join(known)}" + (f", not {want or image.text}" if want or image else "; say which one with --family"))
+        raise DefsError(f"{path}: holds {', '.join(known)}" + (f", not {want or image.text}" if want or image else "; say which one with --family, or name the file (--bin) where the command takes one"))
     text = {OFFSETS: image.text, FILE_ORDER: image.program, CPU_ORDER: image.program} if image else {}
     kind = image.kind if image else OFFSETS
     most = max(len(b.tables) for b in mine)

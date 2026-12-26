@@ -449,6 +449,21 @@ class LookupTest(unittest.TestCase):
         self.assertEqual([i.name for i in d.find("ip_tib__n__maf.x")], ["ldp_maf"])
         self.assertEqual(len(d.axis_users(d.find("ldp_maf")[0])), 5)
 
+    def test_siemens_names_in_a_romraider_file(self):
+        for name in ("ldpm_maf_1_9", "id_pvs_fl__n", "c_tco_min_fl", "c_vs_min_fl"):
+            car = demo()
+            car.add(name, 1, 4, [41, 60, 78, 92])
+            item = defs(roms(car), image(car.partial())).only(name)
+            self.assertEqual((item.name, item.symbol), (md.ALIASES[name], name))
+
+    def test_cautions(self):
+        self.assertEqual(self.d.cautions(), [])
+        ss1 = demo("091201")
+        d = defs(ss1.xdf(), image(ss1.partial((0x33BB, b"SS1v2"))))
+        self.assertIn("SS1v2 (MS41.3", " ".join(d.cautions()))
+        ss1.items, ss1.axes = [ss1.item("c_n_max_hys")], {}
+        self.assertIn("not proven", defs(ss1.xdf(), image(ss1.partial())).cautions()[0])
+
     def test_ambiguous(self):
         car = demo()
         car.add("c_n_max", 1, 1, 100, eq=RPM)
