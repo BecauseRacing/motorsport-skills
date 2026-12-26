@@ -67,6 +67,8 @@ If the column is held, injection time stays constant while air rises:
 
 The same happens when the sensor is at its end, only that the log then shows a load that stops too. In both cases a pull that looks right at 0.4 bar goes lean within a few hundred rpm at 0.7 bar.
 
+Start values for a new column: fuel = old last column x new load / old last load, in ms without dead time. Keep the VANOS correction at its last value. [assumed: time in proportion to air / wideband at each new column] Spark there comes from the dyno, not from arithmetic.
+
 So stretch the axis before boost rises, whichever way the DME reads. One axis `ldpm_maf_1_3` ("X Axis - Load") serves fuel and ignition, 5 maps (4 in ID59 and ID12), 12 points and no more. A worked example is in [load.md](load.md).
 
 ## Part throttle boost runs at lambda 1

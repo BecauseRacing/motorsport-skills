@@ -129,7 +129,7 @@ Then the curve of the fitted sensor and housing, all 256 cells. Check it with lo
 
 **2 Injectors.** Dead time and minimum time from data, one factor on every item in ms. Then read the pattern: error at idle that fades with load is dead time or a leak; the same percentage everywhere is factor or pressure. Correct the factor from the **original** file, not on top of a rounded one.
 
-**3 Base fuel.** Hold the cam at rest for the first pass, then correct `ip_ti_ivvt__n__maf` ("Fuel Injection - Base - VANOS Correction") with the cam advanced. How to hold it, and the names of the VANOS tables: [vanos.md](vanos.md#changing-the-switch-points). Sort the error by meter voltage first: that part belongs in the air mass curve. What remains by rpm and load belongs in `ip_tib__n__maf`. Use steady rows only: throttle and rpm quiet for 2 s, coolant above 80 C, no overrun, no limiter.
+**3 Base fuel.** Hold the cam at rest for the first pass, then correct `ip_ti_ivvt__n__maf` ("Fuel Injection - Base - VANOS Correction") with the cam advanced. How to hold it, and the names of the VANOS tables: [vanos.md](vanos.md#changing-the-switch-points). Sort the error by meter voltage first: that part belongs in the air mass curve. Correct it, log again, then put what remains by rpm and load in `ip_tib__n__maf`. Use steady rows only: throttle and rpm quiet for 2 s, coolant above 80 C, no overrun, no limiter.
 
     new cell = old cell x (1 + total trim)                    closed loop
     new cell = old cell x measured lambda / lambda expected   wideband, open loop
@@ -190,7 +190,7 @@ An ID12 (1406464, M3 S52) file breaks habits from the other families: [bin: ID12
 Write the changes as the JSON file `apply` reads, with a `reason` in each entry. The format is in `ms41_bin.py --help`. Deliver:
 
 1. **The cell list** (`apply` prints it): item, cell with its rpm and load, old, new, stored value, reason. The stored value is what the bytes can hold and may differ from the request.
-2. **The new file** under a new name, never over the old one. For a calibration change deliver the 24 KB partial: `apply` with `--cal-only`. It leaves program, boot and identity of the unit alone.
+2. **The new file** under a new name, never over the old one. For a calibration change deliver the 24 KB partial (`apply` with `--cal-only` from a full file). It leaves program, boot and identity alone.
 3. **The proof**: `diff` old against new shows the intended items and no bytes outside all items; `info` on the new file shows every sum right.
 4. **What to log next**, what confirms, what refutes, and the file to go back to.
 5. **What was not checked.** For example: log channel addresses unverified for this part number; behaviour above the last axis point unknown; no wideband; automatic items left alone.
@@ -210,10 +210,10 @@ These numbers are an example. `apply` never edits the program part. A program by
 
 Stages 2, 3, 4, 7. Page: [injectors.md](injectors.md#order-of-work).
 
-1. Factor = old flow / new flow at the same pressure. Duty for the goal first.
+1. Factor = old flow / new flow at the same pressure; convert with sqrt(p new / p old), sheets often rate at 3.0 bar. Duty for the goal first.
 2. New data, not the factor: all 8 cells of "Fuel Injector - Dead Time / Latency", and `c_ti_min_iv` ("Fuel - Minimum Injection Time (new)"). Keep the voltage axis, dwell and idle valve use it too.
 3. Factor on the **ms value** of every row marked "x factor" in the complete list, which gives the titles: [injectors.md](injectors.md#every-item-in-milliseconds-of-injection). It holds more than the base map: VANOS correction, cranking, overrun exit, single values and two ms axes. `"scale"` in `apply` works on the physical value, so the signed VANOS table comes out right.
-4. Leave factors alone: full load, warm-up, after-start, throttle enrichment. The additive trim limits: leave them, or scale both **and** `Adaptation Additive - Warm-up Compensation.x` together.
+4. Leave factors alone: full load, warm-up, after-start, throttle enrichment. Leave the additive trim limits too.
 5. `check --ref` names a main table that missed the factor. It does not cover the small ms items: compare those in the `diff`. After a right rescale it still reports the moved ms axes (intended, do not resample) and base cells below the minimum time: ID12-M3 at factor 0.48 and 0.501 ms has 16, down to 0.427 ms, all at 25 mg/stroke. [bin: ID12-M3]
 
 ID12 and ID42 hold other values in the small overrun items: read them, do not copy them from an ID60 example.

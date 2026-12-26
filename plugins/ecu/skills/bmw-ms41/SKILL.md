@@ -102,7 +102,7 @@ They never overwrite an input and never talk to a DME.
 | Script | Subcommands |
 | --- | --- |
 | `scripts/ms41_bin.py` | `info`, `show`, `explain`, `list`, `diff`, `check`, `apply` |
-| `scripts/ms41_log.py` | `summary`, `show`, `fuel`, `maps`, `duty`, `spark`, `idle`, `warmup` |
+| `scripts/ms41_log.py` | `summary`, `show`, `fuel`, `maps`, `duty`, `limiter`, `spark`, `idle`, `warmup` |
 
 ```shell
 python scripts/ms41_bin.py info car.bin --def D.xml
@@ -113,6 +113,7 @@ python scripts/ms41_bin.py show car.bin --def D.xml "Engine Speed Limiter*"
 python scripts/ms41_bin.py apply car.bin changes.json --def D.xml -o car_002.bin
 python scripts/ms41_log.py summary drive.csv
 python scripts/ms41_log.py fuel drive.csv --def D.xml --bin car.bin
+python scripts/ms41_log.py limiter pulls.csv --def D.xml --bin car.bin
 ```
 
 In a changes file `row` and `col` count from zero in file order, as `show` prints them. Rows are the y axis (rpm):
@@ -148,7 +149,8 @@ Read this before advising. Details and sources are in the linked files.
 
 **Files** ([software.md](references/software.md), [flashing.md](references/flashing.md))
 - A 256 KB file from a flash tool has each pair of 16 KB blocks swapped against the DME's own addresses. The
-  calibration is at 0x14000 in such a file and at 0x10000 in a memory read. Published addresses mix both.
+  calibration is at 0x14000 in such a file and at 0x10000 in a memory read. Published addresses mix both. All cells at
+  349.5 ms, 72 deg or 8160 rpm mean the wrong order, not a locked file.
 - The calibration carries a chain of 15 or 16 sums, not one. One wrong segment is enough for a mismatch.
 - Program and calibration must be of the same family.
 - Many tables share an axis. `explain` lists them. Moving a breakpoint shifts all of them.
@@ -173,8 +175,8 @@ Read this before advising. Details and sources are in the linked files.
 - ID12 has no single rev limit. It has curves over road speed, one set for manual and one for automatic.
 
 **Logs** ([log-channels.md](references/log-channels.md))
-- Channel addresses depend on the part number. On the ID59 car several published ones were 2 bytes too high, and the
-  published spark channel stood still.
+- Channel addresses depend on the part number. On the ID59 car several published ones were 2 bytes too high. There the
+  column "Knock Retard" is the spark angle, "Ignition Advance" stands still, and no known channel shows knock retard.
 - The logged injection time does not include the dead time (shown at idle on that car). Add it before you calculate duty.
 
 ## 6. Reference index

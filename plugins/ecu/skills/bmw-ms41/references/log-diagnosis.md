@@ -57,7 +57,7 @@ Start with `scripts/ms41_log.py summary LOG`: checks 2 to 6 and 8, dead and froz
 
 [ldef: Engine Load, Battery Voltage, Coolant Temp] [log: car-b1fixed.csv, car-coldstart.csv] The limits in rows 2, 5, 6 and 7 are working values [assumed: practical margins / your own steady rows].
 
-- **Part number and column.** 1429861, 1437806 and 1406464 have published columns that no capture confirms. 1429373 has its own corrected addresses; with the 1429861 column it shows load 1 to 2 at idle, battery near 0, long trim near -43 % or additive trim near -175 ms. 1430144, 7505858 and 1437804 have none: only shared channels and the status block. [log-channels.md](log-channels.md)
+- **Part number and column.** 1429861, 1437806 and 1406464 have published columns that no capture confirms. 1429373 has its own corrected addresses; with the 1429861 column it shows load 1 to 2 at idle, battery 0 to 5 V, long trim near -43 % or additive trim near -175 ms. 1430144, 7505858 and 1437804 have none: only shared channels and the status block. [log-channels.md](log-channels.md)
 - **Frozen by address:** "Ignition Advance" (0xE989) stood at 24.14 deg in all three states, engine off, start and idle. It is no angle. "Knock Retard (Global)" stood at -48. [log: car-coldstart.csv, car-b1fixed.csv] **Frozen by a dead part:** a front sensor at 4.87 to 4.90 V with its controller at exactly 0, while other channels move. [log: car-revtest.csv]
 - **Units.** Throttle is percent of the byte: x 1.195 gives the degrees of the calibration tables, so 67.5 deg is 56.5 %. [dio: ID60/Detection - Open Loop Enrichment] [ldef: Throttle Position] Injection time has no dead time in it (shown at idle only). Front sensors are 0 to 5 V, **high is lean**. [train: 69] Newer e36cli files show them as percent rich.
 - **Rate.** e36cli wrote 0.96 rows/s with 31 channels and 2.1 rows/s with 11. [log: car-coldstart.csv, car-revtest.csv] A tip-in or a knock event lies between two such rows. For the first half second after a throttle change a log at this rate proves nothing.
@@ -106,8 +106,8 @@ Example, ID60-328i image, 4600 rpm, 352 kg/h, full throttle: load 425. Base 10.2
 
 [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3] [ldef: EVAP Purge Duty, Injector PW]
 
-- The additive value is learned below 820 rpm and 223 mg/stroke (ID12 169), the multiplicative one above 1250 rpm (ID12 1500). [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3] Large additive with small multiplicative trim points to a leak or dead time.
-- `ip_ti_is__n_dif_cor` adds up to 15 % when idle is 100 rpm too slow. [bin: ID41-328i, ID59, ID60-328i] Fuel that follows the rpm error is this table, not the base map.
+- The additive value is learned below 820 rpm and 223 mg/stroke (ID12 169), the multiplicative one above 1250 rpm (ID12 1500). [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID12-M3] Large additive, small multiplicative: leak or dead time.
+- `ip_ti_is__n_dif_cor` adds up to 15 % when idle is 100 rpm too slow. [bin: ID41-328i, ID59, ID60-328i] Fuel that follows the rpm error is this table.
 
 **Part load.** Steady rows only, 2 s of constant throttle, controller moving. Sort the total correction by load, rpm and meter voltage.
 
@@ -121,6 +121,7 @@ Example, ID60-328i image, 4600 rpm, 352 kg/h, full throttle: load 425. Base 10.2
 
 [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3]
 
+- Both can be in one log: sort by voltage first, then by cell.
 - Lean on the wideband, trims near 0 and the front sensor switching: trust neither first. The DME holds lambda 1 at its own sensor. Exhaust leak or wideband calibration.
 - New cell = old cell x (1 + mean correction). With VANOS active correct the sum of both maps. [fuel.md](fuel.md)
 

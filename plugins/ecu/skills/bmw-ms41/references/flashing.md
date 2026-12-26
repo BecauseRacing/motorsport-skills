@@ -60,6 +60,8 @@ Holds for all families.
 
 **Order.** A ".bin" (file order) and a memory read (".mem", CPU order) differ by a swap of each pair of 16 KB blocks. A CPU-order image flashed as a file-order one gets swapped twice and bricks the ECU [repo: CAATZ/MS41-BSL-Unbricker/ms41_variant.py]. Check where the calibration text sits (`software.md`) before handing a file over.
 
+**What the wrong order looks like in an editor.** The other order has empty flash (FF) where the calibration is expected. A file-order entry on a memory read then shows the end of every number format: 349.52 ms in all fuel cells, about 72 deg in all spark cells, 8160 rpm on every limiter. That is no lock and no blanked map. A value saved through such an entry lands 0x4000 too high, in empty flash (an offset of 0x2000 or more: behind the calibration). It reads back as written, does nothing, and the sums stay right; `ms41_bin.py info` lists such bytes. Take the entry for the order of the file, or turn the file with `ms41_bin.py apply --order file`. [dio: ID60/Fuel Injection - Base, ID60/Ignition Timing - Base, ID60/Engine Speed Limiter (Hard Limiter)] [assumed: FF through the scalings]
+
 **Partials come in one layout.** The 24 KB tune is in CPU/DS2 order (memory 0x10000-0x15FFF). A slice of 0x14000-0x19FFF cut from a .bin is not a partial [repo: CAATZ/MS41-BSL-Unbricker/README.md]. Cut it with a tool or join the two pieces as in `software.md`.
 
 **Family mix.** Program and calibration must be the same family.

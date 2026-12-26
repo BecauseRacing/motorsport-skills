@@ -175,6 +175,7 @@ On the logged car the two published channels look exchanged. The values are [mea
 - The difference of 2.25 deg is no proof of the scaling, its origin is open. `ip_iga_ivvt__n__maf` ("Ignition Timing - Base - VANOS Correction") has exactly 2.25 at this point, but `ip_iga_tco_is__tco` ("Ignition Timing - Idle - ECT Compensation") should add 0.7 more at 63 deg C and does not show, and the injection time fits better without the VANOS correction of the fuel map (0.06 to 0.09 ms). [bin: ID59] Do not use the sum as an exact check. No timing light reading exists.
 - Raw 0 at 0xE98D with the engine off is shown as -48 deg. It means "no value".
 - 0xE989 differed from 128 once in 731 rows of the full session: 114 during a throttle blip. [repo: jjshoots/e36cli/car/research/session3-coldstart.md] With the offset 128 that is a retard of 5.25 deg. It fits a knock or load change correction [assumed: a log with knock].
+- So a log of a 1429373 holds no known channel for knock retard. 17 deg of "Knock Retard" at idle is the spark angle, not knock, and a log without retard is no proof of an engine without knock.
 - For other part numbers the names are published the same way and not checked. Before you use either, look at warm idle: the channel near the idle map is the angle, the one at 128 raw is the correction.
 - The status block has an ignition angle of its own with the scaling `0.373*x-23.6`, see below.
 - 0xE9D9, "Knock Retard (Global)": 0 raw with the engine off and in all CSV rows, 12 raw in the four memory reads at 90 deg C. [log: car-coldstart.csv, car-b1fixed.csv, car-ram-dump.jsonl] The published offset turns this into -48 and -43.5 deg, which cannot be. e36cli reads it as `x*0.375`, so 0 and 4.5 deg. [repo: jjshoots/e36cli/data/profiles/ms41.0-1429373.toml] Meaning and sign are open. Log it raw.
@@ -205,7 +206,7 @@ The front sensors are titanium dioxide resistors on a 5 V supply, not the 0 to 1
 
 ## Throttle, temperatures and voltages
 
-- Throttle Position: `x*100/255` is percent of the byte. The calibration scales the same kind of byte with `x*119.5/255` degrees. [dio: ID59/TPS Auto-Zero - Default Value (new)] So 100 % would be 119.5 deg, and a fully open throttle stays far below 100 % [assumed: a plate opens about 80 to 90 deg / a log at full throttle]. Highest logged value: 29 %. [log: car-revtest.csv] To compare a log with a throttle threshold of the calibration multiply percent by 1.195.
+- Throttle Position: `x*100/255` is percent of the byte. The calibration scales the same kind of byte with `x*119.5/255` degrees. [dio: ID59/TPS Auto-Zero - Default Value (new)] So 100 % would be 119.5 deg, and a fully open throttle stays far below 100 %: expect a plateau near 67 to 75 % [assumed: a plate opens about 80 to 90 deg / pedal down with the engine off, look at the plate]. A pull that stands on that plateau is a full load log, not a cable that is too long. Highest logged value: 29 %. [log: car-revtest.csv] To compare a log with a throttle threshold of the calibration multiply percent by 1.195.
 - Throttle voltage closed: 0.63 to 0.64 V. [log: car-coldstart.csv]
 - Temperatures: the calibration uses `x*0.75-48`. [dio: ID59/Adaptive Fuel Learning - Minimum ECT] The logger's 0.747 reads 0.55 deg C lower at 90 deg C. After a night both temperatures read 29.7 to 30.4 deg C. [log: car-coldstart.csv]
 - Battery voltage is a u8 with a step of 0.10 V. The low end is not confirmed: the logged 11.62 V with the engine off was not compared with a meter.
@@ -293,7 +294,7 @@ A memory read of 0x80 bytes around the published address gives all candidates at
 
 ## Flaws to look for
 
-- A 1429373 car logged with the 1429861 column: load 1 to 2 at idle, battery voltage near 0, long trim near -43 %, or additive trim near -175 ms.
+- A 1429373 car logged with the 1429861 column: load 1 to 2 at idle, battery voltage 0 to 5 V, long trim near -43 %, or additive trim near -175 ms.
 - "Ignition advance" constant at 24.1 deg: that is raw 128, not an angle.
 - Short and long trim added on a log whose long trim already is the total factor.
 - Lambda voltage read as a 0 to 1 V sensor: rich and lean exchanged.

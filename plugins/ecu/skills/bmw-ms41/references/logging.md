@@ -106,6 +106,7 @@ A byte takes 1.15 ms at 9600 baud (11 bits). The waiting time of the DME comes o
 
 - The telegram figure fits the arithmetic: 43 bytes need 49 ms, plus the waiting time.
 - What limits the row rate of memory reads is how far apart the addresses are. Channels between 0xDA2A and 0xDA63 come with one request. Add the injection time and the trims, and every further block costs about 0.1 s.
+- To tell a wrong air mass curve from wrong map cells, hold each meter voltage, in steps of about 0.1 V, at three speeds or more that are not all neighbouring rows of the map. Two speeds are weak: two cells wrong by the same amount look like a curve. Go on until the error is gone at both ends of the voltage range, or the corrected curve steps back to the old one and falls. A block of cells three rows high still looks like a curve, only a speed outside it shows the difference. The map interpolates, so cells beside a wrong one show part of its error. [assumed: arithmetic of the map]
 - 9 rows/s give one row per 110 ms: a pull in second gear from 3000 to 6500 rpm has about 30 rows [assumed: a pull of 3 to 4 s]. At 1 row/s it has 3 or 4. Do not judge ignition or fuel over engine speed from such a log.
 - The adapter of the logged car dropped off the USB port under continuous traffic. Closing and reopening the port every 40 rows got through that session; the author has not yet proven it on a long run. [repo: jjshoots/e36cli/car/log.md]
 

@@ -44,7 +44,7 @@ The wiki's list names only the first four plus dead time and minimum time. [wiki
 | `c_ti_dec_ris` ("Fuel - Overrun Exit Correction Step (Alt.) (new)") | 0.0053 (raw 1) | leave, one count is the smallest step |
 | `c_ti_inc_reac` ("Fuel - Re-entry Correction Increment (new)") | 0.0053 (raw 1) | leave |
 | `c_ti_lgrd_ast` ("Fuel - Injection Time Decrement Limit (new)"), how fast the time may change from start to normal running [xdf: c_ti_lgrd_ast] | 3.2 ms per 120 deg | x factor |
-| `c_ti_ad_add_min`, `c_ti_ad_add_max` ("Adaptation Additive - Minimum Limit", "Adaptation Additive - Maximum Limit") | -0.50 / +0.50 ms | x factor, or leave to give the new dead time room |
+| `c_ti_ad_add_min`, `c_ti_ad_add_max` ("Adaptation Additive - Minimum Limit", "Adaptation Additive - Maximum Limit") | -0.50 / +0.50 ms | leave: they limit an error in ms, and the new dead time needs the room. Scaling them with the axis below is possible too |
 | ms axis of `ip_ti_ad_add__tco_ti_ad_add` ("Adaptation Additive - Warm-up Compensation") | -0.50 to 0.50 ms | same as the two limits |
 | ms axis of `ip_soi__n__ti` ("Injection Timing - Angle (vs RPM/Injection Time) (new)") | 1.75 to 45 ms | x factor |
 | ms axis of `ip_soi_st__n__ti` ("Injection Timing - Angle (Cranking) (new)") | 2.25 to 200 ms | x factor |
@@ -105,6 +105,7 @@ Holds for all families.
 - Using 0.032 by mistake writes counts 33 % too high: +0.28 ms at 14 V for a real 0.85 ms.
 - **Some curves of that wiki page were read with 0.032.** M54B30, Alpina B3S (0280156370), Bosch 0280150945 and the preferred set of 0280155968 are whole multiples of 0.032. The Alpina B3S row is even the MS41 curve above, count for count (84 56 44 29 20 13 8 2), printed 25 % shorter. If such a curve came out of a DME with the 0.0426 step, the true times are 1.33 times the printed ones. The columns below are whole multiples of 0.0426 (DEKA, Bosch 0280158227) or independent of both (M52TU). [wiki: Fuel Injector Deadtimes] [assumed: from the rounding of the printed values / voltage test]
 - **The voltage axis is shared by five tables**: dead time, `ip_td__vb` ("Ignition Timing - Dwell Time (new)"), `ip_td_ign_mpl__vb` ("Multi-Spark - Dwell Time (vs Battery Voltage) (new)"), "IACV - Latency" and "Canister Purge Valve - Battery Voltage Correction (new)". Do not move it to match a data sheet. Interpolate the data sheet onto the axis. [dio: */Fuel Injector - Dead Time / Latency]
+- Data sheet with fewer voltages: interpolate between its points, go on with the last slope below its lowest voltage, hold the last value above its highest, and say which cells are not from the sheet. Use the column for 3.5 bar.
 - Axis offsets: ID41 0x04CD, ID59 0x04A9, ID42 0x05F7, ID60 0x0619, ID12 0x05F3. [dio: ID41/Fuel Injector - Dead Time / Latency, ID59/Fuel Injector - Dead Time / Latency, ID42/Fuel Injector - Dead Time / Latency, ID60/Fuel Injector - Dead Time / Latency, ID12/Fuel Injector - Dead Time / Latency]
 - One count is 0.043 ms. At an idle pulse of 1.5 ms that is 3 %, so a rounding error of half a count is 1.4 % at idle and nothing at full load.
 
@@ -131,6 +132,7 @@ Holds for all families.
 `c_ti_min_iv` is 0.352 ms (raw 66) in all six images. Step 0.00533 ms. [bin: ID41-328i, ID59, ID42-alpina, ID60-328i, ID60-528i, ID12-M3] It is the shortest time without dead time: the wiki takes the smallest usable pulse and subtracts the dead time at 14 V. [wiki: Fuel Injector Deadtimes]
 
 - DEKA 6900371: 0.501 ms = raw 94. Bosch 0280155968: 0.468 ms = raw 88. [wiki: Fuel Injector Deadtimes#Siemens DEKA 6900371 440cc/min (42lb/hr)] [wiki: Fuel Injector Deadtimes#Bosch 0280155968 440cc]
+- A data sheet often gives the shortest **command**, dead time included. Then minimum = command - dead time at the same voltage and pressure.
 - Do not apply the scale factor to it. Halving 0.352 would allow pulses that the new injector does not follow.
 - A bigger injector reaches this floor earlier. Overrun is where it shows: at 80 mg/stroke the example below asks for 0.92 ms, still above 0.501. At a factor of 0.25 it would ask for 0.48 and the floor would hold the engine rich.
 
@@ -141,7 +143,7 @@ Holds for all families.
 [wiki: Siemens MS41#Aftermarket Injector Scaling]
 
 - Use the same unit and the same test fluid for both. A mass flow in heptane against a volume flow in petrol gives a wrong factor.
-- For another pressure: flow x sqrt(new pressure / old pressure).
+- For another pressure: flow x sqrt(new pressure / old pressure). Data sheets often rate at 3.0 bar, MS41 runs 3.5: a 3.0 bar number is 8 % too low here.
 - No source here gives the flow of the injectors MS41 engines left the factory with. The wiki's example uses 228 cc/min as "stock". [wiki: Siemens MS41#Aftermarket Injector Scaling] Look up the number on your injector, or measure the set you remove.
 - The ID42-alpina image needs 11 to 29 % less time than ID60-328i from 175 to 525 mg/stroke, but at 50 and 75 it lies from 13 % below to 24 % above. [bin: ID42-alpina, ID60-328i] Larger injectors or higher pressure would explain the upper part only [assumed]. Either way, do not copy a base map between ID42 and the others with one set of injectors.
 
@@ -246,10 +248,10 @@ ID60-328i at 6500 rpm and 475 mg/stroke: 10.72 x 1.2695 + 0.55 = 14.2 ms, 77 %. 
 
 ## Order of work
 
-1. Log idle, cruise and a pull with the old injectors. Note the trims.
+1. Log idle, cruise and a pull with the old injectors. Note the trims. The new file and the new injectors go in together, neither runs with the other's partner.
 2. Set dead time and minimum time from the data sheet.
 3. Scale all ms items by one factor.
-4. Reset the adaptations, start, let it reach closed loop.
+4. Reset the learned adaptations (values in memory, not the limits in the calibration), start, let it reach closed loop.
 5. Idle trim off, cruise trim right: dead time is wrong. Correct the 13.97 V cell.
 6. Trim off by the same percentage everywhere: the factor is wrong. Correct all ms items by it once more, from the original file, not on top of the rounded one.
 7. Only then touch cells of the base map.

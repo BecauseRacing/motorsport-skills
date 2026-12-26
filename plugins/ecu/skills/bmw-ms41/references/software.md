@@ -109,6 +109,8 @@ Calibration is CPU 0x10000-0x15FFF [wiki: Siemens MS41#Memory Layout]:
 | Diolum RomRaider XML | ID59, ID41 (two indexes), ID43, ID42, ID60 (US, EOBD), ID85, ID12 (two indexes) | one entry each for partial, full read, memory read |
 | Rustle RomRaider XML | all seven, unevenly | full for ID41, ID60, ID12; only a few dozen tables for ID59, ID42, ID85 |
 
+MS41.0 and MS41.1 are three families each, so "a definition for MS41.1" says too little: ask for the family. A single-family file such as the ID41 XDF or an extract with ID60 alone is of no use on the others. For ID42, ID59 and ID85 take Diolum's file, Rustle's has only a few dozen tables there.
+
 Item counts in Diolum's partial definitions: ID59 669, ID41 691, ID43 693, ID42 961, ID60 990, ID85 1001, ID12 954 [repo: Diolum/Siemens-MS41-definitive-definitions/README.md].
 
 Addresses move between families. ID41 and ID60 share 672 titles, 16 of them at the same offset. ID12 and ID60 share 938, 16 at the same offset [dio: ID41/*] [dio: ID60/*] [dio: ID12/*]. Example: "Ignition Timing - Base" is at 0x0E26 (ID41), 0x0D34 (ID59), 0x0F50 (ID42), 0x0F72 (ID60), 0x0E7E (ID12) [dio: ID60/Ignition Timing - Base].

@@ -173,6 +173,7 @@ Holds for all families unless noted.
 
 [bin: ID60-328i, ID12-M3]
 
+- Whether the first start pulse factor multiplies the initial table is not shown [assumed: from its name].
 - Hot start factors work after a stop shorter than `c_t_max_rest` [assumed: from the titles].
 - `ip_ti_cast_rest__tco` ("Fuel Injection - After-Start Enrichment - Hot Start Factor (vs ECT) (new)") does not exist in ID59. [dio: ID60/Fuel Injection - After-Start Enrichment - Hot Start Factor (vs ECT) (new)]
 - First start pulse factor: `c_tipr_fac_st_es` ("Fuel Injection - Cranking - Initial Pulse Factor (new)") in ID41 and ID43, "Fuel Injection - Cranking - First Start Pulse Factor (new)" in the others. 0.75, ID12-M3 0.949. [bin: ID41-328i, ID60-328i, ID12-M3]
