@@ -1543,7 +1543,7 @@ def refit(d: Defs, item: Item, source: Item, a: bytes, b: bytes) -> Tuple[str, L
         line = [r * item.cols + p for r in range(item.rows)] if key == "x" else [p * item.cols + c for c in range(item.cols)]
         still = still and all(va[i] == vb[i] for i in line)
         want = [md.grid(xa, ya, va, xb[i % item.cols], yb[i // item.cols]) for i in line]
-        if load and key == "x" and xb[p] > 1.03 * xa[-1]:   # beyond the old map more air needs more fuel
+        if load and key == "x" and xb[p] > 1.03 * xa[-1] > 0:   # beyond the old map more air needs more fuel
             got = statistics.median(vb[i] / (w * level) for i, w in zip(line, want) if w > 0) if any(w > 0 for w in want) else 1.0
             if got < 1 + 0.5 * (xb[p] / xa[-1] - 1) or all(va[i] == vb[i] for i in line):
                 stale.append(p)

@@ -2389,7 +2389,7 @@ def cmd_warmup(log: Log, args) -> int:
         if not reason:
             bands.setdefault(int(log["clt"][i] // 10) * 10, []).append(i)
     out.excluded(why, why.pop("", 0))
-    records = []
+    records, zero = [], 0
     for low in sorted(bands):
         rows = bands[low]
         r = {"coolant": low, "rows": len(rows), "rpm": mean(log["rpm"][i] for i in rows), "load": mean(log["load"][i] for i in rows),
@@ -2398,11 +2398,17 @@ def cmd_warmup(log: Log, args) -> int:
             extra = []
             for i in rows:
                 add = log.added(1, i) if "add1" in log else 0.0
-                extra.append(((log["ti"][i] - add) / log.factor(1, i) / ecu.at(log["load"][i], log["rpm"][i], *BASE) - 1) * 100)
+                base = ecu.at(log["load"][i], log["rpm"][i], *BASE)
+                if base <= 0:
+                    zero += 1
+                    continue
+                extra.append(((log["ti"][i] - add) / log.factor(1, i) / base - 1) * 100)
             r["over_map"] = mean(extra)
         for b in (1, 2):
             r[f"closed{b}"] = sum(not state.open[b][i] for i in rows)
         records.append(r)
+    if zero:
+        log.problems.append(f"the fuel map of the image is 0 in {zero} rows: a wiped or damaged image")
     out.table(["coolant", "rows", "rpm", "mg/stk", "ti per 100 mg", "over map %", "spark", "closed 1", "closed 2"],
               [[f"{r['coolant']}-{r['coolant'] + 9}", str(r["rows"]), fmt(r["rpm"], 0), fmt(r["load"], 0), fmt(r["ti_per_100mg"], 2), plus(r.get("over_map", NAN)), fmt(r["spark"], 1),
                 str(r["closed1"]), str(r["closed2"])] for r in records])

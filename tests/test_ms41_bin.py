@@ -249,6 +249,8 @@ class CheckTest(ToolCase):
         at = self.car.axes["ldp_maf"][0]
         self.check((at, b"\xFF" * 8), ref=True)
         self.check(self.put(BASE, [0] * 16, 2), ref=True)
+        wiped = self.file("z.bin", self.car.partial((at, bytes(8))))
+        self.ok("check", self.bin, "--def", self.xdf, "--ref", wiped, code=1)
 
     def test_injectors_alone(self):
         """KNOWN holds sums of real tables; here those of the synthetic ones stand in."""

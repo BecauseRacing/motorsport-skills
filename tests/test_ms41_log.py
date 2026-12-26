@@ -978,6 +978,8 @@ class WithImage(LogTestCase):
         _, blob = self.data("maps", csv(pull().rows, BS), *image)
         self.assertEqual(blob["cells"], [])
         self.assertIn("the fuel map of the image is 0 there", blob["excluded"])
+        _, blob = self.data("warmup", csv(drive().rows, BS, keys=NO_WB), *image)
+        self.assertTrue(said(blob, "a wiped or damaged image"), blob["problems"])
 
     def test_fuel_with_the_image_of_another_car(self):
         rows, trims = drive().rows, NO_WB
