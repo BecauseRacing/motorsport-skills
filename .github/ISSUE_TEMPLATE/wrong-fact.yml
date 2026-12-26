@@ -12,6 +12,7 @@ body:
     attributes:
       label: Skill
       options:
+        - bmw-ms41
         - bmw-ms43
         - bmw-ms45
         - emu-black

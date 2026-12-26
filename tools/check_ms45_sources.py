@@ -40,8 +40,9 @@ import tokenize
 import zipfile
 from pathlib import Path
 
-from citations import (Result, SourceFolder, check_file_markers, check_names, matches, read_xml, script_text,
-                       WEB_ROW, main as run)
+from citations import (ASSUMED, FORMAT_TABLE, Result, SourceFolder, WEB_ROW, check_file_markers, check_names,
+                       main as run, matches, read_xml, repo_matches,
+                       script_text)
 from repo import ROOT, ConfigError
 
 SKILL = ROOT / "plugins/ecu/skills/bmw-ms45"
@@ -65,9 +66,7 @@ CALIBRATION = re.compile(r"004(45[67]0[0-9A-Z]{4}S[0-9A-Z]{5})")
 # Anything that looks like the start of a marker, so that a wrong one is reported, not passed over.
 _KIND = r"(?:wiki|xdf|patch|rr|adx|bin|pdf|repo|web)(?:\d\w*)?"
 OPENING = re.compile(rf"\[[ \t]*(?:{_KIND}(?=[\s:;,\]])|(?!assumed\b)[a-z]\w*:(?=\s))", re.IGNORECASE)
-ASSUMED = re.compile(r"\[[ \t]*assumed\b((?:[^\[\]]|\[[^\[\]]*\])*)\]", re.IGNORECASE)
 BARE = re.compile(rf"(?<![\w/-]){_KIND}:\s*\S+", re.IGNORECASE)
-FORMAT_TABLE = re.compile(r"^## Citation markers\n(?:(?!## ).*\n)*", re.MULTILINE)
 KIND_PREFIX = re.compile(rf"\s*({_KIND})\s*:", re.IGNORECASE)
 # The last group has prefixes of MS42 and MS43 only: such a name was carried over by mistake.
 ITEM_NAME = re.compile(r"(?<![\w.*/-])(?:ip|ipm|id|c|lc|val|fmy|HKW|KL|TOG|RIN|GENRS0|BNS|SOC"
@@ -185,14 +184,10 @@ class Sources(SourceFolder):
             return f"'{item}' is not in a repository about MS45"
         base = self.folder / "git" / f"{parts[0]}__{parts[1]}"
         rest = "/".join(parts[2:])
-        if "*" in rest:
-            found = [p.relative_to(base).as_posix() for p in base.glob(rest)]
-        else:
-            found = [rest] if (base / rest).exists() else []
+        found = repo_matches(base, rest)
         if not found:
             return f"no file '{item}' in git/"
-        inside = [p.relative_to(base).as_posix() for path in found if (base / path).is_dir() for p in (base / path).rglob("*")]
-        for path in found + inside:
+        for path in found:
             if why := excluded(f"{parts[0]}/{parts[1]}/{path}"):
                 return f"'{item}' matches a {why}, do not cite it"
         return None
