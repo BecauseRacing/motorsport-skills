@@ -368,6 +368,16 @@ class Events(Base):
                     self.one(bad, "lambda", "bank 1 lean")
         self.assertNotIn("slow log", self.events(drive(), family="ms45.1")[2])
 
+    def test_last_reading_counts_once(self):
+        """Rows whose lambda would come after the end of the log are not judged on its last row."""
+        for every, delay in ((8, "0.2"), (2, "0.5"), (12, "1")):  # 0.4, 0.1 and 0.6 s per row
+            for bad in (-3, -1):
+                with self.subTest(step=every / HZ, delay=delay, bad=bad):
+                    rows = drive()[::every]
+                    rows[bad]["afr1"] = 14.7 * 1.2
+                    found, _, _ = self.events(rows, "--delay", delay, family="ms45.1")
+                    self.assertEqual([e for e in found if e["kind"] == "lambda"], [])
+
     def test_afr_channels_are_no_measurement_on_ms450(self):
         rows = change(drive(), 45, 48, afr1=17.0)
         bad, _, notes = self.events(rows)

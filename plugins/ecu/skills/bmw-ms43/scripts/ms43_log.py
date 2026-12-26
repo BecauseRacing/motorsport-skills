@@ -2020,12 +2020,12 @@ READ_S = 0.5  # s a lambda reading may come after the sensor delay; a log with l
 
 def lambda_rows(t: Sequence[float], delay: float) -> Tuple[List[int], float, List[str]]:
     """(the row where each row's lambda is read, s it may come after the delay, notes): the first row after the delay, in a slow log
-    the one nearest to it, as the next row is too late there."""
+    the one nearest to it, as the next row is too late there. The number of rows where the log ends before the reading."""
     step, n = median_step(t), len(t)
     late = [bisect.bisect_left(t, x + delay) for x in t]
     if step <= READ_S:
         return late, READ_S, []
-    late = [max(nearest(t, x + delay), i) for i, x in enumerate(t)]
+    late = [max(nearest(t, x + delay), i) if x + delay <= t[-1] + step / 2 else n for i, x in enumerate(t)]
     return late, step, [f"slow log, {step:.2g} s per row: lambda is read in the row nearest to the {delay:g} s sensor delay [assumed]"]
 
 
