@@ -539,6 +539,100 @@ class Fuel(LogTestCase):
             line = next(t for t in out.splitlines() if t.startswith("positive = "))
             self.assertTrue("the DME adds fuel" in line and "1 + correction / 100" in line and text in line, line)
 
+    CLIMB = [(rpm, 0.7 + 0.2 * k) for k in range(12) for rpm in ((1500, 2500) if k in (2, 4) else (2500, 4000) if k in (7, 9) else (900 + 150 * k,))]
+
+    @staticmethod
+    def climb(rpm, load, volts):
+        """+3 % at 0.7 V to +15 % at 2.9 V, whatever the speed."""
+        return 3 + 12 * (volts - 0.7) / 2.2
+
+    def test_error_that_follows_the_voltage(self):
+        rows = self.spots(self.climb, self.CLIMB)
+        for by in ("map", "maf"):
+            _, blob = self.fuel(rows, "--by", by)
+            found = blob["follows_voltage"]
+            self.assertEqual((found["at_two_speeds"], found["bank"], found["idle_left_out"]), (4, None, False))
+            self.assertLess(found["from"], 5)
+            self.assertAlmostEqual(found["to"], 15, delta=0.5)
+            self.assertLess(found["apart"], 0.6)
+        out = self.run_log("fuel", csv(rows, BS, keys=self.trims))[1]
+        lines = out.splitlines()
+        first = next(k for k, t in enumerate(lines) if "The error follows the meter voltage" in t)
+        self.assertIn("check the air meter, the intake path and the fuel pressure before any map cell", lines[first])
+        self.assertLess(first, next(k for k, t in enumerate(lines) if "proven voltage by voltage" in t))
+        self.assertNotIn("undecided", out)
+        out = self.run_log("fuel", csv(rows, BS, keys=self.trims), "--by", "maf")[1]
+        self.assertNotIn("undecided", out)
+        self.assertIn("do not put the numbers of these voltages into the meter curve", out)
+
+    def test_error_that_follows_the_voltage_beside_an_idle_error(self):
+        rows = self.spots(self.climb, self.CLIMB)
+        idle = Engine(error=(20, 20)).hold(10, 700, 110, 0).rows
+        rows = idle + [dict(r, t=r["t"] + 10) for r in rows]
+        found = self.fuel(rows)[1]["follows_voltage"]
+        self.assertTrue(found["idle_left_out"])
+        self.assertIn("idle does not follow and is left out", self.run_log("fuel", csv(rows, BS, keys=self.trims))[1])
+        leak = [dict(r, add1=0.2, add2=0.2, ti=r["ti"] + 0.2 * 800 / r["rpm"]) for r in self.spots(self.climb, self.CLIMB)]
+        self.assertIn("follows_voltage", self.fuel(leak)[1])
+
+    def test_error_that_follows_the_voltage_on_one_bank(self):
+        rows = self.spots(self.climb, self.CLIMB)
+        dead = [dict(r, o2=4.88) for r in rows]
+        for some, args, bank in ((rows, ("--bank", "2"), 2), (dead, (), 1), (dead, ("--bank", "1"), 1)):
+            _, blob = self.fuel(some, *args)
+            self.assertEqual(blob["follows_voltage"]["bank"], bank)
+            self.assertIn(f"Only bank {bank} supports it", self.run_log("fuel", csv(some, BS, keys=self.trims), *args)[1])
+            self.assertNotIn("curve_start", blob)
+
+    def test_what_contradicts_an_error_of_the_voltage(self):
+        def says(error, places=self.CLIMB, **bank):
+            rows = [dict(r, st2=r["st2"] + bank.get("more", 0)) for r in self.spots(error, places)]
+            return "follows_voltage" in self.fuel(rows)[1]
+        self.assertTrue(says(self.climb))
+        self.assertTrue(says(lambda *a: -self.climb(*a)))
+        self.assertFalse(says(self.climb, more=14))                                             # the banks disagree
+        self.assertFalse(says(lambda r, l, v: self.climb(r, l, v) + (6 if r == 4000 else 0)))   # one speed differs
+        self.assertFalse(says(lambda r, l, v: 3 if v < 1.8 else 12))                            # a step
+        self.assertFalse(says(lambda r, l, v: 9 if 1.4 < v < 2.2 else 0))                       # a dip
+        self.assertFalse(says(lambda r, l, v: 8))                                               # a factor
+        self.assertFalse(says(self.climb, [p for p in self.CLIMB if p[0] not in (1500, 4000)])) # no voltage at two speeds
+
+    def test_error_over_speed_or_load_does_not_follow_the_voltage(self):
+        """The second speed is only a few hundred rpm away, so the voltages held twice hardly differ."""
+        near = [(900 + 300 * k + more, 0.7 + 0.2 * k) for k in range(12) for more in ((0, 480) if k in (2, 5, 8) else (0,))]
+        self.assertNotIn("follows_voltage", self.fuel(self.spots(lambda r, l, v: 3 + 12 * (r - 900) / 3300, near))[1])
+        near = [(900 + 230 * k + more, 0.7 + 0.2 * k) for k in range(12) for more in ((0, 400) if k in (3, 6, 9) else (0,))]
+        self.assertNotIn("follows_voltage", self.fuel(self.spots(lambda r, l, v: 3 + 12 * (l - 100) / 500, near))[1])
+
+    def test_no_sentence_when_cells_disagree(self):
+        """The means of the banks are alike, their cells are not; and two recordings with another error each."""
+        rows = [dict(r, st1=r["st1"] + 12 * (r["mafv"] - 1.8), st2=r["st2"] - 12 * (r["mafv"] - 1.8)) for r in self.spots(self.climb, self.CLIMB)]
+        _, blob = self.fuel(rows)
+        self.assertTrue(said(blob, "the banks are", "withheld"))
+        self.assertNotIn("follows_voltage", blob)
+        one, other = (csv(self.spots(lambda *a: self.climb(*a) + more, self.CLIMB), BS, keys=self.trims) for more in (0, 9))
+        _, blob = self.data("fuel", one + other)
+        self.assertTrue(said(blob, "joined recordings give", "withheld"))
+        self.assertNotIn("follows_voltage", blob)
+
+    def test_sentence_states_what_it_leaves_out(self):
+        steep = self.spots(lambda r, l, v: 3 + 30 * (v - 1.4), [(r, v + d * (-1) ** k) for k, v in enumerate((1.4, 1.5, 1.6, 1.7, 1.8, 1.9)) for r, d in ((2016, -0.04), (3008, 0.04))])
+        out = self.run_log("fuel", csv(steep, BS, keys=self.trims))[1]
+        self.assertIn("% at most beyond the change with voltage", out)
+        self.assertNotIn("the speeds disagree", out)
+        self.assertEqual(self.fuel(steep)[1]["meter_or_map"]["undecided"], [])
+        self.assertNotIn("without the additive part", out)
+        leak = [dict(r, add1=0.3, add2=0.3, ti=r["ti"] + 0.3 * 800 / r["rpm"]) for r in self.spots(self.climb, self.CLIMB)]
+        self.assertIn("V over 12 voltages, without the additive part", self.run_log("fuel", csv(leak, BS, keys=self.trims))[1])
+
+    def test_idle_that_is_left_out_is_not_counted(self):
+        idle = Engine(error=(20, 20)).hold(10, 700, 110, 0).rows
+        rows = idle + [dict(r, t=r["t"] + 10) for r in self.spots(self.climb, [p for p in self.CLIMB if p[1] > 0.8])]
+        found, out = self.fuel(rows)[1], self.run_log("fuel", csv(rows, BS, keys=self.trims))[1]
+        self.assertTrue(found["follows_voltage"]["idle_left_out"])
+        self.assertRegex(out, r"\n  11 voltages from 0\.9 to 2\.9 V are not proven by themselves")
+        self.assertRegex(out, r"seen at one speed only: 0\.59 V \(\+20\.\d %\)\. Hold")
+
     def test_long_trim_that_never_moves(self):
         for command in ("summary", "fuel"):
             _, blob = self.data(command, csv(drive().rows, BS, keys=self.trims))
@@ -924,6 +1018,7 @@ class WithImage(LogTestCase):
         self.assertTrue({c["rpm"] for c in found["map"]} >= {3104, 3616}, found["map"])
         self.assertLess(max(c["volts"] for c in blob["curve_start"]["cells"]), 2.6)
         self.assertIn("map block more likely than the curve", out)
+        self.assertNotIn("follows_voltage", blob)
         self.assertNotIn("steps back", out)
 
     def test_block_of_the_map_alone(self):
@@ -934,6 +1029,27 @@ class WithImage(LogTestCase):
             self.assertEqual((blob["meter_or_map"]["fits"], blob["meter_or_map"]["meter"]), ("map", []), blob["meter_or_map"])
             self.assertNotIn("curve_start", blob)
             self.assertNotIn("steps back", out)
+
+    def test_error_over_speed_or_load_gives_no_start_values(self):
+        """Speeds near each other show nearly one error at each voltage, on a map that is wrong over speed or load."""
+        image = Definition(speeds=self.SPEEDS, loads=self.LOADS).write(self.dir)
+        near = [(1200 + 1100 * k / 10 + more, 1.2 + k / 10) for k in range(12) for more in (0, 400)]
+        for error, axis, name in ((lambda r, l, v: 10 * (r - 900) / 3000, "rpm", "engine speed"), (lambda r, l, v: 14 * (l - 200) / 500, "load", "load")):
+            text = csv(Fuel.spots(error, near), BS, keys=NO_WB)
+            code, blob = self.data("fuel", text, *image)
+            found = blob["meter_or_map"]
+            self.assertEqual((code, found["fits_as_well"], found["meter"], found["fits"] in (None, "map")), (1, axis, [], True), found)
+            self.assertTrue(found["curve_or_map"])
+            self.assertNotIn("curve_start", blob)
+            self.assertNotIn("follows_voltage", blob)
+            self.assertTrue(said(blob, f"start values for the meter curve: the error fits the {name} as well", "withheld"), blob["withheld"])
+            for by in ("map", "maf"):
+                out = self.run_log("fuel", text, "--by", by, *image)[1]
+                self.assertNotIn("  meter curve, ", out)
+                self.assertNotIn('{"changes"', out)
+                self.assertIn("  open, curve or map, ", out)
+                self.assertIn("Hold the same voltage at clearly different speeds", out)
+            self.assertIn("curve or map cells is undecided at", out)
 
     def test_two_speeds_at_one_voltage_between_good_ones(self):
         rows = Fuel.spots(lambda rpm, load, v: 11.7 if v == 1.6 else 0, [(rpm, v) for v in (1.4, 1.5, 1.6, 1.7, 1.8) for rpm in (2016, 3008)])
@@ -1022,9 +1138,32 @@ class WithImage(LogTestCase):
         fast = self.data("summary", csv([dict(r, clt=60.0, vs=130) for r in rows], BS), *self.image)[1]["throttle"]
         self.assertEqual(fast["coolant_or_speed_met"], full)
         out = self.run_log("summary", csv(rows, BS))[1]
-        self.assertIn("highest 70 % = 83.7 deg", out)
-        self.assertIn("[assumed: the end of the sensor lies below 100 %]", out)
-        self.assertIn("never wide open in this log", self.run_log("summary", csv(drive().rows, BS))[1])
+        self.assertIn("\nthis log reaches full throttle: 70 % = 83.7 deg", out)
+        self.assertIn("[assumed: the sensor ends below 100 %]", out)
+        self.assertIn("\nno full throttle in this log: highest 35 % = 41.8 deg", self.run_log("summary", csv(drive().rows, BS))[1])
+        part = [dict(r, tps=55.0) if r["tps"] == 70 else r for r in rows]       # held, but no open plate
+        self.assertIn("\nno full throttle in this log: highest 55 %", self.run_log("summary", csv(part, BS))[1])
+        for some, text in ((rows, "Full throttle was reached, 70 % = 83.7 deg"), (part, "No full throttle, highest 55 % = 65.7 deg")):
+            self.assertIn(text, self.run_log("limiter", csv(some, BS))[1])
+
+    def test_single_bad_throttle_rows(self):
+        rows = pull().rows
+        first = next(k for k, r in enumerate(rows) if r["tps"] == 70)
+        bad = [dict(r, tps=99.0) if k in (first + 3, first + 9) else r for k, r in enumerate(rows)]
+        for command, text in (("summary", "this log reaches full throttle: 70 % = 83.7 deg"), ("limiter", "Full throttle was reached, 70 % = 83.7 deg")):
+            out = self.run_log(command, csv(bad, BS))[1]
+            self.assertIn(text + " (single rows up to 99 % do not count)", out)
+        short = [dict(r, tps=30.0) if k > first + 1 and r["tps"] == 70 else r for k, r in enumerate(rows)]      # open for two rows only
+        self.assertRegex(self.run_log("limiter", csv(short, BS))[1], r"No full throttle, highest 35 % = 41\.8 deg \(single rows up to 70 % do not count\): below 50 %")
+        short = [dict(r, tps=30.0) if k > first + 2 and r["tps"] == 70 else r for k, r in enumerate(rows)]
+        self.assertIn("No full throttle, highest 70 % = 83.7 deg: no plateau: it stands there for 0.4 s", self.run_log("limiter", csv(short, BS))[1])
+
+    def test_block_without_speeds_that_agree(self):
+        """Two speeds more than the split apart, joined into the curve by the voltage beside them."""
+        rows = Fuel.spots(lambda r, l, v: 4 * max(0.0, min(1.0, (l - 400) / 100, (700 - l) / 100)), [(r, v) for v in (2.3, 2.4, 2.5, 2.6) for r in (2112, 2592)])
+        code, blob = self.data("fuel", csv(rows, BS, keys=NO_WB), *Definition(speeds=self.SPEEDS, loads=self.LOADS).write(self.dir))
+        found = blob["meter_or_map"]
+        self.assertTrue(found["map_block"] or found["unconfirmed"], found)
 
     def test_rows_beyond_the_map(self):
         """What is measured is that the injection time fits the edge cell, not how the DME reads beyond the axis."""
