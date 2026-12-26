@@ -1562,8 +1562,9 @@ def fuel_factor(d: Defs, a: bytes, b: bytes) -> float:
     rates = []
     for mem in (a, b):
         x, v = d.axis(item, "x", mem), d.values(item, mem)
-        rates.append(statistics.median(q / x.values[i % item.cols] for i, q in enumerate(v) if 100 <= x.values[i % item.cols] <= 600 or item.cols < 3))
-    return rates[1] / rates[0] if rates[0] else 1.0
+        low = [q / x.values[i % item.cols] for i, q in enumerate(v) if 100 <= x.values[i % item.cols] <= 600 or item.cols < 3]
+        rates.append(statistics.median(low) if low else 0.0)
+    return rates[1] / rates[0] if all(rates) else 1.0        # a wiped map or axis has no level
 
 
 def cmd_check(args) -> int:

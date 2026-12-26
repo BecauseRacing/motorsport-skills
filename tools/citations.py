@@ -47,6 +47,15 @@ def matches(pattern: str, names: set[str]) -> bool:
     return any(regex.fullmatch(name) for name in names)
 
 
+def repo_matches(base: Path, rest: str) -> list[str]:
+    """The paths under `base` that a cited path or glob stands for, with what its folders hold."""
+    if "*" in rest:
+        found = [p.relative_to(base).as_posix() for p in base.glob(rest)]
+    else:
+        found = [rest] if (base / rest).exists() else []
+    return found + [p.relative_to(base).as_posix() for path in found if (base / path).is_dir() for p in (base / path).rglob("*")]
+
+
 def read_xml(path: Path) -> ET.Element:
     data = path.read_bytes()
     try:

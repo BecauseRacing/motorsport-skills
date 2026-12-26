@@ -245,6 +245,11 @@ class CheckTest(ToolCase):
         self.has(self.check((at + 6, b"\xFF\xFF"), self.put("c_maf_max_diag", [255]), code=0), "the ceiling of a load is 1389")
         self.check((at + 6, (900 * 1000000 // 21194).to_bytes(2, "little")), code=0)
 
+    def test_wiped_against_a_reference(self):
+        at = self.car.axes["ldp_maf"][0]
+        self.check((at, b"\xFF" * 8), ref=True)
+        self.check(self.put(BASE, [0] * 16, 2), ref=True)
+
     def test_injectors_alone(self):
         """KNOWN holds sums of real tables; here those of the synthetic ones stand in."""
         known = {}

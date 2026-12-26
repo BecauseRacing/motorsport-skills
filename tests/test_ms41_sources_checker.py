@@ -113,6 +113,8 @@ class CheckMs41SourcesTest(unittest.TestCase):
             "[repo: CAATZ/BimmerStein-ECU-Tool/engines/patcher/a.asm]": "do not cite it",
             "[repo: Diolum/Siemens-MS41-definitive-definitions/MS41_Diolum_Definitions.xml]": "do not cite it",
             "[repo: Diolum/MS41-Simulator-M52/README.md]": "not in a repository about MS41",
+            "[repo: CAATZ/BimmerStein-ECU-Tool/engines]": "matches a disassembly or vendor source",
+            "[repo: CAATZ/BimmerStein-ECU-Tool/eng*]": "matches a disassembly or vendor source",
             "Set `ip_iga_wrong` to 0.": "not in the 1429861 XDF",
             "Car WBAXX0000AB000000 idles.": "VIN",
         }

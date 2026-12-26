@@ -52,7 +52,8 @@ from collections import Counter
 from pathlib import Path
 
 from citations import (ASSUMED, FORMAT_TABLE, Result, SourceFolder, WEB_ROW, check_file_markers, check_names,
-                       find_markers, main as run, marker_groups, matches, read_xml, script_text)
+                       find_markers, main as run, marker_groups, matches, read_xml, repo_matches,
+                       script_text)
 from repo import ROOT, ConfigError
 
 SKILL = ROOT / "plugins/ecu/skills/bmw-ms41"
@@ -232,8 +233,12 @@ class Sources(SourceFolder):
         if not any(base.is_dir() for base in bases) and self.lacks("git41"):
             self.skipped["repo"] += 1
             return None
-        if not any(any(base.glob(rest)) if "*" in rest else (base / rest).exists() for base in bases):
+        found = [path for base in bases for path in repo_matches(base, rest)]
+        if not found:
             return f"no file '{item}' in git/ or git41/"
+        for path in found:
+            if why := excluded(f"{parts[0]}/{parts[1]}/{path}"):
+                return f"'{item}' matches a {why}, do not cite it"
         return None
 
 

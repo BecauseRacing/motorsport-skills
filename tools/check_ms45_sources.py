@@ -41,7 +41,8 @@ import zipfile
 from pathlib import Path
 
 from citations import (ASSUMED, FORMAT_TABLE, Result, SourceFolder, WEB_ROW, check_file_markers, check_names,
-                       main as run, matches, read_xml, script_text)
+                       main as run, matches, read_xml, repo_matches,
+                       script_text)
 from repo import ROOT, ConfigError
 
 SKILL = ROOT / "plugins/ecu/skills/bmw-ms45"
@@ -183,14 +184,10 @@ class Sources(SourceFolder):
             return f"'{item}' is not in a repository about MS45"
         base = self.folder / "git" / f"{parts[0]}__{parts[1]}"
         rest = "/".join(parts[2:])
-        if "*" in rest:
-            found = [p.relative_to(base).as_posix() for p in base.glob(rest)]
-        else:
-            found = [rest] if (base / rest).exists() else []
+        found = repo_matches(base, rest)
         if not found:
             return f"no file '{item}' in git/"
-        inside = [p.relative_to(base).as_posix() for path in found if (base / path).is_dir() for p in (base / path).rglob("*")]
-        for path in found + inside:
+        for path in found:
             if why := excluded(f"{parts[0]}/{parts[1]}/{path}"):
                 return f"'{item}' matches a {why}, do not cite it"
         return None

@@ -575,7 +575,8 @@ def load_rule(log: Log, args, run: Mask) -> None:
             return
         off = median(load[i] / built[i] for i in rows)
         per_air = [load[i] / maf[i] for i in rows]
-        factor, scatter = median(per_air), spread(per_air) / mean(per_air)
+        factor = median(per_air)
+        scatter = spread(per_air) / mean(per_air) if factor else 0.0
         copy = next((text for f, text in ((0.08478, "the air mass once more, 0xFAFC on a 1429373"), (7.0, "the air mass x 1.75, a wrong fit of e36cli"))
                      if abs(factor / f - 1) < 0.06 and scatter < 0.12 and scatter < spread(load[i] / built[i] for i in rows) / abs(off)), "")
         if not copy and abs(off - 1) * 100 <= args.th("load_fit"):
@@ -1106,11 +1107,17 @@ def check_pulse(state: State) -> bool:
     """Injection time against the fuel map of the image in closed loop; True when it does not fit."""
     log, ecu = state.log, state.ecu
     off: List[Tuple[float, float]] = []
+    zero = 0
     for i in range(log.n) if ecu and "ti" in log else ():
         if not state.reason(i) and not state.open[1][i]:
             pulse = (log["ti"][i] - (log.added(1, i) if "add1" in log else 0)) / log.factor(1, i)
             base, cam = (ecu.at(log["load"][i], log["rpm"][i], *name) for name in (BASE, VANOS))
+            if base <= 0:
+                zero += 1
+                continue
             off.append((pulse / base, pulse / (base + (cam if math.isfinite(cam) else 0))))
+    if zero:
+        log.problems.append(f"the fuel map of the image is 0 in {zero} closed loop rows: a wiped or damaged image")
     if len(off) < 5:
         return False
     ratio = min((median(v) for v in zip(*off)), key=lambda v: abs(v - 1))
@@ -1964,6 +1971,8 @@ def cmd_maps(log: Log, args) -> int:
     cells: Dict[Tuple[int, int, bool], List[dict]] = {}
     for i in range(log.n):
         reason = state.reason(i)
+        if not reason and ecu.at(log["load"][i], log["rpm"][i], *BASE) <= 0:
+            reason = "the fuel map of the image is 0 there"
         why[reason] += 1
         if reason:
             continue

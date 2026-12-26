@@ -96,13 +96,13 @@ def csv(rows, names, digits=5, keys=None, time="Time", stamp=False) -> str:
 class Definition:
     """A 24 KB partial of ID59 (or ID12) and its XDF: number of points before each axis, pointers before each table."""
 
-    def __init__(self, family="ID59", speeds=RPM, loads=LOAD):
+    def __init__(self, family="ID59", speeds=RPM, loads=LOAD, fuel=MS_PER_MG):
         self.family = family
         self.data, self.items, self.at = bytearray(b"\xff" * 0x6000), [], 0x200
         self.data[0:2] = (0x100).to_bytes(2, "little")
         self.data[0x0C:0x12] = b"065901" if family == "ID59" else b"091201"
         rpm, load = self.axis(speeds, 1, "X*32"), self.axis(loads, 2, f"X*{STEP}")
-        base = [[v * MS_PER_MG for v in loads] for _ in speeds]
+        base = [[v * fuel for v in loads] for _ in speeds]
         self.table("ip_tib__n__maf", base, 2, "X*349.52/65535", 349.52 / 65535, 0, rpm, load)
         self.table("ip_ti_ivvt__n__maf", [[0.0] * len(loads)] * len(speeds), 2, "(X-32768)*349.52/65535", 349.52 / 65535, 32768, rpm, load)
         self.table("ip_igab__n__maf", [[20.0] * len(loads)] * len(speeds), 1, "(X*0.375)-23.625", 0.375, 63, rpm, load)
@@ -433,6 +433,10 @@ class Fuel(LogTestCase):
         self.assertIn(f"38 rows lie {note}", self.run_log("fuel", csv(high, BS, keys=self.trims))[1])
         stuck = [dict(r, st1=27.99, st2=27.99) if r["load"] > 1400 else r for r in high]
         self.assertNotIn(note, self.run_log("fuel", csv(stuck, BS, keys=self.trims))[1])
+
+    def test_load_that_reads_zero_is_rebuilt(self):
+        _, blob = self.fuel([dict(r, load=0.0) for r in drive().rows])
+        self.assertTrue(said(blob, "load rebuilt as air mass", "corrected"), blob["corrected"])
 
     def test_dead_sensor_that_looks_lean(self):
         for level in (4.89, 0.1):
@@ -966,6 +970,14 @@ class WithImage(LogTestCase):
         self.assertTrue(said(blob, "fit the curve of the image", "held"))
         idle = next(c for c in blob["cells"] if c["idle_map"])
         self.assertEqual((idle["spark"], idle["spark_map_vanos"]), (17.25, 17.25))
+
+    def test_wiped_fuel_map(self):
+        image = Definition(fuel=0).write(self.dir)
+        _, blob = self.data("fuel", csv(drive().rows, BS, keys=NO_WB), *image)
+        self.assertTrue(said(blob, "a wiped or damaged image"), blob["problems"])
+        _, blob = self.data("maps", csv(pull().rows, BS), *image)
+        self.assertEqual(blob["cells"], [])
+        self.assertIn("the fuel map of the image is 0 there", blob["excluded"])
 
     def test_fuel_with_the_image_of_another_car(self):
         rows, trims = drive().rows, NO_WB
