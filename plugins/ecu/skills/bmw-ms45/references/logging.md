@@ -181,7 +181,7 @@ python3 scripts/ms45_log.py histogram log.csv iga --xdf ECU.xdf --bin car.bin
 | throttle | under 78 deg at 95 % pedal, over 2000 rpm; fully open reads 80 to 90 deg. A limiter is named only when the throttle starts to close at its speed. Two pulls in different gears tell whether it follows rpm or gear | rev or speed limiter, torque limit, DSC, limp mode |
 | limiter | within 64 rpm of `id_n_max_mt`, of `id_n_max_at` with `--gearbox at`, or `id_n_max_amt` with `--gearbox amt` (SMG) | information only |
 | battery | under 12 V for 1 s | alternator, supply |
-| sensor | no change for 3 s while rpm moves 500 (gaps in the log do not count), except a trim at the controller limit and air mass or its voltage at the end of `id_maf_tab` in a pull; end of range; substitute value for 20 s; load off air mass / rpm by 25 %; a wrong unit | the sensor, or the ADX |
+| sensor | no change for 3 s while rpm moves 500 (gaps in the log do not count; a trim also needs 20 equal readings, and counts again from its next other reading), except a trim at the controller limit and air mass or its voltage at the end of `id_maf_tab` in a pull; end of range; substitute value for 20 s; load off air mass / rpm by 25 %; a wrong unit | the sensor, or the ADX |
 | overrun, gap | no injection time, or a released pedal above 1200 rpm; no rows for 0.5 s, or the clock goes back | information; a joined log is marked |
 
 [xdf450: ip_iga_bas_ron_98__n__maf, ip_mff_cor_1, id_maf_tab, c_vb_min_ivvt, id_n_max_mt, id_n_max_at, ip_eff_vol_slop_max, ip_cam_sp_2_in_fl__n]

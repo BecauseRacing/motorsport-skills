@@ -176,6 +176,7 @@ class Log:
         self.used: set = set()
         self.clocks: set = set()  # columns with clock or ISO cells, held in seconds
         self.joins: List[int] = []  # rows where another recording starts
+        self.repeats: Dict[int, set] = {}  # column -> rows without a reading of their own, set by filled()
 
     @property
     def n(self) -> int:
@@ -812,11 +813,12 @@ def filled(log: Log) -> Log:
     """The log with the empty cells between two readings of a mapped channel holding the first one, as a logger that repeats a slow
     channel writes them. Not over more than HOLD_S (three row steps in a slow log) and not over a break: those cells stay empty."""
     out, t, cuts = copy.copy(log), log.time, sorted(breaks(log))
-    out.cols, limit = list(log.cols), max(HOLD_S, 3 * median_step(t)) + 1e-6
+    out.cols, out.repeats, limit = list(log.cols), dict(log.repeats), max(HOLD_S, 3 * median_step(t)) + 1e-6
     for k in {k for key, k in log.keys.items() if key != "time"}:
         if all(map(finite, log.cols[k])):
             continue
         out.cols[k] = col = list(log.cols[k])
+        out.repeats[k] = log.repeats.get(k, set()) | {i for i, v in enumerate(col) if not finite(v)}
         last = None
         for i, v in enumerate(log.cols[k]):
             if not finite(v):
@@ -922,6 +924,7 @@ def blind_notes(log: Log) -> List[str]:
 
 FROZEN_S = 3.0  # s without any change while rpm moves by FROZEN_RPM: the channel stands still [assumed]
 FROZEN_RPM = 500
+FROZEN_TRIM = 20  # equal readings that a trim needs besides: in a slow log a working one repeats its 0.78 % steps [assumed]
 LOAD_OFF = 0.25  # share by which load may leave air mass / rpm for LOAD_OFF_S, transients aside [assumed]
 LOAD_OFF_S = 2.0
 CURVE_OFF = 0.12  # share by which the curve of the image may leave the logged air mass; B25 and B30 curves differ by 25 % [assumed]
@@ -958,6 +961,16 @@ def stills(log: Log, key: str, skip: Optional[Sequence[bool]] = None) -> List[Tu
 def frozen(log: Log, key: str, sound: Sequence[bool]) -> Optional[Tuple[int, int]]:
     """The first of these stretches that is not all sound: rows in which a working channel may stand still."""
     return next(((a, b) for a, b in stills(log, key) if not all(sound[a:b + 1])), None)
+
+
+def frozen_trims(log: Log, key: str, sound: Sequence[bool]) -> List[Tuple[int, int]]:
+    """The stretches in which a trim stands still, each up to the row before its next other reading."""
+    out, col, repeats = [], log.col(key), log.repeats.get(log.keys[key], set())
+    for a, b in stills(log, key):
+        if out and a <= out[-1][1] or all(sound[a:b + 1]) or sum(i not in repeats for i in range(a, b + 1)) < FROZEN_TRIM:
+            continue
+        out.append((a, next((i for i in range(b + 1, log.n) if finite(col[i]) and col[i] != col[a]), log.n) - 1))
+    return out
 
 
 def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
@@ -1062,9 +1075,8 @@ def health(log: Log, ecu: Optional[Ecu], min_rpm: float) -> List[Fault]:
         for a, b in runs([finite(v) and (v <= -99.9 or v >= 99.0) for v in col])[:1]:
             out.append(Fault(a, end, f"{label!r} is at an end of its range: no trim", key[-1]))
         # at its limit, and near 0 in open loop, a working trim stands still
-        stop = frozen(log, key, [at_limit(v, limits) or abs(v) <= 0.8 for v in col])
-        if stop:
-            out.append(Fault(stop[0], end, f"{label!r} stands at {col[stop[0]]:+.1f}% while rpm moves: frozen, not a trim", key[-1]))
+        for a, b in frozen_trims(log, key, [at_limit(v, limits) or abs(v) <= 0.8 for v in col]):
+            out.append(Fault(a, b, f"{label!r} stands at {col[a]:+.1f}% while rpm moves: frozen, not a trim", key[-1]))
 
     # what the scaling of the ADX can get wrong
     tps, volt, amp = live("tps"), live("vb"), live("amp")

@@ -251,6 +251,20 @@ class ApplyTest(DemoCase):
         _, out = self.apply({"name": "ip_ti_cor_maf_sp_wf", "scale": 0.62716}, source=source, definition=xdf)
         self.has(out, "(raw 33268 -> 33082, ratio 0.628)")
 
+    def test_ratio_of_a_reciprocal_value(self):
+        """RomRaider shows c_mff_fac as an air fuel ratio: x 1.5 is 1.5 times the fuel there too."""
+        for eq, unit, shown in (("1/(X*0.00000193)", "AFR", "stored 9.79498"), ("0.000002 * X", "", "stored 0.105796")):
+            with self.subTest(eq=eq):
+                car = Car()
+                car.constant("c_mff_fac", 35265, eq=eq, unit=unit)
+                source, xdf = self.file("f.bin", car.image()), self.file("f.xdf", car.xdf())
+                name = f"out_{unit}.bin"
+                _, out = self.apply({"name": "c_mff_fac", "scale": 1.5}, source=source, definition=xdf, name=name)
+                self.has(out, shown, "(raw 35265 -> 52898, ratio 1.5")
+                self.assertEqual("reciprocal" in out, unit == "AFR")
+                _, out = self.apply({"name": "c_mff_fac", "scale": 2}, source=source, definition=xdf, name="none.bin", code=2)
+                self.has(out, "does not fit", "at most x 1.8584")
+
     def test_one_value_for_every_cell(self):
         data, out = self.apply({"name": "ip_lamb_fl__n", "cells": "all", "raw": 900})
         self.assertEqual(md.load_defs(self.xdf, md.image_from_bytes(data, "a")).raws(self.d_item("ip_lamb_fl__n", data), data), [900] * 6)

@@ -566,6 +566,34 @@ class Sensors(Base):
         self.assertNotIn("sensor fault", out)
         self.one(self.events(rows)[0], "sensor", "frozen, not a trim")
 
+    def trim_faults(self, rows):
+        log = ml.read_log(self.log(rows))
+        return [(log.time[f.first], log.time[f.last]) for f in ml.health(log, None, 500) if "not a trim" in f.text]
+
+    def test_repeated_trim_in_a_slow_log_is_not_frozen(self):
+        for every in (10, 20, 40):  # 0.5, 1 and 2 s per row
+            rows = drive()[::every]
+            start = next(i for i in range(len(rows)) if max(r["rpm"] for r in rows[i:i + 8]) - min(r["rpm"] for r in rows[i:i + 8]) >= 600)
+            for r in rows[start:start + 8]:
+                r["stft1"] = 1.5625
+            with self.subTest(every=every):
+                self.assertEqual(self.trim_faults(rows), [])
+        self.assertEqual(len(self.trim_faults(change(drive()[::20], 10, stft1=12.5))), 1)
+
+    def test_held_cells_are_no_readings_of_a_frozen_trim(self):
+        for every, want in ((16, 0), (2, 1)):  # 0.8 and 0.1 s between readings
+            rows = self.sparse(change(drive(), 16, 24, stft1=12.5), every, "stft1")
+            with self.subTest(every=every):
+                self.assertEqual(len(self.trim_faults(rows)), want)
+
+    def test_frozen_trim_counts_again_when_it_moves(self):
+        rows = change(drive(), 16, 24, stft1=12.5)
+        (first, last), = self.trim_faults(rows)
+        self.assertGreaterEqual(first, 15.9)
+        self.assertLess(last, 24.1)
+        change(rows, 80, 88, stft1=12.5)
+        self.assertEqual(len(self.trim_faults(rows)), 2)
+
     def test_equal_values_on_both_sides_of_a_gap_are_not_frozen(self):
         path = self.dir / "gap.csv"
         for frozen, want in ((range(99, 101), []), (range(80, 120), [(80, 119)])):  # one equal pair; 4 s of rows

@@ -37,7 +37,9 @@ Changes file (apply):
      {"name": "id_n_max_at", "cells": "all", "value": 6600}]}
   An empty list, {"changes": []}, repairs the checksums and changes nothing else; it needs no --def.
   "value" is physical, in the unit show prints (a flag: 0 or 1). "raw" is the stored integer. "scale" multiplies what
-  is stored now; without "cells" it takes every cell of the item. Use "scale" where show says that the factor is
+  is stored now, also where the value shown is its reciprocal (c_mff_fac as AFR in RomRaider: x 1.5 is 1.5 times the
+  fuel, 14.7 becomes 9.8); of a value with an offset it multiplies the value. Without "cells" it takes every cell of the
+  item. Use "scale" where show says that the factor is
   rounded in the definition: the ratio is right to one stored step, the shown value is not. "cells" sets cells of a
   table or points of an axis, each with row, col and one of value, raw, scale. "cells": "all" beside a "value" gives
   every cell that value. Each is stored as the nearest value the bytes can hold; the
@@ -1718,17 +1720,32 @@ def proportional(d: Defs, item: Item) -> bool:
     return bool(line) and abs(line[1]) < abs(line[0])
 
 
+def reciprocal(d: Defs, item: Item) -> bool:
+    """Value = factor / stored number, as RomRaider shows c_mff_fac: a ratio of the value would be the inverse of the stored one."""
+    top = item.raw_range()[1]
+    try:
+        first, *others = [r * d.physical(item, r) for r in (1, 2, top // 2, top)]
+    except md.EquationError:
+        return False
+    return first != 0 and all(math.isclose(p, first, rel_tol=1e-9) for p in others)
+
+
+def by_count(d: Defs, item: Item) -> bool:
+    """A ratio means the stored number, not the shown value."""
+    return lost_factor(d, item) or proportional(d, item) or reciprocal(d, item)
+
+
 def room(d: Defs, item: Item, old: int) -> str:
     """How far the stored value can go: 'raw 53824 now, the bytes end at 65535: x 1.2176 (+21.8 %)'."""
     top = item.raw_range()[1]
-    if old <= 0 or not (lost_factor(d, item) or proportional(d, item)):
+    if old <= 0 or not by_count(d, item):
         return ""
     ratio = top / old
     return f"raw {old} now, the bytes end at {top}: at most x {ratio:.5g}" + (f" ({100 * (ratio - 1):+.1f} %)" if ratio < 10 else "")
 
 
 def stored_for(d: Defs, item: Item, e: Edit, old: int, spot: str) -> int:
-    """The integer to store. A ratio works on the stored number when the value is proportional to it."""
+    """The integer to store. A ratio works on the stored number, or on the value when that has an offset."""
     lo, hi = item.raw_range()
     left = room(d, item, old)
     if e.how == "value":
@@ -1741,7 +1758,7 @@ def stored_for(d: Defs, item: Item, e: Edit, old: int, spot: str) -> int:
     else:
         if item.unit().lower() in ("°c", "degc", "(°c)"):
             die(f"{spot}: a ratio of a temperature in °C means nothing; give a value")
-        if not lost_factor(d, item) and not proportional(d, item):
+        if not by_count(d, item):
             try:
                 return d.encode(item, d.physical(item, old) * e.value)
             except md.EquationError as error:
@@ -1904,9 +1921,10 @@ def apply_report(d: Defs, img: Image, edits: Sequence[Edit], new: bytes) -> List
                 off = now[e.index] - e.value if now[e.index] is not None else 0.0
                 step = d.step(item, e.raw) or 0.0
                 rounding = f", rounded by {off:+.4g}" if abs(off) > max(1e-6 * abs(e.value), 1e-3 * step) else ""
-            elif e.how == "scale":                          # of the stored numbers only where the value is proportional to them
-                p, q = (old_raw[e.index], e.raw) if lost_factor(d, item) or proportional(d, item) else (old[e.index], now[e.index])
+            elif e.how == "scale":                          # of the numbers that were scaled
+                p, q = (old_raw[e.index], e.raw) if by_count(d, item) else (old[e.index], now[e.index])
                 rounding = f", ratio {q / p:.5g}" if p and q is not None else ""
+                rounding += " of the stored number; the value shown is its reciprocal" if reciprocal(d, item) else ""
             out.append(f"  {spot}old {before}, requested {asked}, stored {after}"
                        f" (raw {old_raw[e.index]} -> {e.raw}{rounding})" + ("  no change" if e.raw == old_raw[e.index] else ""))
         if len(mine) > SHOWN_EDITS:
