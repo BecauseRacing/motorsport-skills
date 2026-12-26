@@ -157,6 +157,8 @@ CHANNELS: Dict[str, Tuple[str, Tuple[str, ...]]] = {
 for _n in range(1, 7):
     CHANNELS[f"knkv{_n}"] = ("V", (f"knockvoltage{_n}", f"knock voltage - cyl {_n}"))
 
+ADX_TRIMS = {name for key in ("stft1", "stft2") for name in CHANNELS[key][1][:2]}  # id and title in the ADX files
+
 STATE_TRUE = {"on": 1.0, "off": 0.0, "true": 1.0, "false": 0.0, "yes": 1.0, "no": 0.0}
 JOIN_GAP = 2.0  # s between recordings joined in one file, enough to restart every settling time
 TIME_NAMES = ("timestamp_utc", "time", "timestamp", "elapsed time", "time elapsed", "logtime", "log time")
@@ -457,7 +459,7 @@ def match_channels(log: Log, overrides: Sequence[str]) -> None:
 
 def convert_units(log: Log) -> None:
     """Temperatures to C, ambient pressure to hPa, air mass to kg/h, trims stated as factors to percent."""
-    for key in ("iat", "clt", "oil_temp"):
+    for key in ("iat", "clt", "oil_temp", "egt1", "egt2"):
         k = log.keys.get(key)
         if k is not None and known_unit(log.units[k]) == "F":
             log.cols[k] = [(v - 32) / 1.8 for v in log.cols[k]]
@@ -472,6 +474,8 @@ def convert_units(log: Log) -> None:
     if k is not None and known_unit(log.units[k]) == "kPa":
         log.cols[k], log.units[k] = [v * 10 for v in log.cols[k]], "hPa"
     for k in dict.fromkeys(log.keys[key] for key in ("stft1", "stft2") if key in log.keys):
+        if norm(log.names[k]) in ADX_TRIMS and not log.units[k]:  # percent by definition: one count, 0.78 %, is no factor
+            continue
         vals = [v for v in log.cols[k] if finite(v)]
         if vals and not known_unit(log.units[k]) and min(vals) >= 0.5 and max(vals) <= 1.5:
             log.cols[k], log.units[k] = [(v - 1) * 100 for v in log.cols[k]], "%"
@@ -1209,14 +1213,14 @@ def not_450(log: Log, key: str, ecu: Optional[Ecu], cut: Sequence[bool]) -> str:
 
 
 def cruise_lambda(log: Log, ecu: Optional[Ecu], lam: Sequence[float], bank: int, cut: Sequence[bool]) -> Tuple[float, int, float]:
-    """(median of lambda / target outside full load, rows, allowed share). In closed loop the controller holds the target,
+    """(median of lambda / target where the pedal is known and not at full load, rows, allowed share). In closed loop the controller holds the target,
     so a constant factor there is the scale of the column. Without trims or coolant twice as much is allowed."""
-    rpm, load, clt, trim = (log.col(k) for k in ("rpm", "load", "clt", f"stft{bank}"))
+    rpm, load, clt, trim, pedal = (log.col(k) for k in ("rpm", "load", "clt", f"stft{bank}", "pedal"))
     base, full = ecu.table("ip_lamb_bas_1") if ecu and load else None, full_load(log, ecu)[0]
     limits, rest = trim_limits(ecu), resting(log, trim) if trim else [False] * log.n
     vals = []
-    for i, v in enumerate(lam):
-        if finite(v) and v < 1.5 and not cut[i] and not full[i] and finite(rpm[i]) and rpm[i] > 1000 and not rest[i] \
+    for i, v in enumerate(lam if pedal else ()):
+        if finite(v) and v < 1.5 and not cut[i] and finite(pedal[i]) and not full[i] and finite(rpm[i]) and rpm[i] > 1000 and not rest[i] \
                 and (not clt or clt[i] >= 70) and (not trim or not at_limit(trim[i], limits)):
             vals.append(v / (base.at(rpm[i], load[i]) if base and finite(load[i]) else 1.0))
     return median(vals), len(vals), CRUISE_OFF * (1 if clt and trim else 2)
@@ -1323,20 +1327,27 @@ def held(log: Log, mask: Sequence[bool], seconds: float) -> List[bool]:
     return out
 
 
+NO_PEDAL = "no pedal in the log, so full load and part load cannot be told apart (--map pedal=\"column\")"
+
+
 def target_lambda(log: Log, args, ecu: Optional[Ecu]) -> Tuple[Optional[List[float]], str]:
     """(lambda asked for per row, NaN where that is not known; where it came from)."""
     full, how = full_load(log, ecu)
-    settled = held(log, full, FULL_SETTLE)
+    settled, pedal = held(log, full, FULL_SETTLE), log.col("pedal")
     if args.target_lambda:
         goal = args.target_lambda
         if not 0.5 <= goal <= 1.5:
             raise LogError(f"--target-lambda {goal:g} is not a lambda; divide the AFR by its stoich value")
+        if not pedal:
+            return None, NO_PEDAL
         rich = goal < 0.97
-        return [goal if (s if rich else not f) else NAN for f, s in zip(full, settled)], \
+        return [goal if (s if rich else finite(p) and not f) else NAN for f, s, p in zip(full, settled, pedal)], \
             f"--target-lambda {goal:g}, compared only {'at' if rich else 'outside'} full load ({how})"
     rich, base = (ecu.table("ip_lamb_fl__n"), ecu.table("ip_lamb_bas_1")) if ecu else (None, None)
     if not rich:
         return None, "no target: give --xdf and --bin, or --target-lambda"
+    if not pedal:
+        return None, NO_PEDAL
     rpm, load, clt = log.col("rpm"), log.col("load"), log.col("clt")
     warm = [c >= 70 for c in clt] if clt else [False] * log.n
     out = []
@@ -1345,7 +1356,7 @@ def target_lambda(log: Log, args, ecu: Optional[Ecu]) -> Tuple[Optional[List[flo
         if full[i]:
             out.append(rich.at(n, 0) if settled[i] else NAN)
         else:
-            out.append(base.at(n, load[i]) if base and load and warm[i] and finite(n) and finite(load[i]) else NAN)
+            out.append(base.at(n, load[i]) if base and load and warm[i] and finite(pedal[i]) and finite(n) and finite(load[i]) else NAN)
     return out, f"ip_lamb_fl__n at full load ({how}), " + (
         "ip_lamb_bas_1 elsewhere with a warm engine" if clt else
         "nothing elsewhere: without coolant temperature a warm-up cannot be told from a fault") + "; ip_lamb_cop may ask for richer"

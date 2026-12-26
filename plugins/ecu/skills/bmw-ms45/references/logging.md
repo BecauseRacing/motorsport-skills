@@ -162,7 +162,7 @@ python3 scripts/ms45_log.py histogram log.csv iga --xdf ECU.xdf --bin car.bin
 - With `--bin` the script compares the logged MAF voltage, read through `id_maf_tab`, with the logged air mass. More than 12 % apart means that another image or curve was running. [assumed: the voltage byte is the index of the curve]
 - Joined recordings are read when their headers name the same columns in the same units, in any order. What follows another header is left out with a warning.
 - Export with units and without thousands separators. A cell such as `3,500` is left out with a warning when nothing in the file proves the decimal mark. Air mass in g/s, lb/min, lb/h or kg/min is converted; an unknown unit is named. Load without a unit and without air mass, lambda without a unit, or coolant over 112 without a unit is refused, not guessed.
-- Expected lambda: `ip_lamb_fl__n` when the pedal is above `ip_pv_max_fl__n`, `ip_lamb_bas_1` elsewhere. Other functions such as `ip_lamb_cop` can ask for more fuel, so a "rich" event is a question and a "lean" event at full load is an alarm. [xdf450: ip_lamb_fl__n, ip_pv_max_fl__n, ip_lamb_bas_1, ip_lamb_cop]
+- Expected lambda: `ip_lamb_fl__n` when the pedal is above `ip_pv_max_fl__n`, `ip_lamb_bas_1` elsewhere. Rows without a pedal reading are not checked, and a log without a pedal column gets no lambda check. Other functions such as `ip_lamb_cop` can ask for more fuel, so a "rich" event is a question and a "lean" event at full load is an alarm. [xdf450: ip_lamb_fl__n, ip_pv_max_fl__n, ip_lamb_bas_1, ip_lamb_cop]
 
 ## What the events mean
 

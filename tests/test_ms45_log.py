@@ -421,6 +421,22 @@ class Events(Base):
         self.assertEqual(code, 2)
         self.assertIn("not a lambda", err)
 
+    def test_lambda_is_not_judged_where_the_pedal_is_unknown(self):
+        full = [r["t"] for r in drive() if r["pedal"] > 90]
+        blank = lambda: change(drive(), full[0] + 1, full[-1] - 1, pedal=None)  # noqa: E731
+        for extra in ((), ("--target-lambda", "1")):
+            for name, rows, how in (("logged", drive(), {}), ("empty cells", blank(), {}), ("no column", drive(), {"drop": ("pedal",)})):
+                with self.subTest(pedal=name, extra=extra):
+                    bad, _, notes = self.events(rows, *extra, family="ms45.1", **how)
+                    self.assertEqual([e for e in bad if e["kind"] in ("lambda", "sensor")], [])
+                    self.assertEqual("lambda not checked: no pedal in the log" in notes, name == "no column")
+
+    def test_pull_without_pedal_is_not_a_wrong_lambda_scale(self):
+        pull = [r for r in drive() if r["pedal"] > 90]
+        bad, _, notes = self.events(pull, family="ms45.1", drop=("pedal",))
+        self.assertEqual([e for e in bad if e["kind"] in ("lambda", "sensor")], [])
+        self.assertIn("is not proven: no warm cruise", notes)
+
     def test_knock_of_one_cylinder(self):
         bad, _, _ = self.events(change(drive(), 46, 46.3, k5=3.9))
         self.assertEqual({e["kind"] for e in bad}, {"knock"})
@@ -788,6 +804,14 @@ class Sensors(Base):
         out = self.json_cli("info", self.with_header("Coolant Temp", "Coolant Temp"))
         self.assertIn("Fahrenheit", out["faults"][0]["text"])
 
+    def test_exhaust_temperature_in_fahrenheit(self):
+        path = self.dir / "egt.csv"
+        path.write_text("Time (s),Engine Speed (rpm),EGT Temp - Bank 1 (F),EGT Temp - Bank 2 (F)\n"
+                        + "".join(f"{i / 10},3000,1472,1652\n" for i in range(50)), encoding="utf-8")
+        log = ml.read_log(str(path))
+        self.assertAlmostEqual(log.col("egt1")[0], 800)
+        self.assertAlmostEqual(log.col("egt2")[0], 900)
+
     def with_header(self, old, new):
         path = Path(self.log(change(drive(), clt=lambda r: r["clt"] * 1.8 + 32)))
         path.write_text(path.read_text(encoding="utf-8").replace(old, new, 1), encoding="utf-8")
@@ -844,6 +868,15 @@ class Sensors(Base):
         self.assertEqual(code, 0)
         self.assertIn("read as a factor", out)
         self.assertLess(abs(float(out.split(" rows, mean ")[1].split("%")[0])), 1)
+
+    def test_one_count_of_trim_is_percent_not_a_factor(self):
+        for title, value, percent in (("STFT Bank 1", 0.78, 0.78), ("STFTBANK1", 0.78, 0.78),
+                                      ("STFT Bank 1 (factor)", 1.04, 4), ("STFT1", 1.04, 4)):
+            with self.subTest(title=title):
+                path = self.dir / "trim.csv"
+                path.write_text(f"Time (s),Engine Speed (rpm),{title}\n" + "".join(f"{i / 10},800,{value}\n" for i in range(50)),
+                                encoding="utf-8")
+                self.assertAlmostEqual(ml.read_log(str(path)).col("stft1")[0], percent)
 
 
 class Trims(Base):
