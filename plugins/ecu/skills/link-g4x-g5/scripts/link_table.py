@@ -139,7 +139,7 @@ def cmd_diff(args) -> int:
                 line.append(None)
                 continue
             old, new = a.at(x, y), b.at(x, y)
-            d = new - old if abs(new - old) >= args.tolerance else 0.0
+            d = new - old if abs(new - old) >= args.tolerance - 1e-9 else 0.0   # 0.82 - 0.81 < 0.01
             line.append(d)
             if d:
                 rows.append({"x": x, "y": y, "a": old, "b": new, "diff": d, "percent": 100 * d / old if old else None})

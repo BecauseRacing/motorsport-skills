@@ -423,6 +423,13 @@ class VeTest(FolderTest):
         path = self.file("run.csv", Drive(rounds=1).csv())
         self.assertIn("wrong row", run_tool(tool, "ve", path, "--table", self.table, "--load", "MAP")[2])
 
+    def test_load_accepts_an_alias_of_the_table_axis(self):
+        path = self.file("run.csv", Drive(rounds=1).csv())
+        table = self.file("tps.lte", lte_text(XS, [0, 25, 50, 75, 100], [[60] * len(XS)] * 5, y_id=1078))
+        plain = run_tool(tool, "ve", path, "--table", table)
+        self.assertNotEqual(plain[0], 2, plain[2])
+        self.assertEqual(run_tool(tool, "ve", path, "--table", table, "--load", "tps"), plain)
+
 
 class ReportTest(FolderTest):
     def log(self, n=400, step=0.05, **cols):

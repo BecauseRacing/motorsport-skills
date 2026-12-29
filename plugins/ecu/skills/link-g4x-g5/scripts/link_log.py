@@ -1523,7 +1523,8 @@ class VeInput:
                 die(f"{t.path}: one row only; the fuel table needs a load axis")
             if t.axis("y").startswith("parameter") and not args.load:
                 die(f"{t.path}: Y axis is {t.axis('y')}: name its log channel with --load")
-            if args.load and not t.axis("y").startswith("parameter") and args.load.lower() != t.axis("y").lower():
+            if args.load and not t.axis("y").startswith("parameter") and (
+                    log.must(args.load, "--load") is not log.must(t.axis("y"), "the load axis of the fuel table")):
                 die(f"{t.path}: its Y axis is {t.axis('y')}, --load says {args.load}: every value would land in the "
                     f"wrong row")
             self.xs, self.ys, yname = t.xs, t.ys, args.load or t.axis("y")

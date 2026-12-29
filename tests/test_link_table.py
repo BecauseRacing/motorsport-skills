@@ -160,6 +160,13 @@ class TableTest(FolderTest):
             rows = json.loads(run_tool(tool, "diff", one, two, "--json")[1])["differences"]
             self.assertEqual([(r["x"], abs(r["diff"])) for r in rows], [(2500, 25)] * 3)
 
+    def test_diff_reports_a_change_of_exactly_the_tolerance(self):
+        a = self.file("a.lte", lte_text([1000, 2000], [0, 100], [[0.81, 0.9], [0.9, 0.9]]))
+        for value, code in ((0.82, 1), (0.8199, 0)):    # 0.82 - 0.81 is a little below 0.01 in floating point
+            b = self.file("b.lte", lte_text([1000, 2000], [0, 100], [[value, 0.9], [0.9, 0.9]]))
+            for one, two in ((a, b), (b, a)):
+                self.assertEqual(run_tool(tool, "diff", one, two)[0], code, value)
+
     def test_never_overwrites(self):
         js = self.file("c.json", json.dumps({"changes": [{"region": {}, "add": 1}]}))
         for out in (self.table, js, self.file("there.lte", "x")):
