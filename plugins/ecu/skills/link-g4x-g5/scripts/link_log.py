@@ -775,7 +775,8 @@ def state_events(log: Log, per_channel: int, cuts: Sequence[Event]) -> List[Even
         if name == "Oil Pressure Switch" and oil_later:
             return ""
         bad = [i for i in rows if is_bad(name, v[i])]
-        if not bad or ((name in LIMIT_STATES or name in KILLS) and any(covered[i] for i in bad)):
+        counted = (name in LIMIT_STATES or name in KILLS) and all(v[i] == 1 for i in bad)     # a kill Fault is no cut cause
+        if not bad or (counted and any(covered[i] for i in bad)):
             return ""
         return "by design" if name in BY_DESIGN else "problem"
 

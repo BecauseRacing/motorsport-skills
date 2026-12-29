@@ -604,6 +604,12 @@ class ReportTest(FolderTest):
         code, ev = self.events(self.log(**{"Throttle Safety": ("", kill)}))          # no cut listed: the state counts
         self.assertEqual((code, [e["kind"] for e in ev if e["problem"]]), (1, ["state"]))
 
+    def test_kill_fault_during_a_cut_still_counts(self):
+        cuts = {n: ("%", lambda i: 100 if 100 <= i < 200 else 0) for n in ("% Fuel Cut", "% Ignition Cut")}
+        fault = {"Throttle Safety": ("", lambda i: 3 if 120 <= i < 180 else 0)}
+        _, ev = self.events(self.log(**cuts, **fault))
+        self.assertEqual([e["kind"] for e in ev if e["problem"]], ["cut", "state"])
+
     def test_fault_codes_that_alternate(self):
         _, ev = self.events(self.log(**{"Fault Codes": ("", lambda i: 29 if i // 10 % 2 else 59)}))
         faults = [e["text"] for e in ev if e["kind"] == "fault"]
