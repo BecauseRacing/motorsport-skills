@@ -125,9 +125,17 @@ python scripts/link_can.py summary capture.log
 - Logs: a native `.llg5` is best. For a CSV ask the tuner to export with `File Time` and
   `Device Information`. A CSV carries the display units of the PC that exported it (kPa or
   psi, lambda or AFR, C or F): the scripts show the unit of the file.
-- `ve` caps each step and gives no table values when the error is the same everywhere, when a
-  closed loop trim may hide it, or when the table is not the one that ran. That is a finding,
-  not a failure: the cause is then a sensor, injector data or `Master Fuel`, not the table.
+- `ve` has four verdicts: CHANGE, NO CHANGE, COMMON ERROR and UNDECIDED. It caps each step and
+  gives no table values when the error is the same everywhere (a sensor, injector data or
+  `Master Fuel`, not the table), when a closed loop trim may hide it, when the error follows
+  the pulse width (dead time), or when the table is not the one that ran. UNDECIDED also means
+  cells were visited once or too briefly: log more. A clipped MAP sensor removes only its own
+  rows. `--causes-checked` gives values after the tuner has ruled the outside causes out;
+  `--delay` sets the lambda delay when the log cannot show it. Its weakest case is a dead time
+  error, which can still look like a table error at short pulse widths.
+- `events` marks limiters, shift cuts, launch and overrun cuts that worked as set up as
+  "by design" (`d`) and keeps "problem" (`!`) for protections, faults, trigger errors and cuts
+  without a logged cause. For a limiter it prints the limit and the measured value.
 - An `.lte` holds no table name, unit or ECU: keep those in the file name. That PCLink imports
   a file written by `apply` is untested: import it offline first and check axes and corners.
 - `.llgx` logs (G4X) are read with the `.llg5` reader and are untested: no sample was available.

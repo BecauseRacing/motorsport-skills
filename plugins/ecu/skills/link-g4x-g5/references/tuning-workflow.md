@@ -394,7 +394,7 @@ Concrete contradictions to look for in any Link tune. Each is explained in the s
 | | `Traditional` with `Open Loop Lambda Correction` `OFF` and a target table used to change the mixture | [fuel.md](fuel.md) section 11 |
 | | `Warm Up Enrichment` above 0 when hot; IAT correction on top of charge temperature | [fuel-start-transient.md](fuel-start-transient.md) section 11, [fuel.md](fuel.md) section 5 |
 | | Logged peak load or RPM beyond the last row or column | [tables.md](tables.md) section 2 |
-| **Lambda** | Closed loop at a clamp; long term trims not 0 after a new table; both banks on `Lambda Avg` | [lambda.md](lambda.md) section 13 |
+| **Lambda** | Closed loop at a clamp; long term trims not 0 after a new table; both banks on `Lambda Avg`; a lockout that covers the range where the tuner expects closed loop (for example `TPS Low Lockout` above idle throttle) | [lambda.md](lambda.md) sections 8 and 13 |
 | | Overlay entered in AFR size with lambda units | [lambda.md](lambda.md) section 6 |
 | **Spark** | `Dual Table Mode` = `Overlay Table` with a full timing map in table 2 | [ignition.md](ignition.md) section 6 |
 | | ECT or IAT trim in `3D Table` with RPM and load axes: a hidden second map | [ignition.md](ignition.md) section 15 |
@@ -404,7 +404,7 @@ Concrete contradictions to look for in any Link tune. Each is explained in the s
 | | `RPM High Lockout` below the rev limit | [knock.md](knock.md) section 7 |
 | **Idle** | `RPM Lockout` kept from open loop after a change to closed loop, or the reverse | [idle.md](idle.md) section 3 |
 | | `Max Clamp` at the highest base cell; idle timing edited in the ignition table with idle ignition on | [idle.md](idle.md) section 18 |
-| **Throttle** | `Setup Mode` in a tune that is driven; 0% pedal row above 0% with idle on the throttle | [ethrottle.md](ethrottle.md) section 19 |
+| **Throttle** | `Setup Mode` in a tune that is driven; 0% pedal row above 0% with idle on the throttle; `Error High` below what a Toyota sub track reaches | [ethrottle.md](ethrottle.md) sections 7 and 19 |
 | | `Overall Torque Request` on the throttle axis with torque management off | [torque.md](torque.md) section 9 |
 | **Boost** | Target typed as gauge; duty table rows do not span the trimmed targets; `Stage 3 ON` above `Stage 2 ON` | [boost.md](boost.md) section 19 |
 | **Limits** | `Limit Mode` = `Disabled`; `MAP Limit` as gauge, or closer to the target than overshoot plus range | [protection.md](protection.md) section 17 |

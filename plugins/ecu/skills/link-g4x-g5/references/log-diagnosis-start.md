@@ -115,7 +115,7 @@ and 5 to 9 and 11 with speed (missing tooth states), the CSV 0 to 4, 7, 8 and 12
 | Loops in 1 to 4, `Engine Speed` 0 | Teeth arrive, no sync. Without a gap in the wheel it waits for trigger 2 | trigger 2, `Sync Mode` |
 | Loops 4, 5, 6 | No gap accepted | `Tooth Count`, `Missing Teeth`, uneven cranking |
 | Speed shown, state 5 or 6 | Speed comes **before** sync: a speed reading alone does not prove sync | wait for 7 |
-| Reaches 7, counter steps each turn | Pattern does not match the count | `Trigger Mode`, `Tooth Count`, trigger 2 edge |
+| Reaches 7, counter steps each turn, often at a regular interval | Pattern does not match the count. A `Tooth Count` twice the real number would also show about half the real cranking speed [assumed: speed follows from tooth period and count] | `Trigger Mode`, `Tooth Count`, trigger 2 edge |
 | `Trig1 Signal` 1, `Trig2 Signal` 0 | Trigger 2 missing: no sequential or direct spark operation | trigger 2 wiring, edge, pull-up |
 | Syncs fast on some attempts, slow or never on others | Trigger 2 near the sync tooth, or low signal | [trigger.md](trigger.md) sections 4 and 6 |
 | Speed jumps to 0 for one or a few rows with counter steps, engine turns | Sync lost and found again | below |

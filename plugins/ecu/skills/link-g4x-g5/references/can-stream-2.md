@@ -260,7 +260,7 @@ unless marked.
 | 500 to 508 | Link Razor PDM in the vendor example, free choice [help: link_razor_pdm_can] |
 | 716, 717, 730, 731 | Haltech TCA thermocouple boxes. TCA4 box B: the setup step says 716, the file name `Haltech_TCA4_B_id717.lcs` says 717. The page also gives 716 for TC 1-4 and 717 for TC 5-8, and box B fills TC 5-8, so 717 is likely [assumed]; read the ID on the bus |
 | 832 to 836, 1667 | Haltech IC7 to ECU |
-| 864 to 886, 992 to 1009, 1129, 1136 to 1143, 1776 to 1792 | Haltech IC7 broadcast (fixed) |
+| 864 to 886, 992 to 997, 1001 to 1003, 1006, 1007, 1129, 1136 to 1143, 1776 to 1792 | Haltech IC7 broadcast (fixed); the IDs it leaves out are in section 1 |
 | 950 to 958 | Link CAN-Lambda (fixed) |
 | 1000 | Generic Dash (DisplayLink, Mainline, RacePak, MoTeC dash with Link's file; MoTeC's own standard is 1520); `Transmit Link AIM MXS Strada Dash` (AiM, a mode of its own); DASH2PRO uses 1000 to 1003 |
 | 1100 to 1102 | Link DI Driver in the vendor example, free choice [help: di_driver_can] |

@@ -199,16 +199,17 @@ An XY plot of lambda against RPM is part of a shipped layout [pclink: Layouts].
 For the agent, when the tuner sends a CSV log and the fuel table (`.lte` or pasted):
 
 1. Read the units row: lambda or AFR, kPa or psi, MAP or MGP.
-2. Keep samples with a valid sensor status, no cut, ECT warm, `Accel Fuel` 0, small `TPS Delta`, no active
-   overlay.
-3. Shift lambda earlier by the measured delay. Find the delay from a sharp fuel change, for example the end of an
-   overrun cut at that speed.
-4. For each sample calculate factor = lambda / target x (1 + S) / (1 + S0), where S = all percent trims of the
-   sample and S0 = those that stay active ([fuel.md](fuel.md) section 1). With S0 = 0 this is
-   lambda / target x (1 + closed loop + long term).
+2. Keep samples with a valid sensor status, no cut, ECT warm, `Accel Fuel` 0, small `TPS Delta`, no knock fuel
+   trim. Trims that stay active (IAT, 4D, 5D) need not be excluded: they go into S0 in step 4.
+3. Allow for the lambda delay: shift lambda earlier by the measured delay, or use only samples where speed and
+   load have stayed in the cell for longer than the delay. Find the delay from a sharp fuel change, for example
+   the end of an overrun cut at that speed.
+4. For each sample calculate factor = lambda / target x (1 + S/100) / (1 + S0/100), where S = the sum of all
+   percent trims of the sample and S0 = those that stay active ([fuel.md](fuel.md) section 1). With S0 = 0 this
+   is lambda / target x (1 + (closed loop + long term)/100).
 5. Average per cell, weighted by closeness to the centre; demand several separate visits, not one long one.
 6. Smooth the factors, not the cells, and leave cells without data unchanged or marked.
-7. Limit one step to about 10% and measure again.
+7. Limit one step (`link_log.py ve` caps at 15% and marks capped cells: find their cause first) and measure again.
 8. Compare cylinder banks before you change the common table: a bank difference belongs in individual cylinder
    trims ([fuel-extra.md](fuel-extra.md)).
 

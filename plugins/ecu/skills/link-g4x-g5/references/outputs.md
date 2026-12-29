@@ -68,7 +68,7 @@ The table is the family maximum; a model has only the pins in its pinout ([pinou
 | ECU | High side | Internal H-bridge | External H-bridge pairs | 3 wire solenoid pairs | Stepper 6 wire / 4 wire | TGV |
 | --- | --- | --- | --- | --- | --- | --- |
 | Atom, Monsoon | none | see note | Aux 1/2, 3/4 | Aux 1/2, 3/4 | cannot drive steppers | none |
-| Storm, Fury, Xtreme | Aux 5-8, 9-10 | Aux 9/10 | Aux 1/2, 3/4 | Aux 1/2, 3/4 | Aux 5-8 both | Aux 7/8 |
+| Fury, Xtreme; Storm as the help prints it, but see the Storm X note | Aux 5-8, 9-10 | Aux 9/10 | Aux 1/2, 3/4 | Aux 1/2, 3/4 | Aux 5-8 both | Aux 7/8 |
 | G4X plug-ins, GT86/BRZ | Aux 5-8 on some, 9-10 | Aux 9/10 | Aux 1/2, 3/4 | Aux 1/2, 3/4 | Aux 5-8 both | Aux 7/8 if high side chip is fitted |
 | Voodoo Pro | Aux 5-8, 9-12 | Aux 9/10, 11/12 | Aux 1/2, 3/4 | Aux 1/2, 3/4 | Aux 5-8 both | Aux 7/8 |
 | Voodoo Neo 4 | Aux 3-6 | Aux 3/4, 5/6 | Aux 1/2, ADIO 1/2 | Aux 1/2, ADIO 1/2 | Aux 7-10 / not possible | none |

@@ -1,0 +1,579 @@
+"""Tests for link_log.py on synthetic logs.
+
+`Drive` writes the log of an engine whose needed fuel is known: measured lambda = target x needed fuel / given fuel. So
+every test of `ve` knows the right answer. The engine holds points on the breakpoints, with short transitions between.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import sys
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from test_link_defs import FolderTest, csv_bytes, ld, lte_text, native_bytes, run_tool  # noqa: E402
+import link_log as tool  # noqa: E402
+import link_table  # noqa: E402
+
+XS, YS = [1000, 2000, 3000, 4000, 5000, 6000], [-60, -40, -20, 0, 20, 40, 60]
+BAP = 100.0
+
+
+class Drive:
+    """need(rpm, mgp): percent of fuel the table is short. Everything else is an option."""
+
+    def __init__(self, need=lambda x, y: 0.0, seed=1, sensor=1.0, trim_on=False, clip=None, ect=88.0, target=None, rounds=3,
+                 iat=0.0, noise=True, delay=0.2, hold=3.0, knock=lambda x, y: 0.0):
+        rnd = random.Random(seed)
+        self.t, self.col = [], {k: [] for k in ("rpm", "map", "mgp", "tps", "lam", "tgt", "ect", "cl", "cut", "accel", "iat",
+                                                "ft", "epw", "knock")}
+        target = target or (lambda y: 0.93 - 0.07 * max(-1.0, min(1.0, y / 20)))
+        points = [(x, y) for x in XS for y in YS] * rounds
+        rnd.shuffle(points)
+        x0, y0, t, trim, gas = 1000.0, -60.0, 0.0, 0.0, []       # gas: lambda on its way to the sensor
+        for x, y in points:
+            for k in range(round(hold / 0.05)):     # 0.5 s transition, then steady
+                f = min(1.0, k / 10)
+                rpm, mgp = x0 + (x - x0) * f, y0 + (y - y0) * f
+                seen = mgp + rnd.gauss(0, 0.3) if noise else mgp
+                sensor_mgp = min(seen, clip) if clip is not None else seen
+                extra = knock(rpm, mgp)
+                fuel = (sensor_mgp + BAP) * (1 + (iat + trim + extra) / 100)
+                needed = (mgp + BAP) * (1 + need(rpm, mgp) / 100) * (1 + iat / 100)
+                tgt = target(sensor_mgp)
+                gas.append(tgt * needed / fuel)
+                lam = gas[max(0, len(gas) - 1 - round(delay / 0.05))] * sensor * (1 + rnd.gauss(0, 0.003))
+                if trim_on:
+                    trim = max(-15.0, min(15.0, trim + (lam / tgt - 1) * 12))
+                row = {"rpm": round(rpm + rnd.gauss(0, 4)), "map": round(sensor_mgp + BAP, 1), "mgp": round(sensor_mgp, 1),
+                       "tps": round((mgp + 70) / 1.35, 1), "lam": round(lam, 3), "tgt": round(tgt, 3), "ect": ect,
+                       "cl": round(trim, 1), "cut": 0, "accel": 0.2 if k < 10 and y > y0 else 0, "iat": iat, "ft": 60,
+                       "epw": round((mgp + BAP) / 20, 3), "knock": round(extra, 1)}
+                for key, v in row.items():
+                    self.col[key].append(v)
+                self.t.append(round(t, 3))
+                t += 0.05
+            x0, y0 = x, y
+
+    NAMES = {"rpm": ("Engine Speed", "RPM"), "map": ("MAP", "kPa"), "mgp": ("MGP", "kPa"), "tps": ("TPS (Main)", "%"),
+             "lam": ("Lambda 1", "Lambda"), "tgt": ("AFR/Lambda Target", "Lambda"), "ect": ("ECT", "°C"),
+             "cl": ("CL Lambda  Fuel  Corr.", "%"), "cut": ("% Fuel Cut", "%"), "accel": ("Accel Fuel", "ms"),
+             "iat": ("IAT Fuel Corr.", "%"), "ft": ("Fuel Table 1", "%"), "epw": ("Injection Effective PW", "ms"),
+             "knock": ("Knock F-Trim Inj 2", "%")}
+
+    def channels(self, leave_out=(), extra=()):
+        n = len(self.t)
+        chans = [(*self.NAMES[k], v) for k, v in self.col.items() if k not in leave_out]
+        return chans + [("BAP", "kPa", [BAP] * n), ("CL Lambda LT corr.", "%", [0] * n)] + list(extra)
+
+    def csv(self, **kw):
+        return csv_bytes(self.t, self.channels(**kw))
+
+
+def region(x, y):
+    """8 % short around 3000 to 4000 RPM and 0 to 20 kPa, fading to 0 at the next breakpoints."""
+    fx = max(0.0, 1 - max(0, 3000 - x, x - 4000) / 1000)
+    fy = max(0.0, 1 - max(0, 0 - y, y - 20) / 20)
+    return 8 * fx * fy
+
+
+class VeTest(FolderTest):
+    def setUp(self):
+        super().setUp()
+        self.table = self.file("fuel.lte", lte_text(XS, YS, [[60] * len(XS) for _ in YS], x_pad=16, y_pad=13))
+
+    def ve(self, drive, *args, table=True, **kw):
+        path = self.file("run.csv", drive.csv(**kw))
+        code, out, err = run_tool(tool, "ve", path, *(["--table", self.table] if table else []), "--json", *args)
+        self.assertEqual(code, 0, err)
+        res = json.loads(out)
+        self.assertEqual(res["verdict"] == "propose", res["changes"] is not None)
+        return res
+
+    def values(self, res):
+        self.assertEqual(res["verdict"], "propose", res["why"])
+        return {(c["x"], c["y"]): c["scale_percent"] for c in res["changes"]["changes"][0]["cells"]}
+
+    def test_table_short_in_a_region(self):
+        got = self.values(self.ve(Drive(region)))
+        self.assertEqual(set(got), {(3000, 0), (4000, 0), (3000, 20), (4000, 20)})
+        for v in got.values():
+            self.assertAlmostEqual(v, 8, delta=0.8)
+
+    def test_right_table_and_rich_target_need_nothing(self):
+        for drive in (Drive(), Drive(target=lambda y: 0.81 - 0.09 * max(-1.0, min(1.0, y / 20))), Drive(iat=3.0)):
+            res = self.ve(drive)
+            self.assertEqual(res["verdict"], "none", res["why"])
+
+    def test_closed_loop_trim_is_counted_in(self):
+        drive = Drive(region, trim_on=True)
+        steady = list(zip(drive.col["lam"], drive.col["tgt"]))[59::60]   # the last row of every hold
+        self.assertLess(max(abs(a / b - 1) for a, b in steady), 0.03)      # lambda alone looks right
+        self.assertAlmostEqual(self.values(self.ve(drive))[(3000, 0)], 8, delta=1.2)
+
+    def test_hidden_trim_is_undecided(self):
+        res = self.ve(Drive(region, trim_on=True), leave_out=("cl",))
+        self.assertEqual(res["verdict"], "undecided")
+        self.assertIn("closed loop trim may hide", res["why"][0])
+
+    def test_percent_trims_add(self):
+        got = self.values(self.ve(Drive(region, trim_on=True, iat=20.0)))
+        self.assertAlmostEqual(got[(4000, 20)], 8, delta=1.2)      # the trim itself reads 9.6
+
+    def test_same_error_everywhere_gives_no_values(self):
+        for drive in (Drive(sensor=1.05), Drive(sensor=1.05, trim_on=True)):
+            res = self.ve(drive)
+            self.assertEqual(res["verdict"], "common", res["why"])
+            self.assertIn("sensor", res["why"][0])
+        self.assertEqual(self.ve(Drive(sensor=1.05), "--causes-checked")["verdict"], "propose")
+
+    def test_few_cells_cannot_tell_table_from_sensor(self):
+        drive = Drive(sensor=1.06)
+        keep = [i for i, x in enumerate(drive.col["rpm"]) if 2900 < x < 3100 and abs(drive.col["mgp"][i]) < 3]
+        drive.t = [round(k * 0.05, 3) for k in range(len(keep))]
+        drive.col = {k: [v[i] for i in keep] for k, v in drive.col.items()}
+        res = self.ve(drive)
+        self.assertEqual(res["verdict"], "undecided", res["why"])
+        self.assertIn("too few to tell", res["why"][0])
+
+    def test_clipped_map_leaves_out_its_rows_only(self):
+        res = self.ve(Drive(clip=25.0))
+        self.assertEqual(res["verdict"], "none", res["why"])
+        self.assertIn("CLIPPED at 125", " ".join(res["why"]))
+        self.assertTrue(all(not c["change"] for c in res["cells"]))
+        res = self.ve(Drive(lambda x, y: region(x, y + 60), clip=45.0))      # 8 % short at -60 and -40, far below
+        self.assertEqual({k[1] for k in self.values(res)}, {-60, -40})
+        out = run_tool(tool, "ve", self.dir / "run.csv", "--table", self.table)[1].splitlines()[0]
+        self.assertTrue(out.startswith("CHANGE: 4 of "), out)
+        self.assertIn("CLIPPED at 145", out)
+        self.assertIn("rows 40, 60", out)
+        self.ve(Drive(clip=25.0))
+        code, out, _ = run_tool(tool, "clipped", self.dir / "run.csv")
+        self.assertEqual(code, 1)
+        self.assertIn("MAP [kPa]", out)
+
+    def test_steady_load_is_not_a_clipped_sensor(self):
+        res = self.ve(Drive(region, noise=False))       # every load is held exactly, the highest too
+        self.assertEqual(res["verdict"], "propose", res["why"])
+        self.assertIn("could be steady", " ".join(res["warnings"]))
+
+    def test_cold_engine(self):
+        res = self.ve(Drive(ect=45.0, sensor=0.9))
+        self.assertEqual((res["verdict"], res["used"]), ("undecided", 0))
+        self.assertIn("not warm", res["why"][0])
+
+    def test_cut_samples_are_left_out(self):
+        drive = Drive()
+        for i, y in enumerate(drive.col["mgp"]):
+            if y < -50:
+                drive.col["cut"][i], drive.col["lam"][i] = 100, 1.35
+        res = self.ve(drive)
+        self.assertEqual(res["verdict"], "none", res["why"])
+        self.assertTrue(any("fuel cut" in r["reason"] and r["flagged"] for r in res["rejected"]))
+
+    def test_lambda_status_and_zero(self):
+        drive = Drive()
+        n = len(drive.t)
+        for k in range(n // 2):
+            drive.col["lam"][k] = 0
+        res = self.ve(drive, extra=[("Lambda 1 Status", "", [5 if k < n // 2 else 6 for k in range(n)])])
+        self.assertEqual(res["verdict"], "none", res["why"])
+        self.assertTrue(any("not 6 Operating" in r["reason"] for r in res["rejected"]))
+
+    def test_falling_fuel_pressure_is_named(self):
+        drive = Drive(lambda x, y: 8 if x * (y + 100) > 600000 else 0)
+        press = [400 + y - (70 if x * (y + 100) > 550000 else 0) for x, y in zip(drive.col["rpm"], drive.col["mgp"])]
+        res = self.ve(drive, extra=[("Fuel Pressure", "kPa", press)])
+        self.assertIn("FUEL PRESSURE", " ".join(res["warnings"]))
+        self.assertNotEqual(res["verdict"], "propose", res["why"])
+
+    def test_error_that_follows_the_pulse_is_a_dead_time_question(self):
+        res = self.ve(Drive(lambda x, y: 100 * 0.35 / ((y + 100) / 20)))
+        self.assertEqual(res["verdict"], "undecided", res["why"])
+        self.assertIn("dead time", res["why"][0])
+
+    def test_cap(self):
+        cells = [c for c in self.ve(Drive(lambda x, y: 3.4 * region(x, y)))["cells"] if c["change"]]
+        self.assertEqual(max(c["change"] for c in cells), 15)
+        self.assertTrue(any("CAPPED: find the cause first" in c["note"] for c in cells))
+
+    def test_wrong_table_is_noticed(self):
+        self.table = self.file("other.lte", lte_text(XS, YS, [[70] * len(XS) for _ in YS]))
+        res = self.ve(Drive(region))
+        self.assertEqual(res["verdict"], "undecided")
+        self.assertIn("another tune", res["why"][0])
+
+    def test_units_afr_and_psi_give_the_same_answer(self):
+        drive = Drive(region)
+        base = self.values(self.ve(drive))
+        chans = []
+        for name, unit, vals in drive.channels():
+            if unit == "Lambda":
+                unit, vals = "AFR", [round(v * 14.7, 2) for v in vals]
+            if unit == "kPa":
+                unit, vals = "psi", [round(v / 6.894757, 3) for v in vals]
+            chans.append((name, unit, vals))
+        path = self.file("us.csv", csv_bytes(drive.t, chans))
+        got = self.values(json.loads(run_tool(tool, "ve", path, "--table", self.table, "--json")[1]))
+        self.assertEqual(set(got), set(base))
+        for k, v in got.items():
+            self.assertAlmostEqual(v, base[k], delta=0.5)
+
+    def test_mixed_units_are_refused(self):
+        drive = Drive(rounds=1)
+        chans = [(n, "AFR" if n == "Lambda 1" else u, v) for n, u, v in drive.channels()]
+        code, _, err = run_tool(tool, "ve", self.file("m.csv", csv_bytes(drive.t, chans)), "--table", self.table)
+        self.assertEqual(code, 2)
+        self.assertIn("not guessed", err)
+
+    def test_without_a_table(self):
+        res = self.ve(Drive(region), "--load", "MGP", "--rpm-axis", "1000,2000,3000,4000,5000,6000",
+                      "--load-axis=-60,-40,-20,0,20,40,60", table=False)
+        self.assertEqual(res["verdict"], "propose")
+        self.assertNotIn("old", res["changes"]["changes"][0]["cells"][0])
+        self.assertEqual(run_tool(tool, "ve", self.dir / "run.csv")[0], 2)
+
+    def test_out_goes_through_link_table(self):
+        path = self.file("run.csv", Drive(region).csv())
+        out = self.dir / "c.json"
+        text = run_tool(tool, "ve", path, "--table", self.table, "--out", out)[1]
+        self.assertTrue(text.startswith("CHANGE: 4 of 42 cells"), text)
+        self.assertEqual(run_tool(tool, "ve", path, "--table", self.table, "--out", out)[0], 2)      # never overwrites
+        code, text, err = run_tool(link_table, "apply", self.table, out, "-o", self.dir / "new.lte")
+        self.assertEqual(code, 0, err)
+        self.assertAlmostEqual(ld.read_lte(self.dir / "new.lte").at(3000, 0), 64.8, delta=0.5)
+        # a second step on the changed table is refused: the old values do not fit any more
+        self.assertEqual(run_tool(link_table, "apply", self.dir / "new.lte", out, "-o", self.dir / "n2.lte")[0], 2)
+        run_tool(tool, "ve", self.file("ok.csv", Drive().csv()), "--table", self.table, "--out", self.dir / "none.json")
+        self.assertFalse((self.dir / "none.json").exists())
+
+    # --- one test per finding of the first review
+
+    def test_knock_fuel_trim_is_not_a_table_error(self):
+        res = self.ve(Drive(knock=lambda x, y: 6.0 if x > 3500 else 0.0))
+        self.assertNotEqual(res["verdict"], "propose", res["why"])
+        self.assertTrue(any("nock fuel trim" in r["reason"] and r["flagged"] for r in res["rejected"]))
+
+    def test_every_percent_trim_has_a_place(self):
+        drive = Drive(rounds=1)
+        n = len(drive.t)
+        for name, unit in (("Gear Shift Fuel Trim", "%"), ("Launch Fuel Trim", "%"), ("Anti-lag Fuel Trim", "%"),
+                           ("Anti-lag Fuel Correction", "%"), ("Limit Fuel Trim", "%"), ("Nitrous Fuel Trim", "g/s"),
+                           ("Nitrous Lambda Trim", "Lambda"), ("Knock F-Trim Cyl 1", "%"), ("AC Fuel Trim", "ms"),
+                           ("Eng Fan Trim", "ms"), ("Warm Up Enrichment", "%"), ("Crank Enrich", "%")):
+            res = self.ve(drive, extra=[(name, unit, [4] * n)])
+            self.assertEqual(res["used"], 0, name)
+        for name in ("Fuel 4D Table", "FTrim Cylinder 2", "Some New Fuel Trim"):
+            res = self.ve(drive, extra=[(name, "%", [4] * n)])
+            self.assertIn(name.split(" 2")[0], " ".join(res["warnings"]), name)
+
+    def test_cells_seen_once_make_it_undecided(self):
+        res = self.ve(Drive(lambda x, y: 0.575 * region(x, y), rounds=1))
+        self.assertEqual(res["verdict"], "undecided", res["why"])
+        self.assertIn("second visit", res["why"][0])
+        self.assertIn("4 cell", res["why"][0])
+
+    def test_no_verdict_from_two_cells(self):
+        drive = Drive(rounds=4)
+        keep = [i for i, (x, y) in enumerate(zip(drive.col["rpm"], drive.col["mgp"])) if 1950 < x < 2050 and -41.5 < y < -38.5]
+        drive.t = [round(k * 0.05, 3) for k in range(len(keep))]
+        drive.col = {k: [v[i] for i in keep] for k, v in drive.col.items()}
+        res = self.ve(drive)
+        self.assertEqual(res["verdict"], "undecided", res["why"])
+        out = run_tool(tool, "ve", self.dir / "run.csv", "--table", self.table)[1]
+        self.assertIn("only 1 cell", out.splitlines()[0])
+
+    def dead_time(self, *leave_out, extra=None):
+        drive = Drive(lambda x, y: 100 * 0.35 / ((y + 100) / 20))
+        duty = [round(p * x / 1200, 1) for p, x in zip(drive.col["epw"], drive.col["rpm"])]
+        return self.ve(drive, leave_out=("epw", *leave_out), extra=(extra(drive, duty) if extra else []))
+
+    def test_dead_time_without_effective_pulse_width(self):
+        for name, extra in (("actual", lambda d, u: [("Injection Actual PW", "ms", [p + 1 for p in d.col["epw"]]),
+                                                     ("Injection Deadtime", "ms", [1] * len(u))]),
+                            ("duty", lambda d, u: [("Injector Duty Cycle", "%", u)])):
+            with self.subTest(name):
+                res = self.dead_time(extra=extra)
+                self.assertEqual(res["verdict"], "undecided", res["why"])
+                self.assertIn("dead time", res["why"][0])
+
+    def test_dead_time_that_cannot_be_checked_is_said(self):
+        res = self.ve(Drive(region), leave_out=("epw",))
+        self.assertIn("dead time could not be checked", " ".join(res["warnings"]))
+        self.ve(Drive(region))
+        out = run_tool(tool, "ve", self.dir / "run.csv", "--table", self.table)[1]
+        self.assertRegex(out, r"dead time considered: [-+]\d.*ms, r2 ")
+        self.assertIn("injection pulse", run_tool(tool, "info", self.file("x.csv", Drive(rounds=1).csv(leave_out=("epw",))))[1])
+
+    def test_one_bank_uses_its_own_trim(self):
+        drive = Drive()
+        n = len(drive.t)
+        for k in range(n):
+            drive.col["cl"][k] = 8.0
+        res = self.ve(drive, "--causes-checked", extra=[("CL Lambda  Fuel  Corr. 2", "%", [-8.0] * n)])
+        values = self.values(res)
+        self.assertAlmostEqual(sum(values.values()) / len(values), 8, delta=0.5)
+        self.assertIn("Bank", " ".join(res["warnings"]))
+
+    def test_long_delay_with_short_holds_gives_no_values(self):
+        flat = {"target": lambda y: 0.95}
+        res = self.ve(Drive(region, delay=1.5, hold=1.5, rounds=6, **flat))
+        self.assertEqual(res["verdict"], "undecided", res["why"])
+        res = self.ve(Drive(rounds=1, **flat))
+        self.assertTrue(any("delay" in w and "0.6 s" in w and "--delay" in w for w in res["warnings"]), res["warnings"])
+
+    def test_delay_from_the_end_of_a_fuel_cut(self):
+        drive = Drive(target=lambda y: 0.95, delay=0.9)
+        n = len(drive.t)
+        for start in range(400, n - 200, 600):
+            for k in range(start, start + 40):
+                drive.col["cut"][k] = 100
+                drive.col["lam"][k + 18] = 1.35
+        res = self.ve(drive)
+        self.assertAlmostEqual(res["delay"], 0.9, delta=0.15)
+
+    def test_unknown_axis_makes_the_round_trip(self):
+        self.table = self.file("odd.lte", lte_text(XS, YS, [[60] * len(XS) for _ in YS], y_id=4711))
+        path, out = self.file("run.csv", Drive(region).csv()), self.dir / "c.json"
+        code, _, err = run_tool(tool, "ve", path, "--table", self.table, "--load", "MGP", "--out", out)
+        self.assertEqual(code, 0, err)
+        code, _, err = run_tool(link_table, "apply", self.table, out, "-o", self.dir / "new.lte")
+        self.assertEqual(code, 0, err)
+
+    def test_fuel_pressure_with_empty_cells(self):
+        drive = Drive(region)
+        n = len(drive.t)
+        self.ve(drive, extra=[("Fuel Pressure", "kPa", ["" if k < 5 else 300 for k in range(n)])])
+        out = run_tool(tool, "ve", self.dir / "run.csv", "--table", self.table)[1]
+        self.assertNotIn("no live Fuel Pressure", out)
+
+    def test_wrong_load_channel_is_refused(self):
+        path = self.file("run.csv", Drive(rounds=1).csv())
+        self.assertIn("wrong row", run_tool(tool, "ve", path, "--table", self.table, "--load", "MAP")[2])
+
+
+class ReportTest(FolderTest):
+    def log(self, n=400, step=0.05, **cols):
+        """RPM 3000 etc. unless given; a column is (unit, function of the row). A '~' ends a repeated name."""
+        base = {"Engine Speed": ("RPM", lambda i: 3000), "MAP": ("kPa", lambda i: 100), "TPS (Main)": ("%", lambda i: 40),
+                "Lambda 1": ("Lambda", lambda i: 0.9), "AFR/Lambda Target": ("Lambda", lambda i: 0.9), **cols}
+        chans = [(k.rstrip("~"), u, [f(i) for i in range(n)]) for k, (u, f) in base.items()]
+        return self.file("r.csv", csv_bytes([round(i * step, 3) for i in range(n)], chans))
+
+    def events(self, path, *args):
+        code, out, err = run_tool(tool, "events", path, "--json", *args)
+        self.assertIn(code, (0, 1), err)
+        return code, json.loads(out)["events"]
+
+    def test_cut_with_its_limiter(self):
+        on = range(100, 120)
+        path = self.log(**{"% Ignition Cut": ("%", lambda i: 60 if i in on else 0), "RPM Limit": ("", lambda i: int(i in on)),
+                           "Limits Flags Word": ("", lambda i: 1 if i in on else 0), "MAP Limit": ("", lambda i: 2)})
+        code, ev = self.events(path)
+        cut = [e for e in ev if e["kind"] == "cut"]
+        self.assertEqual((code, len(cut), cut[0]["t"], cut[0]["problem"]), (0, 1, 5.0, False))
+        self.assertIn("RPM Limit", cut[0]["text"])
+        self.assertEqual(cut[0]["class"], "by design")
+        self.assertEqual(cut[0]["state"]["Engine Speed"], 3000)
+        self.assertFalse(any("MAP Limit" in e["text"] for e in ev))
+
+    def test_two_cuts_in_a_row_are_two_events(self):
+        def ign(i):
+            return 82 if 100 <= i < 160 else 30 if 160 <= i < 170 else 0     # decays into the overrun
+        path = self.log(**{"% Ignition Cut": ("%", ign), "% Fuel Cut": ("%", lambda i: 100 if 160 <= i < 218 else 0),
+                           "MAP Limit": ("", lambda i: 1 if 100 <= i < 160 else 4 if 160 <= i < 170 else 0),
+                           "MAP Limit~": ("kPa", lambda i: 140), "MAP": ("kPa", lambda i: 141 if i < 160 else 30),
+                           "Boost Target": ("kPa", lambda i: 240), "TPS (Main)": ("%", lambda i: 90 if i < 160 else 0),
+                           "Overrun Fuel Cut Status": ("", lambda i: int(160 <= i < 218))})
+        code, ev = self.events(path, "--kind", "cut")
+        self.assertEqual([(e["t"], e["class"]) for e in ev], [(5.0, "problem"), (8.0, "by design")])
+        self.assertIn("MAP Limit (limit 140 kPa, MAP 141 kPa, Boost Target 240 kPa)", ev[0]["text"])
+        self.assertNotIn("fuel cut", ev[0]["text"])
+        self.assertIn("overrun fuel cut, as set up", ev[1]["text"])
+        self.assertNotIn("MAP Limit", ev[1]["text"])
+        self.assertNotIn("ignition", ev[1]["text"])
+        hard = self.log(**{"% Ignition Cut": ("%", lambda i: 90 if 100 <= i < 160 else 0), "RPM Limit": ("", lambda i: int(100 <= i < 160)),
+                           "% Fuel Cut": ("%", lambda i: 100 if 120 <= i < 130 else 0)})
+        self.assertEqual(len(self.events(hard, "--kind", "cut")[1]), 1)        # one limiter with a hard fuel cut
+
+    def test_wrong_tooth_count_while_cranking(self):
+        def state(i):
+            return 0 if i < 20 else 2 if (i - 20) % 20 < 3 else 7
+        path = self.log(**{"Engine Speed": ("RPM", lambda i: 0 if i < 20 or (i - 20) % 20 < 3 else 220),
+                           "Trigger 1 State": ("", state), "Trig1 Err Counter": ("", lambda i: max(0, i - 20) // 20)})
+        code, ev = self.events(path, "--kind", "trigger")
+        text = " ".join(e["text"] for e in ev)
+        self.assertEqual(code, 1)
+        self.assertIn("every 1 s", text)
+        self.assertIn("pattern", text)
+        self.assertRegex(text, r"Trigger 1 State falls back .* 18 times \(2 s, 3 s, 4 s")
+        self.assertIn("engine speed drops to 0", text)
+        rnd = random.Random(5)
+        steps = [rnd.random() < 0.05 for _ in range(400)]
+        noise = self.log(**{"Engine Speed": ("RPM", lambda i: 220), "Trig1 Err Counter": ("", lambda i: sum(steps[:i + 1]))})
+        self.assertNotIn("regular", " ".join(e["text"] for e in self.events(noise)[1]))
+
+    def test_info_reads_device_rows_by_any_label(self):
+        chans = [("Engine Speed", "RPM", [900] * 40)]
+        times = [k / 40 for k in range(40)]
+        for rows in ((("ECU", "G4X Fury"), ("Firmware Version", "6.31.2")), (("ECU Type", "G4X Fury"), ("ECU firmware", "6.31.2"))):
+            path = self.file("d.csv", csv_bytes(times, chans, details=rows))
+            out = run_tool(tool, "info", path)[1]
+            self.assertNotIn("not in this file", out)
+            self.assertIn(f"{rows[1][0]}: 6.31.2", out)
+            self.assertIn("G4X Fury FW 6.31.2", run_tool(tool, "stats", path)[1])
+
+    def test_flag_that_does_not_cut_is_not_the_cause(self):
+        path = self.log(**{"% Fuel Cut": ("%", lambda i: 50 if i in (100, 101) else 0), "Limits Flags Word": ("", lambda i: 256),
+                           "Under Voltage": ("", lambda i: 1)})
+        code, ev = self.events(path, "--kind", "cut")
+        self.assertIn("cause not in the log", ev[0]["text"])
+        self.assertIn("also set: Under Voltage, Low Supply Voltage Flag", ev[0]["text"])
+        self.assertEqual(code, 1)
+
+    def test_active_functions_are_named_with_a_cut(self):
+        path = self.log(**{"% Ignition Cut": ("%", lambda i: 50 if 100 <= i < 110 else 0),
+                           "Launch Control Status": ("", lambda i: 1 if i < 200 else 2)})
+        code, ev = self.events(path, "--kind", "cut")
+        self.assertIn("active at the same time: Launch Control Status", ev[0]["text"])
+        self.assertEqual((code, ev[0]["class"], ev[0]["problem"]), (0, "by design", False))
+
+    def test_shift_and_rev_limit_are_by_design(self):
+        shift = self.log(**{"% Ignition Cut": ("%", lambda i: 100 if i in (100, 101) else 0),
+                            "Gear Shift Status": ("", lambda i: 5 if i in (100, 101) else 1)})
+        code, ev = self.events(shift)
+        self.assertEqual((code, [e["class"] for e in ev if e["kind"] == "cut"]), (0, ["by design"]))
+        rev = self.log(**{"% Ignition Cut": ("%", lambda i: 60 if i > 380 else 0), "RPM Limit": ("", lambda i: int(i > 380))})
+        code, ev = self.events(rev)
+        self.assertEqual(code, 0)
+        self.assertEqual([e["kind"] for e in ev if e["class"] == "by design"], ["cut"])       # not the status as well
+        boost = self.log(**{"% Ignition Cut": ("%", lambda i: 60 if i > 380 else 0), "MAP Limit": ("", lambda i: int(i > 380))})
+        code, ev = self.events(boost)
+        self.assertEqual((code, sum(e["problem"] for e in ev)), (1, 1))
+
+    def test_overrun_is_no_problem(self):
+        path = self.log(**{"% Fuel Cut": ("%", lambda i: 100 if i > 300 else 0),
+                           "TPS (Main)": ("%", lambda i: 0 if i > 290 else 40)})
+        code, ev = self.events(path)
+        self.assertEqual(code, 0)
+        self.assertIn("looks like overrun", ev[0]["text"])
+
+    def test_unknown_cause_is_said(self):
+        _, ev = self.events(self.log(**{"% Ignition Cut": ("%", lambda i: 50 if i == 10 else 0)}))
+        self.assertIn("cause not in the log", ev[0]["text"])
+
+    def test_fault_codes_that_alternate(self):
+        _, ev = self.events(self.log(**{"Fault Codes": ("", lambda i: 29 if i // 10 % 2 else 59)}))
+        faults = [e["text"] for e in ev if e["kind"] == "fault"]
+        self.assertEqual(len(faults), 2)
+        self.assertIn("An Volt 7 below Error Low", " ".join(faults))
+
+    def test_trigger_errors_cranking_and_running(self):
+        rpm = ("RPM", lambda i: 200 if i < 50 else 2500)
+        few = self.log(**{"Engine Speed": rpm, "Trig1 Err Counter": ("", lambda i: min(i, 3))})
+        self.assertEqual(self.events(few)[0], 0)
+        late = self.log(**{"Engine Speed": rpm, "Trig1 Err Counter": ("", lambda i: 3 if i < 300 else 5),
+                           "Trigger 1 State": ("", lambda i: 0 if i in (300, 301) else 7)})
+        code, ev = self.events(late)
+        self.assertEqual(code, 1)
+        self.assertTrue(any("+2 to 5" in e["text"] for e in ev))
+        self.assertTrue(any("sync lost" in e["text"] for e in ev))
+
+    def test_nothing_across_a_record_resume(self):
+        pairs = [(k / 10, 3000 if k < 50 else 0) for k in range(100)]
+        data = native_bytes([(1000, "Engine Speed", "RPM", False, 0.1, pairs)],
+                            markers=(("Record Start", 0.0, 0), ("Record Resume", 5.0, 0)))
+        path = self.file("a.llg5", data)
+        self.assertEqual(self.events(path)[1], [])               # no stall: the recording paused
+        self.assertIn("no row fits", run_tool(tool, "show", path, "--where", "abs(d(rpm)) > 1000")[2])
+
+    def test_filter_expressions(self):
+        path = self.log(**{"RPM Limit": ("", lambda i: int(i > 200)), "RPM Limit~": ("RPM", lambda i: 7000),
+                           "MAP": ("kPa", lambda i: i)})
+
+        def rows(expr):
+            code, out, err = run_tool(tool, "stats", path, "-c", "rpm", "--where", expr, "--json")
+            return json.loads(out)["rows"] if code == 0 else err
+        self.assertEqual(rows("map > 100 and not map >= 110"), 9)
+        self.assertEqual(rows('"RPM Limit#state" == 1'), 199)
+        self.assertEqual(rows('"RPM Limit" == 7000 and min(map, 5) < 5'), 5)
+        self.assertEqual(rows("bit(map, 0) and map < 10 or map == 20"), 6)
+        for bad, text in (("300 < map < 4000", "use: a < x and x < b"), ("map == 1 == 1", "use:"), ("map >", "unexpected"), ("nope > 1", "no channel"), ("map > 1)", "unexpected"),
+                          ("__import__('os')", "no channel")):
+            self.assertIn("error", rows(bad))
+            self.assertIn(text, rows(bad))
+
+    def test_filter_names_its_units(self):
+        self.assertIn("units: MAP kPa", run_tool(tool, "stats", self.log(), "--where", "map > 10")[1])
+
+    def test_state_statistics_are_shares(self):
+        path = self.log(**{"CL Lambda Status 1": ("", lambda i: 1 if i < 100 else 3)})
+        self.assertIn("3 Max Clamp? 74.9%", run_tool(tool, "stats", path, "-c", "CL Lambda Status 1")[1])
+
+    def test_trims(self):
+        path = self.log(**{"CL Lambda Fuel Corr.": ("%", lambda i: 6), "CL Lambda LT corr.": ("%", lambda i: 2),
+                           "CL Lambda Status 1": ("", lambda i: 1 if i < 200 else 3)})
+        out = run_tool(tool, "trims", path)[1]
+        self.assertTrue(out.startswith("closed loop adds +8.0% on average"), out)
+        self.assertIn("at the trim limit", out)
+        off = self.log(**{"CL Lambda Fuel Corr.": ("%", lambda i: 0), "CL Lambda Status 1": ("", lambda i: 0)})
+        self.assertIn("never works", run_tool(tool, "trims", off)[1])
+
+    def test_knock(self):
+        path = self.log(**{"Knock Table 3 Counter": ("", lambda i: i // 200), "Knock Table 1 Counter": ("", lambda i: 0),
+                           "Knock I-Trim Cyl 3": ("", lambda i: -2 if i > 200 else 0), "Knock System Status": ("", lambda i: 0)})
+        out = run_tool(tool, "knock", path)[1]
+        self.assertTrue(out.startswith("knock counted 1 time(s), most on allocation 3"), out)
+        quiet = self.log(**{"Knock Table 1 Counter": ("", lambda i: 0), "Knock System Status": ("", lambda i: 7)})
+        self.assertIn("proves nothing", run_tool(tool, "knock", quiet)[1])
+
+    def test_clipped_or_not(self):
+        rnd = random.Random(3)
+        rpm = ("RPM", lambda i: 2000 + 5 * i)
+        live = [150 + rnd.gauss(0, 1) for _ in range(400)]
+        path = self.log(**{"Engine Speed": rpm, "MAP": ("kPa", lambda i: round(live[i], 1))})
+        self.assertEqual(run_tool(tool, "clipped", path)[0], 0)
+        path = self.log(**{"Engine Speed": rpm, "MAP": ("kPa", lambda i: round(min(live[i] + i / 10, 155), 1))})
+        self.assertEqual(run_tool(tool, "clipped", path)[0], 1)
+        na = self.log(**{"Engine Speed": rpm, "MAP": ("kPa", lambda i: 60 if i < 100 else 99.8), "BAP": ("kPa", lambda i: 100.0)})
+        code, out, _ = run_tool(tool, "clipped", na)
+        self.assertEqual(code, 0)
+        self.assertIn("close to BAP", out)
+
+    def test_pins_and_info(self):
+        path = self.log(**{"An Volt 3 - MAP": ("", lambda i: 1), "An Volt 3 - MAP~": ("V", lambda i: 2.5),
+                           "Aux 2 Duty": ("%", lambda i: 0), "Aux 2": ("", lambda i: 2)})
+        out = run_tool(tool, "pins", path)[1]
+        self.assertTrue(out.startswith("1 pins carry a function in this log, 1 show none"), out)
+        code, out, err = run_tool(tool, "info", path)
+        self.assertEqual(code, 0, err)
+        self.assertIn("missing for fuel work: closed loop trim", out)
+        self.assertIn("tick Device Information", out)
+
+    def test_decode(self):
+        for args, text in ((("fault", "59"), "Oil Pressure Signal Error"), (("flags", "2050"), "MAP Limit, GP RPM Limit 1"),
+                           (("lambda-error", "35"), "RComp"), (("RPM Limit", "1"), "documented"), (("Aux 7", "3"), "Confirm"),
+                           (("CL Lambda Status 1", "3"), "Confirm"), (("Launch Control Status", "2"), "Inactive")):
+            code, out, _ = run_tool(tool, "decode", *args)
+            self.assertEqual(code, 0)
+            self.assertIn(text, out)
+        self.assertEqual(run_tool(tool, "decode", "Nonsense", "1")[0], 2)
+
+    def test_tune_file_is_refused(self):
+        code, _, err = run_tool(tool, "info", self.file("car.pcl5", b"\x00\x01"))
+        self.assertEqual(code, 2)
+        self.assertIn("encrypted", err)
+
+    def test_every_subcommand_has_help(self):
+        for cmd in ("info", "channels", "pins", "stats", "show", "events", "trims", "knock", "clipped", "ve", "decode"):
+            code, out, _ = run_tool(tool, cmd, "--help")
+            self.assertEqual(code, 0)
+            self.assertIn("example", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
