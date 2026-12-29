@@ -310,7 +310,7 @@ class Editor:
     def do_axis(self, which: str, vals, keep_shape, what: str) -> None:
         if not isinstance(vals, list) or not vals:
             die(f"{what}: a list of breakpoints expected")
-        new = [number(v, what) for v in vals]
+        new = [float(fmt(number(v, what), 6)) for v in vals]     # as text() writes them: the read-back compares exactly
         if any(b <= a for a, b in zip(new, new[1:])):
             die(f"{what}: breakpoints must rise")
         old = self.xs if which == "x" else self.ys

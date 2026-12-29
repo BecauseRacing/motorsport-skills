@@ -163,6 +163,12 @@ class ConflictTest(unittest.TestCase):
         self.assertIn("default of ECUMaster 8Ch EGT", out)
         self.assertEqual(run_tool(tool, "conflicts", "--device", "a=384", "--device", "b=384x")[0], 0)   # 11 and 29 bit
 
+    def test_extended_range(self):
+        for ids in ("384x-386x", "384-386x", "384x-386"):
+            for other, code in (("385x", 1), ("385", 0)):
+                self.assertEqual(run_tool(tool, "conflicts", "--device", f"a={ids}", "--device", f"b={other}")[0], code,
+                                 (ids, other))
+
     def test_stream_spellings(self):
         self.assertEqual(run_tool(tool, "conflicts", "--ecu", "generic_dash@1000")[0], 0)
 

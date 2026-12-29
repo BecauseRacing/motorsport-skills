@@ -1314,9 +1314,10 @@ class Reject:
 
     def __init__(self, n: int):
         self.keep = [True] * n
+        self.steps = [True] * n      # as keep, but with the transients: the rows that can show the lambda delay
         self.rows: List[Tuple[str, Optional[int], int]] = []     # reason, flagged (None: not checked), removed
 
-    def drop(self, reason: str, mask: Optional[Sequence[bool]]) -> None:
+    def drop(self, reason: str, mask: Optional[Sequence[bool]], transient: bool = False) -> None:
         if mask is None:
             self.rows.append((reason, None, 0))
             return
@@ -1324,6 +1325,7 @@ class Reject:
         for i, bad in enumerate(mask):
             if bad:
                 flagged += 1
+                self.steps[i] = self.steps[i] and transient
                 if self.keep[i]:
                     self.keep[i] = False
                     removed += 1
@@ -1644,8 +1646,8 @@ def ve_masks(vi: VeInput, args, rej: Reject) -> Tuple[List[bool], Optional[Flat]
     log, rpm, lam, tgt, n = vi.log, vi.rpm, vi.lam, vi.tgt, vi.log.n
     upset = [False] * n
 
-    def drop(reason: str, mask: Optional[Sequence[bool]], after: bool = True) -> None:
-        rej.drop(reason, mask)
+    def drop(reason: str, mask: Optional[Sequence[bool]], after: bool = True, transient: bool = False) -> None:
+        rej.drop(reason, mask, transient)
         if mask is not None and after:
             for i, m in enumerate(mask):
                 if m:
@@ -1696,11 +1698,11 @@ def ve_masks(vi: VeInput, args, rej: Reject) -> Tuple[List[bool], Optional[Flat]
             drop(f"{name} active", [v in bad for v in log.held(c)])
     # transients
     ac, td = log.find("accel"), log.find("tpsdelta")
-    drop("acceleration enrichment", [v > 0 for v in log.held(ac)] if ac is not None else None)
+    drop("acceleration enrichment", [v > 0 for v in log.held(ac)] if ac is not None else None, transient=True)
     moving = [abs(v) for v in log.held(td)] if td is not None else (
         [abs(v) / 10 for v in rate(log, log.held(tps))] if tps is not None else None)   # %/100ms
     drop(f"throttle moving (more than {fmt(args.tps_rate)} %/100ms)",
-         [v > args.tps_rate for v in moving] if moving is not None else None)
+         [v > args.tps_rate for v in moving] if moving is not None else None, transient=True)
     # which table is in use: 1 = Active, 2 = OFF  [assumed: strong, log-channels.md section 3]
     t1, t2 = state_channel(log, "Fuel Table 1"), state_channel(log, "Fuel Table 2")
     if t1 is not None:
@@ -1887,12 +1889,16 @@ def width(axis: Sequence[float], v: float) -> float:
     return axis[ks[-1]] - axis[ks[0]] if len(ks) == 2 else math.inf
 
 
-def find_delay(vi: VeInput, args, keep: Sequence[bool]) -> Tuple[Optional[float], str]:
+def find_delay(vi: VeInput, args, rej: Reject) -> Tuple[Optional[float], str]:
     """Lambda delay in s and where it comes from; the longer one of target steps and fuel cuts, else the cell fit."""
     if args.delay is not None:
         return args.delay, "given"
     log = vi.log
-    found = [(estimate_delay(log, vi.lam, vi.tgt, keep), "from target steps in this log")]
+    # rej.steps has the throttle moves: they make the target steps, without them noise picks the delay.
+    # A closed loop trim makes mixture steps of its own: lambda follows target / trim, the mixture asked for.
+    asked = [t / (1 + v / 100) if v > -100 else NAN for t, v in zip(vi.tgt, vi.trim)]
+    found = [(estimate_delay(log, vi.lam, asked, rej.steps),
+              f"from target {'and trim ' if any(vi.trim) else ''}steps in this log")]
     cut, pw = log.find("fuelcut"), log.find("pw") or log.find("epw")
     if cut is not None or pw is not None:
         mask = [v >= 99.5 for v in log.held(cut)] if cut is not None else [v <= 0 for v in log.held(pw)]
@@ -1902,7 +1908,7 @@ def find_delay(vi: VeInput, args, keep: Sequence[bool]) -> Tuple[Optional[float]
     if known:
         return max(known)
     keys = [(max(ld.weights(vi.ys, y), key=lambda w: w[1])[0], max(ld.weights(vi.xs, x), key=lambda w: w[1])[0]) if k else None
-            for k, x, y in zip(keep, vi.rpm, vi.load)]
+            for k, x, y in zip(rej.keep, vi.rpm, vi.load)]
     factor = [a / b * (1 + t / 100) if b > 0 else NAN for a, b, t in zip(vi.lam, vi.tgt, vi.trim)]
     return delay_from_cells(log, factor, keys), "the shift that fits the cells best"
 
@@ -1912,7 +1918,7 @@ def run_ve(log: Log, args) -> dict:
     vi, rej = VeInput(log, args), Reject(log.n)
     upset, clip, clip_name = ve_masks(vi, args, rej)
     xs, ys = vi.xs, vi.ys
-    delay, source = find_delay(vi, args, rej.keep)
+    delay, source = find_delay(vi, args, rej)
     settle = max(args.settle, 1.2 * delay + 0.3) if delay is not None else args.settle
     if delay is None:
         vi.warn.append(f"the lambda delay cannot be measured in this log: {fmt(settle, 2)} s settle time is assumed. A longer "

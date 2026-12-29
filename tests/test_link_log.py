@@ -324,6 +324,18 @@ class VeTest(FolderTest):
         slow = self.ve(Drive(region, rounds=1), "--delay", "0.6")      # the tail of the transition is in the visit
         self.assertEqual((slow["verdict"], slow["need_second_visit"]), ("UNDECIDED", 4), slow["why"])
 
+    def test_delay_is_measured_on_the_target_steps_of_throttle_moves(self):
+        """Throttle moves make the target steps: without those rows noise picked 0.5 s and one visit gave no value."""
+        for trim_on, delay in ((False, 0.2), (True, 0.2), (True, 0.8)):
+            for seed in (1, 2, 5):
+                with self.subTest(trim_on=trim_on, delay=delay, seed=seed):
+                    drive = Drive(region, seed=seed, rounds=1, delay=delay, trim_on=trim_on)
+                    drive.t = drive.t[::2]                                                     # 10 Hz
+                    drive.col = {k: v[::2] for k, v in drive.col.items()}
+                    res = self.ve(drive)
+                    self.assertAlmostEqual(res["delay"], delay, delta=0.06)
+                    self.assertEqual(res["verdict"], "CHANGE" if delay < 0.5 else "UNDECIDED", res["why"])
+
     def text(self, drive, *args):
         return run_tool(tool, "ve", self.file("t.csv", drive.csv()), "--table", self.table, *args)[1]
 

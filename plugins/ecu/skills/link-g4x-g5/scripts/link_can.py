@@ -9,7 +9,7 @@
 
 IDs: in frames and captures always HEX, as candump writes them (3E8#00...). PCLink shows DECIMAL. On the command
 line (--stream, --ecu, --device) plain digits are decimal, 0x3E8 is hex; the output prints both. An 'x' at the end
-marks an extended (29 bit) ID: 384x.
+marks an extended (29 bit) ID: 384x, or range: 384-386x.
 
 Capture lines: '(12.345) can0 3E8#0000AB0364000000' (candump -L), 'can0 3E8 [8] 00 00 AB 03 64 00 00 00' (screen),
 or '3E8#0000AB0364000000'. Other lines are counted and skipped.
@@ -612,7 +612,8 @@ def cmd_conflicts(args) -> int:
         for part in rest.split(","):
             a, dash, b = part.partition("-")
             lo, x = parse_id(a, "--device")
-            hi = parse_id(b, "--device")[0] if dash else lo
+            hi, hi_x = parse_id(b, "--device") if dash else (lo, x)
+            x = x or hi_x                                   # 384-386x and 384x-386 are 384x-386x
             if hi < lo or hi - lo > 64:
                 die(f"--device {text}: a range of at most 65 rising IDs expected")
             use += [(name or f"device {show_id(lo, x)}", i, x or i > 0x7FF) for i in range(lo, hi + 1)]

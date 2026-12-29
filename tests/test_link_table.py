@@ -76,6 +76,13 @@ class TableTest(FolderTest):
         self.assertIn("edge value", text)
         self.assertIn(b"4000,4000,4000", (self.dir / "new.lte").read_bytes())      # filler repeats the last value
 
+    def test_axis_with_many_decimals(self):
+        for keep_shape in (True, False):
+            code, text = self.apply({"set_x_axis": [500, 4000 / 3, 2000, 3000], "interpolate": keep_shape},
+                                    {"set_y_axis": [-60, -5 * 6.894757293168, 0], "interpolate": keep_shape})
+            self.assertEqual(code, 0, text)
+            self.assertEqual((self.new().xs[1], self.new().ys[1]), (1333.333333, -34.473786))
+
     def test_axis_without_interpolation_says_the_map_is_shifted(self):
         code, text = self.apply({"set_y_axis": [-60, -30, 0], "interpolate": False})
         self.assertIn("SHIFTED", text)
