@@ -185,6 +185,12 @@ class VeTest(FolderTest):
         self.assertEqual(code, 1)
         self.assertIn("MAP [kPa]", out)
 
+    def test_clipped_map_with_long_running_just_below_the_clip(self):
+        for clip in (40.5, 41.0, 42.0):                 # the 40 kPa points are held as long as the clipped ones
+            res = self.ve(Drive(clip=clip))
+            self.assertEqual(res["verdict"], "NO CHANGE", res["why"])
+            self.assertIn("CLIPPED at 14", " ".join(res["why"]))
+
     def test_steady_load_is_not_a_clipped_sensor(self):
         res = self.ve(Drive(region, noise=False))       # every load is held exactly, the highest too
         self.assertEqual(res["verdict"], "CHANGE", res["why"])
@@ -759,6 +765,15 @@ class ReportTest(FolderTest):
         code, out, _ = run_tool(tool, "clipped", na)
         self.assertEqual(code, 0)
         self.assertIn("close to BAP", out)
+
+    def test_boost_that_tapers_from_a_clip_or_from_a_live_peak(self):
+        rnd = random.Random(5)
+        true = [40 + rnd.gauss(0, 1) if i % 220 < 60 else 256 - (i % 220 - 60) / 10 + rnd.gauss(0, 0.8) for i in range(880)]
+        for end, digits, code in ((250, 1, 1), (250, 0, 1), (999, 1, 0), (999, 0, 0)):
+            chans = [("Engine Speed", "RPM", [2500 + max(0, i % 220 - 60) * 28 for i in range(880)]),
+                     ("MAP", "kPa", [round(min(v, end), digits) for v in true])]
+            path = self.file("pull.csv", csv_bytes([round(i * 0.05, 3) for i in range(880)], chans))
+            self.assertEqual(run_tool(tool, "clipped", path)[0], code, (end, digits))
 
     def test_clipped_min_time_holds_for_load_channels(self):
         def names(rows, min_time):

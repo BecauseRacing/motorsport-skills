@@ -1158,12 +1158,16 @@ class Flat:
         self.start, self.rows = start, rows              # start of the longest stretch; the rows at the level
 
 
+PILE = 3.0       # [assumed] a clip holds its value this many times longer than any one value just below it
+
+
 def flat_end(log: Log, vals: Sequence[float], mask: Sequence[bool], other: Optional[Sequence[float]] = None,
              top: bool = True, min_time: float = 0.5, spread: float = 400.0) -> Optional[Flat]:
     """A signal pinned at its own maximum (or minimum).
 
     A live signal reaches its highest value for a moment and spends more time just below it. A clipped one sits
-    exactly on it for a long time, while the engine moves on: `other`, engine speed, changes by `spread`."""
+    exactly on it for a long time, while the engine moves on: `other`, engine speed, changes by `spread`. The engine can
+    also run just below the clip for as long, so the top counts too when it stands out from every single value there."""
     sign = 1.0 if top else -1.0
     live = [sign * v for v, m in zip(vals, mask) if m and v == v]
     if len(live) < 20:
@@ -1175,10 +1179,13 @@ def flat_end(log: Log, vals: Sequence[float], mask: Sequence[bool], other: Optio
     tol = max(1e-6, 1e-5 * abs(hi))
     at = [m and v == v and sign * v >= hi - tol for v, m in zip(vals, mask)]
     t_at = sum(d for d, a in zip(dt, at) if a)
-    t_near = sum(d for d, v, a, m in zip(dt, vals, at, mask)
-                 if m and v == v and not a and sign * v > hi - 0.03 * (hi - lo))
+    near: Dict[float, float] = {}                        # seconds at each value just below the top
+    for d, v, a, m in zip(dt, vals, at, mask):
+        if m and v == v and not a and sign * v > hi - 0.03 * (hi - lo):
+            near[v] = near.get(v, 0.0) + d
+    piled = t_at >= 1.5 * sum(near.values()) or t_at >= PILE * max(near.values())
     longest, start = max(((log.time[b] - log.time[a], -log.time[a]) for a, b in runs(at, log.piece)), default=(0.0, 0.0))
-    if t_at < min_time or longest < 0.3 or t_at < 1.5 * t_near:
+    if t_at < min_time or longest < 0.3 or not piled:
         return None
     if other is not None:
         o = [x for x, a in zip(other, at) if a and x == x]
