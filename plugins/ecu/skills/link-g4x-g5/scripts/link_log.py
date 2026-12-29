@@ -811,10 +811,10 @@ def rhythm(log: Log, rows: Sequence[int]) -> str:
 
 def sync_events(log: Log, state: Channel, rv: Sequence[float], settled: Sequence[bool], min_rpm: float,
                 gap: float) -> List[Event]:
-    """Trigger 1 State that falls back from counting. 7 Counting and up need a sync, 0 to 4 only occur while syncing
-    [help: trigger_runtimes]; 5 and 6 occur in every turn of a missing tooth wheel."""
+    """Trigger 1 State that falls back from counting. 7 Counting and up need a sync, 0 to 6 come before it, also
+    with a speed on display [help: trigger_runtimes] (log-channels-2.md)."""
     v, out = log.held(state), []
-    lost = [rv[i] > 2 * min_rpm and settled[i] and v[i] < 5 for i in range(log.n)]
+    lost = [rv[i] > 2 * min_rpm and settled[i] and v[i] < 7 for i in range(log.n)]
     for a, b in merge(runs(lost, log.piece), log, gap):
         out.append(Event(a, "trigger", f"Trigger 1 State {ld.state_text(state.name, v[a])} at speed: sync lost, "
                          f"{fmt(log.time[b] - log.time[a], 2)} s", True, b))
@@ -826,7 +826,7 @@ def sync_events(log: Log, state: Channel, rv: Sequence[float], settled: Sequence
             if fell is not None and not settled[fell]:
                 back.append(fell)
             synced, fell = True, None
-        elif v[i] < 5 and synced:
+        elif synced:
             synced, fell = False, i
     if back:
         shown = ", ".join(f"{fmt(log.time[i], 2)} s" for i in back[:6]) + (" ..." if len(back) > 6 else "")

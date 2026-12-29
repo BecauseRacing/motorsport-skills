@@ -616,6 +616,13 @@ class ReportTest(FolderTest):
         self.assertTrue(any("+2 to 5" in e["text"] for e in ev))
         self.assertTrue(any("sync lost" in e["text"] for e in ev))
 
+    def test_every_state_before_counting_is_a_lost_sync(self):
+        for state in range(12):
+            path = self.log(**{"Engine Speed": ("RPM", lambda i: 4000),
+                               "Trigger 1 State": ("", lambda i: state if 200 <= i < 220 else 7)})
+            code, ev = self.events(path, "--kind", "trigger")
+            self.assertEqual((code, any("sync lost" in e["text"] for e in ev)), (1, True) if state < 7 else (0, False), state)
+
     def test_nothing_across_a_record_resume(self):
         pairs = [(k / 10, 3000 if k < 50 else 0) for k in range(100)]
         data = native_bytes([(1000, "Engine Speed", "RPM", False, 0.1, pairs)],

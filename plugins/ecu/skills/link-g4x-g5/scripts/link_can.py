@@ -507,10 +507,12 @@ def cmd_decode(args) -> int:
             if h:
                 lines.append(f"{'' if f.t is None else fmt(f.t, 4) + ' s  '}ID {show_id(f.id, f.ext)} {f.data.hex(' ').upper()}: "
                              f"{h[0][0].name}" + (f" frame {f.data[0]}" if h[0][1].mux is not None else ""))
-                lines += [f"  {s.name} = {value_text(s, raw)}" for _, s, raw in h]
             for st, s, raw in h:
+                void = no_reading(st, s, f, raw)
+                lines.append(f"  {s.name} = " + (f"NO READING (raw {raw}; 0, or Status not 6)" if void else value_text(s, raw)))
                 data.append({"t": f.t, "id": f.id, "stream": st.name, "signal": s.name, "raw": raw,
-                             "value": raw * s.scale + s.offset, "unit": s.unit, "text": s.texts(raw) if s.texts else None})
+                             "value": None if void else raw * s.scale + s.offset, "unit": s.unit,
+                             "text": "NO READING" if void else s.texts(raw) if s.texts else None})
         if len(hits) > args.limit:
             lines.append(f"{len(hits) - args.limit} more frames (--limit)")
     else:
@@ -586,13 +588,20 @@ def cmd_conflicts(args) -> int:
             if st.name == "can-lambda" and not any(stream_key(t).startswith("can-lambda-tx") for t in args.ecu):
                 use.append(("ECU can-lambda (transmit to the modules)", 958, False))
             continue
-        name = text.lower()
+        name, _, chosen = text.partition("@")
+        name = stream_key(name)
         prefix = {"haltech-ic7": "Haltech IC7", "can-aerospace": "CAN Aerospace", "aim-strada": "Generic Dash, or Transmit",
                   "kms-display": "KMS Display", "microtech": "MicroTech"}.get(name)
         if prefix is None:
             die(f"--ecu {text}: write {', '.join(STREAMS)}, haltech-ic7, can-aerospace, aim-strada, kms-display, microtech, "
                 f"with @ID where you chose one; other channels as --device NAME=ID")
-        use += [(f"ECU {name}", i, x) for a, b, x, who in KNOWN if who.startswith(prefix) for i in range(a, b + 1)]
+        ids = [(i, x) for a, b, x, who in KNOWN if who.startswith(prefix) for i in range(a, b + 1)]
+        if chosen:
+            if name in ("haltech-ic7", "can-aerospace"):
+                die(f"--ecu {text}: the IDs of {name} are fixed, the ID in the CAN Setup window does not move them: write "
+                    f"--ecu {name}")
+            ids[0] = parse_id(chosen, f"{name} ID")        # the first is the stream itself
+        use += [(f"ECU {name}", i, x) for i, x in ids]
     for text in args.device or []:
         name, _, rest = text.rpartition("=")
         for part in rest.split(","):

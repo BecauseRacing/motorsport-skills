@@ -126,8 +126,9 @@ python scripts/link_can.py summary capture.log
 
 - `show` and `stats` take `--where`, `--channels`, `--from` and `--to`; `show` also `--at`, `--window`,
   `--every` and `--max-rows`. In `--where` a name with spaces needs its own quotes.
-- `decode` knows `fault`, `flags`, `lambda-error` and every state channel, such as
-  `decode 'CL Lambda Status 1' 3`.
+- `decode` knows `fault`, `flags`, `lambda-error` and most state channels, such as
+  `decode 'CL Lambda Status 1' 3`. For one it refuses (`Idle Status`, `GPS Status`), ask for
+  the state text in PCLink.
 - Logs: a native `.llg5` is best. For a CSV ask the tuner to export with `File Time` and
   `Device Information`. A CSV carries the display units of the PC that exported it (kPa or
   psi, lambda or AFR, C or F): the scripts show the unit of the file.

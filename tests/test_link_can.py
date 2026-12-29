@@ -52,6 +52,16 @@ class DecodeTest(FolderTest):
         self.assertIn("RComp", s["Lambda 1 Error Code"]["text"])
         self.assertAlmostEqual(decode("3BE#55001388044C0100")["Absolute Exhaust Pressure"]["value"], 110)
 
+    def test_lambda_frame_with_status_not_operating(self):
+        frame = "3B6#32010373030C0500"
+        s = decode(frame)["Lambda 1 value"]
+        self.assertEqual((s["raw"], s["value"], s["text"]), (883, None, "NO READING"))
+        path = self.file("h.log", "\n".join([f"can0 {frame}"] * 5))
+        for args in ((frame,), (path, "--frames")):
+            out = run_tool(tool, "decode", *args)[1]
+            self.assertIn("Lambda 1 value = NO READING", out)
+            self.assertNotIn("0.883", out)
+
     def test_lambda_range_leaves_out_no_reading(self):
         def rows(*frames):
             path = self.file("l.log", "\n".join(f"can0 3B6#{f}" for f in frames))
@@ -147,6 +157,16 @@ class ConflictTest(unittest.TestCase):
 
     def test_stream_spellings(self):
         self.assertEqual(run_tool(tool, "conflicts", "--ecu", "generic_dash@1000")[0], 0)
+
+    def test_chosen_id_of_streams_without_byte_layout(self):
+        for name, usual in (("aim-strada", 1000), ("kms_display", 40), ("microtech", 16)):
+            for ecu, device, code in ((name, usual, 1), (f"{name}@{usual}", usual, 1), (f"{name}@1234", 1234, 1),
+                                      (f"{name}@0x4D2", 1234, 1), (f"{name}@1234", usual, 0)):
+                self.assertEqual(run_tool(tool, "conflicts", "--ecu", ecu, "--device", str(device))[0], code, (ecu, device))
+        for name in ("haltech-ic7", "can-aerospace"):
+            code, _, err = run_tool(tool, "conflicts", "--ecu", f"{name}@864")
+            self.assertEqual(code, 2)
+            self.assertIn("fixed", err)
 
     def test_lambda_programming_ids(self):
         self.assertIn("must stay free", run_tool(tool, "conflicts", "--ecu", "can-lambda", "--device", "960")[1])
