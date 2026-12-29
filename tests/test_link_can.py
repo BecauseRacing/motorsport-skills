@@ -126,6 +126,9 @@ class ConflictTest(unittest.TestCase):
         self.assertIn("default of ECUMaster 8Ch EGT", out)
         self.assertEqual(run_tool(tool, "conflicts", "--device", "a=384", "--device", "b=384x")[0], 0)   # 11 and 29 bit
 
+    def test_stream_spellings(self):
+        self.assertEqual(run_tool(tool, "conflicts", "--ecu", "generic_dash@1000")[0], 0)
+
     def test_lambda_programming_ids(self):
         self.assertIn("must stay free", run_tool(tool, "conflicts", "--ecu", "can-lambda", "--device", "960")[1])
         self.assertEqual(run_tool(tool, "conflicts")[0], 2)

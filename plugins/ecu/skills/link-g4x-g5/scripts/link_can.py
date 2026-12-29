@@ -30,6 +30,7 @@ Exit codes: 0 ok, 1 conflicts found, 2 bad input, 3 internal error.
 from __future__ import annotations
 
 import argparse
+import functools
 import re
 import sys
 from pathlib import Path
@@ -286,9 +287,13 @@ def parse_id(text: str, what: str = "ID") -> Tuple[int, bool]:
     return cid, ext or cid > 0x7FF
 
 
+def stream_key(name: str) -> str:
+    return name.strip().lower().replace("_", "-").replace(" ", "-")
+
+
 def parse_stream(text: str) -> Tuple[Stream, int]:
     name, _, rest = text.partition("@")
-    key = name.strip().lower().replace("_", "-").replace(" ", "-")
+    key = stream_key(name)
     if key in NOT_DOCUMENTED:
         die(f"{key} cannot be decoded: {NOT_DOCUMENTED[key]}")
     if key not in STREAMS:
@@ -412,13 +417,21 @@ def value_text(s: Sig, raw: int) -> str:
     return out + (f": {text}" if text else "")
 
 
+@functools.lru_cache(maxsize=None)
+def by_ident(name: str) -> Dict[int, List[Sig]]:
+    out: Dict[int, List[Sig]] = {}
+    for s in STREAMS[name].sigs:
+        out.setdefault(s.ident, []).append(s)
+    return out
+
+
 def decode_frame(f: Frame, use: Sequence[Tuple[Stream, int]]) -> List[Tuple[Stream, Sig, int]]:
     out = []
     for st, base in use:
         if f.ext or f.id - base not in st.ids:
             continue
-        for s in st.sigs:
-            if s.ident == f.id - base and (s.mux is None or (f.data and f.data[0] == s.mux)):
+        for s in by_ident(st.name).get(f.id - base, ()):
+            if s.mux is None or (f.data and f.data[0] == s.mux):
                 raw = raw_value(s, f.data, st.little)
                 if raw is not None:
                     out.append((st, s, raw))
@@ -497,13 +510,11 @@ def cmd_decode(args) -> int:
         acc: Dict[Tuple[int, str], list] = {}
         for f, h in hits:
             for st, s, raw in h:
-                e = acc.setdefault((f.id, s.name), [s, 0, raw, raw, raw, set()])
+                e = acc.setdefault((f.id, s.name), [s, 0, raw, raw, raw])
                 e[1] += 1
                 e[2], e[3], e[4] = min(e[2], raw), max(e[3], raw), raw
-                if s.texts and len(e[5]) < 6:
-                    e[5].add(raw)
         rows = []
-        for (cid, name), (s, n, lo, hi, last, texts) in acc.items():
+        for (cid, name), (s, n, lo, hi, last) in acc.items():
             a, b = sorted((lo * s.scale + s.offset, hi * s.scale + s.offset))
             rows.append([str(cid), name, str(n), fmt(a), fmt(b), value_text(s, last)])
             data.append({"id": cid, "signal": name, "frames": n, "min": a, "max": b, "last": last * s.scale + s.offset,
@@ -557,10 +568,10 @@ def cmd_summary(args) -> int:
 def cmd_conflicts(args) -> int:
     use: List[Tuple[str, int, bool]] = []          # name, id, extended
     for text in args.ecu or []:
-        st, base = parse_stream(text) if text.partition("@")[0].lower() in STREAMS else (None, 0)
+        st, base = parse_stream(text) if stream_key(text.partition("@")[0]) in STREAMS else (None, 0)
         if st is not None:
             use += [(f"ECU {st.name}", base + i, False) for i in st.ids]
-            if st.name == "can-lambda" and not any(t.lower().startswith("can-lambda-tx") for t in args.ecu):
+            if st.name == "can-lambda" and not any(stream_key(t).startswith("can-lambda-tx") for t in args.ecu):
                 use.append(("ECU can-lambda (transmit to the modules)", 958, False))
             continue
         name = text.lower()

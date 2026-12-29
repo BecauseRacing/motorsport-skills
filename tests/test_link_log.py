@@ -623,6 +623,15 @@ class ReportTest(FolderTest):
         self.assertIn("at the trim limit", out)
         off = self.log(**{"CL Lambda Fuel Corr.": ("%", lambda i: 0), "CL Lambda Status 1": ("", lambda i: 0)})
         self.assertIn("never works", run_tool(tool, "trims", off)[1])
+        self.assertEqual(json.loads(run_tool(tool, "trims", off, "--json")[1])["cells"], [])
+
+    def test_events_rejects_an_unknown_kind(self):
+        self.assertEqual(run_tool(tool, "events", self.log(), "--kind", "cuts")[0], 2)
+
+    def test_clipped_load_channel_without_engine_speed(self):
+        chans = [("MAP", "kPa", [round(min(150 + i / 10, 155), 1) for i in range(400)])]
+        path = self.file("m.csv", csv_bytes([round(i * 0.05, 3) for i in range(400)], chans))
+        self.assertEqual(run_tool(tool, "clipped", path)[0], 1)
 
     def test_knock(self):
         path = self.log(**{"Knock Table 3 Counter": ("", lambda i: i // 200), "Knock Table 1 Counter": ("", lambda i: 0),

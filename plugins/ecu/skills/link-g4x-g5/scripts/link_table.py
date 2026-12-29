@@ -201,6 +201,13 @@ def compute(old: float, op: str, v: float) -> float:
     return v if op == "value" else old * (1 + v / 100) if op == "scale_percent" else old + v
 
 
+def cell_text(value: float, decimals: int) -> str:
+    text = f"{value:.{decimals}f}"
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return "0" if text == "-0" else text
+
+
 class Editor:
     def __init__(self, t: Table):
         self.t = t
@@ -226,8 +233,7 @@ class Editor:
         new = compute(old, op, v)
         self.exact[r][c] = new
         (self.given.add if op == "value" else self.given.discard)((r, c))
-        text = f"{new:.{6 if op == 'value' else self.decimals}f}".rstrip("0").rstrip(".")
-        text = "0" if text in ("-0", "") else text
+        text = cell_text(new, 6 if op == 'value' else self.decimals)
         if near(float(text), self.cells[r][c]):
             self.small += not near(new, old)
             return
@@ -325,8 +331,7 @@ class Editor:
                 for c, x in enumerate(xs):
                     src = next(((i, j) for i, b in enumerate(self.ys or [0.0]) if near(b, y)
                                 for j, a in enumerate(self.xs or [0.0]) if near(a, x)), None)
-                    text = self.toks[src[0]][src[1]] if src else (
-                        f"{exact[r][c]:.{self.decimals}f}".rstrip("0").rstrip(".") if self.decimals else fmt(exact[r][c], 0))
+                    text = self.toks[src[0]][src[1]] if src else cell_text(exact[r][c], self.decimals)
                     cells[-1].append(float(text))
                     toks[-1].append(text)
             self.cells, self.toks, self.exact = cells, toks, exact

@@ -612,6 +612,8 @@ WATCHED = LIMIT_STATES + (
     "Sec Injection Lockout", "Ter Injection Lockout", "Fuel Calculation", "Oil Pressure Switch", "Stop", "Stop Switch",
     "Ethanol Sensor Status", "Inlet Bank 1 Signal", "Inlet Bank 2 Signal", "Exhaust Bank 1 Signal",
     "Exhaust Bank 2 Signal", "Inlet Bank 1 Sys Status", "Exhaust Bank 1 Sys Status")
+ACTING = (1, 4)   # a limit state that is active or decaying
+EVENT_KINDS = ("cut", "state", "fault", "trigger", "knock", "duty", "supply", "engine", "ecu", "e-throttle", "marker")
 SHIFTING = (5, 6, 7, 8, 9, 19, 20, 21, 22, 23, 24, 26)   # Gear Shift Status numbers of a shift [assumed: help order]
 
 
@@ -700,12 +702,12 @@ def cut_events(log: Log, gap: float) -> List[Event]:
     vals = [(n, log.held(c)) for n in CUT_VALUES for c in [log.find(n)] if c]
     gs, pedal = state_channel(log, "Gear Shift Status"), log.find("aps") or log.find("tps")
     kinds = [frozenset(n for n, v in (("fuel", x), ("ignition", y)) if v > 0) for x, y in zip(a, b)]
-    causes = [frozenset(n for n, v in lims if v[k] in (1, 4) and n not in NO_CUT) if kinds[k] else frozenset()
+    causes = [frozenset(n for n, v in lims if v[k] in ACTING and n not in NO_CUT) if kinds[k] else frozenset()
               for k in range(log.n)]
     out = []
     for i, j, old_kind, old in split_cuts(merge(runs([bool(k) for k in kinds], log.piece), log, gap), kinds, causes):
         rows = range(i, j + 1)
-        on = [name for name, v in lims if any(v[k] in (1, 4) for k in rows)]    # active or decaying
+        on = [name for name, v in lims if any(v[k] in ACTING for k in rows)]
         word = 0
         for k in rows if fl is not None else ():
             word |= int(fl[k]) if finite(fl[k]) and 0 <= fl[k] < 65536 else 0
@@ -937,9 +939,11 @@ def find_events(log: Log, args) -> List[Event]:
 
 
 def cmd_events(args) -> int:
+    kinds = {k.strip() for k in args.kind.split(",")} if args.kind else None
+    for k in sorted((kinds or set()) - set(EVENT_KINDS)):
+        die(f"--kind {k}: not one of {', '.join(EVENT_KINDS)}")
     log = load(args)
     evs = find_events(log, args)
-    kinds = {k.strip() for k in args.kind.split(",")} if args.kind else None
     evs = [e for e in evs if (not kinds or e.kind in kinds) and (not args.problems or e.problem)
            and (args.t_from is None or log.time[e.end] >= args.t_from)
            and (args.t_to is None or log.time[e.i] <= args.t_to)]
@@ -979,6 +983,9 @@ def cmd_events(args) -> int:
 # ============================================================================ trims, knock, clipped
 
 
+LOAD_STEPS = {"kpa": 20.0, "psi": 3.0, "bar": 0.2, "mpa": 0.02}   # about 20 kPa in each pressure unit
+
+
 def cmd_trims(args) -> int:
     log = load(args)
     cl, rpm = log.must("cl", "trims"), log.must("rpm", "trims")
@@ -994,14 +1001,19 @@ def cmd_trims(args) -> int:
     secs_run, secs = sum(d for d, m in zip(dt, run) if m), sum(d for d, m in zip(dt, act) if m)
     if not secs:
         why = f": {share_text(st, shares(log, st, run))}" if st else " (trim 0 all the time; its status is not logged)"
+        applied = any(abs(v) > 0.05 for v in lv if v == v)
+        if args.json:
+            ld.print_json({"seconds_active": 0, "seconds_running": secs_run, "why": "closed loop never works" + why,
+                           "long_term_applied": applied, "cells": []})
+            return 0
         print("closed loop never works in this log" + why)
-        if any(abs(v) > 0.05 for v in lv if v == v):
+        if applied:
             print("but the long term trim is not 0 and is applied")
         print("\n".join(head(log)))
         return 0
     tot = [c + (x if x == x else 0.0) for c, x in zip(cv, lv)]
     w_x = args.rpm_step
-    w_y = args.load_step or ((20.0 if load_c.unit.lower() == "kpa" else 3.0) if load_c.quantity else 10.0)
+    w_y = args.load_step or (LOAD_STEPS.get(load_c.unit.lower(), 3.0) if load_c.quantity else 10.0)
     cells: Dict[Tuple[float, float], List[float]] = {}
     for i in range(log.n):
         if act[i] and dt[i] and yv[i] == yv[i]:
@@ -1033,9 +1045,12 @@ def cmd_trims(args) -> int:
           f"{fmt(w_y)} {load_c.unit}. Positive = the ECU adds fuel: the base is too lean there, or the sensor reads lean")
     c2 = log.find("cl2")
     if c2 and any(abs(v) > 0.05 for v in log.held(c2) if v == v):
-        d2 = sum(d * (b - a) for d, a, b, m in zip(dt, cv, log.held(c2), act) if m) / secs
-        print(f"bank 2 differs from bank 1 by {d2:+.1f}% on average"
-              + (": a bank difference belongs in individual cylinder trims, not in the table" if abs(d2) > 3 else ""))
+        both = [(d, b - a) for d, a, b, m in zip(dt, cv, log.held(c2), act) if m and b == b]
+        w = sum(d for d, _ in both)
+        if w:
+            d2 = sum(d * x for d, x in both) / w
+            print(f"bank 2 differs from bank 1 by {d2:+.1f}% on average"
+                  + (": a bank difference belongs in individual cylinder trims, not in the table" if abs(d2) > 3 else ""))
     print("\n".join(head(log)))
     return 0
 
@@ -1157,7 +1172,7 @@ def flat_end(log: Log, vals: Sequence[float], mask: Sequence[bool], other: Optio
                 "the signal holds exact values at other levels too: could be steady" if calm else "", -start, at)
 
 
-def clip_level(log: Log, c: Optional[Channel], run: Sequence[bool], rv: Sequence[float]) -> Optional[Flat]:
+def clip_level(log: Log, c: Optional[Channel], run: Sequence[bool], rv: Optional[Sequence[float]]) -> Optional[Flat]:
     """Flat top of a load channel in base units, with the cases that are not a clipped sensor taken out."""
     if c is None:
         return None
@@ -1222,7 +1237,7 @@ def cmd_clipped(args) -> int:
         if ld.filler(c):
             got.append(Flat(v[-1], span(log), span(log), True, True, ld.filler(c), log.time[0]))
         elif c.name in LOAD_NAMES:
-            f = clip_level(log, c, run, rv if rv is not None else log.time)
+            f = clip_level(log, c, run, rv)
             if f is not None:
                 k, o = ld.to_base(c)
                 f.level = (f.level - o) / k
@@ -1636,8 +1651,9 @@ def ve_masks(vi: VeInput, args, rej: Reject) -> Tuple[List[bool], Optional[Flat]
     drop("ignition cut", [v > 0 for v in log.held(ic)] if ic is not None else None)
     lv = [log.held(c) for c in (state_channel(log, nm) for nm in LIMIT_STATES) if c is not None]
     if lv:
-        drop("a limiter is active or decaying", [any(v[i] in (1, 4) for v in lv) for i in range(n)])
-    for name, bad in (("Launch Control Status", (1,)), ("Anti-Lag Status", (1, 4, 5, 6))):
+        drop("a limiter is active or decaying", [any(v[i] in ACTING for v in lv) for i in range(n)])
+    for name in ("Launch Control Status", "Anti-Lag Status"):
+        bad = FUNCTIONS[name]
         c = state_channel(log, name)
         if c is not None and any(v in bad for v in log.held(c)):
             drop(f"{name} active", [v in bad for v in log.held(c)])
@@ -1962,22 +1978,23 @@ def run_ve(log: Log, args) -> dict:
     common = same >= 0.85 and abs(mid) >= args.min_change
     res["common"] = mid if common else NAN
     for (r, c), cell in sorted(good.items()):
-        p, note = pct[(r, c)], []
+        p, note, withheld_by = pct[(r, c)], [], None
         change = 0.0 if abs(p) < args.min_change else math.copysign(min(abs(p), args.max_change), p)
         if cell.scatter > args.max_scatter / 100:
-            note, change = [f"scatter {fmt(100 * cell.scatter, 1)}%: no value"], 0.0
+            note, change, withheld_by = [f"scatter {fmt(100 * cell.scatter, 1)}%: no value"], 0.0, "scatter"
         elif change and cell.visits < 2:
             note.append("one visit only")
             if abs(p) < args.single:
-                note, change = [f"one visit, under {fmt(args.single)}%: no value"], 0.0
+                note, change, withheld_by = [f"one visit, under {fmt(args.single)}%: no value"], 0.0, "one_visit"
             elif delay is not None and delay >= 0.5:      # the tail of the last transition reaches into the visit
-                note, change = [f"one visit with a lambda delay of {fmt(delay, 2)} s: no value"], 0.0
-        elif change and abs(p) < 200 * cell.scatter / math.sqrt(cell.visits):    # samples of one visit are not
-            note, change = [f"scatter {fmt(100 * cell.scatter, 1)}% on {cell.visits} visits: no value"], 0.0   # independent
+                note, change, withheld_by = [f"one visit with a lambda delay of {fmt(delay, 2)} s: no value"], 0.0, "one_visit"
+        elif change and abs(p) < 200 * cell.scatter / math.sqrt(cell.visits):
+            note, change, withheld_by = ([f"scatter {fmt(100 * cell.scatter, 1)}% on {cell.visits} visits: no value"], 0.0,
+                                         "scatter")   # samples of one visit are not independent
         if abs(p) > args.max_change and change:
             note.append("CAPPED: find the cause first")
         res["rows"].append({"r": r, "c": c, "x": xs[c], "y": ys[r], "seconds": cell.w, "visits": cell.visits,
-                            "error": p, "change": change, "note": note,
+                            "error": p, "change": change, "note": note, "withheld_by": withheld_by,
                             "old": vi.table.cells[r][c] if vi.table else None})
     changing = [x for x in res["rows"] if x["change"]]
     pinned = [(x, pins[(x["r"], x["c"])]) for x in res["rows"] if x["error"] >= args.min_change and (x["r"], x["c"]) in pins]
@@ -1989,9 +2006,9 @@ def run_ve(log: Log, args) -> dict:
                        f"than target there. If that value is the closed loop clamp, the trim cannot cover more and the "
                        f"shortage is larger than it shows; if the sensor reads right, the engine is lean there")
     other, res["dead_time"] = other_cause(log, good, place, src[1], src[2]) if src else ("", "")
-    single = [x for x in res["rows"] if any(n.startswith("one visit") and "no value" in n for n in x["note"])]
+    single = [x for x in res["rows"] if x["withheld_by"] == "one_visit"]
     res["single"] = len(single)
-    withheld = [x for x in res["rows"] if any("no value" in n and "one visit" not in n for n in x["note"])]
+    withheld = [x for x in res["rows"] if x["withheld_by"] == "scatter"]
     mism = res["mismatch"] = table_mismatch(vi, rej.keep)
     if mism and mism[0] > 0.2:
         why.append(f"the logged Fuel Table 1 value differs from this .lte in {fmt(100 * mism[0], 0)}% of {mism[1]} rows: "
@@ -2216,8 +2233,7 @@ def build_parser() -> argparse.ArgumentParser:
             "each code is listed once\nwith its first and last time. By design: rev, speed, launch, anti-lag, "
             "traction, cyclic idle, overrun, gear\nshift and torque or power management cuts. The GP RPM limits count as "
             "problems, as protections are built with\nthem. Exit code 1 only when a problem was found.")
-    p.add_argument("--kind", help="comma list: cut, state, fault, trigger, knock, duty, supply, engine, ecu, "
-                   "e-throttle, marker")
+    p.add_argument("--kind", help=f"comma list: {', '.join(EVENT_KINDS)}")
     p.add_argument("--problems", action="store_true", help="only events marked as a problem")
     p.add_argument("--channels", "-c", metavar="A,B", help="engine state shown with each event")
     p.add_argument("--limit", type=int, default=80, help="events shown (default 80)")

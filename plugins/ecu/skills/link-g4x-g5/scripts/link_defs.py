@@ -521,6 +521,7 @@ class Log:
         self.sampled_rows = 0
         self.restarts: List[float] = []  # times at which the file's own time axis started again
         self._held: Dict[int, array] = {}
+        self._base: Dict[int, array] = {}
         self._dt: List[float] = []
 
     @property
@@ -652,7 +653,12 @@ class Log:
     def in_base(self, c: Channel) -> array:
         """held() in the base unit of the quantity (kPa, C, lambda, km/h)."""
         k, o = to_base(c)
-        return self.held(c) if (k, o) == (1.0, 0.0) else array("d", [v * k + o for v in self.held(c)])
+        if (k, o) == (1.0, 0.0):
+            return self.held(c)
+        got = self._base.get(c.index)
+        if got is None:
+            got = self._base[c.index] = array("d", [v * k + o for v in self.held(c)])
+        return got
 
     def dt(self) -> List[float]:
         """Seconds each row stands for; 0 for the last row of a piece."""
@@ -695,6 +701,7 @@ def convert_to_base(log: Log) -> None:
         elif q == "afr":
             left.add(c.name)
     log._held.clear()
+    log._base.clear()
     if left:
         log.notes.append("--metric left AFR channels as AFR: the stoichiometric ratio PCLink used is not in the log")
 
