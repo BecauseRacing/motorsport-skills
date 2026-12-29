@@ -697,6 +697,16 @@ class ReportTest(FolderTest):
                     self.assertIn(part, text)
                 self.assertNotRegex(" ".join(e["text"] for e in ev), r"cranking|\(start\)|\(stopped\)")
 
+    def test_dip_above_zero_and_repeated_dropouts(self):
+        path = self.log(**{"Engine Speed": ("RPM", lambda i: 250 if 200 <= i < 216 else 3000)})
+        code, ev = self.events(path)
+        self.assertEqual(code, 0, ev)
+        self.assertIn("falls below 400 RPM in a running engine, back after 0.8 s", " ".join(e["text"] for e in ev))
+        path = self.log(**{"Engine Speed": ("RPM", lambda i: 0 if i in (200, 203, 204) else 3000)})
+        code, ev = self.events(path)
+        self.assertEqual(code, 1, ev)
+        self.assertIn("2 times, longest 0.1 s", " ".join(e["text"] for e in ev))
+
     def test_speed_dropout_right_after_the_start_is_still_cranking(self):
         path = self.log(**{"Engine Speed": ("RPM", lambda i: 0 if i < 100 or 110 <= i < 114 else 900),
                            "Trig1 Err Counter": ("", lambda i: 3 if i >= 110 else 0)})

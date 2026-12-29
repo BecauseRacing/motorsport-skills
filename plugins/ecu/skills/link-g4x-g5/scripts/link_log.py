@@ -905,7 +905,7 @@ def find_events(log: Log, args) -> List[Event]:
     # a running engine cannot stop and start again within 1 s [assumed: limit]: such a gap is a lost speed, not a new start
     settled, dropped = [False] * log.n, [False] * log.n
     stretches: List[Tuple[int, int]] = []
-    drops: List[Tuple[int, int]] = []
+    gaps: List[Tuple[int, int]] = []
     for a, b in runs(running, log.piece):
         z = stretches[-1][1] if stretches else -1
         if z >= 0 and settled[z] and log.piece[z] == log.piece[a] and log.time[a] - log.time[z] <= 1.0:
@@ -914,17 +914,24 @@ def find_events(log: Log, args) -> List[Event]:
             for k in range(z + 1, b + 1):
                 settled[k] = True
             stretches[-1] = (stretches[-1][0], b)
-            if any(rv[k] == 0 for k in range(z + 1, a)):
-                drops.append((z + 1, a - 1))
+            gaps.append((z + 1, a - 1))
             continue
         for k in range(a, b + 1):
             settled[k] = a <= first[a] or log.time[k] - log.time[a] > 1.5
         stretches.append((a, b))
+    drops = []
+    for a, b in gaps:
+        if any(rv[k] == 0 for k in range(a, b + 1)):
+            drops.append((a, b))
+        else:
+            out.append(Event(a, "engine", f"engine speed falls below {fmt(args.min_rpm)} RPM in a running engine, back "
+                             f"after {fmt(log.time[b + 1] - log.time[a], 2)} s", False, b))
     for a, b in merge(drops, log, args.gap):
-        times = sum(1 for x, _ in drops if a <= x <= b)
-        out.append(Event(a, "trigger", f"engine speed drops to 0 in a running engine {times} time(s), back after "
-                         f"{fmt(log.time[b + 1] - log.time[a], 2)} s: trigger signal or sync lost, or an ECU restart",
-                         True, b))
+        out_for = [log.time[y + 1] - log.time[x] for x, y in drops if a <= x <= b]
+        back = (f"{len(out_for)} times, longest {fmt(max(out_for), 2)} s" if len(out_for) > 1 else
+                f"once, back after {fmt(out_for[0], 2)} s")
+        out.append(Event(a, "trigger", f"engine speed drops to 0 in a running engine {back}: trigger signal or sync "
+                         f"lost, or an ECU restart", True, b))
     if rpm:
         spikes = []
         for a, b in merge(stretches, log, 0.3):
