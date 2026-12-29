@@ -19,6 +19,7 @@ Changes JSON (link_log.py ve writes one):
      {"region": {}, "add": 1.5},                                       {} = the whole table
      {"set_x_axis": [500, 1000, 2000], "interpolate": true}            also set_y_axis; true keeps the shape of
    ]}                                                                  the map, false keeps the numbers in place
+link_log.py ve also writes verdict, why, need_second_visit and one_visit at the top level; apply ignores them.
 Each entry has one of value, scale_percent, add. Entries act in order; a "reason" is allowed anywhere.
 A value is written with the digits you give. A scaled cell gets the decimals of the file, at least 3 when the largest
 cell is 10 or less (lambda, dead time). Requests too small to show at that resolution are reported.
@@ -90,7 +91,10 @@ def cmd_show(args) -> int:
     print(grid(t, t.cells))
     fill = max(0, t.x_len - len(t.xs)), max(0, t.y_len - len(t.ys))
     if any(fill):
-        print(f"ignored filler after the used breakpoints: {fill[0]} X, {fill[1]} Y")
+        print("the file's axis lists are longer than the table: " + ", ".join(
+            f"{n} entries after the last {name} breakpoint {fmt(ax[-1])}" for n, name, ax in
+            ((fill[0], "X", t.xs), (fill[1], "Y", t.ys)) if n and ax) + " are repeats or zeros and are ignored. All columns "
+            "and rows shown above are real")
     print("the file holds no table name and no units; axis units are assumed")
     return 0
 
@@ -365,7 +369,8 @@ def cmd_apply(args) -> int:
         doc = json.loads(ld.read_file(args.changes, ld.MAX_XML, "changes file").decode("utf-8-sig"))
     except (ValueError, UnicodeDecodeError) as e:
         die(f"{args.changes}: not a JSON file ({e})")
-    only(doc, ("format", "title", "x_axis", "y_axis", "changes"), "changes file")
+    only(doc, ("format", "title", "x_axis", "y_axis", "changes", "verdict", "why", "need_second_visit", "one_visit"),
+         "changes file")
     for which in ("x", "y"):
         want = doc.get(f"{which}_axis")
         if want is not None and str(want).lower() != t.axis(which).lower():
@@ -401,12 +406,14 @@ def cmd_apply(args) -> int:
     if wrong:
         die(f"{len(wrong)} cell(s) of the result are not what was requested ({', '.join(wrong[:3])}); nothing written (a bug: "
             f"report the changes file)")
-    pct = []
+    pct, moved = [], []
     if not any(ed.axis_changed.values()):
+        moved = [n - o for a, b in zip(t.cells, ed.cells) for o, n in zip(a, b) if n != o]
         pct = [100 * (n - o) / o for a, b in zip(t.cells, ed.cells) for o, n in zip(a, b) if n != o and o]
     out = ld.write_new(args.output, raw, [args.file, args.changes])
-    print(f"wrote {out}: " + "; ".join(ed.log) + (f"; {len(pct)} cells changed by {min(pct):+.1f} to {max(pct):+.1f}%"
-                                                  if pct else ""))
+    print(f"wrote {out}: " + "; ".join(ed.log) + (f"; {len(moved)} cells changed by "
+                                                  f"{fmt(min(moved), 2)} to {fmt(max(moved), 2)} in table units" if moved else "")
+          + (f" ({min(pct):+.1f} to {max(pct):+.1f}%)" if pct else ""))
     if ed.small:
         ed.warn.append(f"{ed.small} requested cell{'s' if ed.small > 1 else ''} did not change: too small to show with "
                        f"{ed.decimals} decimal(s)")

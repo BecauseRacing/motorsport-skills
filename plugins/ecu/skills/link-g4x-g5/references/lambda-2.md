@@ -207,14 +207,57 @@ For the agent, when the tuner sends a CSV log and the fuel table (`.lte` or past
 4. For each sample calculate factor = lambda / target x (1 + S/100) / (1 + S0/100), where S = the sum of all
    percent trims of the sample and S0 = those that stay active ([fuel.md](fuel.md) section 1). With S0 = 0 this
    is lambda / target x (1 + (closed loop + long term)/100).
-5. Average per cell, weighted by closeness to the centre; demand several separate visits, not one long one.
+5. Average per cell, weighted by closeness to the centre. Several separate visits prove more than one, but a steady
+   dyno sweep holds each cell once, and that is enough for an error of 5% or more if the hold is much longer than the
+   lambda delay. Mark such values "one visit" and confirm them with the next log. A smaller error seen once: no
+   value yet. `link_log.py ve` works this way; with a known delay of 0.5 s or more it wants a second visit too.
 6. Smooth the factors, not the cells, and leave cells without data unchanged or marked.
 7. Limit one step (`link_log.py ve` caps at 15% and marks capped cells: find their cause first) and measure again.
 8. Compare cylinder banks before you change the common table: a bank difference belongs in individual cylinder
    trims ([fuel-extra.md](fuel-extra.md)).
 
-An error that is the same in all cells belongs in `Master Fuel` (`Traditional`) or in the injector and fuel data
-(`Modelled`), not in the table. An error that depends on temperature belongs in charge temperature or warm-up.
+An error that depends on temperature belongs in charge temperature or warm-up.
+
+### The same error in every cell
+
+`ve` says COMMON ERROR. The log cannot tell a wrong lambda reading from wrong fuel. Correcting for a sensor that reads
+5% lean makes a correct engine 5% rich. So give no cell values and do not run `--causes-checked` yet; ask for these
+checks, in this order, and wait for the results:
+
+1. **What changed** since the last log that was on target: sensor, controller, injectors, regulator, pump, fuel,
+   firmware or a setting? An error that came with a part points at that part and its data. Two parts changed
+   together: neither is proven.
+2. **The lambda reading against an independent one**: a second wideband that is known to be good, in the same
+   exhaust gas. The controller's display against `Lambda 1` ([lambda.md](lambda.md) section 4) tests only wiring
+   and calibration; both agree when the sensor itself is wrong. Also exhaust leaks before the sensor, which read
+   lean.
+3. **Fuel pressure** with a gauge, against `Fuel Pressure` and `Base Fuel Pressure`.
+4. **The entered data** against the data sheet of the fitted parts: flow per cylinder and its rated pressure,
+   capacity, density and stoich ratio of the fuel in the tank ([fuel-2.md](fuel-2.md) section 3).
+
+If the reading is wrong, repair it and change no fuel. If it is confirmed, correct the wrong number and leave the table alone. e = the error `ve` prints: + is
+fuel missing (lean), - is too much; f = 1 + e/100. The rows follow from the formulas in [fuel.md](fuel.md) section 1.
+
+| Mode | Setting that was wrong | New value | Lean by 5% | Rich by 5% |
+| --- | --- | --- | --- | --- |
+| `Traditional` | `Master Fuel` | old x f | x 1.050 | x 0.950 |
+| `Modelled` | `Injector Flow @ Rated Pressure` | old / f | x 0.952 | x 1.053 |
+| `Modelled` | `Injector Rated Fuel Pressure`, square root law | old x f x f | x 1.10 | x 0.90 |
+| `Modelled` | `Engine Capacity` | old x f | x 1.050 | x 0.950 |
+| `Modelled` | `Stoichiometric Ratio` or fuel density | old / f | x 0.952 | x 1.053 |
+
+- The table gives the size of **one** wrong input, not a choice. Enter a value that a check supports: a flow of 1000
+  cc/min that computes to 952 needs a data sheet or bench figure near 952. If the entered flow is proven, look
+  at the next input.
+- `Master Fuel` has no true value to look up: it is a scale, so it takes the error once the reading is confirmed.
+  After an injector change it follows the flow: new = old x old flow / new flow, at the same pressure.
+- `Modelled - Multi Fuel`: the second fuel has its own flow, density and stoich ratio [help: multi_fuel]. Correct the
+  fuel that ran, from logs at blend 0 or 100.
+- Dead time is not part of this: its error grows as the pulse shortens.
+- If the reading and all data are proven, the table itself is off by one factor, for example an estimated VE table.
+  Then scale all of it: `{"region": {}, "scale_percent": 5}` for `link_table.py apply`. `ve --causes-checked`
+  leaves cells seen once with less than 5% unchanged, which would put steps into the table.
+- Set the long term trims to 0 after the correction. Then log again: NO CHANGE is the proof.
 
 ## 9. Lambda error codes
 
@@ -271,7 +314,7 @@ Spelling in logs: [log-channels.md](log-channels.md) section 4.
 | --- | --- |
 | Mixture Map load source differs from the table axis | Every correction lands in the wrong row [help: mixture_map] |
 | Fuel table with saw tooth values after a session | Corrections from few samples, or without tune ahead; smooth and log again |
-| All tuned cells share the same offset from the target | Sensor calibration or ground offset, see [lambda.md](lambda.md) |
+| All tuned cells share the same offset from the target | Lambda reading or fuel data: the checks in section 8 |
 | Lean cells next to tuned cells in a row not reached | Untuned base; fill before driving [help: quick_tune] |
 | Quick Tune worked at idle with 0.5 s settling time | Delay longer than the wait |
 | Closed loop active in the log and ignored | Table error hidden by the trim |

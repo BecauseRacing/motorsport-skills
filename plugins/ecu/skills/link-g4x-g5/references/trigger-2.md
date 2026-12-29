@@ -27,8 +27,11 @@ The counter rises by one each time the ECU counts a wrong number of trigger 1 te
   counter in the runtime list [help: trigger_runtimes], so the counter does not tell which sensor is at fault:
   use the scope.
 - Example `Multi-Tooth / Missing`, 36-2, sync `None`: expected is a gap of 2 then 34 teeth, twice. Example
-  `Multi-Tooth`, 12 teeth, `Cam Pulse 1x`: one trigger 2 pulse then 24 trigger 1 teeth
-  [help: understanding_the_trigger_erro]. One tooth more or less counts as an error.
+  `Multi-Tooth`, `Multi-Tooth Posn` Crank, `Tooth Count` 12, `Cam Pulse 1x`: one trigger 2 pulse then 24 trigger 1
+  teeth [help: understanding_the_trigger_erro]. One tooth more or less counts as an error.
+- `Tooth Count` is the teeth of the **wheel** [help: trigger_setup], not the teeth per cycle: a 12 tooth crank wheel
+  is 12, although 24 teeth pass in 720 deg. With `Cam` the wheel turns once per 720 deg, so count and teeth per
+  cycle are equal [assumed: arithmetic].
 - One or two counts on the first crank revolution are normal [help: first_time_startup]; counts "may increase at the
   start of cranking" [help: trigger_runtimes]. Any increase while the engine runs is a fault.
 - PCLink displays 0 to 255 with warning at 1 and error at 2 [pclink: DefaultParameterConfig.rtcr]. Judge the
@@ -121,7 +124,8 @@ trigger 2, and for VVT engines the `DI` tab.
 
 What to check in a capture:
 
-1. Count the teeth between gaps (or trigger 2 pulses) and compare with `Tooth Count` minus `Missing Teeth`.
+1. Count the teeth. From gap to gap (one gap): `Tooth Count` minus `Missing Teeth`. Without a gap, from one
+   `Cam Pulse 1x` pulse to the next: 2 x `Tooth Count` with `Crank`, `Tooth Count` with `Cam` (section 1).
 2. Reluctor: the steep flank falls. Peaks even; a repeating high and low pattern once per turn is runout.
 3. Lowest peak against twice the arming voltage: [trigger.md](trigger.md).
 4. Trigger 2 edge: position between the teeth, not near a tooth edge (multi-tooth) or not in the gap and not near

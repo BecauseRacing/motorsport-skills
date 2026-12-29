@@ -62,7 +62,9 @@ Three starts, as a scale. They are single engines, not targets [web: sample-pc-l
 
 - **`Injection Actual PW` and `Ignition Angle` are calculations** and show numbers although nothing may be sprayed
   or fired. `Dwell Time` is measured, but it can still read 0.001 when the engine has begun to fire. A value proves
-  sparks were commanded; 0.001 does not prove that there were none.
+  sparks were commanded; 0.001 does not prove that there were none. The help says only that it is the measured dwell,
+  not what it shows without sync [help: ignition_runtimes]. Before the trigger holds state 7 it is no evidence about
+  coils, `Ignition Mode` or wiring [assumed: 0.001 is the resting value in all samples].
 - Speed while cranking swings with each compression. Judge the band, not single rows.
 - `First Crank Prime` goes to 0 with the first speed reading (3.35 ms before). That is normal.
 - `Crank Enrich` stays through readings up to 1766 RPM in the sample CSV, probably because each resync restarts the
@@ -81,8 +83,9 @@ Three starts, as a scale. They are single engines, not targets [web: sample-pc-l
 | 7 | Spark with a timing light at the plug lead or coil of cylinder 1 | at the logged angle | section 8 |
 | 8 | Air: `TPS (Main)`, `Idle Position`, MAP falls when it fires | - | section 9 |
 
-Stop at the first item that fails. Later channels are consequences: without sync there is no useful pulse, angle or
-dwell. Proof against "the ECU blocks it": sync, no kill, a pulse, pressure and a light at the right angle, and
+Repair the first item that fails. Later channels are consequences: without sync there is no useful pulse, angle or
+dwell, so a missing spark is then explained by step 4. Report step 5 even when it is clean, because it rules out a
+block. Proof against "the ECU blocks it": sync, no kill, a pulse, pressure and a light at the right angle, and
 still no firing. Then test the mixture (dry or wet plugs), 360 deg phase (section 8) and compression.
 
 ## 4. The starter does not turn, or stops too early
@@ -115,7 +118,7 @@ and 5 to 9 and 11 with speed (missing tooth states), the CSV 0 to 4, 7, 8 and 12
 | Loops in 1 to 4, `Engine Speed` 0 | Teeth arrive, no sync. Without a gap in the wheel it waits for trigger 2 | trigger 2, `Sync Mode` |
 | Loops 4, 5, 6 | No gap accepted | `Tooth Count`, `Missing Teeth`, uneven cranking |
 | Speed shown, state 5 or 6 | Speed comes **before** sync: a speed reading alone does not prove sync | wait for 7 |
-| Reaches 7, counter steps each turn, often at a regular interval | Pattern does not match the count. A `Tooth Count` twice the real number would also show about half the real cranking speed [assumed: speed follows from tooth period and count] | `Trigger Mode`, `Tooth Count`, trigger 2 edge |
+| Reaches 7, counter steps each turn, often at a regular interval | Pattern does not match the count; a doubled `Tooth Count` fits if the speed shown is also about half the real one: see below | `Trigger Mode`, `Tooth Count`, trigger 2 edge |
 | `Trig1 Signal` 1, `Trig2 Signal` 0 | Trigger 2 missing: no sequential or direct spark operation | trigger 2 wiring, edge, pull-up |
 | Syncs fast on some attempts, slow or never on others | Trigger 2 near the sync tooth, or low signal | [trigger.md](trigger.md) sections 4 and 6 |
 | Speed jumps to 0 for one or a few rows with counter steps, engine turns | Sync lost and found again | below |
@@ -128,6 +131,20 @@ swings between 7.5 and 19 AFR because events are missing. Fix the trigger first.
 
 - One or two counts at the first turn are normal; a step with speed above cranking is a fault
   ([trigger-2.md](trigger-2.md) section 1).
+- **`Tooth Count` twice the real one: what the ECU sees.** With `Multi-tooth`, `Crank` and `Cam Pulse 1x` it expects
+  one trigger 2 pulse, then 2 x `Tooth Count` trigger 1 teeth [help: understanding_the_trigger_erro]. Set to 24 on a
+  12 tooth wheel it expects 48 and gets 24: the next trigger 2 pulse comes while half of the teeth are still due. The
+  same miscount returns every cycle, so the errors come at a regular interval, where noise is irregular. Each tooth
+  is taken for 15 deg instead of 30, so the speed shown is half [assumed: arithmetic]. This mode looks for no gap,
+  so do not explain the fault with one [help: trigger_runtimes].
+- **Confirm the wheel before you change a setting**: trigger scope while cranking, count the trigger 1 pulses from one
+  trigger 2 pulse to the next. On a crank wheel with `Cam Pulse 1x` half of that number is `Tooth Count`; or count the
+  teeth on the wheel. With a wrong speed the scope may not capture properly [help: trigger_scope]. After the change:
+  counter still, state 7 held, real cranking speed, then base timing with a light. If it still steps, scope again.
+- To read the interval of the steps: 720 deg take 120 / RPM seconds. Use the real cranking speed, not the shown
+  one: with a doubled `Tooth Count` the ECU shows half. Example: 110 RPM shown is 220 real, so one cycle takes 0.55
+  s. A step every 1.09 s is then two cycles, not one; it can be one cycle miscounted and one spent on finding sync
+  again [assumed]. Never derive speed or tooth count from the interval alone.
 - The counter also rises for trigger 2 faults and keeps its value over a stall. Use the step, not the total.
 - `Trig1 Arming` in the sample CSV sits mostly near 0.5 V at rest and at cranking; above 400 RPM its median is
   1.3 V and its peak 2.8 V. If it stays flat while speed rises, compare it with the arming table.
@@ -201,7 +218,7 @@ is lean, correct the dead time cells at low voltage, not the crank table ([fuel-
 
 | Pattern | Meaning | Setting |
 | --- | --- | --- |
-| Good fuel, sync, `Dwell Time` 0.001 in the whole attempt | No spark commanded or measured | `Ignition Mode`, `Spark Edge`, cut |
+| State 7 held, pulse and pressure good, `Dwell Time` 0.001 in the whole attempt | No dwell was measured; not proof of no spark (section 2). Without lasting sync ignore it: section 5 | Timing light first, then cut, `Ignition Mode`, `Spark Edge` |
 | Backfire or a kick against the starter | Too much advance at 200 RPM, or phase wrong | cells below 500 RPM, offset |
 | Pops in intake or exhaust, never runs, light right | 360 deg out | sync, offset +/- 360: [trigger.md](trigger.md) section 7 |
 | Light not at the logged angle | `Trigger Offset` | base timing: [trigger.md](trigger.md) section 8 |

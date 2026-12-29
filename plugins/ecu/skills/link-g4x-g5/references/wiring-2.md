@@ -90,7 +90,7 @@ Swift and 3UR-FE drawings name no view.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | BMW M52 VDO 408 238 424 002 | Main | +5V | M+ | Sub | M- | SG | [img: hmfile_hash_45731acb.png] |
 | Dodge Ram VDO A2C53255142 / 53032801AC | Main | +5V | M+ | Sub | M- | SG | [img: hmfile_hash_2eafe411.png] |
-| Bosch 0 280 750 473 / 474 / 150 (82, 74, 54 mm) | M- | SG | +5V | M+ | Sub | Main | [help: bosch_e-throttle_wiring] |
+| Bosch 0 280 750 473 (82 mm), 474 (74 mm), 150 (54 mm) | M- | SG | +5V | M+ | Sub | Main | [help: bosch_e-throttle_wiring] |
 | GM | M- | M+ | SG | Sub | +5V | Main | [img: hmfile_hash_6e0462ca.png] |
 | Honda L15A 50 mm, GMD5D | M- | M+ | SG | Sub | +5V | Main | [img: hmfile_hash_c4c0d5f1.png] |
 | Honda K20 60 mm, GMB6A | M- | M+ | SG | Sub | +5V | Main | [img: hmfile_hash_1b7a46af.png] |

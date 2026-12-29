@@ -251,11 +251,12 @@ Order from the vendor [help: fuel_tuning_procedure], with the checks of [fuel.md
   state: 20 to 40 Hz is enough. Modelled: also `Air per Cylinder Estimated` and `Fuel per Cylinder`.
 - **Filter**: `Lambda 1 Status` operating, `% Fuel Cut` 0, `Accel Fuel` 0, small `TPS Delta`, ECT past warm-up.
   Shift lambda earlier by the exhaust delay.
-- **Good log**: several separate visits per cell with the same error; `Lambda Target Error` scattered around 0;
-  pulse width above the `Min Effective Pulse Width`; duty with reserve.
+- **Good log**: several visits per cell with the same error, or in a sweep one steady hold of about 3 s per cell;
+  `Lambda Target Error` scattered around 0; pulse width above the `Min Effective Pulse Width`; duty with reserve.
 - **Hand back**: new cell = old x measured / target x (1 + closed loop trims), valid only with no other percent
   trim active; the full rule is in [fuel.md](fuel.md) section 1.
-  The same error in all cells goes into `Master Fuel` or the injector data.
+  The same error in all cells: check the lambda reading first, then correct `Master Fuel` or the injector data
+  ([lambda-2.md](lambda-2.md) section 8).
 - **Exit**: within about 2% [assumed: working value] in every steady cell reached; neighbours smoothed; cells never
   visited marked in the job file.
 

@@ -247,7 +247,7 @@ A large FFT spike that is always there, knock or not, points to external noise: 
 
 | Sensor | Pins | Range |
 | --- | --- | --- |
-| Link 1.15, 2.5, 3, 4 bar, current type | printed on the housing; 4 bar reads `Gnd S +5V` | calibrations `Link 1.15 Bar`, `Link 2.5 Bar`, `Link 3 Bar`, `Link 4 Bar` [help: link_map_sensors, temperature_sensor_calibration] [img: map4l.0.jpg] |
+| Link 1.15, 2.5, 3, 4 bar, current type | printed on the housing; 4 bar reads `Gnd S +5V` | calibrations `Link 1.15 Bar`, `Link 2.5 Bar`, `Link 3 Bar` (changed at 6.24.370 / 7.1.370: [sensors-2.md](sensors-2.md) section 2), `Link 4 Bar` [help: link_map_sensors, temperature_sensor_calibration] [img: map4l.0.jpg] |
 | Link MAP1.15, 2.5, 3, 4, older 3 pin | 1 GND, 2 signal, 3 +5V [help: link_map_sensors] | as above |
 | Link 4.0 bar, plastic triangle case | **1 signal, 2 GND, 3 +5V**, looking into the sensor [img: hmfile_hash_b0c94df9.png] | `Link 4 Bar` [help: temperature_sensor_calibration] |
 | Link 2.5, 4.0, 7.0 bar, metal case, 7 way | pins counted from the left as drawn. 5 V type: 1 +5V, 3 signal, 4 SG. 12 V type: 2 +12V, 3 signal, 4 SG. Never feed both. Loom: signal white, SG green, +12V red, +5V red/blue | [img: hmfile_hash_ab241aa1.png] |

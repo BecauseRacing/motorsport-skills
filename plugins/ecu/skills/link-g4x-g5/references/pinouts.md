@@ -94,6 +94,8 @@ same pins [pdf: atomx-quickstart-guide p3; pdf: monsoonx-quickstart-guide p3]
 | 33 | An Volt 3 | An Volt 3 | An Volt 3 | Yellow/Black |
 | 34 | Ground | Ground | Ground | Black |
 
+- Storm X, Fury X and Xtreme X have one column because every header A pin is the same on them. They differ on header B
+  only (section 4). Pins by channel for each model alone: [pinouts-2.md](pinouts-2.md) section 1.
 - **A6** is the pin that differs most: knock on the Atom, `DI 4` or knock (one or the other) on the Monsoon,
   +8 V out on Storm, Fury and Xtreme [help: ecu_a_loom_compatibility, monsoon_ecu_header_pinout].
 - Knock on Atom and Monsoon needs hardware version 3 or newer; older ones have no knock circuit

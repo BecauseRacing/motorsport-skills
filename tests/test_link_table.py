@@ -37,7 +37,8 @@ class TableTest(FolderTest):
         code, text, _ = run_tool(tool, "show", self.table)
         self.assertEqual(code, 0)
         self.assertIn("4 columns x 3 rows, X Engine Speed [RPM], Y MGP [kPa]", text)
-        self.assertIn("ignored filler after the used breakpoints: 18 X, 17 Y", text)
+        self.assertIn("18 entries after the last X breakpoint 3000, 17 entries after the last Y breakpoint 0", text)
+        self.assertIn("All columns and rows shown above are real", text)
         code, text, _ = run_tool(tool, "interp", self.table, "750", "--", "-60")
         self.assertTrue(text.startswith("46 at"), text)
         self.assertIn("held at the edge", run_tool(tool, "interp", self.table, 9000, 0)[1])
@@ -49,6 +50,16 @@ class TableTest(FolderTest):
         want = self.raw.replace(b"54.5", b"56.7").replace(b"40.0,42,44,46", b"40.0,42,44,47")
         self.assertEqual((self.dir / "new.lte").read_bytes(), want)      # CRLF, order, '40.0' and filler kept
         self.assertIn("untested", text)
+
+    def test_apply_reports_the_change_in_table_units_too(self):
+        text = self.apply({"cells": [{"row": 0, "col": 0, "add": 20}, {"row": 0, "col": 1, "add": 21}]})[1]
+        self.assertIn("2 cells changed by 20 to 21 in table units (+50.0 to +50.0%)", text)
+
+    def test_fields_that_ve_adds_are_accepted(self):
+        change = {"cells": [{"x": 2000, "y": -40, "add": 1}]}
+        code, text = self.apply(change, verdict="CHANGE", why=["1 of 12"], need_second_visit=2, one_visit=1)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.apply(change, verdikt="CHANGE")[0], 2)
 
     def test_region_and_whole_table(self):
         self.apply({"region": {"x": [1000, 2000], "y": [-40, 0]}, "scale_percent": 10}, {"region": {}, "add": 1})

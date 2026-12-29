@@ -25,8 +25,8 @@ Subcommands
 Channel names: a short alias (rpm map mgp tps aps ect iat vbat lambda lambda1 lambda2 target cl lt ign duty
 pw accel fuelcut igncut trigerr faults flags ve gear ...), the full name without regard to case, the name
 without its user label ('An Volt 3' for 'An Volt 3 - MAP'), or a unique beginning. Names that exist twice:
-'MAP Limit#state' (no unit), 'MAP Limit#value', or '#2' for the second one in the file. '@1001' is a
-parameter id (native logs).
+'MAP Limit#state' (no unit) and 'MAP Limit#value', as the output prints them; '#2', the second one in the
+file, works too. It never means table 2 or limit 2. '@1001' is a parameter id (native logs).
 
 Units: values are shown in the unit of the FILE. A CSV carries the display units of the PC that exported
 it (kPa or psi, C or F, lambda or AFR); a native log holds kPa, C, lambda, km/h. A --where filter works in
@@ -171,12 +171,16 @@ _TOK = re.compile(r"""(?:(?P<num>\d+\.\d*|\.\d+|\d+)|(?P<str>"[^"]*"|'[^']*')|
     (?P<op><=|>=|==|!=|[<>()+\-*/,])|(?P<name>[A-Za-z_@][A-Za-z0-9_]*))""", re.X)
 
 
+QUOTED = '--where \'"Engine Speed" > 4000\''
+
+
 class Expr:
     """Compile a filter to a function of the row number. An empty value makes a comparison empty, not true."""
 
     def __init__(self, text: str, log: Log):
         self.log, self.toks, self.p = log, [], 0
         self.used: Dict[str, str] = {}
+        self.chans: List[Channel] = []
         pos = 0
         while pos < len(text):
             if text[pos].isspace():
@@ -184,7 +188,8 @@ class Expr:
                 continue
             m = _TOK.match(text, pos)
             if not m:
-                die(f"--where: cannot read near {text[pos:pos + 20]!r}")
+                die(f"--where: cannot read near {text[pos:pos + 20]!r}; a channel name with spaces or signs needs quotes: "
+                    f"{QUOTED}")
             pos, kind, val = m.end(), m.lastgroup, m.group(m.lastgroup)
             if kind == "str":
                 kind, val = "chan", val[1:-1]
@@ -195,7 +200,7 @@ class Expr:
             die("--where: empty filter")
         self.fn = self._or()
         if self.p != len(self.toks):
-            die(f"--where: unexpected {self.toks[self.p][1]!r} (a name with spaces needs quotes)")
+            die(f"--where: unexpected {self.toks[self.p][1]!r} (a name with spaces needs quotes: {QUOTED})")
 
     def _peek(self):
         return self.toks[self.p] if self.p < len(self.toks) else ("eof", "")
@@ -204,8 +209,18 @@ class Expr:
         tok = self._peek()
         if val is not None and tok != ("op", val):
             die(f"--where: expected {val!r}, found {tok[1] or 'the end'!r}")
+        if tok[0] == "name" and self._peek_after()[0] in ("name", "num"):
+            words = [tok[1]]
+            for kind, word in self.toks[self.p + 1:]:
+                if kind not in ("name", "num"):
+                    break
+                words.append(word)
+            die(f"--where: a channel name with spaces needs quotes: \"{' '.join(words)}\"")
         self.p += 1
         return tok
+
+    def _peek_after(self):
+        return self.toks[self.p + 1] if self.p + 1 < len(self.toks) else ("eof", "")
 
     def _chain(self, sub, ops, make):
         a = sub()
@@ -285,6 +300,8 @@ class Expr:
         if c is None:
             die(f"--where: no channel '{key}' (try: channels LOG TEXT)")
         self.used[c.label] = c.unit or "no unit"
+        if c not in self.chans:
+            self.chans.append(c)
         return self.log.held(c)
 
     def _func(self, name: str):
@@ -353,6 +370,24 @@ def pick(log: Log, spec: Optional[str], default: Sequence[str]) -> List[Channel]
 
 def title(c: Channel) -> str:
     return f"{c.label} [{c.unit}]" if c.unit else c.label
+
+
+def name_note(chans: Sequence[Channel]) -> List[str]:
+    """What '#' means, if one of the channels shown has a name that occurs more than once."""
+    marks = {c.mark for c in chans if c.dup}
+    out = ["#state and #value: one name, logged as a status and as a number with a unit"] if marks & {"state", "value"} else []
+    out += ["#1, #2 ...: the first, second ... channel with that name in the file"] if any(m.isdigit() for m in marks) else []
+    return ["; ".join(out) + ". Not table or limit 1 and 2"] if out else []
+
+
+def no_row(log: Log, args, text: str) -> None:
+    """Stop, and say what range the filtered channels have."""
+    seen = []
+    if getattr(args, "where", None):
+        for c in Expr(args.where, log).chans:
+            vals = [v for v in log.held(c) if v == v]
+            seen.append(f"{title(c)} " + (f"{fmt(min(vals))} to {fmt(max(vals))}" if vals else "is empty"))
+    die(f"no row fits: {text}" + (f"; in this log: {', '.join(seen)}" if seen else ""))
 
 
 # ============================================================================ info, channels, pins, stats, show
@@ -427,7 +462,7 @@ def cmd_channels(args) -> int:
     if rows:
         print(text_table(rows, ["channel", "unit", "id", "min / mean / max, or states"]
                          + (["name in the PCLink config"] if rtcr else [])))
-    print("\n".join(head(log)))
+    print("\n".join(name_note(hits[:args.limit]) + head(log)))
     return 0
 
 
@@ -473,7 +508,7 @@ def cmd_stats(args) -> int:
     mask, text = select(log, args)
     dt = log.dt()
     if not any(mask):
-        die(f"no row fits: {text}")
+        no_row(log, args, text)
     secs = sum(d for d, m in zip(dt, mask) if m)
     rows, states, data = [], [], []
     for c in chans:
@@ -500,7 +535,7 @@ def cmd_stats(args) -> int:
           + "; percentiles and mean weighted by time")
     if rows:
         print(text_table(rows, ["channel", "min", "p5", "median", "p95", "max", "mean", "sd"]))
-    print("\n".join(states + head(log)))
+    print("\n".join(states + name_note(chans) + head(log)))
     return 0
 
 
@@ -514,7 +549,7 @@ def cmd_show(args) -> int:
     mask, text = select(log, args)
     idx = [i for i, m in enumerate(mask) if m]
     if not idx:
-        die(f"no row fits: {text}")
+        no_row(log, args, text)
     step = args.every
     if step is None and len(idx) > args.max_rows and not args.where:
         step = (log.time[idx[-1]] - log.time[idx[0]]) / args.max_rows
@@ -535,7 +570,7 @@ def cmd_show(args) -> int:
           + (f"; {cut} more rows not shown (--max-rows)" if cut > 0 else ""))
     print(text_table([[fmt(log.time[i])] + [ld.state_text(c.name, v[i]) if is_state(c) else fmt(v[i])
                                             for c, v in cols] for i in idx], ["t [s]"] + [title(c) for c in chans]))
-    print("\n".join(head(log)))
+    print("\n".join(name_note(chans) + head(log)))
     return 0
 
 
@@ -586,18 +621,38 @@ MEASURED = {"RPM Limit": "Engine Speed", "MAP Limit": "MAP", "Launch Limit": "En
 
 
 def limit_values(log: Log, name: str, rows: Sequence[int]) -> str:
-    """' (limit 140 kPa, MAP 141 kPa, Boost Target 240 kPa)' : highest measured value while the limit acts. The pair shows
+    """' (limit 140 kPa, highest MAP 141 kPa, Boost Target 240 kPa)' : highest measured value while the limit acts. The pair shows
     a limit that was entered as gauge pressure."""
     parts = []
     lim, seen = log.find(f"{name}#value"), log.find(MEASURED.get(name, ""))
     if lim is not None and lim.unit:
         parts.append(f"limit {fmt(log.held(lim)[rows[0]])} {lim.unit}")
     if seen is not None and name in MEASURED:
-        parts.append(f"{seen.name} {fmt(max(log.held(seen)[k] for k in rows))} {seen.unit}")
+        parts.append(f"{'highest ' if len(rows) > 1 else ''}{seen.name} {fmt(max(log.held(seen)[k] for k in rows))} {seen.unit}")
     boost = log.find("Boost Target") if name == "MAP Limit" else None
     if boost is not None and log.held(boost)[rows[0]] > 0:
         parts.append(f"{boost.name} {fmt(log.held(boost)[rows[0]])} {boost.unit}")
     return f" ({', '.join(parts)})" if parts else ""
+
+
+STAGE_2_ON = 50.0      # kPa, the typical value in the help (boost_control_settings); the log does not hold the setting
+
+
+def boost_held_down(log: Log, rows: Sequence[int]) -> str:
+    """A MAP Limit cut far below Boost Target with a constant WGate DC: the loop is then probably still in stage 1, so the
+    duty says nothing about its authority. '' if this is not the case or a channel is missing."""
+    limit, seen, goal, gate = state_channel(log, "MAP Limit"), log.find("MAP"), log.find("Boost Target"), log.find("WGate DC")
+    if limit is None or seen is None or goal is None or gate is None or {seen.quantity, goal.quantity} != {"pressure"}:
+        return ""
+    on, m, g, w = log.held(limit), log.in_base(seen), log.in_base(goal), log.held(gate)
+    act = [k for k in rows if on[k] == 1 and m[k] == m[k] and g[k] == g[k] and w[k] == w[k]]
+    if not act or log.time[act[-1]] - log.time[act[0]] < 0.3 or min(g[k] - m[k] for k in act) <= STAGE_2_ON:
+        return ""
+    duty = [w[k] for k in act]
+    if min(duty) <= 0 or max(duty) - min(duty) > 0.5:
+        return ""
+    return (f"WGate DC constant at {fmt(duty[0])}% with MAP far below Boost Target: probably the fixed Stage 1 Duty, not a "
+            f"clamp. The cut holds the pressure down, so this log cannot judge boost control (boost.md section 18)")
 
 
 def split_cuts(rs: List[Tuple[int, int]], kinds: List[frozenset], causes: List[frozenset]) -> List[
@@ -673,6 +728,8 @@ def cut_events(log: Log, gap: float) -> List[Event]:
         known = bool(why)
         text = [n + limit_values(log, plain[n], rows) if n in LIMIT_STATES else n for n in why] or ["cause not in the log"]
         text += [f"active at the same time: {', '.join(beside)}"] if beside else []
+        held = boost_held_down(log, rows) if "MAP Limit" in plain.values() and "MAP Limit" not in old else ""
+        text += [held] if held else []
         also = [n for n in on if plain[n] in NO_CUT]
         text += [f"also set: {', '.join(also)}, which no help page describes as a cut"] if also else []
         peak = [f"{n} up to {fmt(max(v[k] for k in rows), 1)}%" for n, v in (("fuel cut", a), ("ignition cut", b))
@@ -1050,8 +1107,10 @@ def cmd_knock(args) -> int:
 class Flat:
     """A signal that sits at one end of its range."""
 
-    def __init__(self, level: float, seconds: float, longest: float, top: bool, sure: bool, why: str = ""):
+    def __init__(self, level: float, seconds: float, longest: float, top: bool, sure: bool, why: str = "",
+                 start: float = 0.0, rows: Sequence[bool] = ()):
         self.level, self.seconds, self.longest, self.top, self.sure, self.why = level, seconds, longest, top, sure, why
+        self.start, self.rows = start, rows              # start of the longest stretch; the rows at the level
 
 
 def flat_end(log: Log, vals: Sequence[float], mask: Sequence[bool], other: Optional[Sequence[float]] = None,
@@ -1073,7 +1132,7 @@ def flat_end(log: Log, vals: Sequence[float], mask: Sequence[bool], other: Optio
     t_at = sum(d for d, a in zip(dt, at) if a)
     t_near = sum(d for d, v, a, m in zip(dt, vals, at, mask)
                  if m and v == v and not a and sign * v > hi - 0.03 * (hi - lo))
-    longest = max((log.time[b] - log.time[a] for a, b in runs(at, log.piece)), default=0.0)
+    longest, start = max(((log.time[b] - log.time[a], -log.time[a]) for a, b in runs(at, log.piece)), default=(0.0, 0.0))
     if t_at < min_time or longest < 0.3 or t_at < 1.5 * t_near:
         return None
     if other is not None:
@@ -1095,7 +1154,7 @@ def flat_end(log: Log, vals: Sequence[float], mask: Sequence[bool], other: Optio
     coarse = min(b - a for a, b in zip(steps, steps[1:])) > 0.02 * (hi - lo)
     return Flat(sign * hi, t_at, longest, top, not (coarse or calm),
                 "coarse resolution: could be a steady signal" if coarse else
-                "the signal holds exact values at other levels too: could be steady" if calm else "")
+                "the signal holds exact values at other levels too: could be steady" if calm else "", -start, at)
 
 
 def clip_level(log: Log, c: Optional[Channel], run: Sequence[bool], rv: Sequence[float]) -> Optional[Flat]:
@@ -1124,11 +1183,29 @@ def clip_level(log: Log, c: Optional[Channel], run: Sequence[bool], rv: Sequence
 LOAD_NAMES = ("MAP", "MGP", "TPS (Main)", "APS (Main)")
 
 
+def cut_masks(log: Log) -> List[Tuple[str, List[bool]]]:
+    """(word, rows in that cut or up to 1 s after it) for the fuel and the ignition cut channel, where logged."""
+    found = ((log.find(key), word) for key, word in (("fuelcut", "fuel"), ("igncut", "ignition")))
+    return [(word, spread_forward(log, [v > 0 for v in log.held(c)], 1.0)) for c, word in found if c is not None]
+
+
+def cut_share(log: Log, rows: Sequence[bool], masks: List[Tuple[str, List[bool]]]) -> str:
+    """How much of the time in `rows` belongs to a fuel or an ignition cut (now, or up to 1 s before)."""
+    dt, out = log.dt(), []
+    total = sum(d for d, a in zip(dt, rows) if a)
+    for word, cut in masks:
+        if total > 0:
+            share = sum(d for d, a, b in zip(dt, rows, cut) if a and b) / total
+            out.append(f"{fmt(100 * share, 0)}% of it in {word} cuts")
+    return f" ({', '.join(out)}, up to 1 s after included)" if out else " in a fuel cut"
+
+
 def cmd_clipped(args) -> int:
     log = load(args)
     rpm = log.find("rpm")
     rv = log.held(rpm) if rpm else None
     run = [v >= args.min_rpm for v in rv] if rv is not None else [True] * log.n
+    masks = cut_masks(log)
 
     def wanted(c: Channel) -> bool:
         if ld.filler(c) or c.name in LOAD_NAMES + ("TPS (Sub)", "APS (Sub)", "Mass Air Flow"):
@@ -1143,7 +1220,7 @@ def cmd_clipped(args) -> int:
         v = log.held(c)
         got: List[Flat] = []
         if ld.filler(c):
-            got.append(Flat(v[-1], span(log), span(log), True, True, ld.filler(c)))
+            got.append(Flat(v[-1], span(log), span(log), True, True, ld.filler(c), log.time[0]))
         elif c.name in LOAD_NAMES:
             f = clip_level(log, c, run, rv if rv is not None else log.time)
             if f is not None:
@@ -1158,13 +1235,14 @@ def cmd_clipped(args) -> int:
             live = [x for x, m in zip(v, run) if m and x == x]
             if c.unit == "V" and live and not got and (min(live) >= 4.9 or max(live) <= 0.05):
                 got.append(Flat(live[0], span(log), span(log), min(live) >= 4.9, True,
-                                "at the supply or at ground all the time"))
+                                "at the supply or at ground all the time", log.time[0]))
         for f in got:
             if c.quantity in ("lambda", "afr"):
-                f.why = f.why or ("the lean end of the controller, or free air in a fuel cut" if f.top else
+                f.why = f.why or ("the lean end of the controller, or free air" + cut_share(log, f.rows, masks) if f.top else
                                   "the rich end of the controller: the mixture can be richer")
             data.append({"channel": c.label, "end": "maximum" if f.top else "minimum", "level": f.level, "unit": c.unit,
-                         "seconds": f.seconds, "longest": f.longest, "sure": f.sure, "note": f.why})
+                         "seconds": f.seconds, "longest": f.longest, "longest_at": f.start, "sure": f.sure,
+                         "note": f.why})
     sure = [d for d in data if d["sure"]]
     if args.json:
         ld.print_json({"clipped": data, "checked": [c.label for c in chans]})
@@ -1173,8 +1251,9 @@ def cmd_clipped(args) -> int:
           if data else f"no sensor sits at a constant end ({len(chans)} checked)")
     if data:
         print(text_table([[f"{d['channel']} [{d['unit']}]", d["end"], fmt(d["level"]), fmt(d["seconds"], 1),
-                           fmt(d["longest"], 2), "yes" if d["sure"] else "maybe", d["note"]] for d in data],
-                         ["channel", "end", "level", "seconds", "longest [s]", "clipped", "note"]))
+                           fmt(d["longest"], 2), fmt(d["longest_at"], 1), "yes" if d["sure"] else "maybe", d["note"]]
+                          for d in data],
+                         ["channel", "end", "level", "seconds", "longest [s]", "it starts at [s]", "clipped", "note"]))
         print("the true value is unknown while a sensor is clipped: what the ECU computes from it (fuel, limits, boost "
               "control) used the clipped value")
     print("\n".join(head(log)))
@@ -1776,7 +1855,7 @@ def find_delay(vi: VeInput, args, keep: Sequence[bool]) -> Tuple[Optional[float]
 
 
 def run_ve(log: Log, args) -> dict:
-    """The analysis behind `ve`, without printing. verdict: none, propose, common or undecided."""
+    """The analysis behind `ve`, without printing. verdict: a key of VERDICTS."""
     vi, rej = VeInput(log, args), Reject(log.n)
     upset, clip, clip_name = ve_masks(vi, args, rej)
     xs, ys = vi.xs, vi.ys
@@ -1809,6 +1888,11 @@ def run_ve(log: Log, args) -> dict:
                        "table error at small pulses. Log Injection Effective PW")
     place: Dict[Tuple[int, int], List[float]] = {}        # per cell: weight, weight x pulse, weight x fuel flow
     cells: Dict[Tuple[int, int], Cell] = {}
+    pins: Dict[Tuple[int, int], List[float]] = {}         # trim at its highest and still lean: weight, weight x lean share
+    trims = [v for v in vi.trim if v == v]
+    top_trim = max(trims, default=0.0)
+    if trims and top_trim - min(trims) < 1:     # a trim that never moved did not run into anything
+        top_trim = 0.0
     on_target = [0.0, 0.0]
     visits: List[Tuple[float, List[float]]] = []
     last_row, last_key = -2, None
@@ -1830,6 +1914,10 @@ def run_ve(log: Log, args) -> dict:
             c = cells.setdefault(key, Cell())
             c.w += w * dt[i]
             c.sum += w * dt[i] * f
+            if top_trim >= 1 and vi.trim[i] >= top_trim - 0.1 and ratio > 1.015:
+                q = pins.setdefault(key, [0.0, 0.0])
+                q[0] += w * dt[i]
+                q[1] += w * dt[i] * (ratio - 1)
             e = place.setdefault(key, [0.0, 0.0, 0.0])
             e[0] += w * dt[i]
             e[1] += w * dt[i] * pulse[i]
@@ -1848,13 +1936,17 @@ def run_ve(log: Log, args) -> dict:
         r + 1 == len(ys) or ys[r + 1] > top)]
     if lost:
         clip_text += f", and the {vi.load_c.name} rows {', '.join(fmt(ys[r]) for r in lost)} get no value"
-    clip_text += ". Fix the sensor or its calibration for that range" if clip is not None else ""
+    if clip is not None:
+        if vi.load_c.name in ("MAP", "MGP"):
+            clip_text += (". Above that level the fuel falls short with MAP as load, and MAP Limit and closed loop boost "
+                          "do not see the pressure rise")
+        clip_text += ". Fix the sensor or its calibration for that range before the next pull there"
     whole = {k: c for k, c in cells.items() if k[0] not in lost}
     good = {k: c for k, c in whole.items() if c.w >= args.min_time and c.near >= args.min_time / 2}
     res = {"vi": vi, "rej": rej, "used": len(samples), "seconds": sum(d for *_, d in samples), "delay": delay,
            "settle": settle, "clip": clip, "cells": good, "thin": sum(1 for c in whole.values() if c.near > 0) - len(good),
            "source": source, "dead_time": "", "single": 0, "rows": [], "common": NAN,
-           "verdict": "undecided", "mismatch": None}
+           "verdict": "UNDECIDED", "mismatch": None}
     why: List[str] = []
     res["why"] = why
     if not good:
@@ -1888,6 +1980,14 @@ def run_ve(log: Log, args) -> dict:
                             "error": p, "change": change, "note": note,
                             "old": vi.table.cells[r][c] if vi.table else None})
     changing = [x for x in res["rows"] if x["change"]]
+    pinned = [(x, pins[(x["r"], x["c"])]) for x in res["rows"] if x["error"] >= args.min_change and (x["r"], x["c"]) in pins]
+    pinned = [(x, 100 * p[1] / p[0]) for x, p in pinned if p[0] >= 0.5 * x["seconds"]]
+    if pinned:
+        lean = [v for _, v in pinned]
+        vi.warn.append(f"closed loop trim sits at its highest value in this log ({top_trim:+.1f}%) in {len(pinned)} of the "
+                       f"cells that are short of fuel, and lambda still read {fmt(min(lean), 1)} to {fmt(max(lean), 1)}% leaner "
+                       f"than target there. If that value is the closed loop clamp, the trim cannot cover more and the "
+                       f"shortage is larger than it shows; if the sensor reads right, the engine is lean there")
     other, res["dead_time"] = other_cause(log, good, place, src[1], src[2]) if src else ("", "")
     single = [x for x in res["rows"] if any(n.startswith("one visit") and "no value" in n for n in x["note"])]
     res["single"] = len(single)
@@ -1906,20 +2006,24 @@ def run_ve(log: Log, args) -> dict:
         why.append(f"all {len(pct)} cell(s) with data are off by about {mid:+.1f}%: too few to tell a table error from an error "
                    f"that is the same everywhere (sensor, fuel data). Log more of the table")
     elif common and not args.causes_checked:
-        res["verdict"] = "common"
+        res["verdict"] = "COMMON ERROR"
         why.append(f"the fuel is {'short' if mid > 0 else 'too much'} by about {fmt(abs(mid), 1)}%, in the same direction "
                    f"in {fmt(100 * same, 0)}% of the {len(pct)} cells with data: one common error, not a table shape. Check "
                    f"first: lambda sensor calibration and ground offset, exhaust leak, Master Fuel (Traditional), or "
-                   f"injector flow, fuel pressure, density, stoichiometric ratio and engine capacity (Modelled)")
+                   f"injector flow, fuel pressure, density, stoichiometric ratio and engine capacity (Modelled). Ask for the "
+                   f"results; --causes-checked is for after they were reported. If the sensor is right, correct the data, not "
+                   f"the table: Master Fuel x {1 + mid / 100:.3f} (Traditional), or the entered flow x "
+                   f"{1 / (1 + mid / 100):.3f} if the flow is what is wrong (Modelled). lambda-2.md section 8")
     elif changing and not vi.trim_seen and on_target[1] > on_target[0]:
         why.append("CL Lambda Fuel Corr. is not logged and most samples sit on target: a closed loop trim may hide the "
                    "size of the error. Log it with CL Lambda LT corr., or switch closed loop off")
     elif changing:
-        res["verdict"] = "propose"
+        res["verdict"] = "CHANGE"
         lo, hi = min(x["change"] for x in changing), max(x["change"] for x in changing)
         why.append(f"{len(changing)} of {len(pct)} cells with data need " + (f"{lo:+.1f}%" if lo == hi else
                                                                             f"{lo:+.1f} to {hi:+.1f}%")
-                   + (f"; {len(single)} more need a second visit" if single else ""))
+                   + (f"; {len(single)} more, off by less than {fmt(args.single)}% or with a long lambda delay, need a second "
+                      f"visit" if single else ""))
     elif not vi.trim_seen:
         why.append("lambda is on target, but CL Lambda Fuel Corr. is not logged: a closed loop trim may hide a table "
                    "error. Log it with CL Lambda LT corr.")
@@ -1933,9 +2037,9 @@ def run_ve(log: Log, args) -> dict:
     elif len(pct) < max(5, res["thin"]):
         why.append(f"only {len(pct)} cell(s) could be judged, these are within {fmt(args.min_change)}%")
     else:
-        res["verdict"] = "none"
+        res["verdict"] = "NO CHANGE"
         why.append(f"no correction needed: all {len(pct)} cells with data are within {fmt(args.min_change)}%")
-    if res["thin"] and res["verdict"] != "common":
+    if res["thin"] and res["verdict"] != "COMMON ERROR":
         why[-1] += f"; {res['thin']} more cell(s) were touched for less than {fmt(args.min_time)} s and are not judged"
     if clip is not None:
         why.append(clip_text)
@@ -1954,12 +2058,13 @@ def ve_json(res: dict, args) -> dict:
     return {"format": "link_table changes 1", "title": f"Fuel table from {Path(vi.log.path).name}",
             "x_axis": vi.table.axis("x") if vi.table else vi.rpm_c.name,      # the names link_table.py compares
             "y_axis": vi.table.axis("y") if vi.table else vi.load_c.name,
+            "verdict": res["verdict"], "why": res["why"], "need_second_visit": res["single"],
+            "one_visit": sum(1 for x in res["rows"] if x["change"] and x["visits"] < 2),
             "changes": [{"cells": cells, "reason": f"measured / target lambda x percent trims, {res['used']} samples, "
                                                    f"{fmt(res['seconds'], 1)} s; capped at {fmt(args.max_change)}%"}]}
 
 
-VERDICTS = {"none": "NO CHANGE", "propose": "CHANGE", "common": "COMMON ERROR, no table values",
-            "undecided": "UNDECIDED, no table values"}
+VERDICTS = {"NO CHANGE": "", "CHANGE": "", "COMMON ERROR": ", no table values", "UNDECIDED": ", no table values"}
 
 
 def cmd_ve(args) -> int:
@@ -1968,7 +2073,7 @@ def cmd_ve(args) -> int:
         ld.new_file(args.out, [args.log] + ([args.table] if args.table else []))
     res = run_ve(log, args)
     vi, rej = res["vi"], res["rej"]
-    give = res["verdict"] == "propose"
+    give = res["verdict"] == "CHANGE"
     changes = ve_json(res, args) if give else None
     if args.out and changes:
         ld.write_new(args.out, (json.dumps(changes, indent=1) + "\n").encode("utf-8"), [args.log])
@@ -1980,7 +2085,7 @@ def cmd_ve(args) -> int:
                        "warnings": vi.warn, "cells": res["rows"], "changes": changes,
                        "notes": log.notes})
         return 0
-    print(f"{VERDICTS[res['verdict']]}: " + ". ".join(res["why"]))
+    print(f"{res['verdict']}{VERDICTS[res['verdict']]}: " + ". ".join(res["why"]))
     if vi.warn:
         print("\n".join(f"warning: {w}" for w in vi.warn))
     print(f"used {res['used']} of {log.n} samples ({fmt(res['seconds'], 1)} s); sensor {title(vi.lam_c)}, target "
@@ -2005,9 +2110,13 @@ def cmd_ve(args) -> int:
                          + (["change %"] if give else []) + (["old", "new"] if old else []) + ["note"]))
         print("error % = fuel missing (+) or too much (-) with the closed loop trim counted in"
               + ("" if give else "; evidence, not a proposal"))
-    rest = len(res["rows"]) - len(rows)
+        if give and any(x["change"] and x["visits"] < 2 for x in res["rows"]):
+            print("one visit only: normal in a steady sweep with one hold per cell. The value stands; the next log confirms it")
+    rest = [x["y"] for x in res["rows"] if not (x["change"] or x["note"] or args.all_cells)]
     if rest:
-        print(f"{rest} more cells with data are within {fmt(args.min_change)}% (--all-cells)")
+        at = f" in the {vi.load_c.name} rows {', '.join(fmt(y) for y in sorted(set(rest)))}" if len(vi.ys) > 1 else ""
+        right = "right, " if res["verdict"] in ("CHANGE", "NO CHANGE") else ""
+        print(f"{len(rest)} more cells with data are {right}within {fmt(args.min_change)}%{at} (--all-cells lists them)")
     if give and res["dead_time"]:
         print(res["dead_time"])
     fp = log.find("Fuel Pressure")
@@ -2077,8 +2186,10 @@ def build_parser() -> argparse.ArgumentParser:
     when.add_argument("--from", dest="t_from", type=float, metavar="S", help="start time, s")
     when.add_argument("--to", dest="t_to", type=float, metavar="S", help="end time, s")
     sel = argparse.ArgumentParser(add_help=False)
-    sel.add_argument("--channels", "-c", metavar="A,B", help="channels by alias or name (default: a core set)")
-    sel.add_argument("--where", metavar="EXPR", help="filter, see link_log.py --help")
+    sel.add_argument("--channels", "-c", metavar="A,B", help="channels by alias or name (default: a core set). Aliases: "
+                     "rpm map mgp tps aps ect iat vbat lambda target cl duty gear ...; full list in link_log.py --help")
+    sel.add_argument("--where", metavar="EXPR", help="filter, for example 'vbat < 9' or '\"Engine Speed\" > 4000 and tps > "
+                     "90': a name with spaces needs its own quotes. Syntax in link_log.py --help")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def add(name, text, example, func, parents=(), more=""):
@@ -2141,14 +2252,22 @@ The four verdicts
                 cause first.
   NO CHANGE     the cells with data are right.
   COMMON ERROR  85 % of the cells are off in the same direction. A sensor that reads wrong looks exactly like
-                a table that is wrong everywhere; the log cannot tell them apart. No values unless
-                --causes-checked, after the sensor and fuel data were checked. A log that only visits a wrong
+                a table that is wrong everywhere; the log cannot tell them apart. No values: have the
+                sensor and the fuel data checked, then correct the data (lambda-2.md section 8). --causes-checked
+                gives values, only after the tuner has reported those checks. A log that only visits a wrong
                 area gives this verdict too: log more of the table.
-  UNDECIDED     fewer than 5 judged cells, or fewer than were only touched; cells that are off but were seen on
-                one visit; the .lte is not the table that ran; the closed loop trim is not logged; the lambda
+  UNDECIDED     fewer than 5 judged cells, or fewer than were only touched; every cell that is off falls under
+                the one visit rule below; the .lte is not the table that ran; the closed loop trim is not logged; the lambda
                 delay is longer than the settle time; or the error follows the pulse
                 width (dead time) or the fuel flow without a logged fuel pressure (supply). --causes-checked
                 gives values for the last two.
+
+One visit: a cell seen once gets its value, marked 'one visit only', when the error is at least --single (5 %) and
+the lambda delay is not known to be 0.5 s or more. A steady sweep holds each cell once, so this is normal there. A
+smaller error, or a longer delay, gives no value until a second visit; those cells are counted.
+
+--out holds the changes with verdict, why, need_second_visit (cells left without a value by that rule) and
+one_visit (values that rest on one visit). --json has the same words in "verdict". --out is written for CHANGE only.
 
 A clipped MAP or load channel does not stop the rest: the samples at the clip and the rows from there up are
 left out and named on the first line.
@@ -2166,7 +2285,8 @@ Without --table: percent changes on --rpm-axis and --load-axis (kPa, or % for TP
     p.add_argument("--rpm-axis", metavar="N,N,..", help="without --table: RPM breakpoints")
     p.add_argument("--load-axis", metavar="N,N,..", help="without --table: load breakpoints, kPa or %%; write "
                    "--load-axis=-80,.. when the first is negative")
-    p.add_argument("--load", metavar="CHANNEL", help="load channel: MGP, MAP or TPS (Main) (default: from the table)")
+    p.add_argument("--load", metavar="CHANNEL", help="channel of the table's Y axis: MGP, "
+                   "MAP or TPS (Main) (default: from the table). Not the load source of the fuel equation")
     p.add_argument("--x-channel", metavar="CHANNEL", help="channel of the X axis if it is not Engine Speed")
     p.add_argument("--lambda", dest="lambda_channel", metavar="CHANNEL", help="sensor (default: the only live one, "
                    "else Lambda Avg)")
@@ -2195,7 +2315,8 @@ Without --table: percent changes on --rpm-axis and --load-axis (kPa, or % for TP
     p.add_argument("--lambda-max", type=float, default=1.4, help="(default 1.4) [assumed]")
     p.add_argument("--allow-table2", action="store_true", help="keep samples with Fuel Table 2 active too")
     p.add_argument("--causes-checked", action="store_true", help="give values although the pattern fits a cause "
-                   "outside the table (sensor, fuel data, dead time, supply), after you ruled it out")
+                   "outside the table (sensor, fuel data, dead time, supply); only after the tuner has checked it and "
+                   "reported the result")
     p.add_argument("--all-cells", action="store_true", help="also list cells without a change")
     p = sub.add_parser("decode", help="text of a state number, fault code, lambda error or flags word",
                        description="Text of a number, with its basis. No log needed.", formatter_class=raw,

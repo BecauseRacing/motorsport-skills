@@ -92,8 +92,8 @@ and `Injection Effective PW`. A constant ratio error over the whole log points a
 injector flow; an error that follows pressure points at the fuel pressure settings; one that grows at short
 pulses points at dead time or short pulse data [assumed].
 
-Correcting a `Fuel Table` cell from logged lambda, hot engine, cut and transient samples removed [assumed: follows
-from the formulas above].
+Correcting a `Fuel Table` cell from logged lambda, hot engine, no cuts or transients [assumed: from the formulas
+above].
 
 ```
 new cell = old cell x (measured lambda / target lambda) x (1 + S/100) / (1 + S0/100)
@@ -101,6 +101,8 @@ S  = all percent trims active in the sample; S0 = those that stay active afterwa
 closed loop off and trims unchanged: new cell = old cell x measured lambda / target lambda
 ```
 
+- **The same error in every cell is not a table error.** Checks first, then the data, not the cells:
+  [lambda-2.md](lambda-2.md) section 8.
 - The rule is the same in all three modes, for every `Equation Load Source` and every table axis, and with
   `Open Loop Lambda Correction` on or off: all of these are factors that the correction does not change. Use lambda,
   not AFR of two different fuels. `Interpolate Between` needs the split between two tables, see section 7.
@@ -357,8 +359,8 @@ From [help: fuel_tuning_procedure], with the reason where another page gives it:
 6. Tune the fuel table. Tools: [lambda-2.md](lambda-2.md).
 7. Add corrections, cold start last, as they need the base to be right.
 
-Changing the target with `Open Loop Lambda Correction` `OFF` changes no fuel in `Traditional`; it only moves the
-closed loop target.
+Changing the target with `Open Loop Lambda Correction` `OFF` changes no fuel in `Traditional`, only the closed loop
+target.
 
 ## 10. Runtime values to log
 
@@ -371,6 +373,8 @@ Names as in the help. PCLink CSV headers can differ slightly, see [log-channels.
 | Is the model consistent | `Air per Cylinder Estimated` (g/cyl), `Fuel per Cylinder` (mg), `Mass Air Flow Estimated` (g/s), `Mass Fuel Flow` (g/s), `Load (Abs)`, `Charge Temperature` |
 | Is supply enough | `Fuel Pressure`, `Differential Fuel Pressure`, `Injector Duty Cycle`, `Batt Voltage` |
 
+- Supply is good when, at the highest fuel flow, `Differential Fuel Pressure` holds its setting and the duty has
+  reserve. `Fuel Pressure` alone moves with MGP on a referenced regulator, so look at the difference.
 - `Load (Abs)`, the estimated air masses and all `Fuel per Cylinder` values need a modelled mode, a correct
   `Engine Capacity` and a calibrated MAP sensor [help: fuel_runtimes]. In one `Traditional` log the air and fuel
   masses were 0 and `Load (Abs)` equalled table value x MAP / 100 kPa [web: sample-pc-log-csv], so it is not a

@@ -41,6 +41,8 @@ Reading rules:
   Y entries, with repeated or zero filler after the used ones (19 columns, 20 rows; 17 columns, 11 rows)
   [web: sample-lte]. Use only the first `ColumnCount` X values and the first (cells / `ColumnCount`) Y values. 22
   columns and 20 rows is the documented maximum of the fuel table [help: fueltable].
+- Example: 7 columns ending at 7000 RPM with 11 numbers in the X list means that the last 4 repeat 7000 or are 0. The
+  first 7000 is a real column with its own cells. `link_table.py show` prints only real columns and rows.
 - The first row is the first Y value, the lowest load in those files, which is also the top row on screen
   [img: hmfile_hash_f7da9d8f.png].
 - Values carry tiny float noise (20.000000949949 is 20.0): round to the table's displayed decimals.

@@ -63,7 +63,8 @@ Notes:
   [help: toyota_altezza_sxe10_pinout].
 - **Conflict**: the pinout has the on-board MAP sensor on `An Volt 11` and the main APS on `An Volt 3`
   [help: toyota_altezza_sxe10_pinout]; the MAP sensor page says the internal sensor is on `An Volt 3`
-  [help: toyota_altezza_sxe10_map]. `An Volt 11` is the likely one [assumed].
+  [help: toyota_altezza_sxe10_map]. `An Volt 11` is the likely one [assumed]. Test and calibration:
+  [plugins-setup-2.md](plugins-setup-2.md) section 9.
 - `Aux 7` is the throttle clutch in the pinout (P30) and "the E-Throttle Relay" on the throttle page
   [help: toyota_altezza_sxe10_pinout] [help: toyota_altezza_sxe10_e-throttle].
 - The two BEAN outputs (N5 and N12) are driven through CAN 2, not through an auxiliary output

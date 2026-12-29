@@ -322,7 +322,9 @@ Aux 11-16 with open circuit detection.
 - PWM on a pin without a flywheel diode, or a PWM function planned for G4X Aux 11-16 or a Virtual Aux.
 - Two functions set to `GP 3 Wire Solenoid`: the later one turns off the earlier one.
 - `Driver Type` High Side with `Active State` Low: load energised at rest.
-- `Test` left at `ON` or `ON (PWM)`.
+- `Test` left at `ON` or `ON (PWM)`. Not a flaw on the output of a Toyota or Lexus throttle clutch: `Test (PWM)` at
+  250 Hz is the vendor's setting there [help: e-throttle_first_time, toyota_clutched_e-throttle_wiring], see
+  [ethrottle.md](ethrottle.md) section 2.
 - A CAN controlled fan with its `Output` left at `None`: its state is never calculated (section 8).
 
 ## 11. Not documented

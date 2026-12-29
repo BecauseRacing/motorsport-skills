@@ -218,8 +218,8 @@ from 100 to 200, stage 2 from 200, stage 3 from 230 and back below 220 kPa [img:
 - **`Error Value` is the dome pressure used while the sensor input is in fault** [help: boost_control_settings,
   analog_pin_settings]. The help gives no advice on it. A value below the target makes the loop add pressure, one above the
   target makes it bleed [assumed: from target minus pressure], so it belongs above the highest target.
-- `Max DC Clamp`: typical 40% to 85% depending on wastegate, solenoid, plumbing and gas pressure
-  [help: boost_control_settings].
+- `Max DC Clamp` in dome mode: 70% to start [help: boost_dome_setup]; typical 40% to 85% depending on wastegate,
+  solenoid, plumbing and gas pressure [help: boost_control_settings]. Section 15 (90%) is closed loop.
 - Supply regulated to about 1.5 to 2 times the highest dome pressure. Sensor in the dome or close to it, not at the tee
   by the solenoids, where the signal is noisy [help: boost_dome_setup].
 - Tuning: plot `Dome Pressure` over `Boost Target`; step between about 20% and 80% of the maximum; raise P until it
@@ -318,8 +318,7 @@ from 100 to 200, stage 2 from 200, stage 3 from 230 and back below 220 kPa [img:
 - `Overall Torque Request` (Nm) can replace pedal or throttle on the axis of the target table
   [help: torque_management_setup, torque_management_runtimes].
 - Timers, flex fuel, speed or slip: through table axes, GP trims or table switching. Any runtime can be an
-  axis since G4X 6.18.8
-  [help: ecu_firmware_version_information].
+  axis since G4X 6.18.8 [help: ecu_firmware_version_information].
 - The help lists no launch or anti-lag boost target; use `Table x Activation`.
 
 ## 15. Setup guide values
@@ -377,14 +376,15 @@ The screenshot shows row 180 at 25 to 35% and row 220 at 60 to 72.5%, an example
 
 ## 18. Reading a log
 
-- Stays in `Stage 1 (Pre-Spool)`: pressure never came within `Stage 2 ON` of the target. Leak, turbo size
-  or gate opening early.
+- Stays in `Stage 1 (Pre-Spool)`: pressure never came within `Stage 2 ON` of the target. Leak, turbo size, gate
+  opening early, or a cut, such as a `MAP Limit` far below the target ([protection.md](protection.md) section 4).
+  `WGate DC` is then the fixed `Stage 1 Duty`, not a clamp.
 - Stays in `CL-Stage 2 Active` with a constant positive error: base duty too low, the integral never starts (section 6).
 - Overshoot at the change from stage 1: raise `Stage 2 ON` or lower the base; the integral is not involved yet.
 - Overshoot after stage 3 begins: integral built up during the approach, or `Stage 3 ON` too wide.
 - Boost falls at high RPM in stage 3 with the integral climbing: frozen base (`Base DC Mode` = `Stage 2`) or turbo limit.
 - Negative error with `WGate DC` at `Min DC Clamp`: boost creep; the gate cannot flow enough, or a hose is wrong.
-- `WGate DC` at `Max DC Clamp` with positive error: no more control authority.
+- `WGate DC` at `Max DC Clamp` with positive error, in stage 2 or 3 only: no more control authority.
 - MAP on target at part throttle with a high `Pre-Throttle Pressure`: the turbo works against the plate; use `Boost Source`
   before the throttle or a pedal axis.
 - Dome mode: judge first dome against target, then MAP against the wanted boost. They are separate problems.

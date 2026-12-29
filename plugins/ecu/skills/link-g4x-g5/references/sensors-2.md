@@ -92,9 +92,19 @@ KTY83 is a PTC. Its 0 deg C value (850) is out of line with its neighbours (754 
 | `Link 5 Bar` | 0.5 V = 0 kPa | 4.361 V = 500 kPa | 129.5 |
 | `Link 6.5 Bar` | 0.5 V = 0 kPa | 4.5 V = 689.476 kPa | 172.4 |
 
-- **`Link 3 Bar` contradiction.** Firmware 6.24.370 / 7.1.370 raised the 4.75 V point from 290 to 300 kPa and tells the user to
-  correct the tune [help: ecu_firmware_version_information]. The table above gives 290.9 kPa at 4.75 V, so it still shows the
-  old curve. A tune older than that firmware reads about 3 % lower near full scale than after the update.
+- **`Link 3 Bar` changed at 6.24.370 / 7.1.370.** The release note says only this: the pressure at 4.75 V went from 290
+  to 300 kPa, correct the tune as required [help: ecu_firmware_version_information]. So that firmware and later read
+  300 kPa at 4.75 V, older firmware 290. The help's table (above) was not updated: its line gives 290.9 kPa at 4.75 V
+  [help: temperature_sensor_calibration], the old curve. The new low point and slope are not published.
+- **Two-point check for it**, or for any MAP calibration:
+  1. Key on, engine stopped: `MAP` against `BAP`, within 1 kPa after the offset calibration [help: map_sensor_calibration].
+     This point hardly separates the two curves: under 3 kPa apart at 100 kPa if the low point stayed [assumed].
+  2. A known pressure near the top of the range, from a regulated supply and a gauge (gauge reading plus `BAP`), against
+     `MAP`. This proves sensor and calibration together.
+  - Which curve the ECU uses, from a log alone: take two pairs of pin voltage (`An Volt n`) and `MAP` far apart and extend
+    the line to 4.75 V: about 290 or 300 kPa [assumed: arithmetic]. Allow for the offset of `MAP Sensor Calibration`, which
+    moves the whole line. The offset does not correct a slope: correct the tune and check the limits
+    ([firmware-versions.md](firmware-versions.md) section 3).
 - Subaru STI (red) Omni 4 bar: 0.6 V = 30 kPa, 4.75 V = 400 kPa absolute, from 6.25.5 / 7.2.5
   [help: ecu_firmware_version_information]. Variohm Euro 5 and 8 bar were added in 6.22.8.
 
@@ -125,6 +135,14 @@ calibration was corrected in 6.17.8 [help: ecu_firmware_version_information].
   temperature.
 - The wrong NTC curve on ECT: compare the pin voltage with the second table. Std Bosch and Bosch 280 130 017 differ by
   about 15 degrees at 80 deg C (1.221 V is 80 on one curve and about 65 on the other).
+- A MAP that sits flat while speed rises or the target is higher has reached the end of the sensor or of its
+  calibration. Compare the pin voltage with the table above: near 4.9 V the sensor is at its end, clearly below
+  that the calibration, or the pressure really is steady. Above that level load, MAP limit and boost control work
+  with a too low number: fuel runs lean with MAP as load, and closed loop boost adds duty. Table rows from there up
+  cannot be judged from that log. Cure: a sensor with range above the target, its calibration, then the same sweep
+  again (`link_log.py clipped`).
+- The calibration of another range (4 bar chosen for a 7 bar sensor): the reading is scaled, not clipped. A curve for a
+  smaller range normally reads low, so load, `MAP Limit` and boost control all see too little [assumed: arithmetic].
 - A MAP reading that is right at key on but wrong under boost: `MAP Sensor Calibration` corrects only an offset
   [help: map_sensor_calibration_full], so a wrong slope survives it.
 

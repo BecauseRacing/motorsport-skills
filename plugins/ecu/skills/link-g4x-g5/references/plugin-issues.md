@@ -190,8 +190,8 @@ nissan_sr_short_header_known_issues].
   [help: subaru_v7-9_ecu_bss].
 - **WRXLink (04), (07):** cars without a fuel temperature sensor: turn that input off, or its false value corrects the
   fuel [help: subaru_v10_known_issues].
-- **WRX V7 to V10:** trigger offset moved by 360 deg in firmware 6.16.64. Older tunes need the offset checked
-  [help: pclink_version_information].
+- **WRX V7 to V10:** trigger offset moved by 360 deg in firmware 6.16.27 (PCLink 6.16.64). Older tunes need the
+  offset checked [help: ecu_firmware_version_information, pclink_version_information].
 - **WRX11, key start cars:** the security or immobiliser lamp may stay on [help: wrx11_issues].
 - **WRX11, 2013-2014 cars:** AC request and CE lamp over CAN reported dead, the vendor had no car to test
   [help: wrx11_issues]. Later firmware touches the same area: 6.29.5/7.6.5 added a CE light output (`CAN Aux 1`) to
@@ -268,7 +268,7 @@ The pinout is the better source in most rows, because it is consistent with the 
 | Product | Page A | Page B | Test |
 | --- | --- | --- | --- |
 | `VLLink` internal MAP | `An Volt 1` [help: holden_vl_rb30_map] | `An Volt 3`; `An Volt 1` is TPS [help: holden_vl_rb30_pinout] | Vacuum on the hose, watch both inputs |
-| `AltezzaLink` internal MAP | `An Volt 3` [help: toyota_altezza_sxe10_map] | `An Volt 11`; `An Volt 3` is `APS (Main)` [help: toyota_altezza_sxe10_pinout] | Same |
+| `AltezzaLink` internal MAP | `An Volt 3` [help: toyota_altezza_sxe10_map] | `An Volt 11`; `An Volt 3` is `APS (Main)` [help: toyota_altezza_sxe10_pinout] | Same. Calibration, 4 or 7 bar: [plugins-setup-2.md](plugins-setup-2.md) section 9 |
 | WRX11 e-throttle relay | `Ignition 8` [help: subaru_v102_e-throttle] | `Aux 13`; `Ignition 8` is tacho [help: wrx11_pinout] | Compare with the shipped WRX11 basemap |
 | GT86 2017+ DI rail pressure | C7 (`An Volt 4`) is bank 2 rail pressure [help: gt86_pinout] | 2017+ on an old board: DI fuel pressure source moves from `An Volt 3` to `An Volt 4` [help: gt86_known_issues] | Log `An Volt 3` and `An Volt 4` against rail pressure |
 | WRX V10 `An Temp 3` | Factory IAT on some STI [help: subaru_v102_iat] | Fuel temperature [help: subaru_v102_pinout] | Cold reading, unplug the sensor |

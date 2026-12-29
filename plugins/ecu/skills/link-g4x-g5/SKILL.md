@@ -82,12 +82,12 @@ Ask for what is missing in one short list. Do not block on facts you do not need
 | A log explained, or a fault found | `link_log.py info`, `clipped`, `events`, then [log-diagnosis.md](references/log-diagnosis.md) and [log-diagnosis-2.md](references/log-diagnosis-2.md); for no start, stalls after start and resets [log-diagnosis-start.md](references/log-diagnosis-start.md) |
 | The fuel table corrected from a log | [fuel.md](references/fuel.md) section 1, then `link_log.py ve LOG --table fuel.lte`, then `link_table.py apply` |
 | A fault code explained | `link_log.py decode fault CODE`, then [fault-codes.md](references/fault-codes.md) |
-| To know why power was cut | `link_log.py events`; [protection.md](references/protection.md); [control-logic.md](references/control-logic.md) section 7 |
+| To know why power was cut | `link_log.py events`; [log-diagnosis.md](references/log-diagnosis.md) section 5, section 10 with boost; [protection.md](references/protection.md); [control-logic.md](references/control-logic.md) section 7 |
 | A runtime value or status explained | [log-channels.md](references/log-channels.md) says which of the five files holds it; section 4 maps help names to the names a log uses |
 | New injectors, fuel or sensors fitted | [base-map.md](references/base-map.md): what changes and what stays |
 | To tune from start to finish | [tuning-workflow.md](references/tuning-workflow.md), one stage at a time |
 | To know how the ECU decides | [control-logic.md](references/control-logic.md), then the subject file |
-| A firmware update planned | [firmware-versions.md](references/firmware-versions.md) section 3, [pclink.md](references/pclink.md) |
+| A firmware update planned or just done | [firmware-versions.md](references/firmware-versions.md) section 3: the actions between the two versions, then the order of work; [pclink.md](references/pclink.md) |
 | A dash, keypad, PDM, lambda module or OEM bus connected | [can.md](references/can.md), [can-devices.md](references/can-devices.md), [can-vehicle.md](references/can-vehicle.md), `link_can.py` |
 | A CAN capture decoded | `link_can.py summary` and `decode`; layouts in [can-stream.md](references/can-stream.md) |
 | Custom logic with outputs, timers or math | [outputs.md](references/outputs.md), [outputs-2.md](references/outputs-2.md) |
@@ -115,6 +115,8 @@ python scripts/link_log.py clipped run.llg5
 python scripts/link_log.py events run.llg5
 python scripts/link_log.py stats run.csv --where 'rpm > 3000 and map > 120' --channels rpm,map,lambda1,target
 python scripts/link_log.py ve run.llg5 --table fuel.lte
+python scripts/link_log.py show run.llg5 --at 12.4 --window 1 -c rpm,map,lambda1,target
+python scripts/link_log.py stats run.llg5 --where '"Engine Speed" > 4000 and Gear == 3'
 python scripts/link_log.py decode fault 122
 python scripts/link_table.py show fuel.lte
 python scripts/link_table.py diff fuel_before.lte fuel_after.lte
@@ -122,17 +124,24 @@ python scripts/link_table.py apply fuel.lte changes.json -o fuel_002.lte
 python scripts/link_can.py summary capture.log
 ```
 
+- `show` and `stats` take `--where`, `--channels`, `--from` and `--to`; `show` also `--at`, `--window`,
+  `--every` and `--max-rows`. In `--where` a name with spaces needs its own quotes.
+- `decode` knows `fault`, `flags`, `lambda-error` and every state channel, such as
+  `decode 'CL Lambda Status 1' 3`.
 - Logs: a native `.llg5` is best. For a CSV ask the tuner to export with `File Time` and
   `Device Information`. A CSV carries the display units of the PC that exported it (kPa or
   psi, lambda or AFR, C or F): the scripts show the unit of the file.
 - `ve` has four verdicts: CHANGE, NO CHANGE, COMMON ERROR and UNDECIDED. It caps each step and
   gives no table values when the error is the same everywhere (a sensor, injector data or
   `Master Fuel`, not the table), when a closed loop trim may hide it, when the error follows
-  the pulse width (dead time), or when the table is not the one that ran. UNDECIDED also means
-  cells were visited once or too briefly: log more. A clipped MAP sensor removes only its own
-  rows. `--causes-checked` gives values after the tuner has ruled the outside causes out;
-  `--delay` sets the lambda delay when the log cannot show it. Its weakest case is a dead time
-  error, which can still look like a table error at short pulse widths.
+  the pulse width (dead time), or when the table is not the one that ran. A clipped MAP sensor
+  removes only its own rows. `--delay` sets the lambda delay when the log cannot show it. Its
+  weakest case is a dead time error, which can still look like a table error at short pulses.
+- One visit is enough for a value when the error is 5% or more and the lambda delay is not known
+  to be 0.5 s or longer. A dyno sweep holds each cell once: hand those values over, marked "one
+  visit", and confirm them with the next log. `ve` leaves smaller one-visit errors without a value.
+- COMMON ERROR: send the checks of [lambda-2.md](references/lambda-2.md) section 8 first. Do not
+  run `--causes-checked`, and show no cell values, until the tuner has reported their results.
 - `events` marks limiters, shift cuts, launch and overrun cuts that worked as set up as
   "by design" (`d`) and keeps "problem" (`!`) for protections, faults, trigger errors and cuts
   without a logged cause. For a limiter it prints the limit and the measured value.

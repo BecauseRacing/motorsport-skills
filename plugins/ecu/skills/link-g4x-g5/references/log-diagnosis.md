@@ -127,7 +127,7 @@ Which function cut (order of checking):
 | Evidence in the same rows | Function | Setting to read |
 | --- | --- | --- |
 | `RPM Limit` active (flag 1), cut grows with RPM below the value of `RPM Limit` | RPM limiter; the ramp lies **below** the limit | `Limit Control Range`, `RPM Limit Table` |
-| `MAP Limit` active (flag 2), cut follows MAP | Boost cut, absolute pressure | `MAP Limit Table`, range |
+| `MAP Limit` active (flag 2), cut follows MAP | Boost cut. Compare the limit less its range with `Boost Target`: both are absolute, a limit typed as gauge sits far below it. Then boost control was never tested: [protection.md](protection.md) section 4 | `MAP Limit Table`, range |
 | `GP RPM Limit 1` or `2` active (2048, 8192) at a normal RPM | Protection built on a sensor axis: find that sensor | GP RPM limit table, `Activation Delay` |
 | `E-Throttle Limit` active (16384), ceiling 1800 RPM | E-throttle fault. [log-diagnosis-2.md](log-diagnosis-2.md) section 1 | - |
 | `Speed Limit` active (4) | Pit or speed limit; wheelspin counts with a `Driving` source | `Speed Source` |
@@ -156,7 +156,8 @@ Both cuts 0, power missing:
 | `Trig1 Err Counter` steps, `Engine Speed` drops to 0 or spikes | Trigger loss, not a limiter | Counter still at the event |
 | Everything as commanded | Mechanical, ignition energy, or a wrong table: [log-diagnosis-2.md](log-diagnosis-2.md) section 11 | - |
 
-- Do not use samples with a cut for lambda or VE work: a cut cylinder sends free oxygen to the sensor.
+- Do not use samples with a cut for lambda or VE work: a cut cylinder sends free oxygen to the sensor. An ignition
+  cut therefore reads lean although no fuel is missing: change no fuel for it.
 - A flat spot with both cuts at 0 and a limit status of `Activation Delay`: that limit is about to act, it has not
   cut yet ([log-channels-2.md](log-channels-2.md) section 2).
 
@@ -171,7 +172,7 @@ known, and the lambda trace shifted back by the transport delay.
 
 | Pattern of the error (measured / target, closed loop included) | Cause | Setting | Wrong if |
 | --- | --- | --- | --- |
-| Same percentage everywhere | Injector flow, capacity, stoich, `Master Fuel`, or lambda calibration | [fuel.md](fuel.md) section 4 | It changes with RPM or pressure |
+| Same percentage everywhere | Lambda reading, or injector flow, capacity, stoich, `Master Fuel` | Checks and arithmetic: [lambda-2.md](lambda-2.md) section 8 | It changes with RPM or pressure |
 | Grows as the pulse shortens or voltage falls | Dead time or short pulse adder | [fuel-2.md](fuel-2.md) sections 4 and 5 | Same error at 12 and 14 V (not dead time) and at any pulse length (not the adder) |
 | Grows with RPM and duty, `Fuel Pressure` - `MGP` falls | Pump, filter, supply | [log-diagnosis-2.md](log-diagnosis-2.md) section 8 | Differential constant |
 | Follows `MGP`, pressure difference as entered | `Fuel System Type` or `Base Fuel Pressure` wrong | [fuel.md](fuel.md) section 4 | Error equal at equal airflow and other boost |
@@ -263,7 +264,8 @@ First: `Boost Target` 0 means open loop or target tables off, not a fault. In do
 
 | Pattern | Meaning | Setting | Wrong if |
 | --- | --- | --- | --- |
-| Under target, `WGate DC` at `Max DC Clamp` | No authority left: spring, leak, turbo, exhaust, plumbing | hardware, clamp | A higher clamp raises boost: only the clamp was short |
+| Under target by more than `Stage 2 ON`, `WGate DC` constant at `Stage 1 Duty` (typical 90%) | Stage 1: a fixed pre-spool duty, not a clamp. It says nothing about control authority | Find what keeps pressure down: a cut (`MAP Limit`), a leak, too little load | `Boost Status` is stage 2 or 3 |
+| Under target in stage 2 or 3, `WGate DC` at `Max DC Clamp` | No authority left: spring, leak, turbo, exhaust, plumbing | hardware, clamp | A higher clamp raises boost: only the clamp was short |
 | Under target, stage 2, constant error | Integral never starts | base duty, `Stage 3 ON` | Status is stage 3 |
 | Under target, `Integral Clamp Active` | Base table too low | duty table, not the I gain | Integral below its clamp |
 | Stage 1 for the whole pull | Pressure never came near the target | leak, `Stage 2 ON` | MAP within `Stage 2 ON` |
@@ -273,7 +275,12 @@ First: `Boost Target` 0 means open loop or target tables off, not a fault. In do
 | Overshoot after stage 3 | Integral built up on the way | `Stage 3 ON`, I gain | Integral small at the peak |
 | Swing, `Boost - Proportional` in phase with the error | Loop gain | P, then I | Swing remains at fixed duty |
 | Swing at fixed duty | Not the loop: surge, wastegate, solenoid frequency | hardware | Stops with P and I at 0 |
-| MAP falls with a cut each time | `MAP Limit`, not boost control | section 5 | Cuts 0 |
+| MAP falls with a cut, or stands at the cut far under target | `MAP Limit`, not boost control. After raising it, go up in steps: nothing above the old cut is proven | section 5, [protection.md](protection.md) section 4 | Cuts 0 |
+
+Stage 1 and a clamp can show the same number, 90% in the vendor's guide. Without `Boost Status` in the log ask for
+it, or for `Stage 1 Duty`, `Stage 2 ON` and `Max DC Clamp`. Stage 1 lasts from activation until the pressure first
+comes within `Stage 2 ON` of the target, and does not return when boost only falls ([boost.md](boost.md) section
+6).
 
 A target typed as gauge gives a permanent negative error at any boost ([boost.md](boost.md) section 19). MAP pinned
 at its highest value hides the true overshoot: treat target tracking at that value as unknown.

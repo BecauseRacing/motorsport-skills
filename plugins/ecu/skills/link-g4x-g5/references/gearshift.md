@@ -24,7 +24,8 @@ Contents (read only the section you need):
 - 18. Contradictions in the help
 - 19. Not documented
 
-Paddle shift, actuators, neutral and reverse, compressor: [gearshift-2.md](gearshift-2.md). Automatic gearboxes
+"Flat shift" or "no-lift shift" is not a name in the help: it is an up-shift with a cut, made here. Paddle shift,
+actuators, neutral and reverse, compressor: [gearshift-2.md](gearshift-2.md). Automatic gearboxes
 use a different function: [transmission.md](transmission.md). The help pages here make no difference between G4X
 and G5.
 

@@ -44,9 +44,8 @@ Menu: ECU Settings, `Engine Protection`. Five functions [help: engine-protection
 - Other functions make their own cuts through the same system: launch, cyclic idle, anti-lag cut tables, gear
   shift, traction control, torque management, power management, e-throttle fault, rotary oil pump, overrun fuel
   cut [help: limit_runtimes, gear_shift_runtimes, torque_management_runtimes, powermanagementrt].
-- `Dome Pressure` boost control has a separate setting that is also called `MAP Limit`. It does not cut: it puts
-  the wastegate solenoids into full bleed while MAP is above it, and for `Reactivation Delay` afterwards. 0 means
-  no limit [help: boost_control_settings]. Ask which of the two a tuner means. Details: [boost.md](boost.md).
+- `Dome Pressure` boost control has its own `MAP Limit`: no cut, but full bleed of the wastegate solenoids; 0 = no limit
+  [help: boost_control_settings]. Ask which of the two a tuner means: [boost.md](boost.md) sections 9 and 13.
 
 ## 2. How a limit works out the cut
 
@@ -138,6 +137,10 @@ Both have the limiter settings of section 3 plus [help: engine-protection]:
   PCLink can show psi, and that is absolute too: in a sample log `MAP` equals `BAP` with the engine stopped, and
   `MAP Limit` reads 26.107 psi, which is 180 kPa absolute (about 11.4 psi of boost) [web: sample-pc-log-csv].
 - The help intends `MAP Limit` as a backstop that a working boost control never reaches [help: engine-protection].
+- **A limit far below `Boost Target` also holds closed loop boost in stage 1.** While the cut keeps MAP more than
+  `Stage 2 ON` under the target, `WGate DC` is the fixed `Stage 1 Duty` [help: boost_control_settings], not a clamp.
+  Judge duty, wastegate and plumbing only in a log with the limit raised. Nothing above the old cut has been proven:
+  raise limit and target in steps, and log MAP, lambda, injector duty, knock and timing at each [assumed: method].
 - Maximum values: RPM limit 20,000 RPM since G4X 6.16.27 [help: ecu_firmware_version_information]; MAP limit
   1000 kPa since PCLink 6.22.25, 500 kPa before [help: pclink_version_information].
 - Axes: the help shows RPM Limit as an example of a 2D table [help: table_graphing] and says that ECT is used for
@@ -342,8 +345,7 @@ These use thresholds that look like protections. The fault code page describes o
 | 68 | Low Oil Pressure | `Oil Pressure Switch` status `Active`, engine running longer than `Fault Code Startup Lockout`, RPM at or above `Min RPM` [help: ecu_fault_codes, switch-functions] |
 | 122 | Maximum Injector Duty Cycle Reached | Requested duty above `Injector Duty Cycle Fault Value` for 200 ms [help: injdc_fault]; the fault list says 100% duty. See [fault-codes.md](fault-codes.md) section 9 |
 
-- Codes 56 and 62 exist since G4X 6.21.12; code 68 since G4X 6.31.2 and G5 7.8.2
-  [help: ecu_firmware_version_information].
+- Codes 56, 62 since G4X 6.21.12; code 68 since G4X 6.31.2, G5 7.8.2 [help: ecu_firmware_version_information].
 - `Oil Pressure Switch` must read `Active` when pressure is **too low**. Its source can be a real switch, a virtual aux
   or a math block, so a pressure sensor plus logic can trigger it [help: switch-functions].
 
@@ -409,8 +411,7 @@ All from [help: ecu_firmware_version_information] unless marked. No entry there 
   wants the limit above the shift RPM values [help: shift_light_pwm].
 - `Hard Limit` = `OFF` with a low `End Cut`: the engine runs through the limit (section 2).
 - `Start Cut` and `End Cut` far apart with a narrow range: the cut oscillates instead of settling.
-- GP RPM Limit for oil pressure with `Activation Delay` 3 s copied from the help onto an engine that lives at
-  high RPM (section 5).
+- GP RPM Limit for oil pressure with the help's `Activation Delay` 3 s on an engine that lives at high RPM (section 5).
 - GP RPM Limit axis on a sensor whose `Error Value` is in the healthy range (section 15).
 - A lean protection table built with the sign of `Lambda Target Error` reversed (section 14).
 - `Ignition Switch` function set to an input that is not wired: permanent Engine Kill (section 8).

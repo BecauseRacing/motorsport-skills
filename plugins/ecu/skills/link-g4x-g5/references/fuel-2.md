@@ -133,6 +133,8 @@ All rows: [help: injector_setup].
 - The two settings are one data point. 550 cc/min at 300 kPa entered with 400 kPa makes the ECU believe the
   injector is smaller than it is at 300 kPa, and the engine runs rich (about 15% by the square root law
   [assumed]).
+- Directions: flow entered too high, or rated pressure entered too low, makes the pulse too short: **lean**. Flow
+  too low or rated pressure too high: **rich**. Size and correction: [lambda-2.md](lambda-2.md) section 8.
 - Flow changes with the fuel; petrol data are not valid for alcohol [help: fuel_equation_mode, multi_fuel].
 - In `Traditional` flow and pressure are not inputs. A new regulator pressure or new injectors need a new
   `Master Fuel` and new dead times [help: master, first_time_startup].

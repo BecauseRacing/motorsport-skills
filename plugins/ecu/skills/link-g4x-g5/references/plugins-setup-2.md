@@ -231,8 +231,11 @@ Sources: the per-vehicle pages cited in sections 3 to 9.
 ## 9. Toyota
 
 - **AltezzaLink.** Internal MAP: the MAP page says `An Volt 3` [help: toyota_altezza_sxe10_map], the pinout says
-  `An Volt 11`, and `An Volt 3` is `APS (Main)` there [help: toyota_altezza_sxe10_pinout]. Use AV11 [assumed: confirm
-  that AV11 follows the hose]. IAT is in the AFM, pin P16 of the pinout ("A16" on the IAT page)
+  `An Volt 11`, and `An Volt 3` is `APS (Main)` there [help: toyota_altezza_sxe10_pinout]. Use AV11 [assumed].
+  Test: key on, watch `An Volt 3` and `An Volt 11`, put vacuum or pressure on the sensor hose: the one that moves is MAP.
+  Moving the pedal only shows which one is APS. The calibration does not depend on that conflict: `7 Bar` sticker on the bottom board =
+  7 bar absolute, no sticker = 4 bar absolute; or change the calibration at atmospheric pressure until `MAP` fits
+  [help: toyota_altezza_sxe10_map]. IAT is in the AFM, pin P16 of the pinout ("A16" on the IAT page)
   [help: toyota_altezza_sxe10_iat, toyota_altezza_sxe10_pinout]. `Aux 7` is the clutch in the throttle body and serves
   as relay output [help: toyota_altezza_sxe10_e-throttle, toyota_altezza_sxe10_pinout]; the general rule for such
   throttles is relay on the clutch output, or that output on test PWM at 250 Hz [help: e-throttle_first_time].

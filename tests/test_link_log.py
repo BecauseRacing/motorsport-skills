@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -27,7 +28,8 @@ class Drive:
     """need(rpm, mgp): percent of fuel the table is short. Everything else is an option."""
 
     def __init__(self, need=lambda x, y: 0.0, seed=1, sensor=1.0, trim_on=False, clip=None, ect=88.0, target=None, rounds=3,
-                 iat=0.0, noise=True, delay=0.2, hold=3.0, knock=lambda x, y: 0.0):
+                 iat=0.0, noise=True, delay=0.2, hold=3.0, knock=lambda x, y: 0.0,
+                 trim_max=15.0):
         rnd = random.Random(seed)
         self.t, self.col = [], {k: [] for k in ("rpm", "map", "mgp", "tps", "lam", "tgt", "ect", "cl", "cut", "accel", "iat",
                                                 "ft", "epw", "knock")}
@@ -48,7 +50,7 @@ class Drive:
                 gas.append(tgt * needed / fuel)
                 lam = gas[max(0, len(gas) - 1 - round(delay / 0.05))] * sensor * (1 + rnd.gauss(0, 0.003))
                 if trim_on:
-                    trim = max(-15.0, min(15.0, trim + (lam / tgt - 1) * 12))
+                    trim = max(-trim_max, min(trim_max, trim + (lam / tgt - 1) * 12))
                 row = {"rpm": round(rpm + rnd.gauss(0, 4)), "map": round(sensor_mgp + BAP, 1), "mgp": round(sensor_mgp, 1),
                        "tps": round((mgp + 70) / 1.35, 1), "lam": round(lam, 3), "tgt": round(tgt, 3), "ect": ect,
                        "cl": round(trim, 1), "cut": 0, "accel": 0.2 if k < 10 and y > y0 else 0, "iat": iat, "ft": 60,
@@ -91,11 +93,11 @@ class VeTest(FolderTest):
         code, out, err = run_tool(tool, "ve", path, *(["--table", self.table] if table else []), "--json", *args)
         self.assertEqual(code, 0, err)
         res = json.loads(out)
-        self.assertEqual(res["verdict"] == "propose", res["changes"] is not None)
+        self.assertEqual(res["verdict"] == "CHANGE", res["changes"] is not None)
         return res
 
     def values(self, res):
-        self.assertEqual(res["verdict"], "propose", res["why"])
+        self.assertEqual(res["verdict"], "CHANGE", res["why"])
         return {(c["x"], c["y"]): c["scale_percent"] for c in res["changes"]["changes"][0]["cells"]}
 
     def test_table_short_in_a_region(self):
@@ -107,7 +109,7 @@ class VeTest(FolderTest):
     def test_right_table_and_rich_target_need_nothing(self):
         for drive in (Drive(), Drive(target=lambda y: 0.81 - 0.09 * max(-1.0, min(1.0, y / 20))), Drive(iat=3.0)):
             res = self.ve(drive)
-            self.assertEqual(res["verdict"], "none", res["why"])
+            self.assertEqual(res["verdict"], "NO CHANGE", res["why"])
 
     def test_closed_loop_trim_is_counted_in(self):
         drive = Drive(region, trim_on=True)
@@ -115,9 +117,26 @@ class VeTest(FolderTest):
         self.assertLess(max(abs(a / b - 1) for a, b in steady), 0.03)      # lambda alone looks right
         self.assertAlmostEqual(self.values(self.ve(drive))[(3000, 0)], 8, delta=1.2)
 
+    def test_trim_at_its_limit_says_the_engine_ran_lean(self):
+        said = "leaner than target there. If that value is the closed loop clamp"
+        res = self.ve(Drive(region, trim_on=True, trim_max=3.0))
+        self.assertAlmostEqual(self.values(res)[(3000, 0)], 8, delta=1.2)
+        text = " ".join(res["warnings"])
+        self.assertIn(said, text)
+        self.assertIn("(+3.0%) in 4 of the cells", text)
+        for drive in (Drive(region, trim_on=True), Drive(region), Drive(trim_on=True, trim_max=3.0)):
+            self.assertNotIn(said, " ".join(self.ve(drive)["warnings"]))
+        frozen = Drive(region)                       # a trim that never moves has not run into a clamp
+        frozen.col["cl"] = [2.0] * len(frozen.col["cl"])
+        self.assertNotIn(said, " ".join(self.ve(frozen)["warnings"]))
+
+    def test_load_option_is_the_table_axis(self):
+        text = " ".join(run_tool(tool, "ve", "--help")[1].split())
+        self.assertIn("channel of the table's Y axis", text)
+
     def test_hidden_trim_is_undecided(self):
         res = self.ve(Drive(region, trim_on=True), leave_out=("cl",))
-        self.assertEqual(res["verdict"], "undecided")
+        self.assertEqual(res["verdict"], "UNDECIDED")
         self.assertIn("closed loop trim may hide", res["why"][0])
 
     def test_percent_trims_add(self):
@@ -127,9 +146,17 @@ class VeTest(FolderTest):
     def test_same_error_everywhere_gives_no_values(self):
         for drive in (Drive(sensor=1.05), Drive(sensor=1.05, trim_on=True)):
             res = self.ve(drive)
-            self.assertEqual(res["verdict"], "common", res["why"])
+            self.assertEqual(res["verdict"], "COMMON ERROR", res["why"])
             self.assertIn("sensor", res["why"][0])
-        self.assertEqual(self.ve(Drive(sensor=1.05), "--causes-checked")["verdict"], "propose")
+        self.assertEqual(self.ve(Drive(sensor=1.05), "--causes-checked")["verdict"], "CHANGE")
+
+    def test_common_error_says_what_to_do(self):
+        for sensor, master, flow in ((1.05, 1.05, 1 / 1.05), (0.95, 0.95, 1 / 0.95)):
+            text = self.ve(Drive(sensor=sensor))["why"][0]
+            self.assertIn("--causes-checked is for after they were reported", text)
+            got = [float(v) for v in re.findall(r" x (\d\.\d{3})", text)]       # Master Fuel, then injector flow
+            self.assertAlmostEqual(got[0], master, delta=0.005)
+            self.assertAlmostEqual(got[1], flow, delta=0.005)
 
     def test_few_cells_cannot_tell_table_from_sensor(self):
         drive = Drive(sensor=1.06)
@@ -137,12 +164,12 @@ class VeTest(FolderTest):
         drive.t = [round(k * 0.05, 3) for k in range(len(keep))]
         drive.col = {k: [v[i] for i in keep] for k, v in drive.col.items()}
         res = self.ve(drive)
-        self.assertEqual(res["verdict"], "undecided", res["why"])
+        self.assertEqual(res["verdict"], "UNDECIDED", res["why"])
         self.assertIn("too few to tell", res["why"][0])
 
     def test_clipped_map_leaves_out_its_rows_only(self):
         res = self.ve(Drive(clip=25.0))
-        self.assertEqual(res["verdict"], "none", res["why"])
+        self.assertEqual(res["verdict"], "NO CHANGE", res["why"])
         self.assertIn("CLIPPED at 125", " ".join(res["why"]))
         self.assertTrue(all(not c["change"] for c in res["cells"]))
         res = self.ve(Drive(lambda x, y: region(x, y + 60), clip=45.0))      # 8 % short at -60 and -40, far below
@@ -151,6 +178,7 @@ class VeTest(FolderTest):
         self.assertTrue(out.startswith("CHANGE: 4 of "), out)
         self.assertIn("CLIPPED at 145", out)
         self.assertIn("rows 40, 60", out)
+        self.assertIn("MAP Limit and closed loop boost do not see the pressure rise", out)
         self.ve(Drive(clip=25.0))
         code, out, _ = run_tool(tool, "clipped", self.dir / "run.csv")
         self.assertEqual(code, 1)
@@ -158,12 +186,12 @@ class VeTest(FolderTest):
 
     def test_steady_load_is_not_a_clipped_sensor(self):
         res = self.ve(Drive(region, noise=False))       # every load is held exactly, the highest too
-        self.assertEqual(res["verdict"], "propose", res["why"])
+        self.assertEqual(res["verdict"], "CHANGE", res["why"])
         self.assertIn("could be steady", " ".join(res["warnings"]))
 
     def test_cold_engine(self):
         res = self.ve(Drive(ect=45.0, sensor=0.9))
-        self.assertEqual((res["verdict"], res["used"]), ("undecided", 0))
+        self.assertEqual((res["verdict"], res["used"]), ("UNDECIDED", 0))
         self.assertIn("not warm", res["why"][0])
 
     def test_cut_samples_are_left_out(self):
@@ -172,7 +200,7 @@ class VeTest(FolderTest):
             if y < -50:
                 drive.col["cut"][i], drive.col["lam"][i] = 100, 1.35
         res = self.ve(drive)
-        self.assertEqual(res["verdict"], "none", res["why"])
+        self.assertEqual(res["verdict"], "NO CHANGE", res["why"])
         self.assertTrue(any("fuel cut" in r["reason"] and r["flagged"] for r in res["rejected"]))
 
     def test_lambda_status_and_zero(self):
@@ -181,7 +209,7 @@ class VeTest(FolderTest):
         for k in range(n // 2):
             drive.col["lam"][k] = 0
         res = self.ve(drive, extra=[("Lambda 1 Status", "", [5 if k < n // 2 else 6 for k in range(n)])])
-        self.assertEqual(res["verdict"], "none", res["why"])
+        self.assertEqual(res["verdict"], "NO CHANGE", res["why"])
         self.assertTrue(any("not 6 Operating" in r["reason"] for r in res["rejected"]))
 
     def test_falling_fuel_pressure_is_named(self):
@@ -189,11 +217,11 @@ class VeTest(FolderTest):
         press = [400 + y - (70 if x * (y + 100) > 550000 else 0) for x, y in zip(drive.col["rpm"], drive.col["mgp"])]
         res = self.ve(drive, extra=[("Fuel Pressure", "kPa", press)])
         self.assertIn("FUEL PRESSURE", " ".join(res["warnings"]))
-        self.assertNotEqual(res["verdict"], "propose", res["why"])
+        self.assertNotEqual(res["verdict"], "CHANGE", res["why"])
 
     def test_error_that_follows_the_pulse_is_a_dead_time_question(self):
         res = self.ve(Drive(lambda x, y: 100 * 0.35 / ((y + 100) / 20)))
-        self.assertEqual(res["verdict"], "undecided", res["why"])
+        self.assertEqual(res["verdict"], "UNDECIDED", res["why"])
         self.assertIn("dead time", res["why"][0])
 
     def test_cap(self):
@@ -204,7 +232,7 @@ class VeTest(FolderTest):
     def test_wrong_table_is_noticed(self):
         self.table = self.file("other.lte", lte_text(XS, YS, [[70] * len(XS) for _ in YS]))
         res = self.ve(Drive(region))
-        self.assertEqual(res["verdict"], "undecided")
+        self.assertEqual(res["verdict"], "UNDECIDED")
         self.assertIn("another tune", res["why"][0])
 
     def test_units_afr_and_psi_give_the_same_answer(self):
@@ -233,7 +261,7 @@ class VeTest(FolderTest):
     def test_without_a_table(self):
         res = self.ve(Drive(region), "--load", "MGP", "--rpm-axis", "1000,2000,3000,4000,5000,6000",
                       "--load-axis=-60,-40,-20,0,20,40,60", table=False)
-        self.assertEqual(res["verdict"], "propose")
+        self.assertEqual(res["verdict"], "CHANGE")
         self.assertNotIn("old", res["changes"]["changes"][0]["cells"][0])
         self.assertEqual(run_tool(tool, "ve", self.dir / "run.csv")[0], 2)
 
@@ -243,6 +271,9 @@ class VeTest(FolderTest):
         text = run_tool(tool, "ve", path, "--table", self.table, "--out", out)[1]
         self.assertTrue(text.startswith("CHANGE: 4 of 42 cells"), text)
         self.assertEqual(run_tool(tool, "ve", path, "--table", self.table, "--out", out)[0], 2)      # never overwrites
+        doc = json.loads(out.read_text())
+        self.assertEqual((doc["verdict"], doc["need_second_visit"], doc["one_visit"]), ("CHANGE", 0, 0))
+        self.assertIn("4 of 42 cells", doc["why"][0])
         code, text, err = run_tool(link_table, "apply", self.table, out, "-o", self.dir / "new.lte")
         self.assertEqual(code, 0, err)
         self.assertAlmostEqual(ld.read_lte(self.dir / "new.lte").at(3000, 0), 64.8, delta=0.5)
@@ -255,7 +286,7 @@ class VeTest(FolderTest):
 
     def test_knock_fuel_trim_is_not_a_table_error(self):
         res = self.ve(Drive(knock=lambda x, y: 6.0 if x > 3500 else 0.0))
-        self.assertNotEqual(res["verdict"], "propose", res["why"])
+        self.assertNotEqual(res["verdict"], "CHANGE", res["why"])
         self.assertTrue(any("nock fuel trim" in r["reason"] and r["flagged"] for r in res["rejected"]))
 
     def test_every_percent_trim_has_a_place(self):
@@ -273,9 +304,32 @@ class VeTest(FolderTest):
 
     def test_cells_seen_once_make_it_undecided(self):
         res = self.ve(Drive(lambda x, y: 0.575 * region(x, y), rounds=1))
-        self.assertEqual(res["verdict"], "undecided", res["why"])
+        self.assertEqual(res["verdict"], "UNDECIDED", res["why"])
         self.assertIn("second visit", res["why"][0])
         self.assertIn("4 cell", res["why"][0])
+
+    def test_one_visit_is_enough_for_a_large_error(self):
+        """A dyno sweep holds each cell once. Values come from 5 % up, are right, and none lands on a right cell."""
+        res = self.ve(Drive(region, rounds=1))
+        got = self.values(res)
+        self.assertEqual(set(got), {(3000, 0), (4000, 0), (3000, 20), (4000, 20)})
+        for v in got.values():
+            self.assertAlmostEqual(v, 8, delta=0.5)
+        self.assertTrue(all(c["note"] == ["one visit only"] for c in res["cells"] if c["change"]))
+        self.assertEqual((res["changes"]["one_visit"], res["changes"]["need_second_visit"]), (4, 0))
+        out = run_tool(tool, "ve", self.dir / "run.csv", "--table", self.table)[1]
+        self.assertIn("normal in a steady sweep", out)
+        self.assertNotIn("normal in a steady sweep", self.text(Drive(region)))
+        slow = self.ve(Drive(region, rounds=1), "--delay", "0.6")      # the tail of the transition is in the visit
+        self.assertEqual((slow["verdict"], slow["need_second_visit"]), ("UNDECIDED", 4), slow["why"])
+
+    def text(self, drive, *args):
+        return run_tool(tool, "ve", self.file("t.csv", drive.csv()), "--table", self.table, *args)[1]
+
+    def test_rows_that_are_right_are_named(self):
+        self.assertIn("38 more cells with data are right, within 3% in the MGP rows -60, -40, -20, 0, 20, 40, 60",
+                      self.text(Drive(region)))
+        self.assertIn("in the MGP rows -60, -40, -20, 0, 20 (", self.text(Drive(region, clip=45.0)))
 
     def test_no_verdict_from_two_cells(self):
         drive = Drive(rounds=4)
@@ -283,7 +337,7 @@ class VeTest(FolderTest):
         drive.t = [round(k * 0.05, 3) for k in range(len(keep))]
         drive.col = {k: [v[i] for i in keep] for k, v in drive.col.items()}
         res = self.ve(drive)
-        self.assertEqual(res["verdict"], "undecided", res["why"])
+        self.assertEqual(res["verdict"], "UNDECIDED", res["why"])
         out = run_tool(tool, "ve", self.dir / "run.csv", "--table", self.table)[1]
         self.assertIn("only 1 cell", out.splitlines()[0])
 
@@ -298,7 +352,7 @@ class VeTest(FolderTest):
                             ("duty", lambda d, u: [("Injector Duty Cycle", "%", u)])):
             with self.subTest(name):
                 res = self.dead_time(extra=extra)
-                self.assertEqual(res["verdict"], "undecided", res["why"])
+                self.assertEqual(res["verdict"], "UNDECIDED", res["why"])
                 self.assertIn("dead time", res["why"][0])
 
     def test_dead_time_that_cannot_be_checked_is_said(self):
@@ -322,7 +376,7 @@ class VeTest(FolderTest):
     def test_long_delay_with_short_holds_gives_no_values(self):
         flat = {"target": lambda y: 0.95}
         res = self.ve(Drive(region, delay=1.5, hold=1.5, rounds=6, **flat))
-        self.assertEqual(res["verdict"], "undecided", res["why"])
+        self.assertEqual(res["verdict"], "UNDECIDED", res["why"])
         res = self.ve(Drive(rounds=1, **flat))
         self.assertTrue(any("delay" in w and "0.6 s" in w and "--delay" in w for w in res["warnings"]), res["warnings"])
 
@@ -391,7 +445,7 @@ class ReportTest(FolderTest):
                            "Overrun Fuel Cut Status": ("", lambda i: int(160 <= i < 218))})
         code, ev = self.events(path, "--kind", "cut")
         self.assertEqual([(e["t"], e["class"]) for e in ev], [(5.0, "problem"), (8.0, "by design")])
-        self.assertIn("MAP Limit (limit 140 kPa, MAP 141 kPa, Boost Target 240 kPa)", ev[0]["text"])
+        self.assertIn("MAP Limit (limit 140 kPa, highest MAP 141 kPa, Boost Target 240 kPa)", ev[0]["text"])
         self.assertNotIn("fuel cut", ev[0]["text"])
         self.assertIn("overrun fuel cut, as set up", ev[1]["text"])
         self.assertNotIn("MAP Limit", ev[1]["text"])
@@ -399,6 +453,39 @@ class ReportTest(FolderTest):
         hard = self.log(**{"% Ignition Cut": ("%", lambda i: 90 if 100 <= i < 160 else 0), "RPM Limit": ("", lambda i: int(100 <= i < 160)),
                            "% Fuel Cut": ("%", lambda i: 100 if 120 <= i < 130 else 0)})
         self.assertEqual(len(self.events(hard, "--kind", "cut")[1]), 1)        # one limiter with a hard fuel cut
+
+    def test_map_limit_far_below_the_boost_target(self):
+        def text(gate=lambda i: 90, target=240, unit="kPa", k=1.0, leave_out=()):
+            cols = {"% Ignition Cut": ("%", lambda i: 80 if 100 <= i < 160 else 0),
+                    "MAP Limit": ("", lambda i: int(100 <= i < 160)), "MAP": (unit, lambda i: (100 + i / 5) / k),
+                    "Boost Target": (unit, lambda i: target / k), "WGate DC": ("%", gate)}
+            path = self.log(**{a: b for a, b in cols.items() if a not in leave_out})
+            return " ".join(e["text"] for e in self.events(path, "--kind", "cut")[1])
+        said = "this log cannot judge boost control"
+        self.assertIn("WGate DC constant at 90%", text())
+        self.assertIn(said, text(unit="psi", k=6.894757))
+        for other in (text(gate=lambda i: 60 + i % 5), text(gate=lambda i: 0), text(target=150),
+                      text(leave_out=("WGate DC",)), text(leave_out=("Boost Target",))):
+            self.assertIn("MAP Limit", other)
+            self.assertNotIn(said, other)
+
+    def test_repeated_names_explain_themselves(self):
+        path = self.log(**{"Fuel Table 1": ("%", lambda i: 60), "Fuel Table 1~": ("", lambda i: 1),
+                           "Bus Off": ("", lambda i: 0), "Bus Off~": ("", lambda i: 5)})
+        out = run_tool(tool, "channels", path)[1]
+        for name in ("Fuel Table 1#value", "Fuel Table 1#state", "Bus Off#1", "Bus Off#2", "Not table or limit 1 and 2"):
+            self.assertIn(name, out)
+        self.assertNotIn("Fuel Table 1#2", out)
+        for key, want in (("Fuel Table 1#2", "Fuel Table 1#state"), ("Fuel Table 1#1", "Fuel Table 1#value"),
+                          ("Bus Off#2", "Bus Off#2")):                     # the number still works as input
+            self.assertIn(want, run_tool(tool, "stats", path, "-c", key)[1])
+        self.assertNotIn("#state", run_tool(tool, "channels", path, "lambda")[1])
+
+    def test_no_row_gives_the_range(self):
+        for cmd in ("stats", "show"):
+            code, _, err = run_tool(tool, cmd, self.log(MAP=("kPa", lambda i: 50 + i / 10)), "--where", "map > 9999")
+            self.assertEqual(code, 2)
+            self.assertIn("in this log: MAP [kPa] 50 to 89.9", err)
 
     def test_wrong_tooth_count_while_cranking(self):
         def state(i):
@@ -507,6 +594,20 @@ class ReportTest(FolderTest):
             self.assertIn("error", rows(bad))
             self.assertIn(text, rows(bad))
 
+    def test_unquoted_name_with_spaces_says_how_to_quote(self):
+        path = self.log(**{"Engine Speed Limit": ("RPM", lambda i: 7000), "% Fuel Cut": ("%", lambda i: 0)})
+        for bad, hint in (("map > 10 and Engine Speed > 4000", '"Engine Speed"'), ("d(Engine Speed) > 1", '"Engine Speed"'),
+                          ("Lambda 1 > 1", '"Lambda 1"'), ("Engine > 4000", "in its own quotes"),
+                          ("% Fuel Cut > 0", "needs quotes")):
+            code, _, err = run_tool(tool, "stats", path, "--where", bad)
+            self.assertEqual(code, 2, bad)
+            self.assertIn(hint, err)
+        self.assertEqual(run_tool(tool, "stats", path, "--where", '"Engine Speed" > 100')[0], 0)
+        for cmd in ("show", "stats"):
+            text = " ".join(run_tool(tool, cmd, "--help")[1].split())
+            self.assertIn("vbat < 9", text)
+            self.assertIn("Aliases: rpm", text)
+
     def test_filter_names_its_units(self):
         self.assertIn("units: MAP kPa", run_tool(tool, "stats", self.log(), "--where", "map > 10")[1])
 
@@ -543,6 +644,19 @@ class ReportTest(FolderTest):
         code, out, _ = run_tool(tool, "clipped", na)
         self.assertEqual(code, 0)
         self.assertIn("close to BAP", out)
+
+    def test_clipped_says_when_and_in_which_cut(self):
+        def log(cut):
+            return self.log(**{"Engine Speed": ("RPM", lambda i: 2000 + 10 * i),
+                               "Lambda 1": ("Lambda", lambda i: 1.9 if 200 <= i < 260 else round(0.8 + i % 7 / 100, 3)),
+                               "% Fuel Cut": ("%", lambda i: 100 if cut and 195 <= i < 255 else 0),
+                               "% Ignition Cut": ("%", lambda i: 80 if i < 100 else 0)})
+        data = json.loads(run_tool(tool, "clipped", log(True), "--json")[1])["clipped"]
+        self.assertEqual([d["longest_at"] for d in data], [10.0])
+        self.assertIn("100% of it in fuel cuts, 0% of it in ignition cuts", data[0]["note"])
+        out = run_tool(tool, "clipped", log(False))[1]
+        self.assertIn("it starts at [s]", out)
+        self.assertIn("(0% of it in fuel cuts", out)
 
     def test_pins_and_info(self):
         path = self.log(**{"An Volt 3 - MAP": ("", lambda i: 1), "An Volt 3 - MAP~": ("V", lambda i: 2.5),

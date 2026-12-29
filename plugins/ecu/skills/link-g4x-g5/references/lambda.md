@@ -154,8 +154,11 @@ Built-in calibrations [help: temperature_sensor_calibration].
 
 - Check the calibration against the controller's own output setting; the controller may be programmable
   [help: lambda_wideband].
-- Verify at two points: read the controller's display and `Lambda 1` rich and lean. Equal error at both = ground
-  offset; error that grows = wrong calibration.
+- Verify at two points: read the controller's display and `Lambda 1` rich and lean. Compare in **lambda units, not
+  percent**: the same difference at both = ground offset; a difference that changes between them = wrong calibration.
+  A constant percent error is not a constant offset: 5% is 0.040 at 0.80 and 0.050 at 1.00. Use points far apart.
+- That test covers wiring and calibration only. A wrong sensor or controller shows the same value in both places: it
+  takes a second wideband ([lambda-2.md](lambda-2.md) section 8).
 - Values in the table are petrol AFR. A custom `Linear Calibration` with output unit Lambda converts AFR with
   stoich 14.7 in the example [help: calibration_tables]. If `Stoichiometric Ratio` is set for another fuel, enter
   lambda, not AFR.

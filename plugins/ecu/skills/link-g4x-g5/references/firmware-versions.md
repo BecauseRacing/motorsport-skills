@@ -92,9 +92,9 @@ PCLink number of firmware 6.19.37. PCLink for G4+ ended with 5.6.8 (2020), G4 wi
 The capital-letter items, plus a few sentence-case ones that need the same care, newest first
 [help: ecu_firmware_version_information] (two rows as marked from [help: pclink_version_information]).
 
-Tune made on X, ECU now on Y: do every row whose version is newer than X and not newer than Y, then scan section 4
-and the version sections for the same range. G5 starts at 7.1.370. For a G4X tune loaded into a G5, count X in G4X
-numbers and include the older rows [assumed].
+Tune made on X, ECU now on Y: do every row whose version is newer than X and not newer than Y (the rows of X itself
+are already in the tune: leave them out), then scan section 4 and the version sections for the same range. G5
+starts at 7.1.370. For a G4X tune loaded into a G5, count X in G4X numbers and include the older rows [assumed].
 
 | To or past | If the tune uses | Do |
 | --- | --- | --- |
@@ -104,7 +104,7 @@ numbers and include the older rows [assumed].
 | 6.29.5 / 7.6.5 (PCLink list), also when an older tune is loaded | `GPS > Time Zone Offset` | Set it again (sentence case) [help: pclink_version_information] |
 | 6.29.5 / 7.6.5 | A Porsche CAN mode | Select "Porsche Cayman/Boxster" or "Porsche 911", then the model in `CAN > Vehicle Mode` |
 | 6.29.5 / 7.6.5 | Mitsubishi EVO 10 trigger mode, **coming from 6.26.11 / 7.3.11 up to before this version** | Change the trigger offset by 360° |
-| 6.24.370 / 7.1.370 | Link 3 bar MAP sensor calibration | Calibration corrected: 300 kPa instead of 290 at 4.75 V. Correct the tune (sentence case in the notes) |
+| 6.24.370 / 7.1.370 | Link 3 bar MAP sensor calibration | Calibration corrected: 300 kPa instead of 290 at 4.75 V. Correct the tune (sentence case in the notes); see below |
 | 6.22.8 | Gearshift control | Rebuilt: set it up and tune it from new |
 | 6.21.12 | GP RPM inputs | The old value was revolutions per second: calibrations are wrong by a factor of 60 |
 | 6.20.15 | **Every engine** | Check base timing with a light: the "Sync on First Gap" sync point changed |
@@ -121,6 +121,24 @@ numbers and include the older rows [assumed].
 
 The 6.20.15 item is the broad one: any tune last timed on an older version needs the timing light, whatever the
 trigger mode.
+
+**The 3 bar item.** At the same voltage `MAP` reads up to 3.4% higher near full scale. So the same real boost gives
+more fuel with MAP as load, sits in higher table rows, and reaches `MAP Limit` earlier; closed loop boost holds a
+lower real pressure [assumed: arithmetic]. What the notes say, why the help's table still shows the old curve, and a
+two-point check: [sensors-2.md](sensors-2.md) section 2.
+
+**Order of work after an update.** Take the rows that apply; the order is by what must be right before the next step.
+
+1. Save the old tune file. Power cycle, and Store if the Safe Mode message appears.
+2. Key on, engine off: `MAP` within 1 kPa of `BAP` [help: map_sensor_calibration]; sensor inputs, calibrations and CAN
+   allocations of the rows; fault codes.
+3. Trigger settings: edges, arming at 500 RPM, and the 360 deg offset rows.
+4. Base timing with a light at the first run, then again at higher RPM, where a drift belongs to `Ignition Delay`
+   [help: trigger_calibration].
+5. Settings that became tables or selections: accel enrichment, lambda sources, idle.
+6. Tacho, speedo and other outputs.
+7. Fuel at light load, then under boost, with a log against the targets. The 3 bar row belongs here.
+8. Gear shift, launch and other functions that cut, last.
 
 ## 4. Behaviour changes without a warning in the notes
 
@@ -350,7 +368,7 @@ A function that a tuner "cannot find" may simply be newer than his firmware [hel
 - Changed: math blocks 30 characters (before: 20); higher maximum for pressure error values and speed calibration; PDM
   runtimes writable by CAN.
 - Firmware, changed: dual solenoid VVT full bleed in lockout; no cyclic idle limit at 0 RPM; Suzuki K6A sync.
-- Firmware, fixed: Link 3 bar MAP calibration, 300 kPa at 4.75 V instead of 290, "correct your tune as required"; two
+- Firmware, fixed: Link 3 bar MAP calibration, 300 kPa at 4.75 V instead of 290, "correct your tune as required" (section 3); two
   table interpolation issues; reverse/neutral gear barrel margin; CAN transmit of CAN Aux 9 to 16 to the PDM; math
   block, GP output and keypad with some runtimes; math `mod` and `pow`; IC spray with statuses or without parameter;
   timers drifting apart; air and fuel per cylinder with the engine off; fuel per second.

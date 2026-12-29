@@ -47,15 +47,14 @@ Wiring: [wiring.md](wiring.md), [wiring-outputs.md](wiring-outputs.md). Plug-in 
   E-Throttle page wants an external controller on Monsoon and Storm [help: e-throttle], and two throttles need two external
   bridges on Storm, one on Xtreme or Fury [help: ecu_firmware_version_information]. The E-Throttle page omits Atom X.
 - ADIO 1/2 on Neo 4 and Neo 6 works for an external throttle since G5 7.7.2 [help: ecu_firmware_version_information].
-- Required sensors: two throttle position signals and two pedal signals, 5V supplied, with different spans
-  [help: e-throttle].
+- Required: two throttle position and two pedal signals, 5V supplied, with different spans [help: e-throttle].
 - The actuator must be a DC motor that drives the plate over its whole range. Some throttles can only be driven closed
   (traction control types) [help: e-throttle].
-- Link external controller: `Signal 1` to the first output of the pair, `Signal 2` to the second, `Enable` to the
-  E-Throttle relay output; power from the main relay. LED: green enabled, red fault (short, over-current,
-  over-temperature), off = no power or not enabled. Newer units have no LED [help: external_electronic_throttle_c].
-- Do not use a `GP H-Bridge` function for the intake throttle: it has one feedback signal and fewer checks
-  [help: gphbridge].
+- Link external controller: three Aux outputs. `Signal 1` to the first of the pair, `Signal 2` to the second,
+  `Enable` to the E-Throttle relay output; power from the main relay. LED: green enabled, red fault, off = no power
+  or not enabled; newer units have none [help: external_electronic_throttle_c]. `Enable` is a signal: wire it straight to
+  that output, without the relay of section 2 [img: hmfile_hash_bdc9194a.png]. It needs no high side output [assumed].
+- Do not use a `GP H-Bridge` function for the intake throttle: one feedback signal, fewer checks [help: gphbridge].
 
 ## 2. Power supply and relay
 
@@ -69,7 +68,8 @@ Wiring: [wiring.md](wiring.md), [wiring-outputs.md](wiring-outputs.md). Plug-in 
   plate hard open or closed [help: e-throttle].
 - No relay output selected gives fault 121 and blocks both throttles [help: electronic_throttle_safety_fea].
 - Toyota and Lexus bodies with a clutch: the clutch ground goes to an auxiliary output. Either that output is the
-  `E-throttle Relay`, or it runs `Test (PWM)` at 250 Hz [help: e-throttle_first_time]. The body page asks for a native
+  `E-throttle Relay`, or it runs `Test (PWM)` at 250 Hz [help: e-throttle_first_time]: 50% duty
+  [help: auxiliary_pin_settings], a permanent setting here, not a forgotten test. The body page asks for a native
   auxiliary channel (not an injection or ignition one) and switched 12V [help: toyota_clutched_e-throttle_wiring].
 - Nissan VQ35: drive the relay from an output without a flywheel diode (spare ignition or injection), to prevent back
   feeding [help: nissan_vq35_e-throttle_wiring].
@@ -126,8 +126,7 @@ Wiring: [wiring.md](wiring.md), [wiring-outputs.md](wiring-outputs.md). Plug-in 
 - The help's example has only the columns 7000 and 7200, 100% falling to 10% at full pedal
   [img: hmfile_hash_be634b15.png]. It softens the approach to the rev limit; the help notes that it can add turbo lag
   [help: e-throttle_first_time].
-- The 0% APS row should be 0% when idle uses the throttle (section 11 of [idle.md](idle.md))
-  [help: e-throttle_first_time].
+- The 0% APS row should be 0% when idle uses the throttle ([idle.md](idle.md) section 11) [help: e-throttle_first_time].
 - Start with a 1:1 table until the position loop is tuned [help: e-throttle_first_time].
 - Torque based setup: `APS (Main)` goes on the driver torque request table, and `Overall Torque Request` (Nm) replaces
   `APS (Main)` on the target table axis. Torque increases (downshift blips from a TCU) only work this way
@@ -178,10 +177,11 @@ Wiring: [wiring.md](wiring.md), [wiring-outputs.md](wiring-outputs.md). Plug-in 
 - Pedal volts from the help: Bosch 0 280 755 051 main 0.67 to 3.99 V, sub 0.34 to 2.21 V, sub 100% = 100%
   [help: bosch_e-throttle_wiring]; Toyota (3S-GTE, 1UZ-FE) main 0.55 to 4.26 V, sub 2.30 to 4.99 V
   [help: toyota_clutched_e-throttle_wiring].
-- **Toyota sub tracks end above the typical 4.9 V `Error High`**: 4.99 V on pedal and plate of the clutched body, about
-  5 V on the 3UR-FE plate [help: toyota_clutched_e-throttle_wiring] [img: hmfile_hash_df30fe1c.png]. The sub
-  is flat from `TPS (Sub) 100%` on, so it stays over 4.9 V for the last third of travel: code 79 (plate) or 86 (pedal),
-  shutdown, 1800rpm. `Error High` must lie above the measured maximum [assumed]; the help gives no value for these bodies.
+- **Toyota sub tracks end above the typical 4.9 V `Error High`**: 4.99 V on pedal and plate of the clutched body,
+  about 5 V on the 3UR-FE plate [help: toyota_clutched_e-throttle_wiring] [img: hmfile_hash_df30fe1c.png]. The sub
+  is flat from `TPS (Sub) 100%` on, so it stays over 4.9 V for the last third of travel: code 79 (plate) or 86
+  (pedal), shutdown, 1800rpm. The help gives no value; above 4.99 V only 5.00 V is left, the sensor supply, and then
+  that input has no high detection ([sensors.md](sensors.md) section 5) [assumed].
 
 ## 8. Throttle sensors (TPS)
 
@@ -299,11 +299,11 @@ for open; release and watch where the spring brings the plate [help: electronic_
 
 ## 14. Values the help gives per throttle body
 
-Starting points from the vendor, clamps are +/- duty:
+Vendor's starting points, clamps are +/- duty. The Hz column has no effect with an external controller (section 6).
 
 | Body | P | I | D | Deadband | Clamp | Hz |
 | --- | --- | --- | --- | --- | --- | --- |
-| Bosch 82, 74, 54 mm (0 280 750 473, 474, 150) | 4.00 | 0.080 | 50.00 | - | - | 10,000 |
+| Bosch 0 280 750 473 (82 mm), 474 (74 mm), 150 (54 mm) | 4.00 | 0.080 | 50.00 | - | - | 10,000 |
 | GM | 7.00 | 0.051 | 35.00 | 0.1% | 90 | 500 |
 | BMW M52 (VDO) | 8.00 | 0.102 | 30.00 | 0.2 | 90 | 500 |
 | Dodge Ram (VDO) | 7.00 | 0.137 | 30.00 | 0.1 | 100 | 500 |

@@ -48,7 +48,7 @@ low; they never float [help: auxiliary_output_wiring].
 | ECU | PWM on Aux | PWM on Inj and Ign | PWM on ADIO | 6 wire stepper | 4 wire stepper |
 | --- | --- | --- | --- | --- | --- |
 | G4X Atom, Monsoon | Aux 1-10 (as listed) | Inj 1-8, Ign 1-8 (as listed) | - | no | no |
-| G4X Storm, Fury, Xtreme, plug-ins, GT86 | Aux 1-10 | Inj 1-8, Ign 1-8 | - | Aux 5-8 | Aux 5-8 |
+| G4X Storm, Fury, Xtreme, plug-ins, GT86 | Aux 1-10 (Storm: only Aux 1-8 have pins, section 13) | Inj 1-8, Ign 1-8 | - | Aux 5-8 | Aux 5-8 |
 | G5 Voodoo Pro | Aux 1-14 | Inj 1-12, Ign 1-8, Ign 9-12/Inj 13-16 | - | Aux 5-8 | Aux 5-8 |
 | G5 Voodoo Neo 4 | Aux 1-12 | Inj 1-8, Ign 1-6 | ADIO 1-6 | Aux 7-10 | no |
 | G5 Voodoo Neo 6 | Aux 1-6 | Inj 1-12, Ign 1-8 | ADIO 1-6 | **Inj 9-12** | no |

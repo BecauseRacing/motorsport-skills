@@ -151,13 +151,14 @@ STOICH = 14.7  # used for a plausibility window only, never to print a converted
 class Channel:
     """One logged value. `values` are in `unit` as the file has them; `times` in s."""
 
-    __slots__ = ("name", "unit", "id", "times", "values", "index", "period", "dup")
+    __slots__ = ("name", "unit", "id", "times", "values", "index", "period", "dup", "mark")
 
     def __init__(self, name: str, unit: str, times, values, cid: int = 0, index: int = 0, period: float = 0.0):
         self.name = " ".join(name.split())   # headings carry stray double spaces: 'CL Lambda  Fuel  Corr.'
         self.unit = unit.strip()             # and units a leading one: ' BTDC'
         self.id, self.times, self.values, self.index, self.period = cid, times, values, index, period
         self.dup = 0                         # n-th channel with this name, from 1; 0 = the name is unique
+        self.mark = ""                       # what the label adds: 'state', 'value', or the number where neither is unique
 
     @property
     def quantity(self) -> str:
@@ -165,7 +166,7 @@ class Channel:
 
     @property
     def label(self) -> str:
-        return f"{self.name}#{self.dup}" if self.dup else self.name
+        return f"{self.name}#{self.mark}" if self.dup else self.name
 
     @property
     def base(self) -> str:
@@ -263,7 +264,8 @@ def find(channels: Sequence[Channel], key: str, loose: bool = False) -> Optional
     if len(starts) == 1:
         return next(iter(starts.values()))
     if len(starts) > 1 and len(low) > 2:
-        die(f"'{key}' fits {len(starts)} channels: {', '.join(sorted(starts)[:8])}; write the whole name")
+        die(f"'{key}' fits {len(starts)} channels: {', '.join(sorted(starts)[:8])}; write the whole name, "
+            f"inside --where in its own quotes")
     return None
 
 
@@ -543,6 +545,8 @@ class Log:
             if len(group) > 1:
                 for n, c in enumerate(group, 1):
                     c.dup = n
+                    alone = sum(bool(o.unit) == bool(c.unit) for o in group) == 1
+                    c.mark = ("value" if c.unit else "state") if alone else str(n)
         times = self.channels[0].times if self.channels else []
         if any(c.times is not times for c in self.channels):
             grid = set()

@@ -40,6 +40,7 @@ Groups follow the help section `Runtime Values and States` [help: runtime_values
   both: `RPM Limit`, `MAP Limit`, `Launch Limit`, `Fuel Table 1`, `Ignition Table1`, `Race Timer`, `Fuel left` and
   every `An Volt n` appear twice in an export with the same heading, once as state and once as value
   [web: sample-pc-log-csv]. Tell them apart by the unit row: the state column has no unit.
+  `link_log.py` prints them as `MAP Limit#state` and `MAP Limit#value`; a `#2` never means table 2 or limit 2.
 - Pin channels carry the assigned function in the heading, for example `Aux 3 Duty - Boost Control` and
   `An Volt 3 - MAP` [web: sample-pc-log-csv]. That shows part of the pin allocation without seeing the tune.
 - Units follow the PCLink options, not the ECU. Lambda values switch to AFR with the key `U`

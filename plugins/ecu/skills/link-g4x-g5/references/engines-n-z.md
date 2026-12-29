@@ -308,7 +308,7 @@ per mode: [engines-2.md](engines-2.md).
 - Calibrate: `Trigger Offset` -6 degrees (must check), `Ref Timing` 0.
 - Blank: `Ignition Mode`.
 - T2 arming dips from 3.5 at 4000 to 2.5 at 5000 rpm; T1 has 2.5 then 3.0 there. Probably a typing error
-  [assumed].
+  [assumed]. Those cells do not act at cranking speed: not a cause of a no start.
 ### Toyota 2NZ-FE VVTi [help: toyota2nzfe]
 - 4 cyl, firing `1-3-4-2`, `Direct Spark`, delay to be set.
 - `Trigger Mode`: `Toyota 2NZ VVT`.
