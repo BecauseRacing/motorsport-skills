@@ -52,6 +52,19 @@ class DecodeTest(FolderTest):
         self.assertIn("RComp", s["Lambda 1 Error Code"]["text"])
         self.assertAlmostEqual(decode("3BE#55001388044C0100")["Absolute Exhaust Pressure"]["value"], 110)
 
+    def test_lambda_range_leaves_out_no_reading(self):
+        def rows(*frames):
+            path = self.file("l.log", "\n".join(f"can0 3B6#{f}" for f in frames))
+            data = json.loads(run_tool(tool, "decode", path, "--json")[1])["signals"]
+            return {s["signal"]: s for s in data}["Lambda 1 value"], run_tool(tool, "decode", path)[1]
+        good, cold, stopped = "32010373030C0600", "3223000000140500", "320103E8030C0100"
+        s, text = rows(cold, good, stopped, good, cold)
+        self.assertEqual((s["min"], s["max"], s["last"], s["frames"], s["no_reading"]), (0.883, 0.883, None, 5, 3))
+        self.assertIn("no reading in 3 of 5 frames", text)
+        s, text = rows(*[cold] * 5)
+        self.assertEqual((s["min"], s["max"], s["no_reading"]), (None, None, 5))
+        self.assertIn("NO READING", text)
+
     def test_free_ids_must_be_named(self):
         s = decode("259#01010064138807D0", "25A#0201020304050900", "--stream", "razor-pdm@600")
         self.assertEqual((s["PDM 1 HP Output 2 duty cycle"]["value"], s["PDM 1 HP Output 2 current"]["value"]), (50, 20))
@@ -132,6 +145,9 @@ class ConflictTest(unittest.TestCase):
     def test_lambda_programming_ids(self):
         self.assertIn("must stay free", run_tool(tool, "conflicts", "--ecu", "can-lambda", "--device", "960")[1])
         self.assertEqual(run_tool(tool, "conflicts")[0], 2)
+        for args, code in ((("--ecu", "generic-dash@960"), 1), (("--ecu", "razor-pdm@100"), 1), (("--device", "a=960x"), 0),
+                           ((), 0)):
+            self.assertEqual(run_tool(tool, "conflicts", "--ecu", "can-lambda", *args)[0], code, args)
 
 
 if __name__ == "__main__":

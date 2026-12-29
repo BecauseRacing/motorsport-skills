@@ -757,13 +757,18 @@ def is_bad(name: str, v: float) -> bool:
 
 
 def state_events(log: Log, per_channel: int, cuts: Sequence[Event]) -> List[Event]:
-    """Changes of the watched states. A limit that acts while a cut is listed is not counted a second time."""
+    """Changes of the watched states. A limit that acts while a cut is listed is not counted a second time.
+
+    Oil Pressure Switch is Active in every stopped engine: with engine speed logged, find_events judges it."""
+    oil_later = log.find("rpm") is not None
     covered = [False] * log.n
     for e in cuts:
         for k in range(max(0, e.i - 1), min(log.n, e.end + 2)):
             covered[k] = True
 
     def level(name: str, rows: Sequence[int], v) -> str:
+        if name == "Oil Pressure Switch" and oil_later:
+            return ""
         bad = [i for i in rows if is_bad(name, v[i])]
         if not bad or ((name in LIMIT_STATES or name.startswith("Engine Kill")) and any(covered[i] for i in bad)):
             return ""
@@ -870,10 +875,12 @@ def find_events(log: Log, args) -> List[Event]:
         i = log.row_at(t)
         if not re.match(r"Record (Start|Resume)|EOL|SOL|History|PC Logged", name):
             out.append(Event(i, "marker", name, "Reconnected" in name))
-    settled = [False] * log.n               # running for 1.5 s without a break: past cranking
+    # running for 1.5 s without a break: past cranking. A recording that begins or resumes with the engine running is too
+    settled = [False] * log.n
     for a, b in runs(running, log.piece):
+        resumed = a == 0 or log.piece[a] != log.piece[a - 1]
         for k in range(a, b + 1):
-            settled[k] = a == 0 or log.time[k] - log.time[a] > 1.5
+            settled[k] = resumed or log.time[k] - log.time[a] > 1.5
     if rpm:
         spikes = []
         for a, b in merge(runs(running, log.piece), log, 0.3):
@@ -901,6 +908,10 @@ def find_events(log: Log, args) -> List[Event]:
                 for code, (a, b) in seen.items()]
     elif fcount:
         v = log.held(fcount)
+        first = next((i for i in range(log.n) if v[i] == v[i]), None)
+        if first is not None and v[first] > 0:
+            out.append(Event(first, "fault", f"Fault Code Count is {fmt(v[first])} from the start; the code is not logged",
+                             True))
         out += [Event(i, "fault", f"Fault Code Count {fmt(v[i - 1])} -> {fmt(v[i])}; the code is not logged",
                       v[i] > v[i - 1]) for i in range(1, log.n)
                 if v[i] != v[i - 1] and v[i] == v[i] and v[i - 1] == v[i - 1]]
@@ -922,6 +933,12 @@ def find_events(log: Log, args) -> List[Event]:
         for a, b in merge(runs([r and x < args.volts for r, x in zip(settled, v)], log.piece), log, 0.5):
             out.append(Event(a, "supply", f"{vb.name} below {fmt(args.volts)} V with the engine running, down to "
                                           f"{fmt(min(v[a:b + 1]), 2)} V, {fmt(log.time[b] - log.time[a], 2)} s", True, b))
+    oil = state_channel(log, "Oil Pressure Switch")
+    if oil and rpm:
+        v = log.held(oil)
+        for a, b in merge(runs([r and x == 1 for r, x in zip(settled, v)], log.piece), log, 0.5):
+            out.append(Event(a, "state", f"{oil.name} is Active (pressure too low) with the engine running, "
+                                         f"{fmt(log.time[b] - log.time[a], 2)} s", True, b))
     ert = log.find("running")
     if ert:
         v = log.held(ert)
@@ -1039,7 +1056,7 @@ def cmd_trims(args) -> int:
         print("CL Lambda LT corr. is not logged: a long term trim would come on top")
     xs, ys = sorted({k[1] for k in cells}), sorted({k[0] for k in cells})
     rows = [[fmt(y)] + [f"{cells[(y, x)][1] / cells[(y, x)][0]:+.1f}/{cells[(y, x)][0]:.1f}"
-                        if cells.get((y, x), [0])[0] >= args.min_time else "." for x in xs] for y in ys]
+                        if (y, x) in cells and cells[(y, x)][0] >= args.min_time else "." for x in xs] for y in ys]
     print(text_table(rows, [f"{load_c.name} [{load_c.unit}] from"] + [f"{fmt(x)} RPM" for x in xs]))
     print(f"cell = mean total trim % / seconds, '.' = under {fmt(args.min_time)} s; steps {fmt(w_x)} RPM and "
           f"{fmt(w_y)} {load_c.unit}. Positive = the ECU adds fuel: the base is too lean there, or the sensor reads lean")
@@ -1349,23 +1366,30 @@ def spread_forward(log: Log, bad: Sequence[bool], window: float) -> List[bool]:
     return out
 
 
+def thinned(log: Log, step: float) -> Tuple[List[int], float]:
+    """Rows at least `step` s apart, and their real mean spacing: more than `step` if the log period does not divide it."""
+    rows: List[int] = []
+    nxt = log.time[0]
+    for i, t in enumerate(log.time):
+        if t + 1e-9 >= nxt:
+            rows.append(i)
+            nxt = t + step
+    gaps = [log.time[b] - log.time[a] for a, b in zip(rows, rows[1:]) if log.piece[a] == log.piece[b]]
+    return rows, sum(gaps) / len(gaps) if gaps else step
+
+
 def estimate_delay(log: Log, lam: Sequence[float], tgt: Sequence[float], ok: Sequence[bool]) -> Optional[float]:
     """Seconds by which measured lambda follows the logged target best; None if the log does not show it.
 
     The fuel follows the target (Modelled modes, Traditional with Open Loop Lambda Correction ON) or a trim or a
     tuned table moves with it, so target steps are mixture steps."""
-    step = 0.05
-    xs: List[float] = []
-    ys: List[float] = []
-    nxt = log.time[0]
-    for i, t in enumerate(log.time):
-        if t + 1e-9 >= nxt:
-            good = ok[i] and tgt[i] > 0 and lam[i] > 0
-            xs.append(math.log(tgt[i]) if good else NAN)
-            ys.append(math.log(lam[i]) if good else NAN)
-            nxt = t + step
-    best, first = (0.0, -1.0), -1.0
-    for lag in range(41):
+    rows, step = thinned(log, 0.05)
+    good = [ok[i] and tgt[i] > 0 and lam[i] > 0 for i in rows]
+    xs = [math.log(tgt[i]) if g else NAN for i, g in zip(rows, good)]
+    ys = [math.log(lam[i]) if g else NAN for i, g in zip(rows, good)]
+    last = round(2 / step)
+    best, first = (0, -1.0), -1.0
+    for lag in range(last + 1):
         pairs = [(a, b) for a, b in zip(xs, ys[lag:]) if a == a and b == b]
         if len(pairs) < 100:
             return None
@@ -1377,10 +1401,10 @@ def estimate_delay(log: Log, lam: Sequence[float], tgt: Sequence[float], ok: Seq
         r = sum((a - ma) * (b - mb) for a, b in pairs) / math.sqrt(saa * sbb)
         first = r if lag == 0 else first
         if r > best[1]:
-            best = (lag * step, r)
+            best = (lag, r)
     # a peak at the end of the search is no peak
     clear = best[1] >= 0.8 and best[1] - first > 0.002 or best[1] >= 0.5 and best[1] - first > 0.05
-    return best[0] if clear and best[0] < 40 * step else None
+    return best[0] * step if clear and best[0] < last else None
 
 
 def delay_from_cuts(log: Log, lam: Sequence[float], tgt: Sequence[float], cut: Sequence[bool]) -> Optional[float]:
@@ -1409,14 +1433,12 @@ def delay_from_cells(log: Log, factor: Sequence[float], keys: Sequence[Optional[
     """Seconds by which lambda must be moved so that the table cells explain it best; None if no shift is clearly better.
 
     Works without target steps, as soon as cells differ in their error."""
-    step, xs, ys, nxt = 0.1, [], [], log.time[0]
-    for i, t in enumerate(log.time):
-        if t + 1e-9 >= nxt:
-            xs.append(keys[i])
-            ys.append(factor[i] if keys[i] is not None else NAN)
-            nxt = t + step
+    rows, step = thinned(log, 0.1)
+    xs = [keys[i] for i in rows]
+    ys = [factor[i] if keys[i] is not None else NAN for i in rows]
+    last = round(2.5 / step)
     rest = []
-    for lag in range(26):
+    for lag in range(last + 1):
         acc: Dict[Tuple[int, int], List[float]] = {}
         for k, f in zip(xs, ys[lag:]):
             if k is not None and f == f:
@@ -1429,7 +1451,7 @@ def delay_from_cells(log: Log, factor: Sequence[float], keys: Sequence[Optional[
             return None
         rest.append(sum(e[2] - e[1] * e[1] / e[0] for e in acc.values()) / n)
     k = rest.index(min(rest))
-    return k * step if 0 < k < 25 and rest[k] < 0.7 * rest[0] and rest[k] < 0.8 * rest[-1] else None
+    return k * step if 0 < k < last and rest[k] < 0.7 * rest[0] and rest[k] < 0.8 * rest[-1] else None
 
 
 def settle_too_short(visits: Sequence[Tuple[float, List[float]]]) -> bool:

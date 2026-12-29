@@ -157,6 +157,7 @@ GAUGE = [Sig(i, None, b, n, name, scale, off, unit, 0, 0, sg) for i, b, n, name,
 GAUGE.insert(17, Sig(4, None, 4, 1, "GP Input Status", 1, 0, "bits", 0, 0, False, bits({0: "GP Input 1", 1: "GP Input 2"})))
 
 LAMBDA_STATE = family("Lambda 1 Status")
+LAMBDA_PROGRAMMING = (100, 101, *range(959, 967))      # must stay free [help: device_specific_can_informatio]
 WIRE_ERRORS = {k: v for k, v in ld.LAMBDA_ERRORS.items() if k}
 CAN_LAMBDA = [s._replace(ident=n, name=f"Lambda {n + 1} {s.name}") for n in range(8) for s in (
     Sig(0, 50, 1, 1, "Error Code", 1, 0, "", texts=one_of(WIRE_ERRORS)),
@@ -438,6 +439,11 @@ def decode_frame(f: Frame, use: Sequence[Tuple[Stream, int]]) -> List[Tuple[Stre
     return out
 
 
+def no_reading(st: Stream, s: Sig, f: Frame, raw: int) -> bool:
+    """Lambda of a CAN-Lambda module counts only if it is not 0 and Status is 6 Operating (can-stream-2.md section 3)."""
+    return st.name == "can-lambda" and s.unit == "lambda" and (raw == 0 or len(f.data) > 6 and f.data[6] != 6)
+
+
 def cmd_layout(args) -> int:
     if not args.stream:
         rows = [[s.name, s.title, f"{s.base}" + (f" to {s.base + s.ids[-1]}" if len(s.ids) > 1 else "")
@@ -510,17 +516,22 @@ def cmd_decode(args) -> int:
         acc: Dict[Tuple[int, str], list] = {}
         for f, h in hits:
             for st, s, raw in h:
-                e = acc.setdefault((f.id, s.name), [s, 0, raw, raw, raw])
+                e = acc.setdefault((f.id, s.name), [s, 0, 0, None, None, None])
                 e[1] += 1
-                e[2], e[3], e[4] = min(e[2], raw), max(e[3], raw), raw
-        rows = []
-        for (cid, name), (s, n, lo, hi, last) in acc.items():
-            a, b = sorted((lo * s.scale + s.offset, hi * s.scale + s.offset))
-            rows.append([str(cid), name, str(n), fmt(a), fmt(b), value_text(s, last)])
-            data.append({"id": cid, "signal": name, "frames": n, "min": a, "max": b, "last": last * s.scale + s.offset,
-                         "unit": s.unit})
+                if no_reading(st, s, f, raw):
+                    e[2], e[5] = e[2] + 1, None
+                else:
+                    e[3], e[4], e[5] = raw if e[3] is None else min(e[3], raw), raw if e[4] is None else max(e[4], raw), raw
+        rows, empty = [], []
+        for (cid, name), (s, n, void, lo, hi, last) in acc.items():
+            a, b = (None, None) if lo is None else sorted((lo * s.scale + s.offset, hi * s.scale + s.offset))
+            rows.append([str(cid), name, str(n), fmt(a), fmt(b), "NO READING" if last is None else value_text(s, last)])
+            data.append({"id": cid, "signal": name, "frames": n, "no_reading": void, "min": a, "max": b,
+                         "last": None if last is None else last * s.scale + s.offset, "unit": s.unit})
+            if void:
+                empty.append(f"{name}: no reading in {void} of {n} frames (0, or Status not 6), left out of min and max")
         if rows:
-            lines.append(text_table(rows, ["ID", "signal", "frames", "min", "max", "last"]))
+            lines += [text_table(rows, ["ID", "signal", "frames", "min", "max", "last"])] + empty
     if args.json:
         ld.print_json({"frames": len(frames), "decoded": known, "unparsed_lines": bad, "assumed": notes, "signals": data,
                        "not_decoded_ids": [i for i, _ in left]})
@@ -595,16 +606,17 @@ def cmd_conflicts(args) -> int:
     by: Dict[Tuple[int, bool], List[str]] = {}
     for name, i, x in use:
         by.setdefault((i, x), []).append(name)
+    if any(n.startswith("ECU can-lambda") for n, _, _ in use):
+        for (i, x), names in by.items():
+            if i in LAMBDA_PROGRAMMING and not x and any(not n.startswith("ECU can-lambda") for n in names):
+                names.append("Link CAN-Lambda programming (must stay free)")
     clash = [(i, x, names) for (i, x), names in sorted(by.items()) if len(names) > 1]
-    ecu_lambda = any(n.startswith("ECU can-lambda") for n, _, _ in use)
     hints = []
     for (i, x), names in sorted(by.items()):
         others = [w for w in owners(i, x)]
         device = [n for n in names if not n.startswith("ECU ")]
         if device and others and len(names) == 1:
             hints.append((i, x, device[0], others))
-        if ecu_lambda and device and i in (100, 101, *range(959, 967)):
-            clash.append((i, x, names + ["Link CAN-Lambda programming (must stay free)"]))
     if args.json:
         ld.print_json({"conflicts": [{"id": i, "extended": x, "users": n} for i, x, n in clash],
                        "documented_defaults": [{"id": i, "device": d, "also": o} for i, _, d, o in hints]})

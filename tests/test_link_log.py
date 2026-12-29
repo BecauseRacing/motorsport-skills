@@ -12,6 +12,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -380,6 +381,19 @@ class VeTest(FolderTest):
         res = self.ve(Drive(rounds=1, **flat))
         self.assertTrue(any("delay" in w and "0.6 s" in w and "--delay" in w for w in res["warnings"]), res["warnings"])
 
+    def test_delay_at_any_log_rate(self):
+        """0.05 s and 0.1 s are no whole number of periods at most of these rates."""
+        rnd = random.Random(3)
+        level = [rnd.choice((0.8, 0.85, 0.9, 0.95)) for _ in range(60)]        # one target, one cell, for 3 s each
+        for hz in (10, 15, 20, 25, 30, 40, 50, 100):
+            time = [round(i / hz, 4) for i in range(170 * hz)]
+            log = SimpleNamespace(time=time, piece=[0] * len(time))
+            tgt = [level[int(t / 3)] for t in time]
+            lam = [level[int(max(0, t - 1.5) / 3)] for t in time]
+            self.assertAlmostEqual(tool.estimate_delay(log, lam, tgt, [True] * len(time)), 1.5, delta=0.08, msg=hz)
+            keys = [(0, int(v * 100)) for v in tgt]
+            self.assertAlmostEqual(tool.delay_from_cells(log, lam, keys), 1.5, delta=0.11, msg=hz)
+
     def test_delay_from_the_end_of_a_fuel_cut(self):
         drive = Drive(target=lambda y: 0.95, delay=0.9)
         n = len(drive.t)
@@ -559,6 +573,38 @@ class ReportTest(FolderTest):
         self.assertEqual(len(faults), 2)
         self.assertIn("An Volt 7 below Error Low", " ".join(faults))
 
+    def test_fault_count_that_is_there_from_the_start(self):
+        for count in (lambda i: 3, lambda i: 3 if i < 50 else 0):
+            code, ev = self.events(self.log(**{"Fault Code Count": ("", count)}))
+            self.assertEqual(code, 1)
+            self.assertIn("Fault Code Count is 3 from the start", ev[0]["text"])
+        self.assertEqual(self.events(self.log(**{"Fault Code Count": ("", lambda i: 0)})), (0, []))
+
+    def test_oil_pressure_switch_counts_with_the_engine_running(self):
+        def run(rpm, active):
+            code, ev = self.events(self.log(**{"Engine Speed": ("RPM", rpm), "Oil Pressure Switch": ("", active)}))
+            return code, [e["t"] for e in ev if e["problem"]]
+
+        def drive(i):
+            return 900 if 100 <= i < 300 else 0
+        self.assertEqual(run(drive, lambda i: int(i < 110 or i >= 305)), (0, []))              # key on, start, stop
+        self.assertEqual(run(drive, lambda i: int(i < 110 or 200 <= i < 220 or i >= 305)), (1, [10]))
+        code, at = run(drive, lambda i: 1)                          # never clears after the start
+        self.assertEqual((code, len(at)), (1, 1))
+        self.assertAlmostEqual(at[0], 6.5, delta=0.1)
+
+    def test_fault_right_after_a_resume_is_not_cranking(self):
+        def pairs(f):
+            return [(k / 20, f(k)) for k in range(400)]
+        chans = [(1000, "Engine Speed", "RPM", False, 0.05, pairs(lambda k: 3000)),
+                 (1001, "Trig1 Err Counter", "", False, 0.05, pairs(lambda k: 0 if k < 210 else 3)),
+                 (1002, "Batt Voltage", "V", False, 0.05, pairs(lambda k: 9 if 206 <= k < 216 else 14))]
+        path = self.file("b.llg5", native_bytes(chans, markers=(("Record Start", 0.0, 0), ("Record Resume", 10.0, 0))))
+        code, ev = self.events(path)
+        self.assertEqual(code, 1)
+        self.assertEqual({e["kind"] for e in ev if e["problem"]}, {"trigger", "supply"}, ev)
+        self.assertNotIn("cranking", " ".join(e["text"] for e in ev))
+
     def test_trigger_errors_cranking_and_running(self):
         rpm = ("RPM", lambda i: 200 if i < 50 else 2500)
         few = self.log(**{"Engine Speed": rpm, "Trig1 Err Counter": ("", lambda i: min(i, 3))})
@@ -624,6 +670,13 @@ class ReportTest(FolderTest):
         off = self.log(**{"CL Lambda Fuel Corr.": ("%", lambda i: 0), "CL Lambda Status 1": ("", lambda i: 0)})
         self.assertIn("never works", run_tool(tool, "trims", off)[1])
         self.assertEqual(json.loads(run_tool(tool, "trims", off, "--json")[1])["cells"], [])
+
+    def test_trims_shows_every_cell_with_min_time_0(self):
+        path = self.log(**{"Engine Speed": ("RPM", lambda i: 2100 if i < 200 else 4100),
+                           "MAP": ("kPa", lambda i: 45 if i < 200 else 105), "CL Lambda Fuel Corr.": ("%", lambda i: 6)})
+        code, out, err = run_tool(tool, "trims", path, "--min-time", "0")
+        self.assertEqual(code, 0, err)
+        self.assertIn("cell = mean total trim", out)
 
     def test_events_rejects_an_unknown_kind(self):
         self.assertEqual(run_tool(tool, "events", self.log(), "--kind", "cuts")[0], 2)
