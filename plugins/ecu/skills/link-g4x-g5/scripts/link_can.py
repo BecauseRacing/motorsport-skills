@@ -612,8 +612,8 @@ def cmd_conflicts(args) -> int:
         for part in rest.split(","):
             a, dash, b = part.partition("-")
             lo, x = parse_id(a, "--device")
-            hi, hi_x = parse_id(b, "--device") if dash else (lo, x)
-            x = x or hi_x                                   # 384-386x and 384x-386 are 384x-386x
+            hi = parse_id(b, "--device")[0] if dash else lo
+            x = x or b.strip().lower().endswith("x")        # 384-386x is 384x-386x; an end above 2047 alone is not
             if hi < lo or hi - lo > 64:
                 die(f"--device {text}: a range of at most 65 rising IDs expected")
             use += [(name or f"device {show_id(lo, x)}", i, x or i > 0x7FF) for i in range(lo, hi + 1)]

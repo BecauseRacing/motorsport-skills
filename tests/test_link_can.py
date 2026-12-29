@@ -169,6 +169,9 @@ class ConflictTest(unittest.TestCase):
                 self.assertEqual(run_tool(tool, "conflicts", "--device", f"a={ids}", "--device", f"b={other}")[0], code,
                                  (ids, other))
 
+    def test_range_across_the_standard_limit(self):
+        self.assertEqual(run_tool(tool, "conflicts", "--device", "a=2040-2050", "--device", "b=2041")[0], 1)
+
     def test_stream_spellings(self):
         self.assertEqual(run_tool(tool, "conflicts", "--ecu", "generic_dash@1000")[0], 0)
 
