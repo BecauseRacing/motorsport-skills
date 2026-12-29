@@ -306,6 +306,19 @@ class NativeTest(FolderTest):
         self.assertEqual(log.n, 11)
         self.assertEqual(log.held(log.find("rpm"))[5], 500)
 
+    def test_rate_keeps_the_pauses_of_a_csv(self):
+        for pause in (1.5, 60):
+            times = [k / 40 for k in range(200)] + [5 + pause + k / 40 for k in range(200)]
+            path = self.file("p.csv", csv_bytes(times, [("Engine Speed", "RPM", [3000] * 200 + [1000] * 200)]))
+            for rate in (None, 40, 10):
+                with self.subTest(pause=pause, rate=rate):
+                    log = ld.read_log(path, rate=rate)
+                    rpm = log.held(log.find("rpm"))
+                    self.assertEqual(sorted(set(log.piece)), [0, 1])
+                    self.assertEqual({(p, v) for p, v in zip(log.piece, rpm)}, {(0, 3000), (1, 1000)})
+                    self.assertFalse([t for t in log.time if 5 <= t < 5 + pause])
+                    self.assertAlmostEqual(sum(log._dt), 9.8 if rate == 10 else 9.95)
+
 
 class TextTest(unittest.TestCase):
     def test_states_differ_by_family(self):

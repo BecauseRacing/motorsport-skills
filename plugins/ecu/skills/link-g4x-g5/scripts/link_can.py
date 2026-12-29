@@ -318,7 +318,8 @@ class Frame(NamedTuple):
 
 
 LINE_LOG = re.compile(r"^\s*(?:\((\d+(?:\.\d+)?)\)\s+)?(?:(\S+)\s+)?([0-9A-Fa-f]{1,8})#([0-9A-Fa-f. ]*)\s*[RT]?\s*$")
-LINE_SCREEN = re.compile(r"^\s*(?:\((\d+(?:\.\d+)?)\)\s+)?(\S+)\s+(?:(?:TX|RX)\S*\s+(?:\S+\s+)?)?([0-9A-Fa-f]{1,8})\s+"
+# candump -x puts the direction and two flags before the ID: 'can0  RX - -  3E8   [8]  08 00 ...'
+LINE_SCREEN = re.compile(r"^\s*(?:\((\d+(?:\.\d+)?)\)\s+)?(\S+)\s+(?:(?:TX|RX)\S*\s+(?:\S+\s+){0,2})?([0-9A-Fa-f]{1,8})\s+"
                          r"\[(\d+)\]\s*((?:[0-9A-Fa-f]{2}\s*)*)(?:'.*)?$")
 
 

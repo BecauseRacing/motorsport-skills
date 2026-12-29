@@ -520,6 +520,7 @@ class Log:
         self.piece: List[int] = []       # number of the recording piece of each row; time is cut out between pieces
         self.sampled_rows = 0
         self.restarts: List[float] = []  # times at which the file's own time axis started again
+        self.resumes: List[float] = []   # --rate: first sample after each hole in the time of the file
         self._held: Dict[int, array] = {}
         self._base: Dict[int, array] = {}
         self._dt: List[float] = []
@@ -557,8 +558,11 @@ class Log:
                     die(f"more than {MAX_ROWS} different time stamps: use --rate HZ to read it on a coarser grid")
             times = sorted(grid)
         if rate and times:
-            count = int((times[-1] - times[0]) * rate) + 1
-            times = [times[0] + k / rate for k in range(count)]
+            hole = self.hole(times)      # each stretch gets its own grid: no held values through a pause
+            self.resumes = [b for a, b in zip(times, times[1:]) if b - a > hole]
+            ends = [a for a, b in zip(times, times[1:]) if b - a > hole] + [times[-1]]
+            times = [lo + k / rate for lo, hi in zip([times[0]] + self.resumes, ends)
+                     for k in range(int((hi - lo) * rate + 1e-6) + 1)]
             self.notes.append(f"read on a {fmt(rate)} Hz grid (--rate)")
         self.time = list(times)
         for lo, hi in [] if keep_damaged else self.damage():
@@ -570,20 +574,25 @@ class Log:
         self.split()
         return self
 
+    def hole(self, times: Sequence[float]) -> float:
+        """A longer step than this is a pause of the recording."""
+        if self.kind != "csv":           # native PC logs leave out unchanged points: no hole there
+            return float("inf")
+        steps = sorted(b - a for a, b in zip(times[:4000], times[1:4001]))
+        return max(1.0, 20 * steps[len(steps) // 2]) if steps else 1.0
+
     def split(self) -> None:
         """Pieces: a section start marked Record Start or Record Resume, a reconnect, or a hole in the time."""
         cut = re.compile(r"Record (Start|Resume)|ECU Reconnected|starts again")
-        starts = sorted(t for t, name, _ in self.markers if cut.search(name))
-        steps = sorted(b - a for a, b in zip(self.time[:4000], self.time[1:4001]))
-        hole = max(1.0, 20 * steps[len(steps) // 2]) if steps else 1.0
+        starts = sorted([t for t, name, _ in self.markers if cut.search(name)] + self.resumes)
+        hole = self.hole(self.time)
         self.piece, k, p = [], 0, 0
-        held_only = self.kind != "csv"   # native PC logs leave out unchanged points: no hole there
         for i, t in enumerate(self.time):
             new = False
             while k < len(starts) and starts[k] <= t + 1e-6:
                 k += 1
                 new = i > 0
-            if not held_only and i and t - self.time[i - 1] > hole:
+            if i and t - self.time[i - 1] > hole:
                 new = True
             p += new
             self.piece.append(p)

@@ -88,6 +88,24 @@ class TableTest(FolderTest):
         self.assertEqual(code, 0, text)
         self.assertIn(b"20.000000949949,9.345,7.15000033960678", (self.dir / "new.lte").read_bytes())
 
+    def test_typed_value_on_a_cell_with_noise(self):
+        noisy = self.file("n.lte", lte_text([1000, 2000], [0, 50], [["80.000003799796", 60], [70, 71]]))
+        code, text = self.apply({"cells": [{"x": 1000, "y": 0, "value": 80}, {"x": 2000, "y": 0, "value": 62}]}, file=noisy)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.new().cells, [[80.000003799796, 62], [70, 71]])
+
+    def test_old_is_checked_at_the_resolution_of_the_table(self):
+        lam = self.file("lam.lte", lte_text([1000, 2000], [0, 50], [["0.82", "0.9"], ["0.85", 1]]))
+        for op in ({"add": -0.04}, {"scale_percent": -4}):
+            change = {"cells": [{"x": 1000, "y": 0, "old": 0.82, **op}]}
+            code, text = self.apply(change, file=lam)
+            self.assertEqual(code, 0, text)
+            code, text = self.apply(change, file=self.dir / "new.lte", out="twice.lte")
+            self.assertEqual(code, 2, text)
+            self.assertIn("already applied", text)
+        # one decimal in the table: an "old" rounded to one decimal still fits
+        self.assertEqual(self.apply({"cells": [{"x": 2000, "y": -40, "old": 54.55, "add": 1}]})[0], 0)
+
     def test_refusals(self):
         cell = {"x": 1000, "y": 0, "value": 1}
         for change, text in (

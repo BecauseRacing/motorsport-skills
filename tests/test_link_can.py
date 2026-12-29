@@ -104,6 +104,12 @@ class DecodeTest(FolderTest):
         self.assertEqual((rows[1000]["changing_bytes"], rows[1000]["decoded_as"]), ([2], "generic-dash"))
         self.assertIn("Switch Board", rows[0x640]["documented_users"][0])
 
+    def test_candump_x_lines(self):
+        for flags in ("", "RX - -", "TX - -", "RX B -", "TX B E"):
+            with self.subTest(flags=flags):
+                path = self.file("x.log", f" (0.000000)  can0  {flags}  3E8   [8]  08 00 78 00 5E 01 E8 03\n")
+                self.assertEqual(decode(path)["Oil Temp"]["value"], 70)
+
     def test_dash2pro_is_recognised_by_its_neighbours(self):
         out = run_tool(tool, "decode", "3E8#0000000000000000", "3E9#0000000000000000")[1]
         self.assertIn("decoded as dash2pro", out)

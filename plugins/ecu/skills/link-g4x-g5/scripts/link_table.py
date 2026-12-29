@@ -243,7 +243,8 @@ class Editor:
         """Cells of the file read back that are not what was asked for."""
         slack = 0.5 * 10 ** -self.decimals + 1e-9
         return [f"{fmt(want, 6)} became {fmt(got, 6)}" for r, (a, b) in enumerate(zip(self.exact, back.cells))
-                for c, (want, got) in enumerate(zip(a, b)) if abs(want - got) > (1e-6 if (r, c) in self.given else slack)]
+                for c, (want, got) in enumerate(zip(a, b))
+                if not (near(want, got) if (r, c) in self.given else abs(want - got) <= slack)]   # near: as in put()
 
     def index(self, d: dict, what: str) -> Tuple[int, int]:
         out = []
@@ -277,7 +278,8 @@ class Editor:
                 die(f"{w}: the same cell twice in one entry")
             seen.add((r, c))
             old = self.cells[r][c]
-            if "old" in d and abs(number(d["old"], f"{w} old") - old) > max(0.051, 0.001 * abs(old)):
+            slack = max(0.51 * 10 ** -self.decimals, 0.001 * abs(old))   # an "old" rounded like the table still fits
+            if "old" in d and abs(number(d["old"], f"{w} old") - old) > slack:
                 die(f"{w}: the file has {fmt(old)}, the changes expect {fmt(d['old'])}: made for another table, or already "
                     f"applied")
             self.put(r, c, op, v)
