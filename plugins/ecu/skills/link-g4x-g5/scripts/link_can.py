@@ -16,8 +16,9 @@ or '3E8#0000AB0364000000'. Other lines are counted and skipped.
 
 Streams that are documented byte by byte: generic-dash, dash2pro, gauge-extra, can-lambda, can-lambda-tx,
 razor-pdm, di-driver, dynolyze. Their IDs are free or have a default; give yours as STREAM@ID. Without --stream the
-usual defaults are tried: 1000, 56 and 1500 (generic-dash, or dash2pro when 1001 to 1003 are there too), 49 to 55,
-950 to 958, 2016 to 2019. Razor PDM and DI Driver IDs are free choices: name them.
+usual defaults are tried: 1000, 56 and 1500 (generic-dash, or dash2pro when 1001 to 1003 are there too and 1000 does
+not count through Generic Dash frame numbers), 49 to 55, 950 to 958, 2016 to 2019. Razor PDM and DI Driver IDs
+are free choices: name them.
 Refused, because the help gives names, IDs or contents but no bytes: haltech-ic7, can-aerospace, aim-strada,
 kms-display, microtech, keypad, e888, vehicle modes. User streams (.lcs) are encrypted: ask for a screenshot of the
 Streams tab.
@@ -379,12 +380,16 @@ def guess(frames: Sequence[Frame]) -> Tuple[List[Tuple[Stream, int]], List[str]]
         if base not in seen:
             continue
         looks = all(len(d) == 8 and d[0] <= 13 and d[1] == 0 for d in seen[base])
-        if base == 1000 and any(i in seen for i in (1001, 1002, 1003)):
+        near = base == 1000 and any(i in seen for i in (1001, 1002, 1003))
+        # a DASH2PRO with the engine stopped also sends 00 00 first, but only Generic Dash counts Data 0
+        counts = looks and len({d[0] for d in seen[base]}) > 1
+        if near and not counts:
             out.append((STREAMS["dash2pro"], base))
             notes.append("1000 to 1003 taken as dash2pro, as 1001 to 1003 are used too (Haltech IC7 also sends on them)")
         elif looks:
             out.append((STREAMS["generic-dash"], base))
-            notes.append(f"{show_id(base)} taken as generic-dash: Data 0 is 0 to 13 and Data 1 is 0 in every frame")
+            notes.append(f"{show_id(base)} taken as generic-dash: Data 0 is 0 to 13 and Data 1 is 0 in every frame"
+                         + ("; 1001 to 1003 are from another sender (Haltech IC7 sends on them)" if near else ""))
         else:
             notes.append(f"{show_id(base)} is not a Generic Dash (Data 0 above 13 or Data 1 not 0): not decoded"
                          + ("; an AiM Strada stream on 1000 has no documented bytes" if base == 1000 else ""))

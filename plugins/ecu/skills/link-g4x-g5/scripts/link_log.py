@@ -53,6 +53,7 @@ Exit codes: 0 ok, 1 findings (events, clipped), 2 bad input, 3 internal error.
 from __future__ import annotations
 
 import argparse
+import bisect
 import json
 import math
 import re
@@ -865,6 +866,18 @@ def counter_events(log: Log, key: str, kind: str, gap: float,
     return out
 
 
+def first_samples(log: Log, c: Channel) -> List[int]:
+    """For each row, the row of the channel's first own sample in that recording piece (channels can start late)."""
+    out: List[int] = []
+    for i in range(log.n):
+        if i and log.piece[i] == log.piece[i - 1]:
+            out.append(out[-1])
+        else:
+            k = bisect.bisect_left(c.times, log.time[i] - 1e-7)
+            out.append(log.row_at(c.times[k]) if k < len(c.times) else log.n - 1)
+    return out
+
+
 def find_events(log: Log, args) -> List[Event]:
     rpm = log.find("rpm")
     rv = log.held(rpm) if rpm else [NAN] * log.n
@@ -876,18 +889,18 @@ def find_events(log: Log, args) -> List[Event]:
         if not re.match(r"Record (Start|Resume)|EOL|SOL|History|PC Logged", name):
             out.append(Event(i, "marker", name, "Reconnected" in name))
     # running for 1.5 s without a break: past cranking. A recording that begins or resumes with the engine running is too
+    first = first_samples(log, rpm) if rpm else [0] * log.n
     settled = [False] * log.n
     for a, b in runs(running, log.piece):
-        resumed = a == 0 or log.piece[a] != log.piece[a - 1]
         for k in range(a, b + 1):
-            settled[k] = resumed or log.time[k] - log.time[a] > 1.5
+            settled[k] = a <= first[a] or log.time[k] - log.time[a] > 1.5
     if rpm:
         spikes = []
         for a, b in merge(runs(running, log.piece), log, 0.3):
-            if log.time[b] - log.time[a] < 0.3 and (a and log.piece[a] == log.piece[a - 1]):
+            if log.time[b] - log.time[a] < 0.3 and a > first[a]:
                 spikes.append(a)
                 continue
-            if a and log.piece[a] == log.piece[a - 1]:
+            if a > first[a]:
                 out.append(Event(a, "engine", f"engine speed passes {fmt(args.min_rpm)} RPM (start)", False))
             if b + 1 < log.n and log.piece[b] == log.piece[b + 1]:
                 near = [rv[k] for k in range(b, log.row_at(log.time[b] + 2) + 1) if log.piece[k] == log.piece[b]]
@@ -908,9 +921,9 @@ def find_events(log: Log, args) -> List[Event]:
                 for code, (a, b) in seen.items()]
     elif fcount:
         v = log.held(fcount)
-        first = next((i for i in range(log.n) if v[i] == v[i]), None)
-        if first is not None and v[first] > 0:
-            out.append(Event(first, "fault", f"Fault Code Count is {fmt(v[first])} from the start; the code is not logged",
+        start = next((i for i in range(log.n) if v[i] == v[i]), None)
+        if start is not None and v[start] > 0:
+            out.append(Event(start, "fault", f"Fault Code Count is {fmt(v[start])} from the start; the code is not logged",
                              True))
         out += [Event(i, "fault", f"Fault Code Count {fmt(v[i - 1])} -> {fmt(v[i])}; the code is not logged",
                       v[i] > v[i - 1]) for i in range(1, log.n)
@@ -1189,11 +1202,12 @@ def flat_end(log: Log, vals: Sequence[float], mask: Sequence[bool], other: Optio
                 "the signal holds exact values at other levels too: could be steady" if calm else "", -start, at)
 
 
-def clip_level(log: Log, c: Optional[Channel], run: Sequence[bool], rv: Optional[Sequence[float]]) -> Optional[Flat]:
+def clip_level(log: Log, c: Optional[Channel], run: Sequence[bool], rv: Optional[Sequence[float]],
+               min_time: float = 0.5) -> Optional[Flat]:
     """Flat top of a load channel in base units, with the cases that are not a clipped sensor taken out."""
     if c is None:
         return None
-    f = flat_end(log, log.in_base(c), run, rv)
+    f = flat_end(log, log.in_base(c), run, rv, min_time=min_time)
     if f is None:
         return None
     if c.name in ("TPS (Main)", "APS (Main)", "TPS 2(Main)"):
@@ -1254,7 +1268,7 @@ def cmd_clipped(args) -> int:
         if ld.filler(c):
             got.append(Flat(v[-1], span(log), span(log), True, True, ld.filler(c), log.time[0]))
         elif c.name in LOAD_NAMES:
-            f = clip_level(log, c, run, rv)
+            f = clip_level(log, c, run, rv, args.min_time)
             if f is not None:
                 k, o = ld.to_base(c)
                 f.level = (f.level - o) / k

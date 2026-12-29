@@ -124,6 +124,14 @@ class DecodeTest(FolderTest):
         out = run_tool(tool, "decode", "3E8#0000000000000000", "3E9#0000000000000000")[1]
         self.assertIn("decoded as dash2pro", out)
 
+    def test_generic_dash_next_to_foreign_ids(self):
+        frames = [f"3E8#{k:02X}00B80B64006400" for k in (0, 1, 2)]
+        out = run_tool(tool, "decode", *frames, "3E9#03840000", "3EA#0000")[1]
+        self.assertIn("3 of 5 frames decoded as generic-dash", out)
+        self.assertEqual(decode(*frames, "3E9#03840000")["Engine Speed"]["value"], 3000)
+        out = run_tool(tool, "decode", "3E8#0000012C828C8B96", "3E8#1770012C828C8B96", "3E9#0000000000000000")[1]
+        self.assertIn("decoded as dash2pro", out)
+
     def test_layout(self):
         for name in tool.STREAMS:
             self.assertEqual(run_tool(tool, "layout", name)[0], 0)

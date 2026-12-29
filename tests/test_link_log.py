@@ -605,6 +605,28 @@ class ReportTest(FolderTest):
         self.assertEqual({e["kind"] for e in ev if e["problem"]}, {"trigger", "supply"}, ev)
         self.assertNotIn("cranking", " ".join(e["text"] for e in ev))
 
+    def test_late_first_engine_speed_sample_is_not_a_start(self):
+        for off in (False, True):       # running from the start of the file; or off, then resumed with the engine running
+            with self.subTest(resume=off):
+                n0 = 200 if off else 0
+                rpm = [(k / 20, 0) for k in range(n0)] + [(k / 20 + 0.01, 3000) for k in range(n0, 400)]
+                chans = [(1000, "Engine Speed", "RPM", False, 0.05, rpm),
+                         (1001, "Trig1 Err Counter", "", False, 0.05, [(k / 20, 0 if k < n0 + 10 else 3) for k in range(400)])]
+                marks = (("Record Start", 0.0, 0),) + ((("Record Resume", 10.0, 0),) if off else ())
+                code, ev = self.events(self.file("s.llg5", native_bytes(chans, markers=marks)))
+                self.assertEqual((code, {e["kind"] for e in ev if e["problem"]}), (1, {"trigger"}), ev)
+                self.assertNotRegex(" ".join(e["text"] for e in ev), r"cranking|\(start\)")
+
+    def test_start_after_a_resume_is_still_a_start(self):
+        rpm = [(k / 20 + 0.01, 3000 if k < 200 or k >= 240 else 0) for k in range(400)]
+        chans = [(1000, "Engine Speed", "RPM", False, 0.05, rpm),
+                 (1001, "Trig1 Err Counter", "", False, 0.05, [(k / 20, 0 if k < 250 else 3) for k in range(400)])]
+        path = self.file("s.llg5", native_bytes(chans, markers=(("Record Start", 0.0, 0), ("Record Resume", 10.0, 0))))
+        code, ev = self.events(path)
+        text = " ".join(e["text"] for e in ev)
+        self.assertEqual((code, text.count("(start)")), (0, 1), ev)
+        self.assertIn("cranking", text)
+
     def test_trigger_errors_cranking_and_running(self):
         rpm = ("RPM", lambda i: 200 if i < 50 else 2500)
         few = self.log(**{"Engine Speed": rpm, "Trig1 Err Counter": ("", lambda i: min(i, 3))})
@@ -713,6 +735,16 @@ class ReportTest(FolderTest):
         code, out, _ = run_tool(tool, "clipped", na)
         self.assertEqual(code, 0)
         self.assertIn("close to BAP", out)
+
+    def test_clipped_min_time_holds_for_load_channels(self):
+        def names(rows, min_time):
+            vals = [130 + i % 20 for i in range(300)] + [155] * rows + [130 + i % 20 for i in range(100 - rows)]
+            both = ("kPa", lambda i: vals[i])
+            path = self.log(**{"Engine Speed": ("RPM", lambda i: 1000 + i * 137 % 5000), "MAP": both, "Oil Pressure": both})
+            data = json.loads(run_tool(tool, "clipped", path, "--min-time", min_time, "--json")[1])["clipped"]
+            return sorted(d["channel"].split(" [")[0] for d in data)
+        self.assertEqual(names(20, "5"), [])
+        self.assertEqual(names(9, "0.35"), ["MAP", "Oil Pressure"])
 
     def test_clipped_says_when_and_in_which_cut(self):
         def log(cut):
