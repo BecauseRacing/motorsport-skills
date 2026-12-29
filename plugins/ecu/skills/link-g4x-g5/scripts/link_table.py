@@ -220,8 +220,7 @@ class Editor:
         cols = t.shape[1]
         self.toks: List[List[Optional[str]]] = [list(toks[r * cols:(r + 1) * cols]) for r in range(t.shape[0])]
         decs = [len(x.split(".")[1]) for x in toks if "." in x and "e" not in x.lower()]
-        clean = [d for d in decs if d <= 3]
-        self.decimals = max(clean, default=3 if decs else 1)   # float noise (20.000000949949) says nothing: 3
+        self.decimals = min(max(decs, default=1), 3)     # float noise (20.000000949949), even next to a clean 4.2: 3
         if max(abs(v) for row in t.cells for v in row) <= 10:  # lambda, dead time: 0.85 needs its digits
             self.decimals = max(self.decimals, 3)
         self.log: List[str] = []

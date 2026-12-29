@@ -233,7 +233,8 @@ def find(channels: Sequence[Channel], key: str, loose: bool = False) -> Optional
 
     'Name#state' takes the channel without unit, 'Name#value' the one with a unit, 'Name#2' the second one of
     that name, '@1001' the parameter id (native logs only). Two channels with one name and no selector: the one
-    with a unit. A prefix that fits several names is an error, not a guess.
+    with a unit. A prefix that fits several names is an error, not a guess;
+    a selector needs the whole name.
     """
     key = key.strip().strip('"')
     if key.startswith("@") and key[1:].isdigit():
@@ -258,9 +259,11 @@ def find(channels: Sequence[Channel], key: str, loose: bool = False) -> Optional
             hits = [c for c in hits if bool(c.unit) == (sel == "value")]
         if hits:
             return next((c for c in hits if c.unit), hits[0])
-    if low in ALIASES or not loose:
-        return None      # 'MAP' without a MAP channel must not become 'MAP Limit'
-    starts = {c.name: c for c in channels if c.name.lower().startswith(low)}
+    if sel or low in ALIASES or not loose:
+        return None      # 'MAP' without a MAP channel must not become 'MAP Limit', nor 'MAP Limit#value' the status
+    # of channels with one name the last one stays in the dict: the first with a unit, as for a whole name
+    ranked = sorted(reversed(channels), key=lambda c: bool(c.unit))
+    starts = {c.name: c for c in ranked if c.name.lower().startswith(low)}
     if len(starts) == 1:
         return next(iter(starts.values()))
     if len(starts) > 1 and len(low) > 2:

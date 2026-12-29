@@ -145,6 +145,20 @@ class CsvTest(FolderTest):
         with self.assertRaisesRegex(ld.ToolError, "fits 2 channels"):
             ld.find([ld.Channel("Lambda 1", "", [], []), ld.Channel("Lambda 2", "", [], [])], "lamb", loose=True)
 
+    def test_selector_of_a_kind_that_is_not_logged(self):
+        value, state = ld.Channel("MAP Limit", "kPa", [], []), ld.Channel("MAP Limit", "", [], [])
+        other = ld.Channel("MAP Limit Active Table", "", [], [])
+        for chans, key in (([state], "MAP Limit#value"), ([value], "MAP Limit#state"), ([other], "MAP Limit#value")):
+            self.assertIsNone(ld.find(chans, key, loose=True), key)
+        self.assertIs(ld.find([value, state], "map limit#state", loose=True), state)
+
+    def test_prefix_of_a_name_logged_twice(self):
+        value, state = ld.Channel("MAP Limit", "kPa", [], []), ld.Channel("MAP Limit", "", [], [])
+        second = ld.Channel("MAP Limit", "psi", [], [])
+        for chans in ([value, state], [state, value], [value, second, state]):
+            for key in ("MAP Limit", "map lim"):
+                self.assertIs(ld.find(chans, key, loose=True), value, key)
+
     def test_absent_channel_is_absent(self):
         chans = [ld.Channel(n, "", [], []) for n in ("MAP Limit", "Fuel Pressure Target", "Lambda 1 Status")]
         for key in ("map", "MAP", "Fuel Pressure", "lambda1", "bap", "gear"):

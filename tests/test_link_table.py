@@ -95,6 +95,14 @@ class TableTest(FolderTest):
         self.assertEqual(code, 0, text)
         self.assertIn(b"20.000000949949,9.345,7.15000033960678", (self.dir / "new.lte").read_bytes())
 
+    def test_second_apply_keeps_the_decimals_of_a_noisy_table(self):
+        path = self.file("d.lte", lte_text([8, 9, 10], [], [["20.000000949949", "4.10000038146973", "3.6500001733657"]],
+                                           x_id=1081, y_id=0))
+        self.assertEqual(self.apply({"cells": [{"x": 9, "value": 4.2}]}, file=path)[0], 0)
+        code, text = self.apply({"cells": [{"x": 10, "scale_percent": 2}]}, file=self.dir / "new.lte", out="twice.lte")
+        self.assertEqual(code, 0, text)
+        self.assertIn(b"20.000000949949,4.2,3.723", (self.dir / "twice.lte").read_bytes())
+
     def test_typed_value_on_a_cell_with_noise(self):
         noisy = self.file("n.lte", lte_text([1000, 2000], [0, 50], [["80.000003799796", 60], [70, 71]]))
         code, text = self.apply({"cells": [{"x": 1000, "y": 0, "value": 80}, {"x": 2000, "y": 0, "value": 62}]}, file=noisy)
