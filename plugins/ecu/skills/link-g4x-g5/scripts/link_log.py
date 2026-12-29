@@ -827,7 +827,7 @@ def sync_events(log: Log, state: Channel, rv: Sequence[float], settled: Sequence
             if fell is not None and not settled[fell]:
                 back.append(fell)
             synced, fell = True, None
-        elif synced:
+        elif v[i] < 7 and synced:                 # not a blank cell (NaN)
             synced, fell = False, i
     if back:
         shown = ", ".join(f"{fmt(log.time[i], 2)} s" for i in back[:6]) + (" ..." if len(back) > 6 else "")
