@@ -815,12 +815,18 @@ def rhythm(log: Log, rows: Sequence[int]) -> str:
             f"that does not match the wheel, not to noise") if even >= 0.75 and mid > 0 else ""
 
 
-def sync_events(log: Log, state: Channel, rv: Sequence[float], settled: Sequence[bool], min_rpm: float,
-                gap: float) -> List[Event]:
+def engine_phase(log: Log) -> str:
+    """What is known about the engine in rows that are not settled."""
+    return ("while cranking or just started" if log.find("rpm") else
+            "(cranking or running is not known: Engine Speed is not logged)")
+
+
+def sync_events(log: Log, state: Channel, rv: Sequence[float], settled: Sequence[bool], dropped: Sequence[bool],
+                min_rpm: float, gap: float) -> List[Event]:
     """Trigger 1 State that falls back from counting. 7 Counting and up need a sync, 0 to 6 come before it, also
-    with a speed on display [help: trigger_runtimes] (log-channels-2.md)."""
+    with a speed on display [help: trigger_runtimes] (log-channels-2.md). `dropped`: rows of a short speed dropout."""
     v, out = log.held(state), []
-    lost = [rv[i] > 2 * min_rpm and settled[i] and v[i] < 7 for i in range(log.n)]
+    lost = [(rv[i] > 2 * min_rpm or dropped[i]) and settled[i] and v[i] < 7 for i in range(log.n)]
     for a, b in merge(runs(lost, log.piece), log, gap):
         out.append(Event(a, "trigger", f"Trigger 1 State {ld.state_text(state.name, v[a])} at speed: sync lost, "
                          f"{fmt(log.time[b] - log.time[a], 2)} s", True, b))
@@ -836,7 +842,7 @@ def sync_events(log: Log, state: Channel, rv: Sequence[float], settled: Sequence
             synced, fell = False, i
     if back:
         shown = ", ".join(f"{fmt(log.time[i], 2)} s" for i in back[:6]) + (" ..." if len(back) > 6 else "")
-        out.append(Event(back[0], "trigger", f"{state.name} falls back from counting while cranking or just started "
+        out.append(Event(back[0], "trigger", f"{state.name} falls back from counting {engine_phase(log)} "
                          f"{len(back)} times ({shown}): sync lost and found again", len(back) >= 3, back[-1]))
     return out
 
@@ -844,7 +850,8 @@ def sync_events(log: Log, state: Channel, rv: Sequence[float], settled: Sequence
 def counter_events(log: Log, key: str, kind: str, gap: float,
                    settled: Optional[Sequence[bool]] = None) -> List[Event]:
     """Rises of a counter. With `settled`, rises before the engine runs steadily are one event: the help calls a few
-    trigger errors at the start of cranking normal; ten or more are not  [assumed: limit]."""
+    trigger errors at the start of cranking normal; ten or more are not  [assumed: limit]. Without engine speed nothing
+    shows that the engine was cranking, so any rise counts."""
     c = log.find(key)
     if c is None:
         return []
@@ -859,10 +866,10 @@ def counter_events(log: Log, key: str, kind: str, gap: float,
             if rpm is not None:
                 r = log.held(rpm)
                 stops = sum(1 for i in range(early[0] + 1, early[-1] + 1) if r[i] == 0 and r[i - 1] > 0)
-            out.append(Event(early[0], kind, f"{c.name} +{fmt(rise)} while cranking or just started, to "
+            out.append(Event(early[0], kind, f"{c.name} +{fmt(rise)} {engine_phase(log)}, to "
                              f"{fmt(log.time[early[-1]])} s" + (f"; {beat}" if beat else "")
                              + (f"; engine speed drops to 0 {stops} times in between" if stops else ""),
-                             rise >= 10 or bool(beat), early[-1]))
+                             rpm is None or rise >= 10 or bool(beat), early[-1]))
         up = [u and s for u, s in zip(up, settled)]
     for a, b in merge(runs(up, log.piece), log, gap):
         rise = sum(v[k] - v[k - 1] for k in range(a, b + 1) if up[k])
@@ -895,13 +902,32 @@ def find_events(log: Log, args) -> List[Event]:
             out.append(Event(i, "marker", name, "Reconnected" in name))
     # running for 1.5 s without a break: past cranking. A recording that begins or resumes with the engine running is too
     first = first_samples(log, rpm) if rpm else [0] * log.n
-    settled = [False] * log.n
+    # a running engine cannot stop and start again within 1 s [assumed: limit]: such a gap is a lost speed, not a new start
+    settled, dropped = [False] * log.n, [False] * log.n
+    stretches: List[Tuple[int, int]] = []
+    drops: List[Tuple[int, int]] = []
     for a, b in runs(running, log.piece):
+        z = stretches[-1][1] if stretches else -1
+        if z >= 0 and settled[z] and log.piece[z] == log.piece[a] and log.time[a] - log.time[z] <= 1.0:
+            for k in range(z + 1, a):
+                dropped[k] = True
+            for k in range(z + 1, b + 1):
+                settled[k] = True
+            stretches[-1] = (stretches[-1][0], b)
+            if any(rv[k] == 0 for k in range(z + 1, a)):
+                drops.append((z + 1, a - 1))
+            continue
         for k in range(a, b + 1):
             settled[k] = a <= first[a] or log.time[k] - log.time[a] > 1.5
+        stretches.append((a, b))
+    for a, b in merge(drops, log, args.gap):
+        times = sum(1 for x, _ in drops if a <= x <= b)
+        out.append(Event(a, "trigger", f"engine speed drops to 0 in a running engine {times} time(s), back after "
+                         f"{fmt(log.time[b + 1] - log.time[a], 2)} s: trigger signal or sync lost, or an ECU restart",
+                         True, b))
     if rpm:
         spikes = []
-        for a, b in merge(runs(running, log.piece), log, 0.3):
+        for a, b in merge(stretches, log, 0.3):
             if log.time[b] - log.time[a] < 0.3 and a > first[a]:
                 spikes.append(a)
                 continue
@@ -936,7 +962,7 @@ def find_events(log: Log, args) -> List[Event]:
     out += counter_events(log, "trigerr", "trigger", args.gap, settled)
     ts = state_channel(log, "Trigger 1 State")
     if ts:
-        out += sync_events(log, ts, rv, settled, args.min_rpm, args.gap)
+        out += sync_events(log, ts, rv, settled, dropped, args.min_rpm, args.gap)
     out += counter_events(log, "Knock Count Global", "knock", 1.0)
     for key in ("duty", "Injector Duty Cycle (Sec)"):
         c = log.find(key)
@@ -984,8 +1010,8 @@ def cmd_events(args) -> int:
            and (args.t_to is None or log.time[e.i] <= args.t_to)]
     bad = [e for e in evs if e.problem]
     ctx = [(c, log.held(c)) for c in pick(log, args.channels, ("rpm", "map", "tps", "lambda", "target"))]
-    absent = [n for n, k in (("% Fuel Cut", "fuelcut"), ("% Ignition Cut", "igncut"), ("Fault Codes", "faults"),
-                             ("Trig1 Err Counter", "trigerr"), ("Knock Count Global", "Knock Count Global"),
+    absent = [n for n, k in (("Engine Speed", "rpm"), ("% Fuel Cut", "fuelcut"), ("% Ignition Cut", "igncut"),
+                             ("Fault Codes", "faults"), ("Trig1 Err Counter", "trigerr"), ("Knock Count Global", "Knock Count Global"),
                              ("limiter states", "RPM Limit#state")) if log.find(k) is None]
     if args.json:
         ld.print_json({"problems": len(bad), "not_logged": absent, "notes": log.notes, "events": [

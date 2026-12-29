@@ -681,6 +681,39 @@ class ReportTest(FolderTest):
         self.assertTrue(any("+2 to 5" in e["text"] for e in ev))
         self.assertTrue(any("sync lost" in e["text"] for e in ev))
 
+    def test_short_speed_dropout_is_not_cranking(self):
+        for rows in (1, 2, 8):
+            with self.subTest(rows=rows):
+                def gone(i):
+                    return 200 <= i < 200 + rows
+                path = self.log(**{"Engine Speed": ("RPM", lambda i: 0 if gone(i) else 5000),
+                                   "Trig1 Err Counter": ("", lambda i: 3 if i >= 200 else 0),
+                                   "Trigger 1 State": ("", lambda i: 3 if gone(i) else 7),
+                                   "Engine Running Time": ("s", lambda i: i / 20 if i < 200 else (i - 200) / 20)})
+                code, ev = self.events(path)
+                text = " ".join(e["text"] for e in ev if e["problem"])
+                self.assertEqual(code, 1)
+                for part in ("engine speed drops to 0", "+3 to 3", "sync lost", "Engine Running Time falls back"):
+                    self.assertIn(part, text)
+                self.assertNotRegex(" ".join(e["text"] for e in ev), r"cranking|\(start\)|\(stopped\)")
+
+    def test_speed_dropout_right_after_the_start_is_still_cranking(self):
+        path = self.log(**{"Engine Speed": ("RPM", lambda i: 0 if i < 100 or 110 <= i < 114 else 900),
+                           "Trig1 Err Counter": ("", lambda i: 3 if i >= 110 else 0)})
+        code, ev = self.events(path)
+        self.assertEqual(code, 0, ev)
+        self.assertIn("cranking", " ".join(e["text"] for e in ev))
+
+    def test_trigger_errors_without_engine_speed_are_not_called_cranking(self):
+        path = self.file("n.csv", csv_bytes([i / 20 for i in range(400)], [
+            ("MAP", "kPa", [100] * 400), ("Trig1 Err Counter", "", [0] * 200 + [5] * 200)]))
+        code, out, err = run_tool(tool, "events", path, "--json")
+        data = json.loads(out)
+        self.assertEqual((code, data["problems"]), (1, 1), err)
+        self.assertIn("Engine Speed", data["not_logged"])
+        self.assertIn("Engine Speed is not logged", data["events"][0]["text"])
+        self.assertNotIn("while cranking", data["events"][0]["text"])
+
     def test_every_state_before_counting_is_a_lost_sync(self):
         for state in range(12):
             path = self.log(**{"Engine Speed": ("RPM", lambda i: 4000),
