@@ -592,6 +592,18 @@ class ReportTest(FolderTest):
         _, ev = self.events(self.log(**{"% Ignition Cut": ("%", lambda i: 50 if i == 10 else 0)}))
         self.assertIn("cause not in the log", ev[0]["text"])
 
+    def test_engine_kill_is_the_cause_and_counts_once(self):
+        def kill(i):
+            return int(100 <= i < 200)
+        cuts = {n: ("%", lambda i: 100 * kill(i)) for n in ("% Fuel Cut", "% Ignition Cut")}
+        for names in (("Throttle Safety",), ("Engine Kill",), ("Engine Kill", "Throttle Safety")):
+            code, ev = self.events(self.log(**cuts, **{n: ("", kill) for n in names}))
+            problems = [e for e in ev if e["problem"]]
+            self.assertEqual((code, [e["kind"] for e in problems]), (1, ["cut"]))
+            self.assertTrue(problems[0]["text"].endswith("; ".join(names)), problems[0]["text"])
+        code, ev = self.events(self.log(**{"Throttle Safety": ("", kill)}))          # no cut listed: the state counts
+        self.assertEqual((code, [e["kind"] for e in ev if e["problem"]]), (1, ["state"]))
+
     def test_fault_codes_that_alternate(self):
         _, ev = self.events(self.log(**{"Fault Codes": ("", lambda i: 29 if i // 10 % 2 else 59)}))
         faults = [e["text"] for e in ev if e["kind"] == "fault"]

@@ -658,6 +658,10 @@ def boost_held_down(log: Log, rows: Sequence[int]) -> str:
             f"clamp. The cut holds the pressure down, so this log cannot judge boost control (boost.md section 18)")
 
 
+# States that are Active while the ECU kills the engine; Throttle Safety applies an engine kill [help: analog_runtimes]
+KILLS = ("Engine Kill", "Engine Kill Status", "Throttle Safety")
+
+
 def split_cuts(rs: List[Tuple[int, int]], kinds: List[frozenset], causes: List[frozenset]) -> List[
         Tuple[int, int, frozenset, frozenset]]:
     """(first row, last row, kinds, causes left over from the cut before) of every cut.
@@ -699,7 +703,7 @@ def cut_events(log: Log, gap: float) -> List[Event]:
     def states(names):
         return [(n, log.held(c)) for n in names for c in [state_channel(log, n)] if c]
 
-    lims, works, kill = states(LIMIT_STATES), states(FUNCTIONS), states(("Engine Kill", "Engine Kill Status"))
+    lims, works, kill = states(LIMIT_STATES), states(FUNCTIONS), states(KILLS)
     vals = [(n, log.held(c)) for n in CUT_VALUES for c in [log.find(n)] if c]
     gs, pedal = state_channel(log, "Gear Shift Status"), log.find("aps") or log.find("tps")
     kinds = [frozenset(n for n, v in (("fuel", x), ("ignition", y)) if v > 0) for x, y in zip(a, b)]
@@ -748,7 +752,7 @@ def cut_events(log: Log, gap: float) -> List[Event]:
 def is_bad(name: str, v: float) -> bool:
     if name in LIMIT_STATES:
         return v == 1 and "Overrun" not in name
-    if name in ("Engine Kill", "Engine Kill Status", "Oil Pressure Switch", "Throttle Safety"):
+    if name in KILLS or name == "Oil Pressure Switch":
         return v == 1 or (v == 3 and name != "Oil Pressure Switch")
     if name.endswith(" Error"):
         return v > 1                       # 1 = OK [pdf: can-lambda-manual p17]
@@ -758,7 +762,7 @@ def is_bad(name: str, v: float) -> bool:
 
 
 def state_events(log: Log, per_channel: int, cuts: Sequence[Event]) -> List[Event]:
-    """Changes of the watched states. A limit that acts while a cut is listed is not counted a second time.
+    """Changes of the watched states. A limit or an engine kill that acts while a cut is listed is not counted a second time.
 
     Oil Pressure Switch is Active in every stopped engine: with engine speed logged, find_events judges it."""
     oil_later = log.find("rpm") is not None
@@ -771,7 +775,7 @@ def state_events(log: Log, per_channel: int, cuts: Sequence[Event]) -> List[Even
         if name == "Oil Pressure Switch" and oil_later:
             return ""
         bad = [i for i in rows if is_bad(name, v[i])]
-        if not bad or ((name in LIMIT_STATES or name.startswith("Engine Kill")) and any(covered[i] for i in bad)):
+        if not bad or ((name in LIMIT_STATES or name in KILLS) and any(covered[i] for i in bad)):
             return ""
         return "by design" if name in BY_DESIGN else "problem"
 
