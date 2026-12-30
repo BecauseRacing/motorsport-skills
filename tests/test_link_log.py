@@ -760,6 +760,31 @@ class ReportTest(FolderTest):
             code, ev = self.events(path, "--kind", "trigger")
             self.assertEqual((code, any("sync lost" in e["text"] for e in ev)), (1, True) if state < 7 else (0, False), state)
 
+    def test_lost_sync_at_idle_speed(self):
+        def lost(rpm, state):
+            path = self.log(**{"Engine Speed": ("RPM", rpm), "Trigger 1 State": ("", state)})
+            code, ev = self.events(path, "--kind", "trigger")
+            return code, sum("sync lost" in e["text"] for e in ev)
+        for speed in (450, 750, 800, 801):
+            self.assertEqual(lost(lambda i: speed, lambda i: 3 if 200 <= i < 206 else 7), (1, 1), speed)
+        self.assertEqual(lost(lambda i: 750, lambda i: 3 if i >= 200 else 7), (1, 1))       # never found again
+        # switched off: the state falls while the last speed is still on display
+        self.assertEqual(lost(lambda i: 750 if i < 200 else max(0, 750 - 50 * (i - 200)),
+                              lambda i: 7 if i < 202 else 0), (0, 0))
+
+    def test_speed_limit_names_both_wheel_speeds(self):
+        def text(*leave_out):
+            cols = {"% Ignition Cut": ("%", lambda i: 50 if 100 <= i < 140 else 0),
+                    "Speed Limit": ("", lambda i: int(100 <= i < 140)), "Speed Limit~": ("kph", lambda i: 60),
+                    "Driving Wheel Speed": ("kph", lambda i: 61), "Driven Wheel Speed": ("kph", lambda i: 0)}
+            path = self.log(**{a: b for a, b in cols.items() if a not in leave_out})
+            return self.events(path, "--kind", "cut")[1][0]["text"]
+        note = "which one counts is the setting Speed Source, not in the log)"
+        self.assertIn("Speed Limit (limit 60 kph, highest Driving Wheel Speed 61 kph, highest Driven Wheel Speed 0 kph, "
+                      + note, text())
+        self.assertIn("(limit 60 kph, highest Driving Wheel Speed 61 kph, ", text("Driven Wheel Speed"))
+        self.assertIn("Speed Limit (limit 60 kph)", text("Driving Wheel Speed", "Driven Wheel Speed"))
+
     def test_blank_state_cells_are_not_a_fall_from_counting(self):
         path = self.log(**{"Engine Speed": ("RPM", lambda i: 200),
                            "Trigger 1 State": ("", lambda i: "" if i in (100, 150, 200) else 7)})

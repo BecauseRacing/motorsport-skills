@@ -618,20 +618,23 @@ EVENT_KINDS = ("cut", "state", "fault", "trigger", "knock", "duty", "supply", "e
 SHIFTING = (5, 6, 7, 8, 9, 19, 20, 21, 22, 23, 24, 26)   # Gear Shift Status numbers of a shift [assumed: help order]
 
 
-# limit state -> (its value in force, what it is compared with)
-MEASURED = {"RPM Limit": "Engine Speed", "MAP Limit": "MAP", "Launch Limit": "Engine Speed",
-            "Speed Limit": "Driven Wheel Speed"}
+# limit state -> what it is compared with. Speed Limit uses one of the two, by the setting Speed Source (protection.md section 6)
+MEASURED = {"RPM Limit": ("Engine Speed",), "MAP Limit": ("MAP",), "Launch Limit": ("Engine Speed",),
+            "Speed Limit": ("Driving Wheel Speed", "Driven Wheel Speed")}
 
 
 def limit_values(log: Log, name: str, rows: Sequence[int]) -> str:
     """' (limit 140 kPa, highest MAP 141 kPa, Boost Target 240 kPa)' : highest measured value while the limit acts. The pair shows
     a limit that was entered as gauge pressure."""
     parts = []
-    lim, seen = log.find(f"{name}#value"), log.find(MEASURED.get(name, ""))
+    lim = log.find(f"{name}#value")
+    measured = [c for c in map(log.find, MEASURED.get(name, ())) if c is not None]
     if lim is not None and lim.unit:
         parts.append(f"limit {fmt(log.held(lim)[rows[0]])} {lim.unit}")
-    if seen is not None and name in MEASURED:
+    for seen in measured:
         parts.append(f"{'highest ' if len(rows) > 1 else ''}{seen.name} {fmt(max(log.held(seen)[k] for k in rows))} {seen.unit}")
+    if name == "Speed Limit" and measured:
+        parts.append("which one counts is the setting Speed Source, not in the log")
     boost = log.find("Boost Target") if name == "MAP Limit" else None
     if boost is not None and log.held(boost)[rows[0]] > 0:
         parts.append(f"{boost.name} {fmt(log.held(boost)[rows[0]])} {boost.unit}")
@@ -826,9 +829,15 @@ def sync_events(log: Log, state: Channel, rv: Sequence[float], settled: Sequence
     """Trigger 1 State that falls back from counting. 7 Counting and up need a sync, 0 to 6 come before it, also
     with a speed on display [help: trigger_runtimes] (log-channels-2.md). `dropped`: rows of a short speed dropout."""
     v, out = log.held(state), []
-    lost = [(rv[i] > 2 * min_rpm or dropped[i]) and settled[i] and v[i] < 7 for i in range(log.n)]
-    for a, b in merge(runs(lost, log.piece), log, gap):
-        out.append(Event(a, "trigger", f"Trigger 1 State {ld.state_text(state.name, v[a])} at speed: sync lost, "
+    lost = []
+    for a, b in runs([settled[i] and v[i] < 7 for i in range(log.n)], log.piece):
+        fast = any(rv[i] > 2 * min_rpm or dropped[i] for i in range(a, b + 1))
+        found = b + 1 < log.n and log.piece[b + 1] == log.piece[b] and v[b + 1] >= 7
+        # near idle speed a short fall without a new sync is the engine being switched off [assumed: 1 s]
+        if fast or found or log.time[b] - log.time[a] > 1.0:
+            lost.append((a, b))
+    for a, b in merge(lost, log, gap):
+        out.append(Event(a, "trigger", f"Trigger 1 State {ld.state_text(state.name, v[a])} in a running engine: sync lost, "
                          f"{fmt(log.time[b] - log.time[a], 2)} s", True, b))
     # a fall counts when the engine syncs again: the last one is a stop. So is one with 0 Idle (no triggers) for more
     # than 1 s before the next sync [assumed: limit]: the engine stood still and was started again
