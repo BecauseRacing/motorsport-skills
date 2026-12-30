@@ -7,7 +7,7 @@ Contents (read only the section you need):
 - 1. Gear detection
 - 2. AC clutch control
 - 3. Speed sources and slip
-- 4. Starter, anti theft, cruise
+- 4. Starter, anti-theft, cruise
 - 5. Automatic control
 - 6. Torque converter
 - 7. Steering, tyres
@@ -85,7 +85,7 @@ from a sample export [web: sample-pc-log-csv]. Source of sections 1 to 7 unless 
 when one is `OFF` [assumed]. The config file names the same channels the other way round, see
 [log-channels.md](log-channels.md) section 4.
 
-## 4. Starter, anti theft, cruise
+## 4. Starter, anti-theft, cruise
 
 `Starter Control`:
 

@@ -110,7 +110,7 @@ All rows [help: math]. Examples are the vendor's.
 | `pk(a,s)` | Peak of a. If a does not change within s seconds, the peak returns to the current value. s = 0 holds for ever |
 | `dt(a,s)` | Change of a over s seconds |
 | `av(a,s)` | Average of 20 evenly spaced samples over s seconds |
-| `t` | Seconds since ECU start-up |
+| `t` | Seconds since ECU startup |
 | `cnt(a)` | Counts 1 per millisecond while a is not 0; 0 resets it. The result is in **ms**, a Timer is in s |
 | `ed(a,b)` | Counts rising edges of a "from less than 1 to greater than 1"; b = 0 resets it |
 

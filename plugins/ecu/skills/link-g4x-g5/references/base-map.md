@@ -27,7 +27,7 @@ An unknown in the last column stops the job until somebody measures or looks it 
 
 | Ask | Feeds | Never assume |
 | --- | --- | --- |
-| ECU model, hardware version on Atom and Monsoon, firmware, plug-in board revision | Pins, features, sample map | yes |
+| ECU model, hardware version on Atom and Monsoon, firmware, plug-in board revision | Pins, features, sample map | any of these |
 | Engine code, capacity, cylinders, 2 stroke, 4 stroke or rotary, firing order, odd fire angles | `Number of Cylinders`, `Engine Type`, `Firing Order Table`, `Custom TDC`, `Engine Capacity` | firing order |
 | Crank wheel, cam wheel, sensor types | `Trigger Mode`, trigger 1 and 2 settings | the mode |
 | Injectors: part number, flow **and its pressure and fuel**, dead time over voltage, impedance, number per cylinder | `Injector Setup`, ballast | flow without pressure |

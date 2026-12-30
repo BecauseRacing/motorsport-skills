@@ -228,7 +228,7 @@ jump of `Engine Running Time` back to 0 during a run proves that the ECU saw the
 - `Window Length` shorter than the VVT travel, or so long that it holds a second cam tooth.
 - Arming table flat, falling with rpm, or above half of the peak at cranking.
 - Arming entered from peak-to-peak voltage: twice too high.
-- Pull-up `ON` in a piggy-back installation, or `OFF` with an open collector sensor.
+- Pull-up `ON` in a piggyback installation, or `OFF` with an open collector sensor.
 - `Trigger Filtering` above level 1 without a noise reason: it can swallow teeth at high rpm.
 - Offset that was never checked after the updates in [trigger.md](trigger.md) section 10.
 - Base timing checked only while cranking.

@@ -74,7 +74,7 @@ Notes:
   [help: maxda_piston_engines].
 - Bottom boards V1.4 and earlier are labelled wrongly at the expansion plug: `An Volt 10` and `An Volt 11` are
   printed as 9 and 10 [help: mazda_miatamx5gt-x_known_issues].
-- The jumper marked for the MX5 1800 on the board is fitted for the 1800 coil packs with built-in ignitors, and
+- The jumper marked for the MX5 1800 on the board is fitted for the 1800 coil packs with built-in igniters, and
   removed (or parked on one pin) for the 1600 [help: mx5_board_switch_settings] [img: hmfile_hash_7a61bac5.png].
 
 ## 2. MX5 NB1

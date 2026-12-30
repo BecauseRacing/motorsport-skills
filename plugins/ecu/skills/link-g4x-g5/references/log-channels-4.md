@@ -243,7 +243,7 @@ Source of this section: [help: vvt_control_runtimes]. Function: [vvt.md](vvt.md)
 | Inlet/Exhaust Bank 1/2 Target | deg Adv (csv) | From the active target table |
 | Inlet/Exhaust Bank 1/2 Position | deg Adv (csv) | Measured cam position |
 | Inlet/Exhaust Bank 1/2 Solenoid | % DC | Solenoid duty |
-| Inlet/Exhaust Bank 1/2 Err Counter | count | 1 or 2 at start-up is common; it must not rise while running |
+| Inlet/Exhaust Bank 1/2 Err Counter | count | 1 or 2 at startup is common; it must not rise while running |
 | Active Inlet/Exhaust Table (log: `VVT Active Inlet Table`, `VVT Active Exhaust Table`) | - | Target table in use |
 | Cam Angle #1-8 (log: up to `#16`) | deg ATDC | Crank angle after TDC of cylinder 1 where each pulse appears (cam test) |
 

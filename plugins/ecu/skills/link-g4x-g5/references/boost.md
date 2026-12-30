@@ -13,7 +13,7 @@ Contents (read only the section you need):
 - 7. Closed loop: gains and clamps
 - 8. Trims
 - 9. Dome pressure control
-- 10. Solenoid deadtime
+- 10. Solenoid dead time
 - 11. Solenoid output and plumbing
 - 12. Electronic wastegate
 - 13. Overboost protection
@@ -230,7 +230,7 @@ from 100 to 200, stage 2 from 200, stage 3 from 230 and back below 220 kPa [img:
 - A gauge dome sensor reads 0 when vented, an absolute one about 100 kPa. A target below what a vented dome reads
   keeps the bleed open and can never be reached [assumed].
 
-## 10. Solenoid deadtime
+## 10. Solenoid dead time
 
 - `Boost Solenoid Deadtime` exists only for dome mode [help: boost_control_settings]. In ms over battery voltage.
 - It is applied **after** `WGate DC`, so the output's duty is higher than `WGate DC`
@@ -256,9 +256,9 @@ from 100 to 200, stage 2 from 200, stage 3 from 230 and back below 220 kPa [img:
 
 | In the ramp test | Meaning |
 | --- | --- |
-| dome lags the target, large `WGate DC` (14% at 0 ms in the plot) | deadtime too small |
+| dome lags the target, large `WGate DC` (14% at 0 ms in the plot) | dead time too small |
 | dome on the target, `WGate DC` about 1 to 2% | right |
-| dome and duty noisy, gas filled and dumped all the time | deadtime too large |
+| dome and duty noisy, gas filled and dumped all the time | dead time too large |
 
 [help: boost_dome_setup] [img: boostpiddomedeadtimeplot.png]
 
@@ -401,7 +401,7 @@ The screenshot shows row 180 at 25 to 35% and row 220 at 60 to 72.5%, an example
 - Duty trim entered as absolute duty, or target trim entered as percent.
 - `Max DC Clamp` below `Stage 1 Duty`.
 - Engine `MAP Limit` closer to the target than the overshoot plus the control range.
-- Dome mode with no deadtime table: large steady error and high `WGate DC`.
+- Dome mode with no dead time table: large steady error and high `WGate DC`.
 - `Voltage Compensation` on and the solenoid duty compared with the table value.
 
 ## 20. Firmware changes

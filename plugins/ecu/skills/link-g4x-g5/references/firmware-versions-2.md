@@ -205,7 +205,7 @@ Newer versions, the version table and the list of actions on upgrade: [firmware-
   logging fixes [help: ecu_firmware_version_information].
 - Firmware, changed: open loop boost status shows active lockouts; better noise resistance with many teeth (also
   Nissan 360 opto); GP pressure resolution 0.2 kPa, maximum 13,000 kPa; 3 wire idle solenoid floats both pins with the
-  engine off; CAN start-up against 350Z traction lights [help: ecu_firmware_version_information].
+  engine off; CAN startup against 350Z traction lights [help: ecu_firmware_version_information].
 - Firmware, fixed: engine fan speed lockout; e-throttle idle when leaving the idle mode
   [help: ecu_firmware_version_information].
 - PCLink: clipboard shortcuts for whole tables; wider Engine Speed ROC axis; idle min clamp up to 100. Fixed: decimals

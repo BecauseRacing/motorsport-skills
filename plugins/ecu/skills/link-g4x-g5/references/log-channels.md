@@ -29,7 +29,7 @@ Groups follow the help section `Runtime Values and States` [help: runtime_values
 | [log-channels-2.md](log-channels-2.md) | Ignition, Engine Protection, Auxiliary Output, DI fuel pump, GP H-Bridges, Digital Inputs, Analog Inputs, ADIO, Triggers, Math |
 | [log-channels-3.md](log-channels-3.md) | Anti-Lag, Gear Shift, Launch, Nitrous, Race Timer, Power Management, Traction, Torque Management |
 | [log-channels-4.md](log-channels-4.md) | Idle, Electronic Throttle, Boost, Knock, VVT |
-| [log-channels-5.md](log-channels-5.md) | Chassis and Body (gear, AC, speeds, starter, anti theft, cruise, automatic transmission), ECU Status, CAN, Dyno, PDM, DI Driver, GPS, RTC, Wi-Fi, ECU Logging, statistics, and the names found only in `DefaultParameterConfig.rtcr` |
+| [log-channels-5.md](log-channels-5.md) | Chassis and Body (gear, AC, speeds, starter, anti-theft, cruise, automatic transmission), ECU Status, CAN, Dyno, PDM, DI Driver, GPS, RTC, Wi-Fi, ECU Logging, statistics, and the names found only in `DefaultParameterConfig.rtcr` |
 | [fault-codes.md](fault-codes.md) | ECU fault codes, Link Lambda error codes (`Lambda 1 Error`), LED patterns |
 
 ## 2. How runtime values and states appear

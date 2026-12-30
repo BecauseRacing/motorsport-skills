@@ -183,7 +183,7 @@ Details in sections 6 to 8. Overview of the numbers in use:
 | CAN Freq 5 | transmission input shaft speed (automatic) | same |
 | CAN DI 1 | AC Request: set `AC Request Source` to it | same |
 | CAN DI 2 | - | VCD Disabled |
-| Anti theft | CAN immobiliser signal; use is optional | same |
+| Anti-theft | CAN immobiliser signal; use is optional | same |
 | Gear, shifter | direct, automatic only | same |
 | Torque cut on shifts | `Torque Reduction % Request`; needs the Driver Torque Request table | same |
 | Sent | Engine Fan 1 and 2, AC Clutch | same |

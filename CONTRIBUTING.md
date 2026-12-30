@@ -131,10 +131,10 @@ It also checks that the five `shared-*.md` references are identical in `emu-pro`
 `emu-black`. Edit them in both skills or in neither.
 
 The `link-g4x-g5` skill cites the help that PCLink installs, files in the PCLink program
-folder, the vendor's PDFs and web pages. If you change it, pass the sources you have. Unpack
-`Help_File_ENG.chm` first (for example with `7z x`). PDF text files are named after their key
-in the skill's `sources.md`. Citations of a source you do not pass are skipped and named in
-the result:
+folder, the vendor's PDFs and web pages. If you change it, unpack `Help_File_ENG.chm` (for
+example with `7z x`), name each PDF text file after its key in the skill's `sources.md`, and
+pass the sources you have. The result names the citations it skipped because you did not pass
+their source:
 
 ```shell
 python tools/check_link_sources.py --help-dir <unpacked help> --pclink <PCLink program folder> \

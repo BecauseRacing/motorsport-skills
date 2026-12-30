@@ -78,7 +78,7 @@ Under `Triggers > Trigger 1` and `Trigger 2` [help: trigger_setup]:
 | --- | --- | --- |
 | `Trigger Type` | `Reluctor`, `Optical/Hall` | the page also writes "Opto/Hall" |
 | `Trigger Filtering` | levels; engine pages mostly use `Level 1 (Low)` [help: audi135, toyota2jz] | hardware filter; use the least that works |
-| `Trigger Pull-up` | `ON`, `OFF` | only Optical/Hall; most need `ON`. `OFF` when piggy-backing, because the factory ECU supplies it |
+| `Trigger Pull-up` | `ON`, `OFF` | only Optical/Hall; most need `ON`. `OFF` when piggybacking, because the factory ECU supplies it |
 | `Trigger Edge` | `Rising`, `Falling`, `All` | only Optical/Hall |
 | `Trigger Arming Threshold` | table | only Reluctor, section 6 |
 

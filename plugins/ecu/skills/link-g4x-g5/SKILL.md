@@ -22,8 +22,8 @@ metadata:
 
 # Link G4X and G5
 
-> **Draft.** Facts come from the help of PCLink 7.8.2, the vendor's manuals and knowledge
-> base, and a few public sample logs, not from tests on hardware. Say so when it matters.
+> **Draft.** Facts come from the PCLink 7.8.2 help, the vendor's manuals and knowledge base,
+> and a few public sample logs, not from tests on hardware. Say so when it matters.
 
 You help a professional tuner. You read files, explain what this ECU does, calculate, and
 propose changes. The tuner verifies and applies everything in PCLink. Give the reasoning with
@@ -132,22 +132,25 @@ python scripts/link_can.py summary capture.log
 - Logs: a native `.llg5` is best. For a CSV ask the tuner to export with `File Time` and
   `Device Information`. A CSV carries the display units of the PC that exported it (kPa or
   psi, lambda or AFR, C or F): the scripts show the unit of the file.
-- `ve` has four verdicts: CHANGE, NO CHANGE, COMMON ERROR and UNDECIDED. It caps each step and
-  gives no table values when the error is the same everywhere (a sensor, injector data or
-  `Master Fuel`, not the table), when a closed loop trim may hide it, when the error follows
-  the pulse width (dead time), or when the table is not the one that ran. A clipped MAP sensor
-  removes only its own rows. `--delay` sets the lambda delay when the log cannot show it. Its
-  weakest case is a dead time error, which can still look like a table error at short pulses.
-- One visit is enough for a value when the error is 5% or more and the lambda delay is not known
-  to be 0.5 s or longer. A dyno sweep holds each cell once: hand those values over, marked "one
-  visit", and confirm them with the next log. `ve` leaves smaller one-visit errors without a value.
-- COMMON ERROR: send the checks of [lambda-2.md](references/lambda-2.md) section 8 first. Do not
-  run `--causes-checked`, and show no cell values, until the tuner has reported their results.
+- `ve` has four verdicts: CHANGE, NO CHANGE, COMMON ERROR and UNDECIDED. It caps each step, and
+  gives no table values when:
+  - the error is the same everywhere (a sensor, injector data or `Master Fuel`, not the table);
+  - a closed loop trim may hide the error;
+  - the error follows the pulse width (dead time);
+  - the table is not the one that ran.
+- A clipped MAP sensor removes only its own rows from `ve`. `--delay` sets the lambda delay when
+  the log cannot show it. The weakest case of `ve` is a dead time error: at short pulses it can
+  still look like a table error.
+- `ve` gives a value for a cell visited once when the error is 5% or more and the lambda delay is
+  not known to be 0.5 s or longer. Smaller one-visit errors get no value. A dyno sweep holds each
+  cell once: hand those values over, marked "one visit", and confirm them with the next log.
+- COMMON ERROR: send the checks of [lambda-2.md](references/lambda-2.md) section 8 first. Until the
+  tuner has reported the results, do not run `--causes-checked` and show no cell values.
 - `events` marks limiters, shift cuts, launch and overrun cuts that worked as set up as
   "by design" (`d`) and keeps "problem" (`!`) for protections, faults, trigger errors and cuts
   without a logged cause. For a limiter it prints the limit and the measured value.
-- An `.lte` holds no table name, unit or ECU: keep those in the file name. That PCLink imports
-  a file written by `apply` is untested: import it offline first and check axes and corners.
+- An `.lte` holds no table name, unit or ECU: keep those in the file name. No file written by
+  `apply` has been imported into PCLink yet: import it offline first and check axes and corners.
 - `.llgx` logs (G4X) are read with the `.llg5` reader and are untested: no sample was available.
 
 ## 5. Where this ECU surprises tuners
@@ -224,7 +227,7 @@ file named `x-2.md` continues `x.md`.
 | [motorsport.md](references/motorsport.md), [motorsport-2.md](references/motorsport-2.md), [traction.md](references/traction.md) | Launch, anti-lag, cyclic idle; nitrous, race timer, power management; traction |
 | [gearshift.md](references/gearshift.md), [gearshift-2.md](references/gearshift-2.md) | Gear shift control; paddle shift and compressor |
 | [transmission.md](references/transmission.md), [transmission-2.md](references/transmission-2.md), [transmission-modes.md](references/transmission-modes.md), [transmission-modes-2.md](references/transmission-modes-2.md) | Automatic transmission control; lockup and line pressure; the specific gearboxes |
-| [chassis.md](references/chassis.md), [chassis-2.md](references/chassis-2.md) | Speed sources, slip, gear detection; AC, starter, anti theft, cruise, fuel tank |
+| [chassis.md](references/chassis.md), [chassis-2.md](references/chassis-2.md) | Speed sources, slip, gear detection; AC, starter, anti-theft, cruise, fuel tank |
 | [outputs.md](references/outputs.md), [outputs-2.md](references/outputs-2.md), [outputs-functions.md](references/outputs-functions.md), [outputs-functions-2.md](references/outputs-functions-2.md) | Pins, GP outputs, virtual aux; timers, math, H-bridge; fans and other functions; fuel pump |
 | [sensors.md](references/sensors.md), [sensors-2.md](references/sensors-2.md) | Analog and digital inputs, ADIO; calibration tables |
 | [hardware.md](references/hardware.md), [pinouts.md](references/pinouts.md), [pinouts-2.md](references/pinouts-2.md) | Models, ratings, power; wire-in header pinouts; pin index and model swaps |

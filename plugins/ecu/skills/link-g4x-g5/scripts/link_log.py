@@ -2371,18 +2371,18 @@ The four verdicts
   CHANGE        cells that differ, with a value each. More than --max-change is capped and marked: find the
                 cause first.
   NO CHANGE     the cells with data are right.
-  COMMON ERROR  85 % of the cells are off in the same direction. A sensor that reads wrong looks exactly like
+  COMMON ERROR  85% of the cells are off in the same direction. A sensor that reads wrong looks exactly like
                 a table that is wrong everywhere; the log cannot tell them apart. No values: have the
                 sensor and the fuel data checked, then correct the data (lambda-2.md section 8). --causes-checked
                 gives values, only after the tuner has reported those checks. A log that only visits a wrong
                 area gives this verdict too: log more of the table.
-  UNDECIDED     fewer than 5 judged cells, or fewer than were only touched; every cell that is off falls under
-                the one visit rule below; the .lte is not the table that ran; the closed loop trim is not logged; the lambda
-                delay is longer than the settle time; or the error follows the pulse
-                width (dead time) or the fuel flow without a logged fuel pressure (supply). --causes-checked
-                gives values for the last two.
+  UNDECIDED     one of these: fewer than 5 cells could be judged, or fewer than were touched too briefly to
+                judge; every cell that is off falls under the one visit rule below; the .lte is not the table
+                that ran; the closed loop trim is not logged; the lambda delay is longer than the settle time;
+                the error follows the pulse width (dead time); or it follows the fuel flow and no fuel pressure
+                is logged (supply). --causes-checked gives values for the last two.
 
-One visit: a cell seen once gets its value, marked 'one visit only', when the error is at least --single (5 %) and
+One visit: a cell seen once gets its value, marked 'one visit only', when the error is at least --single (5%) and
 the lambda delay is not known to be 0.5 s or more. A steady sweep holds each cell once, so this is normal there. A
 smaller error, or a longer delay, gives no value until a second visit; those cells are counted.
 
@@ -2414,7 +2414,7 @@ Without --table: percent changes on --rpm-axis and --load-axis (kPa, or % for TP
     p.add_argument("--max-change", type=float, default=15, help="cap per cell and step, %% (default 15)")
     p.add_argument("--min-change", type=float, default=3, help="smaller errors are left, %% (default 3) [assumed: "
                    "sensor and engine scatter]")
-    p.add_argument("--single", type=float, default=5, help="a cell seen on one visit only needs this error, %% "
+    p.add_argument("--single", type=float, default=5, help="smallest error that gives a value after one visit, %% "
                    "(default 5) [assumed]")
     p.add_argument("--min-time", type=float, default=0.5, help="weighted s of data per cell (default 0.5) [assumed]")
     p.add_argument("--max-scatter", type=float, default=6, help="no value for a cell whose samples scatter more, %% "

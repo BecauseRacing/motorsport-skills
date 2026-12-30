@@ -118,7 +118,7 @@ First split: is a cut percentage above 0?
 
 | `% Fuel Cut` / `% Ignition Cut` | Then |
 | --- | --- |
-| Both 100 | `Engine Kill` (stop switch, ignition switch, over voltage, anti theft, starter control, hold power) or `Throttle Safety`: [protection.md](protection.md) sections 7 to 9. Two limits, or one with `Hard Limit` = `Fuel & Ign 100% Cut`, look the same: the status decides |
+| Both 100 | `Engine Kill` (stop switch, ignition switch, over voltage, anti-theft, starter control, hold power) or `Throttle Safety`: [protection.md](protection.md) sections 7 to 9. Two limits, or one with `Hard Limit` = `Fuel & Ign 100% Cut`, look the same: the status decides |
 | One above 0 | A limit, launch, traction, shift, torque or power management. Next table |
 | Both 0, power missing | No cut. Look for retard, throttle, boost, fuel, knock, trigger loss: last table |
 

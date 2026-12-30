@@ -172,7 +172,7 @@ trigger is good enough to run, and only phase (360 deg) and offset remain open.
 | --- | --- | --- |
 | Ignition switch | `Ignition Switch` 0 | Function set to an input that is not wired. Must be `OFF`, `Always On` or, on G5, `Internal` |
 | Stop switch | `Stop` 1 | Wrong active state |
-| Anti theft | `Anti Theft` 1 | Digital input, or CAN request with `Default State` = `Immobilised` and a silent bus: [chassis-2.md](chassis-2.md) section 4 |
+| Anti-theft | `Anti Theft` 1 | Digital input, or CAN request with `Default State` = `Immobilised` and a silent bus: [chassis-2.md](chassis-2.md) section 4 |
 | Over voltage | `Voltage Limit` 1 | Jump pack, bad battery connection |
 | Starter control | `Starter Control` | Second press in `Start/Stop` or `Touch Start` |
 | Hold power | `ECU Hold Power` `Active` | Key back on before the engine stood still, `Kill Until Stalled` = `Yes` |

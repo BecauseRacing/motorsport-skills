@@ -111,8 +111,8 @@ maps are named "G4X Xtreme Plugin", so the channel set is probably that of the X
 | GT86/BRZ PCB 05+ | `An Volt 4` | 8.2 kOhm pull-up to 5 V [help: gt86_pinout] |
 | S15Link | `An Volt 4` | 1 kOhm pull-up with jumper J8 [help: nissan_sr_short_header_pinout] |
 | MX5 NB1 / MX5 NB2 | `An Volt 4` / `An Volt 3` | Pull-down with the MAF jumper [help: mx5nb1_bss, mx5nb2_bss] |
-| BMWLink | `Ign 1`-`Ign 6` | Internal ignitors, 10 A [help: bmw_m50tub25_internal_ignitor] |
-| MiniLink, RZR XP900 | `Ign 1`, `Ign 2` | Internal ignitors, 10 A [help: bmw_mini_cooper_s_r53_internal_ignitor, polaris_rzr_xp_900_internal_ig] |
+| BMWLink | `Ign 1`-`Ign 6` | Internal igniters, 10 A [help: bmw_m50tub25_internal_ignitor] |
+| MiniLink, RZR XP900 | `Ign 1`, `Ign 2` | Internal igniters, 10 A [help: bmw_mini_cooper_s_r53_internal_ignitor, polaris_rzr_xp_900_internal_ig] |
 
 ## 4. Flaws to look for, not documented
 
@@ -132,7 +132,7 @@ maps are named "G4X Xtreme Plugin", so the channel set is probably that of the X
 
 Not documented in the pinout pages:
 
-- Wire colours, and current limits per pin (the pinout pages give some only for the RZR XP900; internal ignitor
+- Wire colours, and current limits per pin (the pinout pages give some only for the RZR XP900; internal igniter
   limits are on their own pages). General limits: [hardware.md](hardware.md).
 - Which `Knock` input belongs to which cylinders on ECUs with two inputs, except on the GT86/BRZ and the Y61 (by
   its grounds).
@@ -232,7 +232,7 @@ G4X. Source of the pin data: [help: bmw_m50tub25_pinout] [img: hmfile_hash_f3990
 - **One channel on several pins**: Aux 8 = 1, 38.
 
 Notes:
-- All six ignition outputs have internal ignitors, 10 A per channel, and drive the coils directly
+- All six ignition outputs have internal igniters, 10 A per channel, and drive the coils directly
   [help: bmw_m50tub25_internal_ignitor].
 - `Aux 8` switches the fuel pump relay (pin 1) and the O2 heater (pin 38) together [help: bmw_m50tub25_pinout]. A
   PWM heater strategy on `Aux 8` would also chop the pump relay [assumed].
@@ -287,10 +287,10 @@ G4X. Source of the pin data: [help: bmw_mini_cooper_s_r53_pinout] [img: mini_pin
 - **One channel on several pins**: Aux 10 = 63, 64; Aux 9 = 65, 66.
 
 Notes:
-- `Ign 1` and `Ign 2` have internal ignitors (10 A). `Ign 3` and `Ign 4` (pins 1 and 2, spare) are logic level
-  and need external ignitors [help: bmw_mini_cooper_s_r53_internal_ignitor, bmw_mini_multicoil]. A coil wired
+- `Ign 1` and `Ign 2` have internal igniters (10 A). `Ign 3` and `Ign 4` (pins 1 and 2, spare) are logic level
+  and need external igniters [help: bmw_mini_cooper_s_r53_internal_ignitor, bmw_mini_multicoil]. A coil wired
   straight to `Ign 3` or `Ign 4` damages the ECU. In the direct spark upgrade, none of the four coils may have a
-  built-in ignitor [help: bmw_mini_multicoil].
+  built-in igniter [help: bmw_mini_multicoil].
 - Direct spark needs PCB V1.1 or later [help: bmw_mini_multicoil].
 - `Inj 7` and `Inj 8` are not exposed and lack the hardware to drive injectors
   [help: bmw_mini_cooper_s_r53_pinout].
@@ -369,7 +369,7 @@ looking into the ECU side connector: 1-12 in the bottom row, 49-56 on top.
   7 = CAN1 Low; 8 = DI 5; 9 = Knock 1; 10 = An Volt 5; 11 = An Temp 3; 12 = Ground (Signal).
 
 Notes:
-- `Ign 1` and `Ign 2` have internal ignitors, 10 A each; `Ign 3` and above have none
+- `Ign 1` and `Ign 2` have internal igniters, 10 A each; `Ign 3` and above have none
   [help: polaris_rzr_xp900_pinout] [help: polaris_rzr_xp_900_internal_ig].
 - The factory MAP input (pin 22) reads atmospheric pressure only; engine load comes from the on-board sensor on
   `An Volt 3` [help: polaris_rzr_xp900_pinout].

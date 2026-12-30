@@ -1,4 +1,4 @@
-# Link G4X and G5: AC, alternator, starter, anti theft, cruise, fuel tank
+# Link G4X and G5: AC, alternator, starter, anti-theft, cruise, fuel tank
 
 Citations: see [sources.md](sources.md). No marker means [assumed].
 
@@ -7,7 +7,7 @@ Contents (read only the section you need):
 - 1. AC clutch control
 - 2. Alternator control
 - 3. Starter control
-- 4. Anti theft
+- 4. Anti-theft
 - 5. Cruise control
 - 6. Virtual fuel tank and fuel usage
 - 7. Runtime values to log
@@ -102,7 +102,7 @@ Needs the `Start Position` input [help: starter_control, switch-functions].
 - Because re-engagement needs 0 rpm, a falsely detected trigger signal at rest blocks the starter [assumed].
 - The stop press works only if the input was released since the start [help: starter_control].
 
-## 4. Anti theft
+## 4. Anti-theft
 
 Active = injection and ignition off, as an Engine Kill [help: anti_theft, limit_runtimes].
 
@@ -199,7 +199,7 @@ injector flow or pressure; a factor that changes between idle and full load driv
 | AC | `AC Status`, `AC Request`, `AC Clutch`, `AC Pressure`, `AC Evaporator Temperature` |
 | Alternator | `Alt Control Target`, `Alt Control Error`, battery voltage, output duty |
 | Starter | `Starter Control`, `Start Position`, `Neutral/Park`, `Clutch Switch` (log: `Clutch`), Engine Speed |
-| Anti theft | `Anti Theft`, `CAN Anti-Theft Request`, `Engine Kill Status` (log: `Engine Kill`) |
+| Anti-theft | `Anti Theft`, `CAN Anti-Theft Request`, `Engine Kill Status` (log: `Engine Kill`) |
 | Cruise | `Cruise Control Status`, `Cruise Set Speed`, the switch statuses, `Brake NC`, `Brake NO`, E-throttle target |
 | Fuel | `Fuel Left` (value and status; log: `Fuel left`), `Accumulated Fuel Consumption`, `Inst. Fuel Consumption` |
 

@@ -148,9 +148,9 @@ Four ways, all different [help: undo_short_term_changes]:
 | Action | What it reverts |
 | --- | --- |
 | `Ctrl + Z` | The last change made by the user, one by one, across all settings, **including stored ones**. Not Quick Tune or Mixture Map changes |
-| Right click a setting, `Undo Short Term Changes` | All un-stored changes of that one setting. A table counts as one setting |
-| `Tuning > Undo Short Term Changes` | All un-stored changes everywhere |
-| Power cycle the ECU | All un-stored changes everywhere |
+| Right click a setting, `Undo Short Term Changes` | All unstored changes of that one setting. A table counts as one setting |
+| `Tuning > Undo Short Term Changes` | All unstored changes everywhere |
+| Power cycle the ECU | All unstored changes everywhere |
 
 The per-setting undo goes back to the last **saved or stored** value however many times it was changed
 [help: settings_view]. After a Quick Tune or Mixture Map pass the way back is the per-table undo, before the Store.

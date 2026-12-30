@@ -68,7 +68,7 @@ have no documented order among themselves.
 
 | Phase | What happens | Detail |
 | --- | --- | --- |
-| ECU powers up | Un-stored edits of the last session are gone. Test modes of injection, ignition and DI pump are forced off (6.30.2 / 7.7.2 on) | [pclink.md](pclink.md) section 4 |
+| ECU powers up | Unstored edits of the last session are gone. Test modes of injection, ignition and DI pump are forced off (6.30.2 / 7.7.2 on) | [pclink.md](pclink.md) section 4 |
 | | Pump primes for `Prime Time`; `Pre-Crank Prime` injects if `Prime Mode` = `Key On` | [outputs-functions-2.md](outputs-functions-2.md) section 1, [fuel-start-transient.md](fuel-start-transient.md) section 2 |
 | | Knock trims go to 0, or come back as last stored, by `Clear Trim Tables` | [knock.md](knock.md) section 12 |
 | | Ethanol content is the stored value until `Ethanol Sensor Lockout Time` has passed | [fuel-extra.md](fuel-extra.md) section 2 |

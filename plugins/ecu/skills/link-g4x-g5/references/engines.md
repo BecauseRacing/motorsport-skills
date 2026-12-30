@@ -331,7 +331,7 @@ and 12 only on Voodoo Pro and Pro V2. A block that says `Direct Spark` does not 
 - `Trigger Mode`: `Multi-tooth`; `Multi-Tooth Posn` Cam, `Tooth Count` 24, `Sync Tooth` 1.
 - T1: `Reluctor`, arming 0.5, 2, 3, 3.5, 3.5, 3.5, 3.5, 3.5.
 - T2: `Reluctor`, `Sync Mode` `Cam Pulse 1x`, arming 0.5, 2, 3, 3.5, 3.5, 3.5, 3.5, 3.5.
-- CivicLink (95) and (98) with the Honda ignitor also need `Spark Edge` `Rising`
+- CivicLink (95) and (98) with the Honda igniter also need `Spark Edge` `Rising`
   [help: honda_ignitor_ignition_mode_selection].
 ### Honda K20 VTC [help: hondak20]
 - 4 cyl, firing `1-3-4-2`, `Direct Spark`, delay to be set.

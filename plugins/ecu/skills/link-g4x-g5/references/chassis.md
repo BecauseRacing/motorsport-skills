@@ -15,7 +15,7 @@ Contents (read only the section you need):
 - 9. Firmware changes
 - 10. Not documented
 
-All functions are under `ECU Tuning Functions > Chassis and Body`. AC, alternator, starter, anti theft, cruise
+All functions are under `ECU Tuning Functions > Chassis and Body`. AC, alternator, starter, anti-theft, cruise
 control and virtual fuel tank: [chassis-2.md](chassis-2.md). Automatic gearboxes:
 [transmission.md](transmission.md). Sequential gearboxes: [gearshift.md](gearshift.md). State numbers in a CSV
 export: [log-channels.md](log-channels.md) section 3.
