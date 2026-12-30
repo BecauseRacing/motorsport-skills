@@ -830,14 +830,21 @@ def sync_events(log: Log, state: Channel, rv: Sequence[float], settled: Sequence
     for a, b in merge(runs(lost, log.piece), log, gap):
         out.append(Event(a, "trigger", f"Trigger 1 State {ld.state_text(state.name, v[a])} at speed: sync lost, "
                          f"{fmt(log.time[b] - log.time[a], 2)} s", True, b))
-    back, synced, fell = [], False, None         # a fall counts when the engine syncs again: the last one is a stop
+    # a fall counts when the engine syncs again: the last one is a stop. So is one with 0 Idle (no triggers) for more
+    # than 1 s before the next sync [assumed: limit]: the engine stood still and was started again
+    stopped = set()
+    for a, b in runs([x == 0 for x in v], log.piece):
+        if log.time[min(b + 1, log.n - 1)] - log.time[a] > 1.0:
+            stopped.add(a)
+    back, synced, fell, stop = [], False, None, False
     for i in range(log.n):
         if i and log.piece[i] != log.piece[i - 1]:
             synced, fell = False, None
+        stop = stop or i in stopped
         if v[i] >= 7:
-            if fell is not None and not settled[fell]:
+            if fell is not None and not settled[fell] and not stop:
                 back.append(fell)
-            synced, fell = True, None
+            synced, fell, stop = True, None, False
         elif v[i] < 7 and synced:                 # not a blank cell (NaN)
             synced, fell = False, i
     if back:

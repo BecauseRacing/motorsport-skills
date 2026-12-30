@@ -543,6 +543,23 @@ class ReportTest(FolderTest):
         noise = self.log(**{"Engine Speed": ("RPM", lambda i: 220), "Trig1 Err Counter": ("", lambda i: sum(steps[:i + 1]))})
         self.assertNotIn("regular", " ".join(e["text"] for e in self.events(noise)[1]))
 
+    def test_stop_and_restart_is_no_lost_sync(self):
+        def rpm(i, off=0):
+            p = i % 400 + off
+            return 0 if p < 80 else 200 if p < 100 else 900 if p < 340 else 200 if p < 346 else 0
+        for off in (-4, 0, 4):                    # the state falls after, with or before the speed
+            with self.subTest(off=off):
+                path = self.log(1600, **{"Engine Speed": ("RPM", rpm), "Trig1 Err Counter": ("", lambda i: 0),
+                                         "Trigger 1 State": ("", lambda i: 7 if rpm(i, off) else 0)})
+                code, ev = self.events(path)
+                text = " ".join(e["text"] for e in ev)
+                self.assertEqual(code, 0, text)
+                self.assertNotIn("sync lost", text)
+                self.assertEqual(text.count("(stopped)"), 4)
+        # triggers still arrive (state 2): not a stop, however long it lasts
+        lost = self.log(1600, **{"Engine Speed": ("RPM", rpm), "Trigger 1 State": ("", lambda i: 7 if rpm(i) else 2)})
+        self.assertIn("3 times", " ".join(e["text"] for e in self.events(lost, "--kind", "trigger")[1]))
+
     def test_info_reads_device_rows_by_any_label(self):
         chans = [("Engine Speed", "RPM", [900] * 40)]
         times = [k / 40 for k in range(40)]

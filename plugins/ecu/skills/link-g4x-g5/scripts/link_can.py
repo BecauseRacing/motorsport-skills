@@ -17,8 +17,8 @@ or '3E8#0000AB0364000000'. Other lines are counted and skipped.
 Streams that are documented byte by byte: generic-dash, dash2pro, gauge-extra, can-lambda, can-lambda-tx,
 razor-pdm, di-driver, dynolyze. Their IDs are free or have a default; give yours as STREAM@ID. Without --stream the
 usual defaults are tried: 1000, 56 and 1500 (generic-dash, or dash2pro when 1001 to 1003 are there too and 1000 does
-not count through Generic Dash frame numbers), 49 to 55, 950 to 958, 2016 to 2019. Razor PDM and DI Driver IDs
-are free choices: name them.
+not count through Generic Dash frame numbers), 49 to 55, 950 to 958, 2016 to 2019 (not when the capture looks like
+OBD-II, which also uses 0x7E0 to 0x7E3). Razor PDM and DI Driver IDs are free choices: name them.
 Refused, because the help gives names, IDs or contents but no bytes: haltech-ic7, can-aerospace, aim-strada,
 kms-display, microtech, keypad, e888, vehicle modes. User streams (.lcs) are encrypted: ask for a screenshot of the
 Streams tab.
@@ -369,6 +369,16 @@ def on_bus(frames: List[Frame], bus: Optional[str]) -> List[Frame]:
     return frames
 
 
+OBD_SERVICES = (*range(0x01, 0x0B), 0x10, 0x11, 0x14, 0x19, 0x22, 0x27, 0x3E)
+
+
+def obd_request(d: bytes) -> bool:
+    """An ISO 15765 request: length, service, data, then equal filler bytes; or a flow control frame."""
+    if len(d) >= 3 and d[0] in (0x30, 0x31, 0x32):
+        return len(set(d[3:])) <= 1
+    return len(d) >= 2 and 1 <= d[0] <= 5 and d[0] < len(d) and d[1] in OBD_SERVICES and len(set(d[d[0] + 1:])) <= 1
+
+
 def guess(frames: Sequence[Frame]) -> Tuple[List[Tuple[Stream, int]], List[str]]:
     """Streams at their usual IDs, and what was assumed."""
     seen: Dict[int, List[bytes]] = {}
@@ -402,8 +412,13 @@ def guess(frames: Sequence[Frame]) -> Tuple[List[Tuple[Stream, int]], List[str]]
         out.append((STREAMS["can-lambda"], 950))
     if 958 in seen:
         out.append((STREAMS["can-lambda-tx"], 958))
-    if any(2016 <= i <= 2019 for i in seen):
+    dyno = [d for i in range(2016, 2020) for d in seen.get(i, ())]
+    if dyno and (any(i == 0x7DF or 0x7E8 <= i <= 0x7EF for i in seen) or all(obd_request(d) for d in dyno)):
+        notes.append("2016 to 2019 (0x7E0 to 0x7E3) taken as OBD-II requests of a scan tool: not decoded; name a dyno "
+                     "with --stream dynolyze")
+    elif dyno:
         out.append((STREAMS["dynolyze"], 2016))
+        notes.append("2016 to 2019 taken as dynolyze; OBD-II requests of a scan tool use the same IDs (0x7E0 to 0x7E3)")
     return out, notes
 
 

@@ -90,6 +90,18 @@ class DecodeTest(FolderTest):
         self.assertEqual((s["GP Pressure 2"]["value"], s["GP Input Status"]["text"]), (-30, "GP Input 1, GP Input 2"))
         self.assertAlmostEqual(decode("7E0#0BB8000000000000")["Power"]["value"], 300)
 
+    def test_obd_requests_are_no_dyno(self):
+        for frames in (["7E0#0201050000000000"], ["7E0#0322F190AAAAAAAA", "7E0#3000000000000000"], ["7E1#02010C"],
+                       ["7E0#0BB8000000000000", "7E8#0441057B00000000"], ["7DF#0201050000000000", "7E0#0BB8000000000000"]):
+            with self.subTest(frames=frames):
+                data = json.loads(run_tool(tool, "decode", *frames, "--json")[1])
+                self.assertEqual((data["decoded"], data["signals"]), (0, []))
+                self.assertIn("OBD-II", " ".join(data["assumed"]))
+        self.assertAlmostEqual(decode("7E0#0201050000000000", "--stream", "dynolyze")["Power"]["value"], 51.3)
+        data = json.loads(run_tool(tool, "decode", "7E0#020105DC09C42792", "--json")[1])      # 51.3 hp, 1013 mbar
+        self.assertEqual(data["decoded"], 1)
+        self.assertIn("dynolyze", " ".join(data["assumed"]))
+
     def test_undocumented_streams_are_refused_by_name(self):
         for name in tool.NOT_DOCUMENTED:
             code, _, err = run_tool(tool, "decode", "3E8#00", "--stream", name)
