@@ -437,6 +437,18 @@ class VeTest(FolderTest):
         out = run_tool(tool, "ve", self.dir / "run.csv", "--table", self.table)[1]
         self.assertNotIn("no live Fuel Pressure", out)
 
+    def test_blank_speed_or_load_without_a_pulse_channel(self):
+        """The pulse is then table value x MAP, and a row with no place in the table has none."""
+        for key in ("rpm", "mgp"):
+            with self.subTest(blank=key):
+                drive = Drive(region)
+                for k in (0, 1, 500):
+                    drive.col[key][k] = ""
+                got = self.values(self.ve(drive, leave_out=("epw",)))
+                self.assertEqual(set(got), {(3000, 0), (4000, 0), (3000, 20), (4000, 20)})
+                for v in got.values():
+                    self.assertAlmostEqual(v, 8, delta=0.8)
+
     def test_wrong_load_channel_is_refused(self):
         path = self.file("run.csv", Drive(rounds=1).csv())
         self.assertIn("wrong row", run_tool(tool, "ve", path, "--table", self.table, "--load", "MAP")[2])

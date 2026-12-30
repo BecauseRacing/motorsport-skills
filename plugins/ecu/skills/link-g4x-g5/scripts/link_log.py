@@ -1896,8 +1896,8 @@ def pulse_source(vi: VeInput) -> Optional[Tuple[Sequence[float], str, bool]]:
                 f"{duty.name} and engine speed, for one injection in two turns", True)
     mp = log.find("map")
     if vi.table is not None and mp is not None and mp.quantity == "pressure":      # fuel.md section 1, Load=MAP
-        return [vi.table.at(x, y) * m / 1000 if m > 0 else 0.0 for x, y, m in zip(rpm, vi.load, log.in_base(mp))], \
-            "table value x MAP", False
+        return [vi.table.at(x, y) * m / 1000 if m > 0 and x == x and y == y else 0.0      # NaN: no place in the table
+                for x, y, m in zip(rpm, vi.load, log.in_base(mp))], "table value x MAP", False
     return None
 
 
