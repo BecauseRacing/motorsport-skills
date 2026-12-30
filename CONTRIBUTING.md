@@ -130,6 +130,17 @@ python tools/check_emublack_sources.py --black3 <V3 client folder> --black2 <V2 
 It also checks that the five `shared-*.md` references are identical in `emu-pro` and
 `emu-black`. Edit them in both skills or in neither.
 
+The `link-g4x-g5` skill cites the help that PCLink installs, files in the PCLink program
+folder, the vendor's PDFs and web pages. If you change it, unpack `Help_File_ENG.chm` (for
+example with `7z x`), name each PDF text file after its key in the skill's `sources.md`, and
+pass the sources you have. The result names the citations it skipped because you did not pass
+their source:
+
+```shell
+python tools/check_link_sources.py --help-dir <unpacked help> --pclink <PCLink program folder> \
+  --pdf <folder of .txt files>
+```
+
 The `bmw-ms41` skill cites the MS4X wiki, the MS41 definition files (TunerPro and RomRaider), a
 BMW training document, published images, logs and tools. If you change it, pass the folder that
 holds them. Its layout is in the script's `--help`:

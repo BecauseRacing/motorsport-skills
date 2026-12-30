@@ -33,6 +33,7 @@ The software comes without warranty. See [LICENSE](LICENSE).
 | [`emu-black`](plugins/ecu/skills/emu-black/SKILL.md) | `ecu` | ECUMaster EMU Black (V3 and V2 software) and EMU Classic: project review, log analysis, V2 to V3 migration, base maps, triggers, motorsport functions, gear shift and DSG strategies, CAN | Draft, written from the vendor's definition files, help, manuals and base maps, not tested on hardware | None |
 | [`emu-pro`](plugins/ecu/skills/emu-pro/SKILL.md) | `ecu` | ECUMaster EMU PRO-8 and PRO-16 with GDI Driver: project review, log analysis, base maps, triggers, direct injection, motorsport functions, gear shift strategies, CAN | Draft, written from the vendor's help, manuals and definition files, not tested on hardware | None |
 | [`engine-tuning`](plugins/ecu/skills/engine-tuning/SKILL.md) | `ecu` | Any engine, any ECU: approach by aspiration, fuel and engine type, fuel, spark, knock, boost, protection, log analysis | Draft, written from published sources, not tested on an engine | Not device-specific |
+| [`link-g4x-g5`](plugins/ecu/skills/link-g4x-g5/SKILL.md) | `ecu` | Link ECU G4X (Atom X, Monsoon X, Storm X, Xtreme X, Fury X, plug-ins) and G5 (Voodoo Pro, Pro V2, Neo 4, Neo 6, plug-ins) with PCLink: log analysis, fuel table correction, table exports, base maps, triggers, direct injection, motorsport functions, gear shift and automatic transmissions, CAN, pinouts, plug-in ECUs | Draft, written from the vendor's help, manuals, knowledge base and a few public logs, not tested on hardware. Cannot read tune files, which are encrypted | None |
 | [`maxxecu`](plugins/ecu/skills/maxxecu/SKILL.md) | `ecu` | MaxxECU: tune review, log analysis, base maps, triggers, motorsport functions, gearboxes, CAN, PDM20, Lua | Draft, written from the vendor's help, manuals and definition files, not tested on hardware | None |
 | [`rusefi`](plugins/ecu/skills/rusefi/SKILL.md) | `ecu` | rusEFI: base maps, tune review, log analysis, CAN, Lua | Draft, written from the firmware source, not tested on hardware | None |
 
@@ -95,6 +96,15 @@ With the `maxxecu` skill, give the agent your `.MaxxECU-save`, your log (best as
 - "It goes lean at the top of third. Is it the VE table?"
 - "Which base map fits a K20A2 turbo, and what do I have to change?"
 - "The log says ignition cut reason 2112. What happened?"
+
+With the `link-g4x-g5` skill, give the agent your log (best as `.llg5` or `.llgx`, or a CSV
+export), each table you ask about exported as `.lte`, and the ECU model and firmware. It cannot
+read `.pclx` and `.pcl5` tune files, because they are encrypted. Then ask, for example:
+
+- "It cuts at 6800 in fourth. Which limit or protection acted?"
+- "Correct the fuel table from this log. Here is the table export."
+- "I am updating from 6.19 to 6.31. What do I have to recheck?"
+- "Which pin drives the throttle relay on a WRX V10 plug-in, and is the help right about it?"
 
 With the `emu-black` skill, give the agent your `.emub3`, `.emub` or `.emu` project, your
 log and the path of your EMU client folder. Then ask, for example:
